@@ -1,6 +1,9 @@
 use crate::audio::{read_wav, write_wav, Audio, Format};
+use crate::describe::percentile;
+use crate::destination::Codec;
+use crate::dsp::{mono_below, punch};
 use crate::error::{Error, Result};
-use crate::meter::{loudest_passage, measure, GainSummary, GainTrace, Measurement};
+use crate::meter::{loudest_passage, loudness, measure, GainSummary, GainTrace, Measurement};
 use crate::recipe::{Adapt, Adapted, Clipper, Compressor, Limiter, Recipe};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -16,6 +19,15 @@ pub trait Backend {
     fn compress(&self, audio: &Audio, c: &Compressor) -> Result<Audio>;
     fn clip(&self, audio: &Audio, c: &Clipper) -> Result<Audio>;
     fn limit(&self, audio: &Audio, l: &Limiter, limit_db: f64) -> Result<Audio>;
+    /// A quicker limiter for finding the right drive. Never used for a finished file.
+    fn limit_draft(&self, audio: &Audio, l: &Limiter, limit_db: f64) -> Result<Audio> {
+        self.limit(audio, l, limit_db)
+    }
+    /// Encodes to a lossy format and back, to see what the encoder does to peaks.
+    /// `None` means this backend can't check.
+    fn through_codec(&self, _audio: &Audio, _codec: Codec) -> Result<Option<Audio>> {
+        Ok(None)
+    }
 }
 
 pub const ADAPT_RULE_VERSION: u32 = 1;
@@ -37,6 +49,9 @@ pub struct Report {
 pub struct StageReduction {
     /// Largest drop in level across any 10 ms window.
     pub peak_db: f64,
+    /// The drop on the busiest 1% of moments. A fairer guide to how hard it's working.
+    #[serde(default)]
+    pub busiest_db: f64,
     pub method: String,
 }
 
@@ -60,6 +75,8 @@ pub struct Rendered {
     pub recipe: Recipe,
     pub report: Report,
     pub trace: Option<GainTrace>,
+    /// Limiter reduction every 10 ms, when the limiter is on.
+    pub limiter_trace: Option<Vec<f32>>,
     /// The finished file, decoded.
     pub audio: Audio,
 }
@@ -80,7 +97,7 @@ pub fn resolve(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<(R
         return Ok((r, None));
     }
     let (start, len) = loudest_passage(mix, PASSAGE_SECONDS)?;
-    let shaped = backend.shape(&mix.slice(start, len), &r)?;
+    let shaped = shape(backend, &mix.slice(start, len), &r)?;
     let peak = shaped.sample_peak_db();
     if !peak.is_finite() {
         return Err(Error::invalid("silent_audio", "the mix is silent, so there is nothing to adapt to"));
@@ -124,6 +141,153 @@ fn round2(v: f64) -> f64 {
     (v * 100.0).round() / 100.0
 }
 
+fn shape(backend: &dyn Backend, audio: &Audio, r: &Recipe) -> Result<Audio> {
+    let out = backend.shape(audio, r)?;
+    if r.width.enabled && r.width.mono_below_hz > 0.0 {
+        return Ok(mono_below(&out, r.width.mono_below_hz));
+    }
+    Ok(out)
+}
+
+struct Shaped {
+    audio: Audio,
+    trace: Option<GainTrace>,
+    compressor: Option<GainSummary>,
+    clipper: Option<ClipReport>,
+    warnings: Vec<String>,
+}
+
+/// Everything ahead of the limiter.
+fn before_limiter(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<Shaped> {
+    let mut warnings = Vec::new();
+    let mut audio = shape(backend, mix, recipe)?;
+    let trace = if recipe.compressor.enabled {
+        let out = backend.compress(&audio, &recipe.compressor)?;
+        let t = GainTrace::from_stage(&audio, &out, recipe.compressor.makeup_db);
+        audio = out;
+        Some(t)
+    } else {
+        None
+    };
+    let compressor = trace.as_ref().map(|t| t.summary());
+    if compressor.as_ref().is_some_and(|c| c.average_db.is_none()) {
+        warnings.push("The compressor never engaged. Lower the threshold to hear it.".into());
+    }
+    if recipe.punch.enabled {
+        audio = punch(&audio, recipe.punch.amount_db);
+    }
+    let clipper = if recipe.clipper.enabled {
+        let drive = crate::audio::db_to_gain(recipe.clipper.drive_db) as f32;
+        let (mut n, mut deepest) = (0usize, 1f32);
+        for f in audio.samples().chunks_exact(2) {
+            let p = f[0].abs().max(f[1].abs()) * drive;
+            if p > 1.0 {
+                n += 1;
+                deepest = deepest.max(p);
+            }
+        }
+        let clipped_share = n as f64 / audio.frames().max(1) as f64;
+        audio = backend.clip(&audio, &recipe.clipper)?;
+        if n == 0 {
+            warnings.push("The clipper never engaged. Raise its drive to hear it.".into());
+        }
+        Some(ClipReport {
+            clipped_frames: n,
+            clipped_share,
+            deepest_db: crate::audio::gain_to_db(deepest as f64),
+        })
+    } else {
+        None
+    };
+    Ok(Shaped { audio, trace, compressor, clipper, warnings })
+}
+
+/// Runs the limiter, or skips it when nothing reaches the limit.
+fn run_limiter(
+    backend: &dyn Backend,
+    audio: &Audio,
+    peak_dbtp: f64,
+    l: &Limiter,
+    limit_db: f64,
+    draft: bool,
+) -> Result<(Audio, Vec<f32>)> {
+    if peak_dbtp + l.drive_db <= limit_db {
+        let windows = audio.frames().div_ceil((audio.rate() / 100) as usize);
+        return Ok((audio.gained(l.drive_db), vec![0.0; windows]));
+    }
+    let out =
+        if draft { backend.limit_draft(audio, l, limit_db)? } else { backend.limit(audio, l, limit_db)? };
+    let drops = window_drops(audio, &out, l.drive_db);
+    Ok((out, drops))
+}
+
+fn busiest(drops: &[f32]) -> f64 {
+    percentile(&drops.iter().map(|d| *d as f64).collect::<Vec<_>>(), 0.99)
+}
+
+/// Sets the drive or output gain so a recipe reaches its loudness target and
+/// ceiling. Returns the target too when it stops short to avoid over-limiting.
+pub fn fit_level(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<(Recipe, Option<f64>)> {
+    let mut r = recipe.clone();
+    let audio = before_limiter(backend, mix, &r)?.audio;
+    let m = measure(&audio)?;
+    let (Some(start), Some(peak)) = (m.integrated_lufs, m.true_peak_dbtp) else {
+        return Err(Error::invalid("silent_audio", "the mix is silent, so there is no loudness to set"));
+    };
+    if !r.limiter.enabled {
+        // No limiter: only ever turn down, and only enough to clear the ceiling.
+        let over = peak - (r.delivery.ceiling_dbtp - 0.05);
+        r.output.enabled = true;
+        r.output.gain_db =
+            if r.delivery.ceiling && over > 0.0 { -(over * 100.0).ceil() / 100.0 } else { 0.0 };
+        return Ok((r, None));
+    }
+    let Some(base) = r.delivery.target_lufs else { return Ok((r, None)) };
+    let target = base + r.delivery.loudness_offset_lu;
+    r.limiter.internal_limit_db = None;
+    let limit = r.delivery.ceiling_dbtp - LIMIT_MARGIN_DB;
+    let cap = r.delivery.max_limiting_db;
+    let mut drive = target - start;
+    if r.delivery.raise_only {
+        drive = drive.max(0.0);
+    }
+    // `ok` is the hardest drive known to stay within the cap, `bad` the easiest known not to.
+    let (mut ok, mut bad): (Option<(f64, f64)>, Option<f64>) = (None, None);
+    for _ in 0..8 {
+        r.limiter.drive_db = round2(drive);
+        let (out, drops) = run_limiter(backend, &audio, peak, &r.limiter, limit, true)?;
+        let level = loudness(&out)?.unwrap_or(f64::NEG_INFINITY);
+        if busiest(&drops) > cap + 0.05 {
+            bad = Some(drive);
+            let floor = ok.map_or(limit - peak, |o| o.0);
+            drive = (floor.min(drive) + drive) / 2.0;
+        } else {
+            ok = Some((drive, level));
+            let short = target - level;
+            if short.abs() <= 0.1 || (r.delivery.raise_only && drive <= 0.0 && short < 0.0) {
+                break;
+            }
+            drive = match bad {
+                Some(b) if b - drive < 0.2 => break,
+                Some(b) => (drive + short).min((drive + b) / 2.0),
+                None => drive + short,
+            };
+        }
+    }
+    let (drive, level) = ok.unwrap_or((limit - peak, start + limit - peak));
+    r.limiter.drive_db = round2(drive);
+    if target - level > 0.3 {
+        return Ok((r, Some(target)));
+    }
+    // The draft limiter lands close. One pass with the real one settles the rest.
+    let (out, _) = run_limiter(backend, &audio, peak, &r.limiter, limit, false)?;
+    let miss = target - loudness(&out)?.unwrap_or(target);
+    if miss > 0.0 || !(r.delivery.raise_only && r.limiter.drive_db <= 0.0) {
+        r.limiter.drive_db = round2(r.limiter.drive_db + miss.clamp(-1.0, 1.0));
+    }
+    Ok((r, None))
+}
+
 /// Renders a resolved recipe to `path` and checks the finished file.
 /// `mix` must already be at the working rate.
 pub fn render(backend: &dyn Backend, mix: &Audio, recipe: &Recipe, path: &Path) -> Result<Rendered> {
@@ -135,74 +299,51 @@ pub fn render(backend: &dyn Backend, mix: &Audio, recipe: &Recipe, path: &Path) 
         ));
     }
     let mut recipe = recipe.clone();
-    let mut warnings = Vec::new();
-    let mut sig = backend.shape(mix, &recipe)?;
-
-    let trace = if recipe.compressor.enabled {
-        let out = backend.compress(&sig, &recipe.compressor)?;
-        let t = GainTrace::from_stage(&sig, &out, recipe.compressor.makeup_db);
-        sig = out;
-        Some(t)
-    } else {
-        None
-    };
-    let compressor = trace.as_ref().map(|t| t.summary());
-    if compressor.as_ref().is_some_and(|c| c.average_db.is_none()) {
-        warnings.push("The compressor never engaged. Lower the threshold to hear it.".into());
-    }
-
-    let clipper = if recipe.clipper.enabled {
-        let drive = crate::audio::db_to_gain(recipe.clipper.drive_db) as f32;
-        let (mut n, mut deepest) = (0usize, 1f32);
-        for f in sig.samples().chunks_exact(2) {
-            let p = f[0].abs().max(f[1].abs()) * drive;
-            if p > 1.0 {
-                n += 1;
-                deepest = deepest.max(p);
-            }
-        }
-        let share = n as f64 / sig.frames().max(1) as f64;
-        sig = backend.clip(&sig, &recipe.clipper)?;
-        if n == 0 {
-            warnings.push("The clipper never engaged. Raise its drive to hear it.".into());
-        }
-        Some(ClipReport {
-            clipped_frames: n,
-            clipped_share: share,
-            deepest_db: crate::audio::gain_to_db(deepest as f64),
-        })
-    } else {
-        None
-    };
-
+    let Shaped { audio: sig, trace, compressor, clipper, mut warnings } =
+        before_limiter(backend, mix, &recipe)?;
     let ceiling = recipe.delivery.ceiling.then_some(recipe.delivery.ceiling_dbtp);
     let mut limit = recipe.limiter.internal_limit_db.or(ceiling.map(|c| c - LIMIT_MARGIN_DB));
     let incoming_peak = measure(&sig)?.true_peak_dbtp.unwrap_or(f64::NEG_INFINITY);
     let mut tries = 0;
     loop {
         tries += 1;
-        let (out, limiter) = match limit {
-            // Nothing to catch: apply any drive and leave the audio otherwise untouched.
-            Some(l) if recipe.limiter.enabled && incoming_peak + recipe.limiter.drive_db <= l => {
-                let method = "peaks stay under the limit".into();
-                (sig.gained(recipe.limiter.drive_db), Some(StageReduction { peak_db: 0.0, method }))
-            }
+        let (mut out, drops) = match limit {
             Some(l) if recipe.limiter.enabled => {
-                let out = backend.limit(&sig, &recipe.limiter, l)?;
-                let peak_db = window_drop(&sig, &out, recipe.limiter.drive_db);
-                (out, Some(StageReduction { peak_db, method: "level change per 10 ms window".into() }))
+                let (out, d) = run_limiter(backend, &sig, incoming_peak, &recipe.limiter, l, false)?;
+                (out, Some(d))
             }
             _ => (sig.clone(), None),
         };
-        write_wav(path, &out, recipe.delivery.format, recipe.seed)?;
-        let (decoded, _) = read_wav(path)?;
-        let output = measure(&decoded)?;
-        let over = match (ceiling, output.true_peak_dbtp) {
+        if recipe.output.enabled && recipe.output.gain_db != 0.0 {
+            out = out.gained(recipe.output.gain_db);
+        }
+        if recipe.delivery.sample_rate_hz != out.rate() {
+            out = backend.resample(&out, recipe.delivery.sample_rate_hz)?;
+        }
+        let over_by = |p: Option<f64>| match (ceiling, p) {
             (Some(c), Some(p)) => p - c,
             _ => f64::NEG_INFINITY,
         };
-        if over > 0.0 && recipe.limiter.enabled && tries < MAX_CEILING_TRIES {
-            limit = limit.map(|l| round2(l - over - 0.05));
+        let adjustable = tries < MAX_CEILING_TRIES && (recipe.limiter.enabled || recipe.output.enabled);
+        let mut lower = |over: f64| {
+            if recipe.limiter.enabled {
+                limit = limit.map(|l| round2(l - over - 0.05));
+            } else {
+                recipe.output.gain_db = round2(recipe.output.gain_db - over - 0.02);
+            }
+        };
+        // Check before writing: a PCM file can't hold anything over full scale.
+        let over = over_by(measure(&out)?.true_peak_dbtp);
+        if over > 0.0 && adjustable {
+            lower(over);
+            continue;
+        }
+        write_wav(path, &out, recipe.delivery.format, recipe.seed)?;
+        let (decoded, _) = read_wav(path)?;
+        let output = measure(&decoded)?;
+        let over = over_by(output.true_peak_dbtp);
+        if over > 0.0 && adjustable {
+            lower(over);
             continue;
         }
         if over > 0.0 {
@@ -211,6 +352,11 @@ pub fn render(backend: &dyn Backend, mix: &Audio, recipe: &Recipe, path: &Path) 
         if recipe.limiter.enabled {
             recipe.limiter.internal_limit_db = limit;
         }
+        let limiter = drops.as_ref().map(|d| StageReduction {
+            peak_db: d.iter().copied().fold(0f32, f32::max) as f64,
+            busiest_db: busiest(d),
+            method: "level change per 10 ms window".into(),
+        });
         let report = Report {
             output,
             compressor,
@@ -224,20 +370,25 @@ pub fn render(backend: &dyn Backend, mix: &Audio, recipe: &Recipe, path: &Path) 
             },
             warnings,
         };
-        return Ok(Rendered { recipe, report, trace, audio: decoded });
+        return Ok(Rendered { recipe, report, trace, limiter_trace: drops, audio: decoded });
     }
 }
 
-fn window_drop(input: &Audio, output: &Audio, drive_db: f64) -> f64 {
+/// How far the limiter turned each 10 ms down. Near-silence counts as zero.
+fn window_drops(input: &Audio, output: &Audio, drive_db: f64) -> Vec<f32> {
     let w = (input.rate() / 100) as usize * 2;
     let e = |s: &[f32]| s.iter().map(|v| (*v as f64).powi(2)).sum::<f64>();
     input
         .samples()
         .chunks(w)
         .zip(output.samples().chunks(w))
-        .filter(|(i, _)| e(i) / i.len() as f64 > 1e-6)
-        .map(|(i, o)| 10.0 * (e(i) / e(o).max(1e-20)).log10() + drive_db)
-        .fold(0.0, f64::max)
+        .map(|(i, o)| {
+            if e(i) / i.len() as f64 <= 1e-6 {
+                return 0.0;
+            }
+            (10.0 * (e(i) / e(o).max(1e-20)).log10() + drive_db).max(0.0) as f32
+        })
+        .collect()
 }
 
 /// Format helper for callers that store the delivery format as text.

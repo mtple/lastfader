@@ -2,7 +2,10 @@ use crate::audio::Format;
 use crate::error::{Error, Result};
 use serde::{Deserialize, Serialize};
 
-pub const ORDER: [&str; 8] =
+pub const ORDER: [&str; 9] =
+    ["trim", "eq", "width", "compressor", "punch", "saturation", "clipper", "limiter", "output"];
+/// Recipes saved before `punch` existed. It's off in those, so they still sound the same.
+const FIRST_ORDER: [&str; 8] =
     ["trim", "eq", "width", "compressor", "saturation", "clipper", "limiter", "output"];
 
 /// Every setting needed to render a take. Backend-neutral.
@@ -27,11 +30,15 @@ pub struct Recipe {
     #[serde(default)]
     pub compressor: Compressor,
     #[serde(default)]
+    pub punch: Punch,
+    #[serde(default)]
     pub saturation: Saturation,
     #[serde(default)]
     pub clipper: Clipper,
     #[serde(default)]
     pub limiter: Limiter,
+    #[serde(default)]
+    pub output: Output,
     #[serde(default)]
     pub delivery: Delivery,
     /// Targets a preset uses to fit itself to a mix. Gone once resolved.
@@ -67,12 +74,20 @@ stage!(Eq {
     bell_hz: f64 = 2500.0,
     bell_q: f64 = 0.8,
     bell_gain_db: f64 = 0.0,
+    low_mid_hz: f64 = 300.0,
+    low_mid_q: f64 = 0.9,
+    low_mid_gain_db: f64 = 0.0,
     low_shelf_hz: f64 = 180.0,
     low_shelf_gain_db: f64 = 0.0,
     high_shelf_hz: f64 = 7000.0,
     high_shelf_gain_db: f64 = 0.0,
 });
-stage!(Width { enabled: bool = false, side_gain_db: f64 = 0.0 });
+stage!(Width {
+    enabled: bool = false,
+    side_gain_db: f64 = 0.0,
+    /// Narrow everything below this toward mono. 0 leaves the bass alone.
+    mono_below_hz: f64 = 0.0,
+});
 stage!(Compressor {
     enabled: bool = false,
     threshold_db: f64 = -18.0,
@@ -83,6 +98,9 @@ stage!(Compressor {
     makeup_db: f64 = 0.0,
     link_channels: bool = true,
 });
+stage!(
+    /// Lifts the start of each hit. Negative values soften it.
+    Punch { enabled: bool = false, amount_db: f64 = 0.0 });
 stage!(Saturation { enabled: bool = false, drive_db: f64 = 0.0 });
 stage!(
     /// Hard clipper. The signal is raised by `drive_db`, clipped at full scale,
@@ -97,7 +115,23 @@ stage!(Limiter {
     #[serde(skip_serializing_if = "Option::is_none")]
     internal_limit_db: Option<f64> = None,
 });
-stage!(Delivery { ceiling: bool = true, ceiling_dbtp: f64 = -1.0, format: Format = Format::Pcm24 });
+stage!(
+    /// Plain gain after everything else.
+    Output { enabled: bool = false, gain_db: f64 = 0.0 });
+stage!(Delivery {
+    ceiling: bool = true,
+    ceiling_dbtp: f64 = -1.0,
+    format: Format = Format::Pcm24,
+    sample_rate_hz: u32 = crate::WORK_RATE,
+    /// Aim for this integrated loudness. `None` leaves the level alone.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    target_lufs: Option<f64> = None,
+    /// What the musician asked for on top of the target.
+    loudness_offset_lu: f64 = 0.0,
+    raise_only: bool = false,
+    /// Stop short of the target rather than limit the busiest moments more than this.
+    max_limiting_db: f64 = 4.0,
+});
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -168,7 +202,7 @@ impl Recipe {
         if self.sample_rate_hz != crate::WORK_RATE {
             return Err(Error::invalid("unsupported_rate", "recipes run at 48000 Hz"));
         }
-        if self.order != ORDER {
+        if self.order != ORDER && self.order != FIRST_ORDER {
             return Err(Error::invalid(
                 "unsupported_order",
                 format!("effect order must be {}", ORDER.join(", ")),
@@ -185,23 +219,35 @@ impl Recipe {
         range("eq.bell_hz", self.eq.bell_hz, 20.0, 20000.0)?;
         range("eq.bell_q", self.eq.bell_q, 0.1, 10.0)?;
         range("eq.bell_gain_db", self.eq.bell_gain_db, -12.0, 12.0)?;
+        range("eq.low_mid_hz", self.eq.low_mid_hz, 100.0, 1000.0)?;
+        range("eq.low_mid_q", self.eq.low_mid_q, 0.1, 10.0)?;
+        range("eq.low_mid_gain_db", self.eq.low_mid_gain_db, -12.0, 12.0)?;
         range("eq.low_shelf_hz", self.eq.low_shelf_hz, 20.0, 1000.0)?;
         range("eq.low_shelf_gain_db", self.eq.low_shelf_gain_db, -12.0, 12.0)?;
         range("eq.high_shelf_hz", self.eq.high_shelf_hz, 1000.0, 20000.0)?;
         range("eq.high_shelf_gain_db", self.eq.high_shelf_gain_db, -12.0, 12.0)?;
         range("width.side_gain_db", self.width.side_gain_db, -24.0, 6.0)?;
+        range("width.mono_below_hz", self.width.mono_below_hz, 0.0, 300.0)?;
         range("compressor.threshold_db", self.compressor.threshold_db, -60.0, 0.0)?;
         range("compressor.ratio", self.compressor.ratio, 1.0, 20.0)?;
         range("compressor.knee_db", self.compressor.knee_db, 0.0, 18.0)?;
         range("compressor.attack_ms", self.compressor.attack_ms, 0.1, 500.0)?;
         range("compressor.release_ms", self.compressor.release_ms, 5.0, 5000.0)?;
         range("compressor.makeup_db", self.compressor.makeup_db, 0.0, 24.0)?;
+        range("punch.amount_db", self.punch.amount_db, -9.0, 9.0)?;
         range("clipper.drive_db", self.clipper.drive_db, -24.0, 48.0)?;
         range("clipper.compensation_db", self.clipper.compensation_db, -48.0, 24.0)?;
         range("limiter.drive_db", self.limiter.drive_db, -24.0, 48.0)?;
         range("limiter.attack_ms", self.limiter.attack_ms, 0.1, 80.0)?;
         range("limiter.release_ms", self.limiter.release_ms, 1.0, 5000.0)?;
+        range("output.gain_db", self.output.gain_db, -60.0, 24.0)?;
         range("delivery.ceiling_dbtp", self.delivery.ceiling_dbtp, -20.0, 0.0)?;
+        range("delivery.target_lufs", self.delivery.target_lufs.unwrap_or(-14.0), -40.0, -4.0)?;
+        range("delivery.loudness_offset_lu", self.delivery.loudness_offset_lu, -12.0, 8.0)?;
+        range("delivery.max_limiting_db", self.delivery.max_limiting_db, 0.0, 15.0)?;
+        if ![44_100, 48_000].contains(&self.delivery.sample_rate_hz) {
+            return Err(Error::invalid("unsupported_rate", "files are written at 44100 or 48000 Hz"));
+        }
         if self.saturation.enabled {
             return Err(Error::invalid("unsupported_effect", "saturation is not available yet"));
         }
@@ -222,7 +268,7 @@ impl Recipe {
         let (stage, field) = key.split_once('.').ok_or_else(|| {
             Error::invalid("bad_setting", format!("'{key}' should look like compressor.ratio"))
         })?;
-        if !["trim", "eq", "width", "compressor", "clipper", "limiter"].contains(&stage)
+        if !["trim", "eq", "width", "compressor", "punch", "clipper", "limiter"].contains(&stage)
             || field == "internal_limit_db"
         {
             return Err(Error::invalid(
@@ -262,9 +308,28 @@ impl Recipe {
             ("eq", self.eq.enabled),
             ("width", self.width.enabled),
             ("compressor", self.compressor.enabled),
+            ("punch", self.punch.enabled),
             ("clipper", self.clipper.enabled),
             ("limiter", self.limiter.enabled),
         ];
         on.iter().filter(|(_, e)| *e).map(|(n, _)| *n).collect()
     }
+}
+
+/// Every setting that differs between two recipes, as (setting, from, to).
+pub fn differences(a: &Recipe, b: &Recipe) -> Vec<(String, serde_json::Value, serde_json::Value)> {
+    let (a, b) = (serde_json::to_value(a).expect("plain data"), serde_json::to_value(b).expect("plain data"));
+    let mut out = Vec::new();
+    for stage in ORDER.iter().chain(&["delivery"]) {
+        let (Some(x), Some(y)) = (a[*stage].as_object(), b[*stage].as_object()) else { continue };
+        let keys: std::collections::BTreeSet<_> = x.keys().chain(y.keys()).collect();
+        for k in keys {
+            let null = serde_json::Value::Null;
+            let (f, t) = (x.get(k).unwrap_or(&null), y.get(k).unwrap_or(&null));
+            if f != t {
+                out.push((format!("{stage}.{k}"), f.clone(), t.clone()));
+            }
+        }
+    }
+    out
 }

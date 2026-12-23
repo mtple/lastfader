@@ -138,6 +138,11 @@ impl GainTrace {
             active_share: mask.iter().filter(|m| **m).count() as f64 / mask.len().max(1) as f64,
         }
     }
+    /// Mean reduction every 10 ms.
+    pub fn windows(&self) -> Vec<f32> {
+        let step = (self.rate / 100) as usize;
+        self.reduction_db.chunks(step).map(|w| w.iter().sum::<f32>() / w.len() as f32).collect()
+    }
     /// CSV with one row per 10 ms: time, mean reduction and peak reduction.
     pub fn to_csv(&self) -> String {
         let step = (self.rate / 100) as usize;

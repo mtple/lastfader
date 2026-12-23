@@ -1,0 +1,759 @@
+//! One folder per song: start, change, status, listen and finish.
+//! Every version is a normal run folder, so compare and reveal work on them too.
+use crate::compare::page_html;
+use crate::session::{self, Run, Staging};
+use crate::takes::{open_mix, save_run, save_take, unit, Job, Mix};
+use crate::{backend, ChangeArgs, FinishArgs, ListenArgs, Outcome, StartArgs, StartingPoint};
+use base64::Engine;
+use lastfader::audio::{encode_wav, file_sha256};
+use lastfader::describe::{
+    describe, findings, starting_point, Description, Profile, Reading, Reductions, Section, BANDS,
+};
+use lastfader::destination::{self, Destination};
+use lastfader::dsp::{folded_to_mono, high_passed};
+use lastfader::meter::{loudest_passage, loudness};
+use lastfader::preview::{match_passage, FORMAT};
+use lastfader::recipe::differences;
+use lastfader::render::{fit_level, format_name, prepare, render, resolve, Rendered};
+use lastfader::{measure, read_wav, sound, Audio, Backend, Error, Recipe, Result, WORK_RATE};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+
+/// song.json. Private: it holds paths and what the musician said.
+#[derive(Serialize, Deserialize)]
+struct Song {
+    schema_version: u32,
+    title: String,
+    source: Input,
+    starting_point: StartingPoint,
+    destinations: Vec<String>,
+    my_master: Option<Input>,
+    reference: Option<Reading>,
+    sections: Vec<Section>,
+    /// The passage on the listening page, in seconds.
+    passage: (f64, f64),
+    versions: Vec<Version>,
+    #[serde(default)]
+    finished: Vec<Finished>,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+struct Input {
+    path: PathBuf,
+    sha256: String,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+struct Version {
+    name: String,
+    from: String,
+    said: Option<String>,
+    meant: Option<String>,
+    sound: Vec<String>,
+    created_unix: u64,
+}
+
+#[derive(Serialize, Deserialize)]
+struct Finished {
+    folder: String,
+    version: String,
+    destinations: Vec<String>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct Heard {
+    original: Description,
+    this: Description,
+}
+
+fn load(dir: &Path) -> Result<Song> {
+    let file = dir.join("song.json");
+    if !file.is_file() {
+        return Err(Error::invalid("song_not_found", format!("{} is not a song folder", dir.display()))
+            .hint("Make one with: lastfader start mix.wav --out mysong"));
+    }
+    session::read_json(&file)
+}
+
+fn save(dir: &Path, song: &Song) -> Result<()> {
+    replace(&dir.join("song.json"), session::pretty(song).as_bytes())
+}
+
+/// Writes beside the target, then swaps it in, so a crash can't leave half a file.
+fn replace(path: &Path, bytes: &[u8]) -> Result<()> {
+    let tmp = path.with_extension(format!("partial-{}", std::process::id()));
+    session::write(&tmp, bytes)?;
+    std::fs::rename(&tmp, path).map_err(|e| Error::runtime("write_failed", e.to_string()))
+}
+
+impl Song {
+    fn hands_off(&self) -> bool {
+        self.starting_point == StartingPoint::Mastered
+    }
+    fn version(&self, name: Option<&str>) -> Result<&Version> {
+        match name {
+            None => {
+                self.versions.last().ok_or_else(|| Error::invalid("no_versions", "this song has no versions"))
+            }
+            Some(n) => self.versions.iter().find(|v| v.name.eq_ignore_ascii_case(n)).ok_or_else(|| {
+                let have: Vec<_> = self.versions.iter().map(|v| v.name.as_str()).collect();
+                Error::invalid("version_not_found", format!("there's no version '{n}'"))
+                    .hint(format!("It has: {}", have.join(", ")))
+            }),
+        }
+    }
+    /// The newest version, what it came from, and a sibling made from the same place.
+    fn to_compare(&self) -> Vec<String> {
+        let Some(new) = self.versions.last() else { return vec![] };
+        let sibling =
+            self.versions.iter().rev().nth(1).filter(|v| v.from == new.from).map(|v| v.name.clone());
+        let mut names: Vec<String> = Vec::new();
+        if new.from.starts_with('v') {
+            names.push(new.from.clone());
+        }
+        names.extend(sibling);
+        names.push(new.name.clone());
+        names
+    }
+}
+
+fn open_source(dir: &Path, song: &Song, b: &dyn Backend) -> Result<Mix> {
+    let run: Run = session::read_json(&dir.join("v1/run.json"))?;
+    open_mix(b, &session::locate_source(&run, Some(&song.source.path))?)
+}
+
+/// Sound words without their step counts, for the musician.
+fn plain(words: &[String]) -> String {
+    words.iter().map(|w| w.split('=').next().unwrap_or(w)).collect::<Vec<_>>().join(", ")
+}
+
+fn title_of(path: &Path) -> String {
+    path.file_stem().map_or("song".into(), |s| s.to_string_lossy().into_owned())
+}
+
+fn reductions(r: &Rendered) -> (Option<Vec<f32>>, Option<Vec<f32>>) {
+    (r.limiter_trace.clone(), r.trace.as_ref().map(|t| t.windows()))
+}
+
+pub fn start(a: &StartArgs) -> Result<Outcome> {
+    let dests: Vec<Destination> =
+        a.destinations.iter().map(|d| destination::find(d)).collect::<Result<_>>()?;
+    let words: Vec<_> = a.sound.iter().map(|w| sound::parse(w)).collect::<Result<_>>()?;
+    read_wav(&a.input)?;
+    let st = Staging::new(&a.out)?;
+    let b = backend()?;
+    let mix = open_mix(&*b, &a.input)?;
+    let my_master = match &a.my_master {
+        Some(p) => Some(open_master(&*b, p, &mix.audio)?),
+        None => None,
+    };
+    let reference = match &a.reference {
+        Some(p) => Some(describe(&read_wav(p)?.0, &[], &Reductions::default())?.overall),
+        None => None,
+    };
+    let sections = Profile::new(&mix.audio).sections();
+    let original = describe(&mix.audio, &sections, &Reductions::default())?;
+    let mut song = Song {
+        schema_version: lastfader::SCHEMA_VERSION,
+        title: title_of(&a.input),
+        source: Input { path: mix.source.path.clone(), sha256: mix.source.sha256.clone() },
+        starting_point: a.starting_point,
+        destinations: dests.iter().map(|d| d.key.to_string()).collect(),
+        my_master,
+        reference,
+        passage: default_passage(&mix.audio, &sections, &original)?,
+        sections,
+        versions: vec![],
+        finished: vec![],
+    };
+    let mut warnings = Vec::new();
+    let point =
+        starting_point(&mix.audio, mix.source.measured.integrated_lufs, mix.source.measured.true_peak_dbtp);
+    if point.already_mastered == "likely" && !song.hands_off() {
+        warnings.push(
+            "This file looks mastered already, so this version limits it a second time. Ask if this is the sound they want. If so, start again with --starting-point mastered.".to_string(),
+        );
+    }
+    let mut recipe = Recipe::from_toml("schema_version = 1\n[saturation]\n")?;
+    recipe.name = "v1".into();
+    for (w, steps) in &words {
+        sound::apply(&mut recipe, w, *steps, None).or_else(|e| match e.code {
+            // Nothing to ease or raise before the first version exists; the target is set next.
+            "no_loudness_target" => {
+                recipe.delivery.loudness_offset_lu += if *w == "louder" { *steps } else { -*steps };
+                Ok(())
+            }
+            _ => Err(e),
+        })?;
+    }
+    let adapt = recipe.adapt.take();
+    let mut recipe = dests[0].apply(&recipe, song.hands_off());
+    recipe.adapt = adapt;
+    recipe.delivery.format = lastfader::Format::Pcm24;
+    recipe.delivery.sample_rate_hz = WORK_RATE;
+    let say = Say { from: "original", said: &a.said, meant: &a.meant, sound: &a.sound };
+    let made = make_version(&*b, st.path(), &mut song, &mix, &original, recipe, say)?;
+    let body = report(&song, &made, None, &original, warnings);
+    write_page(st.path(), &song, &*b, None)?;
+    save(st.path(), &song)?;
+    let dir = st.finish()?;
+    Ok(done(&dir, body, &made))
+}
+
+fn open_master(b: &dyn Backend, path: &Path, mix: &Audio) -> Result<Input> {
+    let audio = prepare(b, &read_wav(path)?.0)?;
+    if (audio.seconds() - mix.seconds()).abs() > 1.0 {
+        return Err(Error::invalid(
+            "different_length",
+            format!("the master is {:.0} s and the mix is {:.0} s", audio.seconds(), mix.seconds()),
+        )
+        .hint("Use a master of the same mix. For a different song, use --reference."));
+    }
+    Ok(Input { path: std::fs::canonicalize(path).unwrap_or(path.to_path_buf()), sha256: file_sha256(path)? })
+}
+
+/// Starts shortly before the loudest section, so the change into it can be heard.
+fn default_passage(mix: &Audio, sections: &[Section], d: &Description) -> Result<(f64, f64)> {
+    let len = 40f64.min(mix.seconds());
+    if sections.len() < 2 {
+        let (start, _) = loudest_passage(mix, len)?;
+        return Ok((start as f64 / mix.rate() as f64, len));
+    }
+    let loud = |r: &Reading| r.loudness_lufs.unwrap_or(f64::NEG_INFINITY);
+    let i = (0..sections.len())
+        .max_by(|x, y| loud(&d.sections[*x]).total_cmp(&loud(&d.sections[*y])).then(y.cmp(x)))
+        .unwrap_or(0);
+    Ok(((sections[i].start_seconds - 12.0).clamp(0.0, mix.seconds() - len), len))
+}
+
+struct Say<'a> {
+    from: &'a str,
+    said: &'a Option<String>,
+    meant: &'a Option<String>,
+    sound: &'a [String],
+}
+
+struct Made {
+    version: Version,
+    recipe: Recipe,
+    heard: Description,
+    loudness: Option<f64>,
+    level_note: Option<String>,
+    warnings: Vec<String>,
+}
+
+fn make_version(
+    b: &dyn Backend,
+    dir: &Path,
+    song: &mut Song,
+    mix: &Mix,
+    original: &Description,
+    mut recipe: Recipe,
+    say: Say,
+) -> Result<Made> {
+    let name = format!("v{}", song.versions.len() + 1);
+    recipe.name = name.clone();
+    let (recipe, adapted) = resolve(b, &mix.audio, &recipe)?;
+    let (recipe, stopped) = fit_level(b, &mix.audio, &recipe)?;
+    let st = Staging::new(&dir.join(&name))?;
+    let job = Job { recipe, adapted, parent: Some(say.from.to_string()) };
+    let (c, out) = save_take(b, &st, mix, 1, &job)?;
+    let (limiter, compressor) = reductions(&out);
+    let work = Reductions { limiter: limiter.as_deref(), compressor: compressor.as_deref() };
+    let heard = describe(&out.audio, &song.sections, &work)?;
+    session::write(
+        &st.path().join("heard.json"),
+        session::pretty(&json!({"original": original, "this": heard})),
+    )?;
+    let attempts = [json!({"id": c.id, "status": "ok", "audio": c.audio, "pcm_sha256": c.pcm_sha256})];
+    let parent = Some(say.from.to_string());
+    let made = Made {
+        version: Version {
+            name,
+            from: say.from.into(),
+            said: say.said.clone(),
+            meant: say.meant.clone(),
+            sound: say.sound.to_vec(),
+            created_unix: session::now(),
+        },
+        recipe: out.recipe.clone(),
+        heard,
+        loudness: c.report.output.integrated_lufs,
+        level_note: stopped.map(|t| short_of(t, &out)),
+        warnings: c.report.warnings.clone(),
+    };
+    save_run(b, st, mix, vec![c], &attempts, parent, "version", json!({"warnings": made.warnings}))?;
+    song.versions.push(made.version.clone());
+    Ok(made)
+}
+
+/// Explains a master that stopped before its loudness target.
+fn short_of(target: f64, out: &Rendered) -> String {
+    format!(
+        "Stopped at {} instead of {target:.1}. Going louder would take more than {:.1} dB off the busiest moments.",
+        unit(out.report.output.integrated_lufs, "LUFS"),
+        out.recipe.delivery.max_limiting_db
+    )
+}
+
+/// The previous version's recipe and readings, for saying what changed.
+struct Before {
+    name: String,
+    recipe: Recipe,
+    heard: Description,
+}
+
+fn report(
+    song: &Song,
+    made: &Made,
+    before: Option<&Before>,
+    original: &Description,
+    mut warnings: Vec<String>,
+) -> Value {
+    warnings.extend(made.warnings.iter().cloned());
+    let name = &made.version.name;
+    let rows: Vec<Value> = song
+        .sections
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            json!({
+                "section": s,
+                "original": original.sections[i],
+                "previous": before.map(|b| &b.heard.sections[i]),
+                "this": made.heard.sections[i],
+            })
+        })
+        .collect();
+    let changes: Vec<Value> = before.map_or(vec![], |b| {
+        differences(&b.recipe, &made.recipe)
+            .into_iter()
+            .map(|(k, f, t)| json!({"setting": k, "from": f, "to": t}))
+            .collect()
+    });
+    json!({
+        "source_sha256": song.source.sha256,
+        "title": song.title,
+        "version": made.version,
+        "destinations": song.destinations,
+        "starting_point": song.starting_point,
+        "changes": changes,
+        "effects": made.recipe.active_effects(),
+        "loudness_lufs": made.loudness,
+        "level_note": made.level_note,
+        "findings": {
+            "since_previous": before.map(|b| findings(&song.sections, (&b.name, &b.heard), (name, &made.heard))),
+            "against_original": findings(&song.sections, ("the original", original), (name, &made.heard)),
+        },
+        "readings": rows,
+        "tone_order": BANDS,
+        "reference": song.reference,
+        "page": "listen.html",
+        "artifacts": {
+            "page": "listen.html",
+            "audio": format!("{name}/audio/0001.wav"),
+            "recipe": format!("{name}/recipes/0001.toml"),
+        },
+        "warnings": warnings,
+    })
+}
+
+fn done(dir: &Path, mut body: Value, made: &Made) -> Outcome {
+    let mut text = format!("{} ({})\n", made.version.name, unit(made.loudness, "LUFS"));
+    let key =
+        if body["findings"]["since_previous"].is_array() { "since_previous" } else { "against_original" };
+    for f in body["findings"][key].as_array().into_iter().flatten() {
+        text.push_str(&format!("  {}\n", f.as_str().unwrap_or("")));
+    }
+    for n in made
+        .level_note
+        .iter()
+        .map(String::as_str)
+        .chain(body["warnings"].as_array().into_iter().flatten().filter_map(|w| w.as_str()))
+    {
+        text.push_str(&format!("Note: {n}\n"));
+    }
+    text.push_str(&format!("Listen: {}", dir.join("listen.html").display()));
+    body["run_dir"] = json!(dir);
+    Outcome { body, text, partial: false }
+}
+
+fn version_recipe(dir: &Path, name: &str) -> Result<(Run, Recipe)> {
+    let (d, run, takes) = session::load(&dir.join(name))?;
+    let recipe = session::load_recipe(&d, &takes[0])?;
+    Ok((run, recipe))
+}
+
+pub fn change(a: &ChangeArgs) -> Result<Outcome> {
+    let mut song = load(&a.song)?;
+    let words: Vec<_> = a.sound.iter().map(|w| sound::parse(w)).collect::<Result<_>>()?;
+    let from = song.version(a.from.as_deref())?.name.clone();
+    let (run, old) = version_recipe(&a.song, &from)?;
+    let now = &run.candidates[0].report;
+    let mut recipe = old.clone();
+    recipe.provenance = None;
+    for (w, steps) in &words {
+        sound::apply(&mut recipe, w, *steps, Some(now))?;
+    }
+    for s in &a.set {
+        let (k, v) = s.split_once('=').ok_or_else(|| {
+            Error::invalid("bad_setting", format!("'{s}' should look like compressor.ratio=2"))
+        })?;
+        recipe.set(k, v)?;
+    }
+    if recipe.adapt.is_none() && differences(&old, &recipe).is_empty() {
+        return Err(Error::invalid("nothing_changed", "that wouldn't change anything"));
+    }
+    let b = backend()?;
+    let mix = open_source(&a.song, &song, &*b)?;
+    let heard: Heard = session::read_json(&a.song.join(&from).join("heard.json"))?;
+    let mut warnings = Vec::new();
+    if words.len() + a.set.len() > 3 {
+        warnings.push(
+            "That's a lot of changes at once. If they don't like it, it'll be hard to tell why.".to_string(),
+        );
+    }
+    let say = Say { from: &from, said: &a.said, meant: &a.meant, sound: &a.sound };
+    let made = make_version(&*b, &a.song, &mut song, &mix, &heard.original, recipe, say)?;
+    let before = Before { name: from, recipe: old, heard: heard.this };
+    let body = report(&song, &made, Some(&before), &heard.original, warnings);
+    save(&a.song, &song)?;
+    write_page(&a.song, &song, &*b, None)?;
+    Ok(done(&a.song, body, &made))
+}
+
+pub fn status(dir: &Path) -> Result<Outcome> {
+    let song = load(dir)?;
+    let newest = song.version(None)?;
+    let heard: Heard = session::read_json(&dir.join(&newest.name).join("heard.json"))?;
+    let words: Vec<Value> = song
+        .versions
+        .iter()
+        .filter_map(|v| Some(json!({"said": v.said.as_ref()?, "meant": v.meant, "version": v.name})))
+        .collect();
+    let found = song.source.path.is_file();
+    let against = findings(&song.sections, ("the original", &heard.original), (&newest.name, &heard.this));
+    let mut text = format!("{} for {}\n", song.title, song.destinations.join(", "));
+    for v in &song.versions {
+        text.push_str(&format!("{} from {}", v.name, v.from));
+        if !v.sound.is_empty() {
+            text.push_str(&format!(": {}", v.sound.join(", ")));
+        }
+        if let Some(s) = &v.said {
+            text.push_str(&format!("  \"{s}\""));
+        }
+        text.push('\n');
+    }
+    if !found {
+        text.push_str("Note: the original mix has moved, so new versions can't be made until it's back.\n");
+    }
+    Ok(Outcome {
+        text: text.trim_end().into(),
+        body: json!({
+            "run_dir": dir,
+            "source_sha256": song.source.sha256,
+            "title": song.title,
+            "starting_point": song.starting_point,
+            "destinations": song.destinations,
+            "original_found": found,
+            "versions": song.versions,
+            "what_their_words_meant": words,
+            "newest": newest.name,
+            "findings": {"against_original": against},
+            "sections": song.sections,
+            "finished": song.finished,
+            "page": "listen.html",
+            "artifacts": {"page": "listen.html"},
+        }),
+        partial: false,
+    })
+}
+
+pub fn listen(a: &ListenArgs) -> Result<Outcome> {
+    let mut song = load(&a.song)?;
+    for v in &a.versions {
+        song.version(Some(v))?;
+    }
+    if a.versions.len() > 5 {
+        return Err(Error::invalid("too_many_versions", "choose up to 5 versions"));
+    }
+    let end = song.sections.last().map_or(0.0, |s| s.end_seconds);
+    if !(a.duration.is_finite() && (3.0..=120.0).contains(&a.duration)) {
+        return Err(Error::invalid("bad_passage", "--duration must be between 3 and 120 seconds"));
+    }
+    if let Some(s) = a.start {
+        if !(s.is_finite() && s >= 0.0 && s + 3.0 <= end) {
+            return Err(Error::invalid(
+                "bad_passage",
+                format!("--start must be between 0 and {:.0}", end - 3.0),
+            ));
+        }
+        song.passage = (s, a.duration.min(end - s));
+        save(&a.song, &song)?;
+    }
+    let b = backend()?;
+    let chosen = (!a.versions.is_empty()).then_some(a.versions.as_slice());
+    write_page(&a.song, &song, &*b, chosen)?;
+    let page = a.song.join("listen.html");
+    Ok(Outcome {
+        text: format!("Listen: {}", page.display()),
+        body: json!({
+            "run_dir": a.song,
+            "source_sha256": song.source.sha256,
+            "page": "listen.html",
+            "artifacts": {"page": "listen.html"},
+            "passage": {"start_seconds": song.passage.0, "seconds": song.passage.1},
+        }),
+        partial: false,
+    })
+}
+
+/// Writes the player: the original, their own master if there is one, then versions.
+fn write_page(dir: &Path, song: &Song, b: &dyn Backend, versions: Option<&[String]>) -> Result<()> {
+    let run: Run = session::read_json(&dir.join("v1/run.json"))?;
+    let source = session::locate_source(&run, Some(&song.source.path))?;
+    let original = prepare(b, &read_wav(&source)?.0)?;
+    let frames = original.frames();
+    let first = if song.hands_off() { "Your master" } else { "Original" };
+    let mut pads = vec![json!({"title": first, "note": null})];
+    let mut audio = vec![original];
+    if let Some(m) = &song.my_master {
+        if file_sha256(&m.path)? != m.sha256 {
+            return Err(Error::invalid(
+                "master_changed",
+                "your master has changed since this song was started",
+            ));
+        }
+        audio.push(prepare(b, &read_wav(&m.path)?.0)?.with_frames(frames));
+        pads.push(json!({"title": "Your master", "note": null}));
+    }
+    let names = versions.map_or_else(|| song.to_compare(), |v| v.iter().map(|n| n.to_lowercase()).collect());
+    for name in &names {
+        let v = song.version(Some(name))?;
+        let (d, _, takes) = session::load(&dir.join(name))?;
+        let wav = read_wav(&d.join(&takes[0].audio))?.0;
+        if takes[0].effects.is_empty() && song.hands_off() && names.len() == 1 {
+            // Untouched, so there's nothing to compare yet.
+            continue;
+        }
+        audio.push(wav.with_frames(frames));
+        let newest = song.versions.last().is_some_and(|l| l.name == v.name);
+        let title = if newest { format!("{} (newest)", v.name) } else { v.name.clone() };
+        let note = v.meant.clone().or_else(|| (!v.sound.is_empty()).then(|| plain(&v.sound)));
+        pads.push(json!({"title": title, "note": note}));
+    }
+    let rate = WORK_RATE as f64;
+    let refs: Vec<&Audio> = audio.iter().collect();
+    let (start, len) = song.passage;
+    let matched = match_passage(&refs, (start * rate) as usize, (len * rate) as usize)?;
+    let clips: Vec<String> = matched
+        .clips
+        .iter()
+        .map(|c| Ok(base64::engine::general_purpose::STANDARD.encode(encode_wav(c, FORMAT, 1)?)))
+        .collect::<Result<_>>()?;
+    let data = json!({"mode": "talk", "title": song.title, "songStart": start, "pads": pads, "clips": clips});
+    replace(&dir.join("listen.html"), page_html(&data).as_bytes())
+}
+
+#[derive(Serialize)]
+struct Check {
+    what: &'static str,
+    /// "ok", "note" or "warning".
+    result: &'static str,
+    detail: String,
+}
+
+pub fn finish(a: &FinishArgs) -> Result<Outcome> {
+    let mut song = load(&a.song)?;
+    let keys = if a.destinations.is_empty() { &song.destinations } else { &a.destinations };
+    let mut dests: Vec<Destination> = Vec::new();
+    for k in keys {
+        let d = destination::find(k)?;
+        if !dests.contains(&d) {
+            dests.push(d);
+        }
+    }
+    let version = song.version(a.version.as_deref())?.name.clone();
+    let (_, recipe) = version_recipe(&a.song, &version)?;
+    let b = backend()?;
+    let mix = open_source(&a.song, &song, &*b)?;
+    let m = &mix.source.measured;
+    let point = starting_point(&mix.audio, m.integrated_lufs, m.true_peak_dbtp);
+    let folder = (1..)
+        .map(|n| if n == 1 { "final".to_string() } else { format!("final-{n}") })
+        .find(|f| !a.song.join(f).exists())
+        .expect("some name is free");
+    let st = Staging::new(&a.song.join(&folder))?;
+    let recipes = st.dir("recipes")?;
+    let stem: String =
+        song.title.chars().map(|c| if c.is_alphanumeric() || " ._-".contains(c) { c } else { '-' }).collect();
+    let (mut files, mut text) = (Vec::new(), String::new());
+    for d in &dests {
+        let file = format!("{stem}-{}.wav", d.key);
+        let path = st.path().join(&file);
+        let mut r = d.apply(&recipe, song.hands_off());
+        let (mut tries, mut lossy);
+        let (out, note) = {
+            tries = 0;
+            loop {
+                let (fitted, stopped) = fit_level(&*b, &mix.audio, &r)?;
+                let out = render(&*b, &mix.audio, &fitted, &path)?;
+                lossy = Vec::new();
+                for c in d.codecs {
+                    if let Some(back) = b.through_codec(&out.audio, *c)? {
+                        lossy.push((*c, measure(&back)?.true_peak_dbtp.unwrap_or(f64::NEG_INFINITY)));
+                    }
+                }
+                let worst = lossy.iter().map(|l| l.1).fold(f64::NEG_INFINITY, f64::max);
+                tries += 1;
+                if worst > 0.0 && tries < 4 {
+                    // The encoder pushed peaks past full scale. Leave it more room.
+                    r.delivery.ceiling_dbtp =
+                        ((r.delivery.ceiling_dbtp - worst - 0.1) * 100.0).round() / 100.0;
+                    continue;
+                }
+                let note = stopped.map(|t| short_of(t, &out));
+                break (out, note);
+            }
+        };
+        let mut checks = checks(d, &song, &recipe, &out, note, &lossy, &point.already_mastered)?;
+        if tries > 1 {
+            checks.push(Check {
+                what: "headroom",
+                result: "note",
+                detail: "Left the peaks a little more room, because lossy copies were clipping.".into(),
+            });
+        }
+        session::write(&recipes.join(format!("{}.toml", d.key)), out.recipe.to_toml())?;
+        let o = &out.report.output;
+        text.push_str(&format!(
+            "{:<13} {:>11} {:>11}  {}\n",
+            d.name,
+            unit(o.integrated_lufs, "LUFS"),
+            unit(o.true_peak_dbtp, "dBTP"),
+            file
+        ));
+        for c in checks.iter().filter(|c| c.result != "ok") {
+            text.push_str(&format!(
+                "  {}: {}\n",
+                if c.result == "warning" { "Warning" } else { "Note" },
+                c.detail
+            ));
+        }
+        files.push(json!({
+            "destination": d.key,
+            "file": file,
+            "recipe": format!("recipes/{}.toml", d.key),
+            "measured": o,
+            "format": format!("{} at {} Hz", format_name(d.format), d.sample_rate_hz),
+            "pcm_sha256": out.audio.pcm_sha256(),
+            "checks": checks,
+            "listen_for": d.listen_for,
+        }));
+    }
+    let mut body = json!({
+        "source_sha256": song.source.sha256,
+        "title": song.title,
+        "version": version,
+        "files": files,
+        "artifacts": {"result": "result.json"},
+    });
+    session::write(
+        &st.path().join("result.json"),
+        session::pretty(&crate::envelope("finish", "ok", body.clone())),
+    )?;
+    let dir = st.finish()?;
+    song.finished.push(Finished {
+        folder,
+        version: version.clone(),
+        destinations: dests.iter().map(|d| d.key.to_string()).collect(),
+    });
+    save(&a.song, &song)?;
+    body["run_dir"] = json!(dir);
+    text.push_str(&format!("Made from {version}. Saved in {}", dir.display()));
+    Ok(Outcome { body, text, partial: false })
+}
+
+fn checks(
+    d: &Destination,
+    song: &Song,
+    version: &Recipe,
+    out: &Rendered,
+    level_note: Option<String>,
+    lossy: &[(destination::Codec, f64)],
+    already_mastered: &str,
+) -> Result<Vec<Check>> {
+    let mut c = Vec::new();
+    let mut add = |what, result, detail: String| c.push(Check { what, result, detail });
+    let o = &out.report.output;
+    let level = o.integrated_lufs.unwrap_or(f64::NEG_INFINITY);
+    match (&level_note, d.target_lufs) {
+        (Some(n), _) => add("loudness", "note", n.clone()),
+        (None, None) => add("loudness", "ok", format!("{level:.1} LUFS, left at the level of the mix.")),
+        (None, Some(_)) if song.hands_off() => {
+            add("loudness", "ok", format!("{level:.1} LUFS. Your sound and dynamics are unchanged."))
+        }
+        (None, Some(_)) => add("loudness", "ok", format!("{level:.1} LUFS.")),
+    }
+    let peak = o.true_peak_dbtp.unwrap_or(f64::NEG_INFINITY);
+    let fine = out.report.delivery.meets_ceiling == Some(true);
+    add("peaks", if fine { "ok" } else { "warning" }, format!("Highest peak is {peak:.1} dB."));
+    for (codec, p) in lossy {
+        let (result, detail) = if *p > 0.0 {
+            ("warning", format!("After {}, peaks reach {p:.1} dB and may distort.", codec.name()))
+        } else {
+            ("ok", format!("After {}, peaks reach {p:.1} dB.", codec.name()))
+        };
+        add("lossy copy", result, detail);
+    }
+    if ["social", "club"].contains(&d.key) {
+        let mono = loudness(&folded_to_mono(&out.audio))?.unwrap_or(f64::NEG_INFINITY);
+        let lost = level - mono;
+        if lost > 3.0 {
+            add(
+                "mono",
+                "warning",
+                format!("It gets {lost:.1} LU quieter on one speaker, so something may vanish in mono."),
+            );
+        } else {
+            add("mono", "ok", format!("It loses {:.1} LU on one speaker.", lost.max(0.0)));
+        }
+    }
+    if d.key == "social" {
+        let small = high_passed(&high_passed(&out.audio, 200.0), 200.0);
+        let lost = level - loudness(&small)?.unwrap_or(f64::NEG_INFINITY);
+        if lost > 3.0 {
+            add(
+                "phone speaker",
+                "warning",
+                format!("{lost:.1} LU of its loudness is bass that phone speakers barely play."),
+            );
+        } else {
+            add("phone speaker", "ok", format!("Only {:.1} LU of its loudness is deep bass.", lost.max(0.0)));
+        }
+    }
+    if d.key == "vinyl" {
+        if already_mastered != "no" || song.hands_off() {
+            add(
+                "limiting",
+                "warning",
+                "The source already looks limited. Cutting engineers prefer a version without a limiter, if there is one.".into(),
+            );
+        }
+        if version.clipper.enabled {
+            add("clipping", "note", "Left out the clipping, which doesn't suit vinyl.".into());
+        }
+        let bass = Profile::new(&out.audio).read(0.0, out.audio.seconds())?.bass_width_db;
+        if bass > -10.0 {
+            add(
+                "bass width",
+                "warning",
+                format!("The bass is wide ({bass:.1} dB side to mid), which can be hard to cut. Ask the cutting engineer, or center it with --set width.enabled=true --set width.mono_below_hz=120."),
+            );
+        } else {
+            add("bass width", "ok", "The bass is close to centered.".into());
+        }
+    }
+    Ok(c)
+}

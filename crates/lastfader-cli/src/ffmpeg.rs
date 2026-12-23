@@ -2,6 +2,7 @@
 //! Audio goes in and out as raw floats over pipes, so nothing touches disk and
 //! no user text ever reaches a filter: every value here is a validated number.
 use lastfader::audio::db_to_gain;
+use lastfader::destination::Codec;
 use lastfader::recipe::{Clipper, Compressor, Limiter, Recipe};
 use lastfader::{Audio, Backend, Error, Result};
 use std::io::{Read, Write};
@@ -15,6 +16,7 @@ const FILTERS: [&str; 8] =
 pub struct Ffmpeg {
     program: String,
     version: String,
+    encoders: Vec<String>,
 }
 
 impl Ffmpeg {
@@ -40,16 +42,19 @@ impl Ffmpeg {
             )
             .hint("Install a full FFmpeg build."));
         }
-        Ok(Self { program, version })
+        let encoders = run(&["-hide_banner", "-encoders"])?;
+        let encoders =
+            encoders.lines().filter_map(|l| l.split_whitespace().nth(1)).map(String::from).collect();
+        Ok(Self { program, version, encoders })
     }
 
-    fn run(&self, audio: &Audio, filter: &str, out_rate: u32) -> Result<Audio> {
+    /// Runs FFmpeg with `input` on stdin and returns what it writes to stdout.
+    fn pipe(&self, args: &[&str], input: Vec<u8>) -> Result<Vec<u8>> {
         let fail = |m: String| Error::runtime("ffmpeg_failed", m);
-        let (rate_in, rate_out) = (audio.rate().to_string(), out_rate.to_string());
         let mut child = Command::new(&self.program)
             .args(["-hide_banner", "-nostdin", "-v", "error"])
-            .args(["-f", "f32le", "-ar", &rate_in, "-ac", "2", "-i", "pipe:0"])
-            .args(["-af", filter, "-f", "f32le", "-ar", &rate_out, "-ac", "2", "pipe:1"])
+            .args(args)
+            .arg("pipe:1")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -58,7 +63,6 @@ impl Ffmpeg {
         let mut stdin = child.stdin.take().expect("piped");
         let mut stdout = child.stdout.take().expect("piped");
         let mut stderr = child.stderr.take().expect("piped");
-        let input: Vec<u8> = audio.samples().iter().flat_map(|s| s.to_le_bytes()).collect();
         let feed = std::thread::spawn(move || stdin.write_all(&input));
         let errors = std::thread::spawn(move || {
             let mut s = String::new();
@@ -71,14 +75,27 @@ impl Ffmpeg {
         let fed = feed.join().expect("feeder thread");
         let errors = errors.join().expect("stderr thread");
         if !status.success() || fed.is_err() {
-            return Err(fail(format!("FFmpeg failed on '{filter}': {}", errors.trim())));
+            return Err(fail(format!("FFmpeg failed: {}", errors.trim())));
         }
-        let samples: Vec<f32> =
-            bytes.chunks_exact(4).map(|b| f32::from_le_bytes(b.try_into().expect("4 bytes"))).collect();
-        let out = Audio::new(out_rate, samples)?;
+        Ok(bytes)
+    }
+
+    fn run(&self, audio: &Audio, filter: &str, out_rate: u32) -> Result<Audio> {
+        let (rate_in, rate_out) = (audio.rate().to_string(), out_rate.to_string());
+        let bytes = self.pipe(
+            &[
+                "-f", "f32le", "-ar", &rate_in, "-ac", "2", "-i", "pipe:0", "-af", filter, "-f", "f32le",
+                "-ar", &rate_out, "-ac", "2",
+            ],
+            to_bytes(audio),
+        )?;
+        let out = Audio::new(out_rate, from_bytes(&bytes))?;
         let expected = (audio.frames() as f64 * out_rate as f64 / audio.rate() as f64).round() as usize;
         if out.frames().abs_diff(expected) > 16 {
-            return Err(fail(format!("FFmpeg returned {} frames; expected {expected}", out.frames())));
+            return Err(Error::runtime(
+                "ffmpeg_failed",
+                format!("FFmpeg returned {} frames; expected {expected}", out.frames()),
+            ));
         }
         Ok(out.with_frames(expected))
     }
@@ -90,7 +107,32 @@ impl Ffmpeg {
     }
 }
 
+fn to_bytes(audio: &Audio) -> Vec<u8> {
+    audio.samples().iter().flat_map(|s| s.to_le_bytes()).collect()
+}
+fn from_bytes(bytes: &[u8]) -> Vec<f32> {
+    bytes.chunks_exact(4).map(|b| f32::from_le_bytes(b.try_into().expect("4 bytes"))).collect()
+}
+
 impl Backend for Ffmpeg {
+    fn through_codec(&self, audio: &Audio, codec: Codec) -> Result<Option<Audio>> {
+        let (encoder, rate, container) = match codec {
+            Codec::Vorbis => ("libvorbis", "160k", "ogg"),
+            Codec::Aac => ("aac", "256k", "adts"),
+            Codec::Mp3 => ("libmp3lame", "320k", "mp3"),
+        };
+        if !self.encoders.iter().any(|e| e == encoder) {
+            return Ok(None);
+        }
+        let r = audio.rate().to_string();
+        let raw = ["-f", "f32le", "-ar", &r, "-ac", "2"];
+        let mut args = raw.to_vec();
+        args.extend(["-i", "pipe:0", "-c:a", encoder, "-b:a", rate, "-f", container]);
+        let packed = self.pipe(&args, to_bytes(audio))?;
+        let mut args = vec!["-f", if container == "adts" { "aac" } else { container }, "-i", "pipe:0"];
+        args.extend(raw);
+        Ok(Some(Audio::new(audio.rate(), from_bytes(&self.pipe(&args, packed)?))?))
+    }
     fn name(&self) -> &str {
         "ffmpeg"
     }
@@ -109,6 +151,9 @@ impl Backend for Ffmpeg {
             let e = &r.eq;
             if e.bell_gain_db != 0.0 {
                 f.push(format!("equalizer=f={}:t=q:w={}:g={}", e.bell_hz, e.bell_q, e.bell_gain_db));
+            }
+            if e.low_mid_gain_db != 0.0 {
+                f.push(format!("equalizer=f={}:t=q:w={}:g={}", e.low_mid_hz, e.low_mid_q, e.low_mid_gain_db));
             }
             if e.low_shelf_gain_db != 0.0 {
                 f.push(format!("bass=f={}:t=q:w=0.707:g={}", e.low_shelf_hz, e.low_shelf_gain_db));
@@ -151,14 +196,20 @@ impl Backend for Ffmpeg {
         self.run_high(audio, &f)
     }
     fn limit(&self, audio: &Audio, l: &Limiter, limit_db: f64) -> Result<Audio> {
-        // level=0 turns off automatic gain; latency=1 removes the lookahead delay.
-        let f = format!(
-            "alimiter=level_in={:.10}:limit={:.10}:attack={}:release={}:level=0:latency=1",
-            db_to_gain(l.drive_db),
-            db_to_gain(limit_db),
-            l.attack_ms,
-            l.release_ms,
-        );
-        self.run_high(audio, &f)
+        self.run_high(audio, &limiter(l, limit_db))
     }
+    fn limit_draft(&self, audio: &Audio, l: &Limiter, limit_db: f64) -> Result<Audio> {
+        self.run(audio, &limiter(l, limit_db), audio.rate())
+    }
+}
+
+fn limiter(l: &Limiter, limit_db: f64) -> String {
+    // level=0 turns off automatic gain; latency=1 removes the lookahead delay.
+    format!(
+        "alimiter=level_in={:.10}:limit={:.10}:attack={}:release={}:level=0:latency=1",
+        db_to_gain(l.drive_db),
+        db_to_gain(limit_db),
+        l.attack_ms,
+        l.release_ms,
+    )
 }

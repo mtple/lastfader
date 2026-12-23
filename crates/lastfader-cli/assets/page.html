@@ -50,6 +50,8 @@ h2 { font-size: 19px; margin: 0; }
 .say strong { font-size: 22px; overflow-wrap: anywhere; }
 .say button { background: transparent; border-color: currentColor; color: inherit; }
 .keys, .small { font-size: 14px; }
+.pads.words { grid-template-columns: repeat(2, 1fr); }
+.words .pad { min-height: 84px; font-size: 20px; text-align: left; padding: 14px 16px; }
 .break { flex-basis: 100%; height: 0; }
 @media (hover: none) { .keys { display: none; } }
 </style>
@@ -90,6 +92,7 @@ const data = JSON.parse(holder.textContent);
 holder.textContent = "";
 const FADE = 0.012;
 const test = data.mode === "identify";
+const talk = data.mode === "talk";
 const count = test ? 2 : data.clips.length;
 let buffers = [], ctx = null, voices = [], playing = false, offset = 0, startedAt = 0, current = 0;
 let round = 0, picks = "", heard = new Set(), length = 1;
@@ -187,7 +190,8 @@ function draw() {
 function tick() {
   const p = position();
   if (document.activeElement !== $("seek") || playing) $("seek").value = String(Math.round(p / length * 1000));
-  $("time").textContent = Math.floor(p / 60) + ":" + String(Math.floor(p % 60)).padStart(2, "0");
+  const at = p + (data.songStart || 0);
+  $("time").textContent = Math.floor(at / 60) + ":" + String(Math.floor(at % 60)).padStart(2, "0");
   requestAnimationFrame(tick);
 }
 function button(text, click) {
@@ -204,6 +208,7 @@ function setupPick() {
   $("intro").textContent = data.names
     ? "Same passage, matched in volume. Switch as often as you like."
     : "Same passage, matched in volume, in random order. One may be your original. Switch as often as you like.";
+  if (count === 2) $("pads").classList.add("two");
   $("ask").textContent = "Your choice";
   const mark = (b, phrase) => {
     $("answers").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
@@ -221,6 +226,12 @@ function setupPick() {
     const b = button(text, () => mark(b, phrase));
     $("answers").append(b);
   }
+}
+function setupTalk() {
+  document.title = data.title;
+  $("title").textContent = data.title;
+  $("intro").textContent = "Same passage, matched in volume. Switch while it plays, then tell your agent what you hear in your own words. The clock shows the time in the song.";
+  $("pads").classList.add("words");
 }
 function setupRound() {
   heard = new Set();
@@ -259,9 +270,10 @@ function setupTest() {
   setupRound();
 }
 for (let i = 0; i < count; i++) {
-  const b = button(String(i + 1), () => { choose(i); if (!playing) start(); });
+  const b = button(talk ? data.pads[i].title : String(i + 1), () => { choose(i); if (!playing) start(); });
   b.className = "pad";
-  b.setAttribute("aria-label", "Listen to version " + (i + 1));
+  b.setAttribute("aria-label", "Listen to " + (talk ? data.pads[i].title : "version " + (i + 1)));
+  if (talk && data.pads[i].note) { const s = document.createElement("small"); s.textContent = data.pads[i].note; b.append(s); }
   if (data.names) { const s = document.createElement("small"); s.textContent = data.names[i]; b.append(s); }
   $("pads").append(b);
 }
@@ -286,8 +298,9 @@ addEventListener("keydown", e => {
   else if (e.key === "ArrowRight" && e.target !== $("seek")) seek(position() + 2);
 });
 load().then(() => {
-  test ? setupTest() : setupPick();
-  $("deck").hidden = false; $("choose").hidden = false;
+  talk ? setupTalk() : test ? setupTest() : setupPick();
+  $("deck").hidden = false; $("choose").hidden = talk;
+  if (talk) current = count - 1;
   draw(); tick();
 }).catch(e => {
   $("title").textContent = "This browser couldn't open the audio";

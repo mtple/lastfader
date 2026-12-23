@@ -1,5 +1,30 @@
 # M0 notes
 
+## The design
+
+The conversation is the interface. The musician listens and talks, the agent interprets, and Last Fader measures and makes the change.
+
+- **Do as little as the song needs, and say why.** With no sound words, the first version only sets loudness and peaks.
+- **Interpret first.** The agent makes its best guess at a vague request and says what it took it to mean. `--said` and `--meant` save both.
+- **Say so when the readings don't explain it.** The musician's ears win.
+- **Two inputs.** Where the song is going sets loudness, peaks and file format. How it should sound sets everything else. `finish` keeps the second and swaps the first.
+- **The blind test is a check, not the way in.** It's there when someone wonders if a change is really better.
+
+[agent-guide.md](../crates/lastfader-cli/assets/agent-guide.md) is what `lastfader guide` prints.
+
+## Starting guesses to check by ear
+
+None of these have been tuned on real music.
+
+- The size of one step for each sound word, in `sound.rs`
+- Stopping at 4 dB of limiting on the busiest 1% of moments
+- Loudness for CD, club and download
+- When a change is big enough to mention, in `describe.rs`
+- The warnings for wide bass on vinyl, mono and phone speakers
+- When a file counts as already mastered
+
+Bass width on vinyl is measured and flagged, not changed, because mastering engineers [disagree about centering it](https://www.soundonsound.com/sound-advice/q-how-does-mastering-differ-vinyl-and-digital-releases).
+
 ## Where this build differs from the coding handoff
 
 The handoff and the later plan disagreed in places. This build follows the later plan, plus the fixes agreed in review.
@@ -29,11 +54,18 @@ The suggested pass mark is 12 of 15 across three songs. Guessing gets there abou
 
 ## Not built yet
 
-- Native effects, and any use without FFmpeg beyond `analyze`, `compare` and `reveal`
-- Saturation, unlinked channels, and an export loudness target
-- Asking for a result, such as `compressor.avg_reduction_db=1.5`
+- Native EQ, compression, clipping and limiting. Punch, mono bass and output gain are native already.
+- Changing one section on its own, such as lifting just the chorus
+- Matching a reference automatically. It's measured, and the agent decides what to do with it.
+- Finding harsh S sounds. `finish` reminds people to listen for them on vinyl.
+- DDP images, album sequencing and song spacing
+- Saturation and unlinked channels
 - A published JSON Schema
 - Testing on macOS and Windows, or in Safari
+
+## Speed
+
+About 10 seconds for a new version and 15 seconds per finished file, for a 100-second song on a 2-core cloud machine. Most of that is limiting at 192 kHz.
 
 ## Listening evidence
 

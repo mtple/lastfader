@@ -157,16 +157,22 @@ impl Rng {
 /// Writes a WAV. PCM output gets one pass of seeded triangular dither.
 /// Samples that don't fit a PCM file are an error, never a silent clamp.
 pub fn write_wav(path: &Path, audio: &Audio, format: Format, dither_seed: u64) -> Result<()> {
-    let io =
-        |e: hound::Error| Error::runtime("write_failed", format!("cannot write {}: {e}", path.display()));
-    let (bits, sf) = match format {
+    std::fs::write(path, encode_wav(audio, format, dither_seed)?)
+        .map_err(|e| Error::runtime("write_failed", format!("cannot write {}: {e}", path.display())))
+}
+
+/// The bytes `write_wav` would write.
+pub fn encode_wav(audio: &Audio, format: Format, dither_seed: u64) -> Result<Vec<u8>> {
+    let io = |e: hound::Error| Error::runtime("write_failed", format!("cannot encode audio: {e}"));
+    let (bits, sample_format) = match format {
         Format::Pcm16 => (16, hound::SampleFormat::Int),
         Format::Pcm24 => (24, hound::SampleFormat::Int),
         Format::Float32 => (32, hound::SampleFormat::Float),
     };
     let spec =
-        hound::WavSpec { channels: 2, sample_rate: audio.rate(), bits_per_sample: bits, sample_format: sf };
-    let mut w = hound::WavWriter::create(path, spec).map_err(io)?;
+        hound::WavSpec { channels: 2, sample_rate: audio.rate(), bits_per_sample: bits, sample_format };
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    let mut w = hound::WavWriter::new(&mut bytes, spec).map_err(io)?;
     if format == Format::Float32 {
         for s in audio.samples() {
             w.write_sample(*s).map_err(io)?;
@@ -186,5 +192,6 @@ pub fn write_wav(path: &Path, audio: &Audio, format: Format, dither_seed: u64) -
             w.write_sample(v as i32).map_err(io)?;
         }
     }
-    w.finalize().map_err(io)
+    w.finalize().map_err(io)?;
+    Ok(bytes.into_inner())
 }

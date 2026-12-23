@@ -1,67 +1,94 @@
 # Last Fader
 
-An open-source audio mastering library and command-line tool for musicians and their agents.
+Master a song by talking about how it sounds.
 
-Make five versions of a mix, compare them blind at matched volume, pick one, and change one thing at a time. Every version renders from your original file, and the saved folder is all another agent needs to carry on.
+Last Fader is an open-source audio mastering library and command-line tool for musicians and their agents. You listen and say what you hear. Your agent decides what to change. Last Fader measures the song, makes the change, and keeps every version.
 
-**Status: early prototype (M0).** The commands, saved sessions and listening page are written in Rust. FFmpeg supplies the audio effects for now, behind a development feature. Native effects come next.
+> **You:** Master this for streaming and vinyl. I want it warmer, but don't lose the snare.
+>
+> **Agent:** Here's a first pass next to your original, at the same volume. I added a little low end and left the snare alone.
+>
+> **You:** The chorus feels smaller than the verse now.
+>
+> **Agent:** The limiter was holding the chorus back. I eased it off. Here's the new one next to the last one.
 
-## Try it
+**Status: early prototype (M0).** It has only been tested on synthetic audio so far. FFmpeg supplies most of the audio effects for now, behind a development feature.
 
-You need [Rust](https://rustup.rs) and [FFmpeg](https://ffmpeg.org), plus a stereo WAV at 44.1 or 48 kHz.
+## Set up
+
+You need [Rust](https://rustup.rs) and [FFmpeg](https://ffmpeg.org).
 
 ```sh
 cargo build --locked --release -p lastfader-cli --features prototype-ffmpeg
 alias lastfader="$PWD/target/release/lastfader"
-
-lastfader render mix.wav --variations 5 --out takes
-lastfader compare takes --blind --out listen
 ```
 
-Open `listen/index.html` and choose a number. Then find out what it was:
+Then tell your agent: *"Run `lastfader guide`, then help me master mix.wav."* Any agent that can run commands will work.
+
+## What the agent runs
 
 ```sh
-lastfader reveal listen --pick 3
+lastfader analyze mix.wav
+lastfader start mix.wav --out mysong --for streaming,vinyl --sound warmer
+lastfader change mysong --sound open --said "the chorus feels small" --meant "less limiting"
+lastfader status mysong
+lastfader finish mysong
 ```
 
-If it was take B, ease its compression and check whether you can hear the difference:
+Add `--json` to any command for one JSON object on stdout.
 
-```sh
-lastfader revise takes/B --set compressor.ratio=1.75 --out gentler
-lastfader compare takes/B gentler/A --blind --passage-from listen \
-  --identify less-compression --trials 5 --out review
-lastfader reveal review --picks 21121 --heard yes
-```
+**`analyze`** splits the song into sections and describes each one: loudness, punch, tone and width. It also looks for signs that a file has already been mastered.
 
-Add `--json` to any command for one JSON object on stdout. Run `lastfader <command> --help` for examples.
+**`start`** and **`change`** each save a new version and say what changed in plain words, such as "The limiter takes 2.9 dB off the biggest moments in section 2 (0:20 to 0:51)." They also update `mysong/listen.html`, an offline player that switches between your original, the last version and the newest at matched volume.
 
-No mix handy? `lastfader fixtures --out fx` writes synthetic test audio. It checks the software and says nothing about how the sounds work on real music.
+**`status`** has everything said so far, so a different agent can pick up the song tomorrow.
 
-## The five starting sounds
+**`finish`** makes one checked file per destination.
 
-| Take | Sound | What it does |
-|---|---|---|
-| A | Limiter alone | Drives a limiter 3 dB past the ceiling |
-| B | Forward | Presence EQ and clearly audible compression |
-| C | Warm | Shelf EQ and light compression |
-| D | Wider | 1 dB more side signal |
-| E | Clipped | Shaves 4 dB off the loudest peaks, then restores the level |
+### Sound words
 
-Each one measures the loudest 30 seconds of your mix and sets its threshold or drive to fit. The exact numbers are saved in `takes/recipes/`.
+warmer, brighter, darker, fuller, leaner, clearer, forward, smoother, punchier, tighter, looser, open, wider, narrower, louder, quieter
 
-## What's in a takes folder
+Each is a small step. `punchier=2` is a bigger one. Use `--set compressor.attack_ms=40` for exact control.
 
-| File | Contents |
+### Where the song starts
+
+| You have | Use |
 |---|---|
-| `audio/0002.wav` | Take B. 48 kHz, 24-bit, checked against a −1 dB true-peak ceiling |
-| `recipes/0002.toml` | Every setting needed to render it again |
-| `traces/0002.csv` | How much the compressor turned the music down, every 10 ms |
-| `result.json` | Everything the command reported |
-| `run.json` | The environment and the path to your original. Keep this private |
+| A finished mix | `start` as shown above |
+| A rough mix | `--starting-point rough` |
+| Your own master | `--starting-point mastered`, which leaves the sound alone |
+| Your own master and the mix without a limiter | Start from the mix and add `--my-master mine.wav` |
 
-`listen/index.html` contains playable copies of your music, so treat it as private too. `listen/private/key.json` says which number is which. Leave it closed until you've chosen.
+Add `--reference song.wav` to compare with a song you like.
 
-Nothing is uploaded, and your original is never changed.
+### Where the song is going
+
+| Destination | Loudness | Peaks | File | Also checked |
+|---|---|---|---|---|
+| streaming | −14 LUFS | −1 dB | 24-bit, 48 kHz | Ogg Vorbis and AAC copies |
+| social | −14 LUFS | −1 dB | 24-bit, 48 kHz | AAC copy, mono, phone speakers |
+| cd | up to −11 LUFS | −0.3 dB | 16-bit, 44.1 kHz | |
+| vinyl | left alone, no limiter | −3 dB | 24-bit, 48 kHz | bass width, earlier limiting |
+| club | up to −9 LUFS | −0.3 dB | 24-bit, 48 kHz | mono |
+| download | up to −11 LUFS | −1 dB | 24-bit, 48 kHz | MP3 copy |
+
+The streaming numbers follow [Spotify's guidance](https://support.spotify.com/artists/article/loudness-normalization/). The other loudness figures are starting points. If reaching one would take too much limiting, Last Fader stops short and says so.
+
+## Is it really better?
+
+Matched volume helps, but names still influence you. For a blind check:
+
+```sh
+lastfader compare mysong/v1 mysong/v2 --blind --out mysong/blind-1
+lastfader reveal mysong/blind-1 --pick 2
+```
+
+`render`, `revise` and `compare --identify` go further, with five fixed starting sounds and a five-round hearing test.
+
+## Your music stays yours
+
+Nothing is uploaded, and your original is never changed. A song folder holds playable copies of your music and what you said about it, so treat it as private. Your agent's own settings decide what it sends to its provider.
 
 ## Development
 

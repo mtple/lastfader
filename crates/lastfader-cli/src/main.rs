@@ -3,6 +3,7 @@ mod compare;
 mod ffmpeg;
 mod reveal;
 mod session;
+mod song;
 mod takes;
 
 use clap::{Args, Parser, Subcommand};
@@ -15,8 +16,8 @@ use std::path::PathBuf;
 #[command(
     name = "lastfader",
     version,
-    about = "Make versions of a mix, compare them blind, and change one thing at a time.",
-    after_help = "Typical session:\n  lastfader render mix.wav --variations 5 --out takes --json\n  lastfader compare takes --blind --out listen --json\n  (open listen/index.html and choose a number)\n  lastfader reveal listen --pick 3 --json\n  lastfader revise takes/B --set compressor.ratio=1.75 --out gentler --json\n  lastfader compare takes/B gentler/A --blind --passage-from listen --identify less-compression --trials 5 --out review --json\n  lastfader reveal review --picks 21121 --heard yes --json\n\nEvery command writes to a new folder and never changes your original.\nExit codes: 0 ok, 2 invalid input, 3 no result, 4 runtime failure, 5 partial batch."
+    about = "Master a song by talking about how it sounds.",
+    after_help = "Talking through a song with an agent:\n  lastfader guide                                      how an agent should work (read this first)\n  lastfader analyze mix.wav --json\n  lastfader start mix.wav --out mysong --for streaming,vinyl --sound warmer --json\n  lastfader change mysong --sound open --said \"the chorus feels small\" --json\n  lastfader finish mysong --json\n\nTesting sounds by ear:\n  render, revise, compare and reveal\n\nNothing is uploaded, and your original is never changed.\nExit codes: 0 ok, 2 invalid input, 3 no result, 4 runtime failure, 5 partial batch."
 )]
 struct Cli {
     /// Print one JSON object on stdout, including for errors.
@@ -28,9 +29,39 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Measure a stereo WAV: loudness, peaks and its loudest passage.
+    /// How an agent should use Last Fader with a musician.
+    Guide,
+    /// Describe a song section by section, and spot one that's already mastered.
     #[command(after_help = "Example:\n  lastfader analyze mix.wav --json")]
-    Analyze { input: PathBuf },
+    Analyze {
+        input: PathBuf,
+        /// Another song to compare it with.
+        #[arg(long)]
+        reference: Option<PathBuf>,
+    },
+    /// Start a song folder and make the first version.
+    #[command(
+        after_help = "Example:\n  lastfader start mix.wav --out mysong --for streaming,vinyl --sound warmer --said \"warm, keep the snare\" --json\n\nInput: stereo WAV at 44.1 or 48 kHz. The folder keeps every version, what was said about each, and a listening page."
+    )]
+    Start(StartArgs),
+    /// Change how it sounds and save the result as a new version.
+    #[command(
+        after_help = "Examples:\n  lastfader change mysong --sound open --said \"the chorus feels small\" --meant \"less limiting\" --json\n  lastfader change mysong --from v1 --sound punchier=2,brighter --json\n  lastfader change mysong --set compressor.attack_ms=40 --json\n\nSound words, each a small step (add =2 for more, =0.5 for less):\n  warmer brighter darker fuller leaner clearer forward smoother\n  punchier tighter looser open wider narrower louder quieter"
+    )]
+    Change(ChangeArgs),
+    /// Show everything known about a song, for picking it up again.
+    #[command(after_help = "Example:\n  lastfader status mysong --json")]
+    Status { song: PathBuf },
+    /// Rebuild the listening page, for another passage or other versions.
+    #[command(
+        after_help = "Examples:\n  lastfader listen mysong --start 60 --duration 40 --json\n  lastfader listen mysong --versions v1,v3 --json"
+    )]
+    Listen(ListenArgs),
+    /// Make and check the finished files for each destination.
+    #[command(
+        after_help = "Examples:\n  lastfader finish mysong --json\n  lastfader finish mysong --version v2 --for streaming,social,cd,vinyl,club,download --json"
+    )]
+    Finish(FinishArgs),
     /// Render takes of a mix: the five starting sounds, or one recipe.
     #[command(
         after_help = "Examples:\n  lastfader render mix.wav --variations 5 --out takes --json\n  lastfader render mix.wav --recipe takes/recipes/0002.toml --out replay --json\n\nInput: stereo WAV at 44.1 or 48 kHz. Output: 48 kHz, 24-bit, -1 dB true-peak ceiling unless the recipe says otherwise."
@@ -59,6 +90,88 @@ enum Cmd {
         #[arg(long, default_value_t = 42)]
         seed: u64,
     },
+}
+
+#[derive(Args)]
+pub struct StartArgs {
+    pub input: PathBuf,
+    /// The new song folder.
+    #[arg(long)]
+    pub out: PathBuf,
+    /// Where it's going: streaming, social, cd, vinyl, club, download.
+    #[arg(long = "for", value_delimiter = ',', default_value = "streaming")]
+    pub destinations: Vec<String>,
+    /// How it should sound, such as warmer,punchier=2.
+    #[arg(long, value_delimiter = ',')]
+    pub sound: Vec<String>,
+    /// What kind of file this is. "mastered" leaves the sound alone.
+    #[arg(long, value_enum, default_value = "mix")]
+    pub starting_point: StartingPoint,
+    /// The musician's own master of the same mix, to compare against.
+    #[arg(long)]
+    pub my_master: Option<PathBuf>,
+    /// Another song whose sound they like.
+    #[arg(long)]
+    pub reference: Option<PathBuf>,
+    /// The musician's own words.
+    #[arg(long)]
+    pub said: Option<String>,
+    /// What you took them to mean.
+    #[arg(long)]
+    pub meant: Option<String>,
+}
+
+#[derive(Clone, Copy, PartialEq, clap::ValueEnum, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StartingPoint {
+    Rough,
+    Mix,
+    Mastered,
+}
+
+#[derive(Args)]
+pub struct ChangeArgs {
+    pub song: PathBuf,
+    /// Sound words, such as warmer,open=2.
+    #[arg(long, value_delimiter = ',', required_unless_present = "set")]
+    pub sound: Vec<String>,
+    /// An exact setting, such as compressor.attack_ms=40. Repeatable.
+    #[arg(long, value_name = "SETTING=VALUE")]
+    pub set: Vec<String>,
+    /// The version to change. Default: the newest.
+    #[arg(long)]
+    pub from: Option<String>,
+    /// The musician's own words.
+    #[arg(long)]
+    pub said: Option<String>,
+    /// What you took them to mean.
+    #[arg(long)]
+    pub meant: Option<String>,
+}
+
+#[derive(Args)]
+pub struct ListenArgs {
+    pub song: PathBuf,
+    /// Versions to include, such as v1,v3. Default: the newest and what it came from.
+    #[arg(long, value_delimiter = ',')]
+    pub versions: Vec<String>,
+    /// Passage start in seconds.
+    #[arg(long)]
+    pub start: Option<f64>,
+    /// Passage length in seconds.
+    #[arg(long, default_value_t = 40.0)]
+    pub duration: f64,
+}
+
+#[derive(Args)]
+pub struct FinishArgs {
+    pub song: PathBuf,
+    /// Default: the newest version.
+    #[arg(long)]
+    pub version: Option<String>,
+    /// Default: the destinations given at the start.
+    #[arg(long = "for", value_delimiter = ',')]
+    pub destinations: Vec<String>,
 }
 
 #[derive(Args)]
@@ -203,7 +316,19 @@ fn main() {
         Err(e) => e.exit(),
     };
     let (name, result) = match &cli.command {
-        Cmd::Analyze { input } => ("analyze", takes::analyze(input)),
+        Cmd::Guide => {
+            let text = include_str!("../assets/agent-guide.md");
+            (
+                "guide",
+                Ok(Outcome { body: json!({ "guide": text }), text: text.trim_end().into(), partial: false }),
+            )
+        }
+        Cmd::Analyze { input, reference } => ("analyze", takes::analyze(input, reference.as_deref())),
+        Cmd::Start(a) => ("start", song::start(a)),
+        Cmd::Change(a) => ("change", song::change(a)),
+        Cmd::Status { song } => ("status", song::status(song)),
+        Cmd::Listen(a) => ("listen", song::listen(a)),
+        Cmd::Finish(a) => ("finish", song::finish(a)),
         Cmd::Render(a) => ("render", takes::render(a)),
         Cmd::Revise(a) => ("revise", takes::revise(a)),
         Cmd::Compare(a) => ("compare", compare::compare(a)),

@@ -14,6 +14,13 @@ use serde_json::json;
 use std::path::PathBuf;
 
 const PAGE: &str = include_str!("../assets/page.html");
+
+/// Puts a page's data into the player.
+pub fn page_html(data: &serde_json::Value) -> String {
+    // Keep "</script>" in a file name from ending the script block.
+    PAGE.replace("__LASTFADER_DATA__", &data.to_string().replace('<', "\\u003c"))
+}
+
 /// Below this, a compression change is probably too small to hear. A starting guess.
 const SUBTLE_DB: f64 = 1.0;
 
@@ -228,9 +235,7 @@ pub fn compare(a: &CompareArgs) -> Result<Outcome> {
         "trial": trial_id, "mode": mode, "question": question, "rounds": rounds,
         "names": names, "clips": encoded,
     });
-    // Keep "</script>" in a file name from ending the script block.
-    let data = data.to_string().replace('<', "\\u003c");
-    session::write(&st.path().join("index.html"), PAGE.replace("__LASTFADER_DATA__", &data))?;
+    session::write(&st.path().join("index.html"), page_html(&data))?;
     session::write(&st.path().join("trial.json"), session::pretty(&trial))?;
     let key = Key { trial_id: trial_id.clone(), choices: entries, answers, question };
     session::write(&st.dir("private")?.join("key.json"), session::pretty(&key))?;

@@ -1,4 +1,6 @@
 use lastfader::audio::{read_wav, write_wav, Audio, Format};
+use lastfader::describe::{describe, findings, starting_point, Profile, Reductions};
+use lastfader::dsp::{mono_below, punch};
 use lastfader::meter::{loudest_passage, measure, GainTrace};
 use lastfader::preview::{level_difference_db, match_passage, spread_lu};
 use lastfader::recipe::{presets, Recipe};
@@ -113,4 +115,54 @@ fn recipes_round_trip_and_reject_mistakes() {
     assert_eq!(r, same, "a refused change must leave the recipe alone");
     assert_eq!(Recipe::from_toml("schema_version = 1\nmystery = 2").unwrap_err().code, "bad_recipe");
     assert_eq!(Recipe::from_toml("schema_version = 9").unwrap_err().code, "unsupported_schema");
+}
+
+#[test]
+fn finds_where_the_song_changes() {
+    // The test song changes level at 20, 50 and 70 seconds.
+    let song = fixtures::song(48_000, 42);
+    let starts: Vec<f64> = Profile::new(&song).sections().iter().map(|s| s.start_seconds).collect();
+    assert_eq!(starts.len(), 4, "{starts:?}");
+    for (found, real) in starts.iter().zip([0.0, 20.0, 50.0, 70.0]) {
+        assert!((found - real).abs() <= 1.0, "{starts:?}");
+    }
+    let steady = fixtures::tone(48_000, 300.0, -12.0, 40.0);
+    assert_eq!(Profile::new(&steady).sections().len(), 1);
+}
+
+#[test]
+fn findings_name_real_changes_and_stay_quiet_otherwise() {
+    let song = fixtures::song(48_000, 42);
+    let sections = Profile::new(&song).sections();
+    let read = |a: &Audio| describe(a, &sections, &Reductions::default()).unwrap();
+    let before = read(&song);
+    let same = findings(&sections, ("the original", &before), ("v1", &read(&song.gained(-3.0))));
+    assert!(same.is_empty(), "a volume change alone is not a change in sound: {same:?}");
+    let sharp = findings(&sections, ("the original", &before), ("v1", &read(&punch(&song, 6.0))));
+    assert!(sharp.iter().any(|f| f.starts_with("Hits are sharper")), "{sharp:?}");
+}
+
+#[test]
+fn mono_below_centers_only_the_bass() {
+    let rate = 48_000;
+    let side = |hz: f64| {
+        let t = fixtures::tone(rate, hz, -12.0, 2.0);
+        let s = t.samples().chunks_exact(2).flat_map(|f| [f[0], -f[1]]).collect();
+        Audio::new(rate, s).unwrap()
+    };
+    let kept = |hz: f64| mono_below(&side(hz), 120.0).slice(48_000, 48_000).sample_peak_db() + 12.0;
+    assert!(kept(40.0) < -15.0, "{}", kept(40.0));
+    assert!(kept(1000.0).abs() < 0.2, "{}", kept(1000.0));
+}
+
+#[test]
+fn spots_a_file_that_was_already_limited() {
+    let song = fixtures::song(48_000, 42);
+    let check = |a: &Audio| {
+        let m = measure(a).unwrap();
+        starting_point(a, m.integrated_lufs, m.true_peak_dbtp).already_mastered
+    };
+    assert_eq!(check(&song), "no");
+    let squashed = song.gained(16.0).samples().iter().map(|s| s.clamp(-0.9, 0.9)).collect();
+    assert_eq!(check(&Audio::new(48_000, squashed).unwrap()), "likely");
 }

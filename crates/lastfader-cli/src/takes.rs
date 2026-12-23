@@ -2,6 +2,7 @@
 use crate::session::{self, Candidate, Run, Source, Staging};
 use crate::{backend, Outcome, RenderArgs, ReviseArgs};
 use lastfader::audio::file_sha256;
+use lastfader::describe::{describe, starting_point, Profile, Reductions, BANDS};
 use lastfader::meter::{loudest_passage, GainTrace, METER};
 use lastfader::recipe::{presets, Adapted, Provenance};
 use lastfader::render::{prepare, render as render_file, resolve, Rendered};
@@ -11,33 +12,61 @@ use lastfader::{
 use serde_json::{json, Value};
 use std::path::Path;
 
-pub fn analyze(input: &Path) -> Result<Outcome> {
+pub fn analyze(input: &Path, reference: Option<&Path>) -> Result<Outcome> {
     let (audio, info) = read_wav(input)?;
     let m = measure(&audio)?;
     let (start, len) = loudest_passage(&audio, 30.0)?;
     let rate = audio.rate() as f64;
     let warnings = source_warnings(&audio);
-    let text = format!(
-        "Loudness   {}\nTrue peak  {}\nLoudest 30 seconds start at {:.0} s",
+    let point = starting_point(&audio, m.integrated_lufs, m.true_peak_dbtp);
+    let sections = Profile::new(&audio).sections();
+    let d = describe(&audio, &sections, &Reductions::default())?;
+    let reference = match reference {
+        Some(p) => {
+            let (r, _) = read_wav(p)?;
+            Some(describe(&r, &[], &Reductions::default())?.overall)
+        }
+        None => None,
+    };
+    let mut text = format!(
+        "Loudness   {}\nTrue peak  {}\nAlready mastered? {}\n",
         unit(m.integrated_lufs, "LUFS"),
         unit(m.true_peak_dbtp, "dBTP"),
-        start as f64 / rate
+        point.already_mastered
     );
+    for e in &point.evidence {
+        text.push_str(&format!("  {e}\n"));
+    }
+    for (s, r) in sections.iter().zip(&d.sections) {
+        text.push_str(&format!(
+            "{:<30} {:>11}   punch {:.1} dB\n",
+            s.label(),
+            unit(r.loudness_lufs, "LUFS"),
+            r.punch_db
+        ));
+    }
+    let rows: Vec<Value> =
+        sections.iter().zip(&d.sections).map(|(s, r)| json!({"section": s, "reading": r})).collect();
     Ok(Outcome {
         body: json!({
             "source_sha256": file_sha256(input)?,
             "format": info,
             "measured": m,
             "meter": METER,
+            "starting_point": point,
+            "overall": d.overall,
+            "sections": rows,
+            "tone_order": BANDS,
+            "reference": reference,
             "loudest_passage": {"start_seconds": start as f64 / rate, "seconds": len as f64 / rate},
             "warnings": warnings,
         }),
-        text,
+        text: text.trim_end().into(),
         partial: false,
     })
 }
 
-fn unit(v: Option<f64>, u: &str) -> String {
+pub fn unit(v: Option<f64>, u: &str) -> String {
     v.map_or("not measurable".into(), |v| format!("{v:.1} {u}"))
 }
 
@@ -53,25 +82,31 @@ fn source_warnings(a: &Audio) -> Vec<String> {
     w
 }
 
-struct Job {
-    recipe: Recipe,
-    adapted: Option<Adapted>,
-    parent: Option<String>,
+pub struct Job {
+    pub recipe: Recipe,
+    pub adapted: Option<Adapted>,
+    pub parent: Option<String>,
 }
 
-struct Mix {
-    audio: Audio,
-    source: Source,
+pub struct Mix {
+    pub audio: Audio,
+    pub source: Source,
 }
 
-fn open_mix(b: &dyn Backend, input: &Path) -> Result<Mix> {
+pub fn open_mix(b: &dyn Backend, input: &Path) -> Result<Mix> {
     let (native, format) = read_wav(input)?;
     let path = std::fs::canonicalize(input).unwrap_or_else(|_| input.to_path_buf());
     let source = Source { path, sha256: file_sha256(input)?, format, measured: measure(&native)? };
     Ok(Mix { audio: prepare(b, &native)?, source })
 }
 
-fn save_take(b: &dyn Backend, st: &Staging, mix: &Mix, n: usize, job: &Job) -> Result<(Candidate, Rendered)> {
+pub fn save_take(
+    b: &dyn Backend,
+    st: &Staging,
+    mix: &Mix,
+    n: usize,
+    job: &Job,
+) -> Result<(Candidate, Rendered)> {
     let id = format!("{n:04}");
     let audio = format!("audio/{id}.wav");
     st.dir("audio")?;
@@ -108,7 +143,7 @@ fn save_take(b: &dyn Backend, st: &Staging, mix: &Mix, n: usize, job: &Job) -> R
 }
 
 #[allow(clippy::too_many_arguments)]
-fn finish(
+pub fn save_run(
     b: &dyn Backend,
     st: Staging,
     mix: &Mix,
@@ -212,12 +247,12 @@ pub fn render(a: &RenderArgs) -> Result<Outcome> {
         return Err(failures.remove(0).1);
     }
     let partial = !failures.is_empty();
-    let text = describe(&done, &a.out, &warnings);
+    let text = summary(&done, &a.out, &warnings);
     let body = json!({
         "warnings": warnings,
         "failures": failures.into_iter().map(|f| f.0).collect::<Vec<_>>(),
     });
-    let body = finish(&*b, st, &mix, done, &attempts, None, "render", body)?;
+    let body = save_run(&*b, st, &mix, done, &attempts, None, "render", body)?;
     Ok(Outcome { body, text, partial })
 }
 
@@ -230,7 +265,7 @@ fn same_as_original(mix: &Audio, take: &Audio) -> bool {
     lastfader::preview::residual_db(&scaled, take) < -50.0
 }
 
-fn describe(cs: &[Candidate], out: &Path, warnings: &[String]) -> String {
+fn summary(cs: &[Candidate], out: &Path, warnings: &[String]) -> String {
     let mut s = String::new();
     for c in cs {
         s.push_str(&format!(
@@ -337,7 +372,7 @@ pub fn revise(a: &ReviseArgs) -> Result<Outcome> {
     text.push_str(&format!("Saved as A in {}", a.out.display()));
     let attempts = [json!({"id": c.id, "status": "ok", "audio": c.audio, "pcm_sha256": c.pcm_sha256})];
     let body = json!({"warnings": warnings, "change": diff});
-    let body = finish(&*b, st, &mix, vec![c], &attempts, Some(parent_ref), "revise", body)?;
+    let body = save_run(&*b, st, &mix, vec![c], &attempts, Some(parent_ref), "revise", body)?;
     Ok(Outcome { body, text, partial: false })
 }
 

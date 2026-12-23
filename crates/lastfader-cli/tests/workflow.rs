@@ -51,6 +51,18 @@ fn analyze_needs_no_effects() {
     assert!(v["measured"]["integrated_lufs"].as_f64().unwrap() < 0.0);
 }
 
+#[test]
+fn the_agent_guide_names_real_commands_and_words() {
+    let t = tempfile::tempdir().unwrap();
+    let guide = ok(t.path(), &["guide"])["guide"].as_str().unwrap().to_string();
+    for (word, _) in lastfader::sound::WORDS {
+        assert!(guide.contains(word), "the guide should list '{word}'");
+    }
+    for d in lastfader::destination::ALL {
+        assert!(guide.contains(d.key), "the guide should list '{}'", d.key);
+    }
+}
+
 #[cfg(not(feature = "prototype-ffmpeg"))]
 #[test]
 fn a_build_without_effects_says_so() {
@@ -220,5 +232,170 @@ mod with_effects {
         assert_eq!((info.sample_rate_hz, a.frames()), (48_000, 20 * 48_000));
         let c = ok(t.path(), &["compare", "takes", "--blind", "--duration", "5", "--out", "listen"]);
         assert_eq!(c["choices"], 2);
+    }
+
+    fn song(rate: u32) -> tempfile::TempDir {
+        let t = tempfile::tempdir().unwrap();
+        save_mix(&t.path().join("Night Drive.wav"), rate);
+        t
+    }
+    fn texts(v: &Value) -> String {
+        v.as_array()
+            .map_or(String::new(), |a| a.iter().filter_map(|f| f.as_str()).collect::<Vec<_>>().join(" "))
+    }
+
+    #[test]
+    fn a_conversation_from_first_words_to_finished_files() {
+        let t = song(44_100);
+        let d = t.path();
+        let original = std::fs::read(d.join("Night Drive.wav")).unwrap();
+        let v1 = ok(
+            d,
+            &[
+                "start",
+                "Night Drive.wav",
+                "--out",
+                "nd",
+                "--for",
+                "streaming,cd,vinyl",
+                "--said",
+                "keep it natural",
+                "--meant",
+                "loudness only",
+            ],
+        );
+        assert_eq!(v1["version"]["name"], "v1");
+        assert!((v1["loudness_lufs"].as_f64().unwrap() + 14.0).abs() <= 0.2, "{v1}");
+
+        // One idea, saved in their words, measured against the version before it.
+        let v2 = ok(
+            d,
+            &[
+                "change",
+                "nd",
+                "--sound",
+                "open",
+                "--said",
+                "the chorus feels small",
+                "--meant",
+                "less limiting",
+            ],
+        );
+        assert_eq!(v2["version"]["from"], "v1");
+        assert!(!v2["changes"].as_array().unwrap().is_empty());
+        let limiting = |v: &Value| {
+            let rows = v["readings"].as_array().unwrap();
+            rows.iter().filter_map(|r| r["this"]["limiting_db"].as_f64()).fold(0.0, f64::max)
+        };
+        assert!(limiting(&v2) < limiting(&v1), "{} vs {}", limiting(&v2), limiting(&v1));
+
+        // Words must do what they say.
+        let v3 = ok(d, &["change", "nd", "--from", "v1", "--sound", "punchier=3"]);
+        assert!(!texts(&v3["findings"]["since_previous"]).contains("softer"), "{v3}");
+        let page = std::fs::read_to_string(d.join("nd/listen.html")).unwrap();
+        for pad in ["Original", "v1", "v2", "v3 (newest)"] {
+            assert!(page.contains(&format!("\"title\":\"{pad}\"")), "the page should offer {pad}");
+        }
+
+        // A different agent, with nothing but the folder.
+        let s = ok(d, &["status", "nd"]);
+        assert_eq!(s["newest"], "v3");
+        assert_eq!(s["what_their_words_meant"][1]["said"], "the chorus feels small");
+        assert_eq!(s["what_their_words_meant"][1]["meant"], "less limiting");
+
+        // Versions work with the blind test too.
+        let c = ok(d, &["compare", "nd/v1", "nd/v3", "--blind", "--duration", "5", "--out", "nd/blind-1"]);
+        assert_eq!(c["choices"], 3);
+
+        let f = ok(d, &["finish", "nd", "--version", "v1", "--for", "streaming,social,cd,vinyl"]);
+        let files = f["files"].as_array().unwrap();
+        for (file, (rate, bits, ceiling)) in
+            files.iter().zip([(48_000, 24, -1.0), (48_000, 24, -1.0), (44_100, 16, -0.3), (48_000, 24, -3.0)])
+        {
+            let (audio, info) = read_wav(&d.join("nd/final").join(file["file"].as_str().unwrap())).unwrap();
+            assert_eq!((info.sample_rate_hz, info.bits), (rate, bits), "{file}");
+            assert!(file["measured"]["true_peak_dbtp"].as_f64().unwrap() <= ceiling, "{file}");
+            assert!((audio.seconds() - 20.0).abs() < 0.001);
+            assert!(file["checks"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|c| c["what"] != "peaks" || c["result"] == "ok"));
+        }
+        let vinyl = std::fs::read_to_string(d.join("nd/final/recipes/vinyl.toml")).unwrap();
+        assert!(!lastfader::Recipe::from_toml(&vinyl).unwrap().limiter.enabled, "vinyl gets no limiter");
+        let again = ok(d, &["finish", "nd", "--version", "v1", "--for", "streaming"]);
+        assert_eq!(again["run_dir"], "nd/final-2", "earlier files are never replaced");
+        assert_eq!(again["files"][0]["pcm_sha256"], files[0]["pcm_sha256"], "same version, same file");
+        assert_eq!(std::fs::read(d.join("Night Drive.wav")).unwrap(), original);
+    }
+
+    #[test]
+    fn a_song_they_already_mastered_is_left_alone() {
+        let t = song(48_000);
+        let d = t.path();
+        let mix = read_wav(&d.join("Night Drive.wav")).unwrap().0;
+        let loud = mix.gained(14.0).samples().iter().map(|s| s.clamp(-0.95, 0.95)).collect();
+        write_wav(&d.join("mine.wav"), &Audio::new(48_000, loud).unwrap(), Format::Pcm24, 1).unwrap();
+        let v = ok(d, &["start", "mine.wav", "--out", "warned"]);
+        assert!(texts(&v["warnings"]).contains("looks mastered already"), "{v}");
+
+        let v = ok(
+            d,
+            &[
+                "start",
+                "mine.wav",
+                "--out",
+                "mine",
+                "--starting-point",
+                "mastered",
+                "--for",
+                "streaming,vinyl",
+            ],
+        );
+        assert_eq!(v["effects"].as_array().unwrap().len(), 0);
+        assert_eq!(texts(&v["findings"]["against_original"]), "", "nothing about the sound should change");
+        let f = ok(d, &["finish", "mine"]);
+        let vinyl = f["files"][1]["checks"].to_string();
+        assert!(vinyl.contains("version without a limiter"), "{vinyl}");
+
+        // Their master can sit beside a cleaner mix as the sound to aim for.
+        let v = ok(
+            d,
+            &[
+                "start",
+                "Night Drive.wav",
+                "--out",
+                "both",
+                "--my-master",
+                "mine.wav",
+                "--reference",
+                "mine.wav",
+            ],
+        );
+        assert!(v["reference"]["loudness_lufs"].is_number());
+        assert!(std::fs::read_to_string(d.join("both/listen.html")).unwrap().contains("Your master"));
+    }
+
+    #[test]
+    fn mistakes_in_a_conversation_leave_the_song_as_it_was() {
+        let t = song(48_000);
+        let d = t.path();
+        ok(d, &["start", "Night Drive.wav", "--out", "nd", "--for", "vinyl"]);
+        let before = std::fs::read(d.join("nd/song.json")).unwrap();
+        for (args, code) in [
+            (vec!["change", "nd", "--sound", "sparklier"], "unknown_sound"),
+            (vec!["change", "nd", "--sound", "warmer=9"], "bad_steps"),
+            (vec!["change", "nd", "--sound", "looser"], "effect_is_off"),
+            (vec!["change", "nd", "--sound", "louder"], "no_loudness_target"),
+            (vec!["change", "nd", "--from", "v7", "--sound", "warmer"], "version_not_found"),
+            (vec!["finish", "nd", "--for", "cassette"], "unknown_destination"),
+            (vec!["status", "nowhere"], "song_not_found"),
+        ] {
+            let (exit, v) = run(d, &args);
+            assert_eq!((exit, v["error"]["code"].as_str()), (2, Some(code)), "{args:?}");
+        }
+        assert_eq!(std::fs::read(d.join("nd/song.json")).unwrap(), before);
+        assert!(!d.join("nd/v2").exists());
     }
 }

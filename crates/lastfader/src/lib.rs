@@ -4,12 +4,16 @@
 //! The library never prints, never touches the network and never modifies its input.
 
 pub mod audio;
+pub mod describe;
+pub mod destination;
+pub mod dsp;
 pub mod error;
 pub mod fixtures;
 pub mod meter;
 pub mod preview;
 pub mod recipe;
 pub mod render;
+pub mod sound;
 
 pub use audio::{read_wav, write_wav, Audio, Format, WavInfo};
 pub use error::{Error, Result};
