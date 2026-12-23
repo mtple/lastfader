@@ -1,0 +1,190 @@
+use crate::error::{Error, Result};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::path::Path;
+
+/// Interleaved stereo float audio.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Audio {
+    rate: u32,
+    samples: Vec<f32>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Format {
+    Pcm16,
+    Pcm24,
+    Float32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WavInfo {
+    pub sample_rate_hz: u32,
+    pub bits: u16,
+    pub float: bool,
+    pub frames: usize,
+}
+
+impl Audio {
+    pub fn new(rate: u32, samples: Vec<f32>) -> Result<Self> {
+        if !samples.len().is_multiple_of(2) {
+            return Err(Error::invalid("bad_layout", "stereo audio needs an even number of samples"));
+        }
+        if let Some(i) = samples.iter().position(|s| !s.is_finite()) {
+            return Err(Error::invalid(
+                "nonfinite_audio",
+                format!("sample {} (frame {}) is not a finite number", i, i / 2),
+            ));
+        }
+        Ok(Self { rate, samples })
+    }
+    pub fn rate(&self) -> u32 {
+        self.rate
+    }
+    pub fn samples(&self) -> &[f32] {
+        &self.samples
+    }
+    pub fn frames(&self) -> usize {
+        self.samples.len() / 2
+    }
+    pub fn seconds(&self) -> f64 {
+        self.frames() as f64 / self.rate as f64
+    }
+    pub fn slice(&self, start: usize, len: usize) -> Audio {
+        let end = (start + len).min(self.frames());
+        let start = start.min(end);
+        Audio { rate: self.rate, samples: self.samples[start * 2..end * 2].to_vec() }
+    }
+    pub fn gained(&self, db: f64) -> Audio {
+        let g = db_to_gain(db) as f32;
+        Audio { rate: self.rate, samples: self.samples.iter().map(|s| s * g).collect() }
+    }
+    pub fn sample_peak_db(&self) -> f64 {
+        gain_to_db(self.samples.iter().fold(0f32, |m, s| m.max(s.abs())) as f64)
+    }
+    /// Pads with silence or trims so the length matches a reference.
+    pub fn with_frames(mut self, frames: usize) -> Audio {
+        self.samples.resize(frames * 2, 0.0);
+        self
+    }
+    /// Hash of the decoded samples, independent of the file container.
+    pub fn pcm_sha256(&self) -> String {
+        let mut h = Sha256::new();
+        h.update(self.rate.to_le_bytes());
+        for s in &self.samples {
+            h.update(s.to_le_bytes());
+        }
+        hex(&h.finalize())
+    }
+}
+
+pub fn db_to_gain(db: f64) -> f64 {
+    10f64.powf(db / 20.0)
+}
+pub fn gain_to_db(g: f64) -> f64 {
+    20.0 * g.log10()
+}
+pub fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+pub fn file_sha256(path: &Path) -> Result<String> {
+    let bytes = std::fs::read(path)
+        .map_err(|e| Error::invalid("unreadable_input", format!("cannot read {}: {e}", path.display())))?;
+    Ok(hex(&Sha256::digest(&bytes)))
+}
+
+pub fn read_wav(path: &Path) -> Result<(Audio, WavInfo)> {
+    let bad = |e: hound::Error| {
+        Error::invalid("unreadable_wav", format!("cannot read {} as a WAV file: {e}", path.display()))
+            .hint("Export a stereo WAV at 44.1 or 48 kHz: 16, 24 or 32-bit PCM, or 32-bit float.")
+    };
+    let mut r = hound::WavReader::open(path).map_err(bad)?;
+    let spec = r.spec();
+    if spec.channels != 2 {
+        return Err(Error::invalid(
+            "unsupported_channels",
+            format!("{} has {} channel(s); Last Fader needs a stereo file", path.display(), spec.channels),
+        ));
+    }
+    if spec.sample_rate != 44_100 && spec.sample_rate != 48_000 {
+        return Err(Error::invalid(
+            "unsupported_rate",
+            format!("{} Hz is not supported yet; use 44100 or 48000", spec.sample_rate),
+        ));
+    }
+    let float = spec.sample_format == hound::SampleFormat::Float;
+    let samples: Vec<f32> = if float {
+        r.samples::<f32>().collect::<std::result::Result<_, _>>().map_err(bad)?
+    } else {
+        let scale = 1.0 / (1i64 << (spec.bits_per_sample - 1)) as f64;
+        r.samples::<i32>()
+            .map(|s| s.map(|v| (v as f64 * scale) as f32))
+            .collect::<std::result::Result<_, _>>()
+            .map_err(bad)?
+    };
+    if samples.is_empty() {
+        return Err(Error::invalid("empty_audio", format!("{} contains no audio", path.display())));
+    }
+    let info = WavInfo {
+        sample_rate_hz: spec.sample_rate,
+        bits: spec.bits_per_sample,
+        float,
+        frames: samples.len() / 2,
+    };
+    Ok((Audio::new(spec.sample_rate, samples)?, info))
+}
+
+/// Small deterministic generator used for dither and fixtures.
+pub struct Rng(u64);
+impl Rng {
+    pub fn new(seed: u64) -> Self {
+        Self(seed)
+    }
+    pub fn next_u64(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+    /// Uniform in [0, 1).
+    pub fn unit(&mut self) -> f64 {
+        (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64
+    }
+}
+
+/// Writes a WAV. PCM output gets one pass of seeded triangular dither.
+/// Samples that don't fit a PCM file are an error, never a silent clamp.
+pub fn write_wav(path: &Path, audio: &Audio, format: Format, dither_seed: u64) -> Result<()> {
+    let io =
+        |e: hound::Error| Error::runtime("write_failed", format!("cannot write {}: {e}", path.display()));
+    let (bits, sf) = match format {
+        Format::Pcm16 => (16, hound::SampleFormat::Int),
+        Format::Pcm24 => (24, hound::SampleFormat::Int),
+        Format::Float32 => (32, hound::SampleFormat::Float),
+    };
+    let spec =
+        hound::WavSpec { channels: 2, sample_rate: audio.rate(), bits_per_sample: bits, sample_format: sf };
+    let mut w = hound::WavWriter::create(path, spec).map_err(io)?;
+    if format == Format::Float32 {
+        for s in audio.samples() {
+            w.write_sample(*s).map_err(io)?;
+        }
+    } else {
+        let scale = (1i64 << (bits - 1)) as f64;
+        let mut rng = Rng::new(dither_seed);
+        for (i, s) in audio.samples().iter().enumerate() {
+            let v = (*s as f64 * scale + rng.unit() - rng.unit()).round();
+            if v < -scale || v > scale - 1.0 {
+                return Err(Error::runtime(
+                    "pcm_overload",
+                    format!("frame {} is above full scale and does not fit a {bits}-bit file", i / 2),
+                )
+                .hint("Use --format float32, or keep the ceiling on."));
+            }
+            w.write_sample(v as i32).map_err(io)?;
+        }
+    }
+    w.finalize().map_err(io)
+}

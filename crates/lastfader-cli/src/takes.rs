@@ -1,0 +1,371 @@
+//! analyze, render, revise and fixtures.
+use crate::session::{self, Candidate, Run, Source, Staging};
+use crate::{backend, Outcome, RenderArgs, ReviseArgs};
+use lastfader::audio::file_sha256;
+use lastfader::meter::{loudest_passage, GainTrace, METER};
+use lastfader::recipe::{presets, Adapted, Provenance};
+use lastfader::render::{prepare, render as render_file, resolve, Rendered};
+use lastfader::{
+    fixtures as fx, measure, read_wav, write_wav, Audio, Backend, Error, Format, Recipe, Result,
+};
+use serde_json::{json, Value};
+use std::path::Path;
+
+pub fn analyze(input: &Path) -> Result<Outcome> {
+    let (audio, info) = read_wav(input)?;
+    let m = measure(&audio)?;
+    let (start, len) = loudest_passage(&audio, 30.0)?;
+    let rate = audio.rate() as f64;
+    let warnings = source_warnings(&audio);
+    let text = format!(
+        "Loudness   {}\nTrue peak  {}\nLoudest 30 seconds start at {:.0} s",
+        unit(m.integrated_lufs, "LUFS"),
+        unit(m.true_peak_dbtp, "dBTP"),
+        start as f64 / rate
+    );
+    Ok(Outcome {
+        body: json!({
+            "source_sha256": file_sha256(input)?,
+            "format": info,
+            "measured": m,
+            "meter": METER,
+            "loudest_passage": {"start_seconds": start as f64 / rate, "seconds": len as f64 / rate},
+            "warnings": warnings,
+        }),
+        text,
+        partial: false,
+    })
+}
+
+fn unit(v: Option<f64>, u: &str) -> String {
+    v.map_or("not measurable".into(), |v| format!("{v:.1} {u}"))
+}
+
+fn source_warnings(a: &Audio) -> Vec<String> {
+    let mut w = Vec::new();
+    let full = a.samples().windows(5).any(|s| [0, 2, 4].iter().all(|i| s[*i].abs() >= 0.9999));
+    if full {
+        w.push("The mix looks clipped already: several samples in a row sit at full scale.".into());
+    }
+    if a.samples().chunks_exact(2).all(|f| f[0] == f[1]) {
+        w.push("Both channels are identical, so width settings will do nothing.".into());
+    }
+    w
+}
+
+struct Job {
+    recipe: Recipe,
+    adapted: Option<Adapted>,
+    parent: Option<String>,
+}
+
+struct Mix {
+    audio: Audio,
+    source: Source,
+}
+
+fn open_mix(b: &dyn Backend, input: &Path) -> Result<Mix> {
+    let (native, format) = read_wav(input)?;
+    let path = std::fs::canonicalize(input).unwrap_or_else(|_| input.to_path_buf());
+    let source = Source { path, sha256: file_sha256(input)?, format, measured: measure(&native)? };
+    Ok(Mix { audio: prepare(b, &native)?, source })
+}
+
+fn save_take(b: &dyn Backend, st: &Staging, mix: &Mix, n: usize, job: &Job) -> Result<(Candidate, Rendered)> {
+    let id = format!("{n:04}");
+    let audio = format!("audio/{id}.wav");
+    st.dir("audio")?;
+    let mut out = render_file(b, &mix.audio, &job.recipe, &st.path().join(&audio))?;
+    out.recipe.provenance = Some(Provenance {
+        source_sha256: mix.source.sha256.clone(),
+        backend: b.name().into(),
+        backend_version: b.version().into(),
+        engine_version: env!("CARGO_PKG_VERSION").into(),
+        adapted_with: job.adapted.clone(),
+        parent: job.parent.clone(),
+    });
+    let recipe = format!("recipes/{id}.toml");
+    session::write(&st.dir("recipes")?.join(format!("{id}.toml")), out.recipe.to_toml())?;
+    let trace = match &out.trace {
+        Some(t) => {
+            session::write(&st.dir("traces")?.join(format!("{id}.csv")), t.to_csv())?;
+            Some(format!("traces/{id}.csv"))
+        }
+        None => None,
+    };
+    let candidate = Candidate {
+        label: ((b'A' + (n - 1) as u8) as char).to_string(),
+        id,
+        name: out.recipe.name.clone(),
+        effects: out.recipe.active_effects().iter().map(|s| s.to_string()).collect(),
+        recipe,
+        audio,
+        trace,
+        pcm_sha256: out.audio.pcm_sha256(),
+        report: out.report.clone(),
+    };
+    Ok((candidate, out))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn finish(
+    b: &dyn Backend,
+    st: Staging,
+    mix: &Mix,
+    candidates: Vec<Candidate>,
+    attempts: &[Value],
+    parent: Option<String>,
+    command: &str,
+    mut body: Value,
+) -> Result<Value> {
+    let lines: String = attempts.iter().map(|a| format!("{a}\n")).collect();
+    session::write(&st.path().join("renders.jsonl"), lines)?;
+    let run = Run {
+        schema_version: lastfader::SCHEMA_VERSION,
+        tool_version: env!("CARGO_PKG_VERSION").into(),
+        created_unix: session::now(),
+        source: mix.source.clone(),
+        backend: b.name().into(),
+        backend_version: b.version().into(),
+        meter: METER.into(),
+        platform: session::platform(),
+        parent,
+        candidates: candidates.clone(),
+    };
+    session::write(&st.path().join("run.json"), session::pretty(&run))?;
+    let extra = json!({
+        "source_sha256": mix.source.sha256,
+        "source_measured": mix.source.measured,
+        "artifacts": {"run": "run.json", "result": "result.json", "attempts": "renders.jsonl"},
+        "candidates": candidates,
+    });
+    let b = body.as_object_mut().expect("object");
+    b.extend(extra.as_object().expect("object").clone());
+    let partial = b.get("failures").is_some_and(|f| f.as_array().is_some_and(|a| !a.is_empty()));
+    let saved = crate::envelope(command, if partial { "partial" } else { "ok" }, body.clone());
+    session::write(&st.path().join("result.json"), session::pretty(&saved))?;
+    let dir = st.finish()?;
+    body["run_dir"] = json!(dir);
+    Ok(body)
+}
+
+pub fn render(a: &RenderArgs) -> Result<Outcome> {
+    let recipes = match (&a.recipe, a.variations) {
+        (Some(p), _) => {
+            let text = std::fs::read_to_string(p).map_err(|e| {
+                Error::invalid("unreadable_file", format!("cannot read {}: {e}", p.display()))
+            })?;
+            vec![Recipe::from_toml(&text)?]
+        }
+        (None, Some(n)) if (1..=5).contains(&n) => presets().into_iter().take(n).collect(),
+        _ => return Err(Error::invalid("bad_variations", "--variations must be between 1 and 5")),
+    };
+    let st = Staging::new(&a.out)?;
+    // Check the audio before looking for a backend, so a bad file gets the clearer message.
+    read_wav(&a.input)?;
+    let b = backend()?;
+    let mix = open_mix(&*b, &a.input)?;
+    let mut warnings = source_warnings(&mix.audio);
+    let (mut done, mut attempts, mut failures) = (Vec::new(), Vec::new(), Vec::new());
+    for (i, recipe) in recipes.into_iter().enumerate() {
+        let id = format!("{:04}", i + 1);
+        let mut adapted = None;
+        if let Some(p) = &recipe.provenance {
+            if p.source_sha256 != mix.source.sha256 && !a.allow_different_source {
+                return Err(Error::invalid("different_source", "this recipe was fitted to a different mix")
+                    .hint("Add --allow-different-source to use its exact numbers anyway."));
+            }
+            if p.backend_version != b.version() || p.backend != b.name() {
+                warnings.push(format!(
+                    "This recipe was made with {}, and this machine has {}. The result may differ.",
+                    p.backend_version,
+                    b.version()
+                ));
+            }
+            adapted = p.adapted_with.clone();
+        }
+        let parent = recipe.provenance.as_ref().and_then(|p| p.parent.clone());
+        let result = resolve(&*b, &mix.audio, &recipe).and_then(|(r, fresh)| {
+            save_take(&*b, &st, &mix, i + 1, &Job { recipe: r, adapted: fresh.or(adapted), parent })
+        });
+        match result {
+            Ok((c, out)) => {
+                for w in &c.report.warnings {
+                    warnings.push(format!("{}: {w}", c.label));
+                }
+                if same_as_original(&mix.audio, &out.audio) {
+                    warnings
+                        .push(format!("{} sounds the same as the original once volume is matched.", c.label));
+                }
+                attempts
+                    .push(json!({"id": id, "status": "ok", "audio": c.audio, "pcm_sha256": c.pcm_sha256}));
+                done.push(c);
+            }
+            Err(e) => {
+                let f = json!({"id": id, "status": "failed", "code": e.code, "message": e.message});
+                attempts.push(f.clone());
+                failures.push((f, e));
+            }
+        }
+    }
+    if done.is_empty() {
+        return Err(failures.remove(0).1);
+    }
+    let partial = !failures.is_empty();
+    let text = describe(&done, &a.out, &warnings);
+    let body = json!({
+        "warnings": warnings,
+        "failures": failures.into_iter().map(|f| f.0).collect::<Vec<_>>(),
+    });
+    let body = finish(&*b, st, &mix, done, &attempts, None, "render", body)?;
+    Ok(Outcome { body, text, partial })
+}
+
+fn same_as_original(mix: &Audio, take: &Audio) -> bool {
+    let dot = |a: &Audio, b: &Audio| {
+        a.samples().iter().zip(b.samples()).map(|(x, y)| *x as f64 * *y as f64).sum::<f64>()
+    };
+    let g = dot(mix, take) / dot(mix, mix).max(1e-20);
+    let scaled = mix.gained(20.0 * g.max(1e-9).log10());
+    lastfader::preview::residual_db(&scaled, take) < -50.0
+}
+
+fn describe(cs: &[Candidate], out: &Path, warnings: &[String]) -> String {
+    let mut s = String::new();
+    for c in cs {
+        s.push_str(&format!(
+            "{}  {:<14} {:>12} {:>11}{}\n",
+            c.label,
+            c.name,
+            unit(c.report.output.integrated_lufs, "LUFS"),
+            unit(c.report.output.true_peak_dbtp, "dBTP"),
+            c.report
+                .compressor
+                .as_ref()
+                .and_then(|g| g.average_db)
+                .map_or(String::new(), |g| format!("   {g:.1} dB average compression")),
+        ));
+    }
+    for w in warnings {
+        s.push_str(&format!("Note: {w}\n"));
+    }
+    s + &format!("Saved in {}", out.display())
+}
+
+pub fn revise(a: &ReviseArgs) -> Result<Outcome> {
+    let (dir, run, takes) = session::load(&a.take)?;
+    let [parent] = takes.as_slice() else {
+        return Err(Error::invalid("take_needed", "name one take to revise, such as takes/B"));
+    };
+    let old = session::load_recipe(&dir, parent)?;
+    let mut new = old.clone();
+    let mut changes = Vec::new();
+    for s in &a.set {
+        let (key, value) = s.split_once('=').ok_or_else(|| {
+            Error::invalid("bad_setting", format!("'{s}' should look like compressor.ratio=1.75"))
+        })?;
+        let before = new.set(key, value)?;
+        let doc = serde_json::to_value(&new).expect("serializable");
+        let (stage, field) = key.split_once('.').expect("checked by set");
+        changes.push(json!({"setting": key, "from": before, "to": doc[stage][field]}));
+    }
+    if new == old {
+        return Err(Error::invalid("nothing_changed", "those settings already have those values"));
+    }
+    let source = session::locate_source(&run, a.input.as_deref())?;
+    let st = Staging::new(&a.out)?;
+    let b = backend()?;
+    let mix = open_mix(&*b, &source)?;
+    let mut warnings = Vec::new();
+
+    // Rebuild the parent first: this proves the saved settings still make the same
+    // audio, and gives the revision an exact "before" to be measured against.
+    let check = st.path().join("parent-check.wav");
+    let again = render_file(&*b, &mix.audio, &old, &check)?;
+    let _ = std::fs::remove_file(&check);
+    let reproduced = again.audio.pcm_sha256() == parent.pcm_sha256;
+    if !reproduced {
+        warnings.push(format!(
+            "{} could not be rebuilt exactly here. It was made with {} and this machine has {}.",
+            parent.label,
+            run.backend_version,
+            b.version()
+        ));
+    }
+
+    let run_name = dir.file_name().map_or("takes".into(), |n| n.to_string_lossy().into_owned());
+    let parent_ref = format!("{run_name}/{}", parent.label);
+    new.name = format!("{} (revised)", old.name.trim_end_matches(" (revised)"));
+    let adapted = old.provenance.as_ref().and_then(|p| p.adapted_with.clone());
+    let job = Job { recipe: new, adapted, parent: Some(parent_ref.clone()) };
+    let (c, out) = save_take(&*b, &st, &mix, 1, &job)?;
+    warnings.extend(c.report.warnings.iter().cloned());
+
+    let compression = match (&again.trace, &out.trace) {
+        (Some(x), Some(y)) => Some(before_after(x, y)),
+        _ => None,
+    };
+    let (p, q) = (&again.report, &c.report);
+    let peak = |r: &lastfader::render::Report| r.limiter.as_ref().map(|l| l.peak_db);
+    let diff = json!({
+        "parent": parent_ref,
+        "parent_reproduced_exactly": reproduced,
+        "settings": changes,
+        "average_compression_db": compression,
+        "integrated_lufs": {"from": p.output.integrated_lufs, "to": q.output.integrated_lufs},
+        "true_peak_dbtp": {"from": p.output.true_peak_dbtp, "to": q.output.true_peak_dbtp},
+        "limiter_peak_reduction_db": {"from": peak(p), "to": peak(q)},
+        "limiter_internal_limit_db": {"from": p.delivery.internal_limit_db, "to": q.delivery.internal_limit_db},
+    });
+    let mut text = String::new();
+    for ch in &changes {
+        text.push_str(&format!("{}: {} to {}\n", ch["setting"].as_str().unwrap_or(""), ch["from"], ch["to"]));
+    }
+    if let Some(Value::Object(m)) = &compression {
+        if let (Some(f), Some(t)) = (m["from"].as_f64(), m["to"].as_f64()) {
+            text.push_str(&format!("Average compression: {f:.1} dB to {t:.1} dB\n"));
+        }
+    }
+    text.push_str(&format!(
+        "Loudness: {} to {}\n",
+        unit(p.output.integrated_lufs, "LUFS"),
+        unit(q.output.integrated_lufs, "LUFS")
+    ));
+    for w in &warnings {
+        text.push_str(&format!("Note: {w}\n"));
+    }
+    text.push_str(&format!("Saved as A in {}", a.out.display()));
+    let attempts = [json!({"id": c.id, "status": "ok", "audio": c.audio, "pcm_sha256": c.pcm_sha256})];
+    let body = json!({"warnings": warnings, "change": diff});
+    let body = finish(&*b, st, &mix, vec![c], &attempts, Some(parent_ref), "revise", body)?;
+    Ok(Outcome { body, text, partial: false })
+}
+
+/// Average reduction for both takes over the same moments: wherever the parent was compressing.
+fn before_after(parent: &GainTrace, revised: &GainTrace) -> Value {
+    let mask = parent.mask();
+    let share = mask.iter().filter(|m| **m).count() as f64 / mask.len().max(1) as f64;
+    json!({
+        "from": parent.mean_over(&mask),
+        "to": revised.mean_over(&mask),
+        "measured_over": "moments where the parent reduced gain by at least 0.1 dB",
+        "share_of_song": share,
+    })
+}
+
+pub fn fixtures(out: &Path, seed: u64) -> Result<Outcome> {
+    let st = Staging::new(out)?;
+    write_wav(&st.path().join("song.wav"), &fx::song(48_000, seed), Format::Pcm24, seed)?;
+    write_wav(&st.path().join("song-441.wav"), &fx::song(44_100, seed), Format::Pcm24, seed)?;
+    write_wav(&st.path().join("tone.wav"), &fx::tone(48_000, 1000.0, -6.0, 10.0), Format::Float32, seed)?;
+    let dir = st.finish()?;
+    Ok(Outcome {
+        text: format!("Synthetic test audio saved in {}", dir.display()),
+        body: json!({
+            "run_dir": dir,
+            "synthetic": true,
+            "artifacts": {"song": "song.wav", "song_44100": "song-441.wav", "tone": "tone.wav"},
+        }),
+        partial: false,
+    })
+}

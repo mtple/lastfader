@@ -1,0 +1,11 @@
+schema_version = 1
+name = "Clipped"
+
+[clipper]
+enabled = true
+
+[limiter]
+enabled = true
+
+[adapt]
+clipper_shave_db = 4.0

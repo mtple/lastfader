@@ -1,0 +1,21 @@
+//! Last Fader's library: audio I/O, recipes, metering, matched previews and the
+//! contract that every processing backend implements.
+//!
+//! The library never prints, never touches the network and never modifies its input.
+
+pub mod audio;
+pub mod error;
+pub mod fixtures;
+pub mod meter;
+pub mod preview;
+pub mod recipe;
+pub mod render;
+
+pub use audio::{read_wav, write_wav, Audio, Format, WavInfo};
+pub use error::{Error, Result};
+pub use meter::{measure, Measurement};
+pub use recipe::Recipe;
+pub use render::{render, Backend, Rendered};
+
+pub const WORK_RATE: u32 = 48_000;
+pub const SCHEMA_VERSION: u32 = 1;

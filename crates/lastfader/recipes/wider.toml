@@ -1,0 +1,9 @@
+schema_version = 1
+name = "Wider"
+
+[width]
+enabled = true
+side_gain_db = 1.0
+
+[limiter]
+enabled = true

@@ -1,0 +1,40 @@
+# M0 notes
+
+## Where this build differs from the coding handoff
+
+The handoff and the later plan disagreed in places. This build follows the later plan, plus the fixes agreed in review.
+
+| Topic | Handoff | This build |
+|---|---|---|
+| Saving a choice | Download `choice.json`, then `--choice` | Say the number, then `--pick 3` |
+| Checking a revision | Compare B, the revision and the original | Blind five-round test with `--identify`, then `--picks` |
+| Take B's compression | 1.5:1, 1 to 2 dB | 3:1, aiming for 6 dB on the loudest moments, so easing it can be heard |
+| Take A | No gain boost | Driven 3 dB into the limiter. Without drive it leaves a mix with headroom unchanged, so A would be a copy of the original |
+| Compressor gain record | Not available from FFmpeg | Measured by dividing the compressor's output by its input |
+
+## FFmpeg quirks the adapter handles
+
+- `alimiter` raises the level automatically unless `level=0`, and delays the audio by 5 ms unless `latency=1`.
+- `alimiter` only sees sample peaks. It runs at 192 kHz, starts 0.7 dB under the ceiling, and drops further if the finished file still measures over.
+- `asoftclip`'s own oversampling delays and smears the signal, so the adapter resamples around it instead.
+- `acompressor` smooths the waveform before measuring it. A steady sine reads about 1 dB below its peak. A native compressor with a true peak detector will need its threshold remapped to match.
+- `acompressor` attack and release times are roughly the time to finish 98% of a change, not one time constant.
+- Resampling to 192 kHz and back removes a little content just below 24 kHz. The limiter is skipped when there's nothing for it to catch.
+
+## Hearing test
+
+`--identify` warns when two takes never differ by more than 1 dB in any 50 ms after matching. That number is a starting guess to adjust from real listening.
+
+The suggested pass mark is 12 of 15 across three songs. Guessing gets there about 2% of the time. If you change the test and try again, start a new set of 15.
+
+## Not built yet
+
+- Native effects, and any use without FFmpeg beyond `analyze`, `compare` and `reveal`
+- Saturation, unlinked channels, and an export loudness target
+- Asking for a result, such as `compressor.avg_reduction_db=1.5`
+- A published JSON Schema
+- Testing on macOS and Windows, or in Safari
+
+## Listening evidence
+
+None yet. Everything so far ran on synthetic audio.

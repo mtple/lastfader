@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["crates/lastfader", "crates/lastfader-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/mtple/lastfader"
+
+[profile.release]
+strip = true
+
+# Audio loops are painfully slow without optimization, even in tests.
+[profile.dev]
+opt-level = 2
