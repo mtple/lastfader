@@ -20,7 +20,7 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 
 When they say what they hear:
 
-1. **Check the readings first.** `findings` compares versions in plain words, and `readings` has every section of the song.
+1. **Check the readings first.** `findings` compares versions in plain words, including against their own master if they gave one, and `readings` has every section of the song.
 2. **Interpret vague requests. Don't ask first.** Make your best guess, then say what you took it to mean, so they can correct you. Ask first only when a wrong guess would waste their time.
 3. **Change one idea at a time.** One or two sound words per version.
 

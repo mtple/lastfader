@@ -374,7 +374,20 @@ mod with_effects {
             ],
         );
         assert!(v["reference"]["loudness_lufs"].is_number());
+        assert!(v["findings"]["against_my_master"].is_array(), "{v}");
         assert!(std::fs::read_to_string(d.join("both/listen.html")).unwrap().contains("Your master"));
+
+        // Real masters often have extra silence at the end. Extra music is a different edit.
+        let longer = |name: &str, tail: Vec<f32>| {
+            let mut s = read_wav(&d.join("mine.wav")).unwrap().0.samples().to_vec();
+            s.extend(tail);
+            write_wav(&d.join(name), &Audio::new(48_000, s).unwrap(), Format::Pcm24, 1).unwrap();
+        };
+        longer("silence.wav", vec![0.0; 12 * 96_000]);
+        longer("music.wav", mix.slice(0, 12 * 48_000).samples().to_vec());
+        ok(d, &["start", "Night Drive.wav", "--out", "s", "--my-master", "silence.wav"]);
+        let (_, v) = run(d, &["start", "Night Drive.wav", "--out", "m", "--my-master", "music.wav"]);
+        assert_eq!(v["error"]["code"], "different_length");
     }
 
     #[test]

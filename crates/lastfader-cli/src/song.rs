@@ -29,6 +29,8 @@ struct Song {
     starting_point: StartingPoint,
     destinations: Vec<String>,
     my_master: Option<Input>,
+    #[serde(default)]
+    my_master_heard: Option<Description>,
     reference: Option<Reading>,
     sections: Vec<Section>,
     /// The passage on the listening page, in seconds.
@@ -144,16 +146,16 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     let st = Staging::new(&a.out)?;
     let b = backend()?;
     let mix = open_mix(&*b, &a.input)?;
-    let my_master = match &a.my_master {
-        Some(p) => Some(open_master(&*b, p, &mix.audio)?),
-        None => None,
-    };
     let reference = match &a.reference {
         Some(p) => Some(describe(&read_wav(p)?.0, &[], &Reductions::default())?.overall),
         None => None,
     };
     let sections = Profile::new(&mix.audio).sections();
     let original = describe(&mix.audio, &sections, &Reductions::default())?;
+    let (my_master, my_master_heard) = match &a.my_master {
+        Some(p) => Some(open_master(&*b, p, &mix.audio, &sections)?).unzip(),
+        None => (None, None),
+    };
     let mut song = Song {
         schema_version: lastfader::SCHEMA_VERSION,
         title: title_of(&a.input),
@@ -161,6 +163,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         starting_point: a.starting_point,
         destinations: dests.iter().map(|d| d.key.to_string()).collect(),
         my_master,
+        my_master_heard,
         reference,
         passage: default_passage(&mix.audio, &sections, &original)?,
         sections,
@@ -201,16 +204,31 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     Ok(done(&dir, body, &made))
 }
 
-fn open_master(b: &dyn Backend, path: &Path, mix: &Audio) -> Result<Input> {
+/// Opens the musician's own master and lines its length up with the mix.
+fn open_master(
+    b: &dyn Backend,
+    path: &Path,
+    mix: &Audio,
+    sections: &[Section],
+) -> Result<(Input, Description)> {
     let audio = prepare(b, &read_wav(path)?.0)?;
-    if (audio.seconds() - mix.seconds()).abs() > 1.0 {
+    let (short, long) = if audio.frames() < mix.frames() { (&audio, mix) } else { (mix, &audio) };
+    let extra = long.slice(short.frames(), long.frames());
+    // A longer fade or silence at the end is normal. Extra music means it's a different edit.
+    let rms = (extra.samples().iter().map(|s| (*s as f64).powi(2)).sum::<f64>()
+        / extra.samples().len().max(1) as f64)
+        .sqrt();
+    if extra.seconds() > 1.0 && rms > 0.003 {
         return Err(Error::invalid(
             "different_length",
             format!("the master is {:.0} s and the mix is {:.0} s", audio.seconds(), mix.seconds()),
         )
         .hint("Use a master of the same mix. For a different song, use --reference."));
     }
-    Ok(Input { path: std::fs::canonicalize(path).unwrap_or(path.to_path_buf()), sha256: file_sha256(path)? })
+    let heard = describe(&audio.with_frames(mix.frames()), sections, &Reductions::default())?;
+    let input =
+        Input { path: std::fs::canonicalize(path).unwrap_or(path.to_path_buf()), sha256: file_sha256(path)? };
+    Ok((input, heard))
 }
 
 /// Starts shortly before the loudest section, so the change into it can be heard.
@@ -321,6 +339,7 @@ fn report(
             json!({
                 "section": s,
                 "original": original.sections[i],
+                "my_master": song.my_master_heard.as_ref().map(|m| &m.sections[i]),
                 "previous": before.map(|b| &b.heard.sections[i]),
                 "this": made.heard.sections[i],
             })
@@ -345,6 +364,9 @@ fn report(
         "findings": {
             "since_previous": before.map(|b| findings(&song.sections, (&b.name, &b.heard), (name, &made.heard))),
             "against_original": findings(&song.sections, ("the original", original), (name, &made.heard)),
+            "against_my_master": song.my_master_heard.as_ref().map(|m| {
+                findings(&song.sections, ("your master", m), (name, &made.heard))
+            }),
         },
         "readings": rows,
         "tone_order": BANDS,
@@ -460,7 +482,12 @@ pub fn status(dir: &Path) -> Result<Outcome> {
             "versions": song.versions,
             "what_their_words_meant": words,
             "newest": newest.name,
-            "findings": {"against_original": against},
+            "findings": {
+                "against_original": against,
+                "against_my_master": song.my_master_heard.as_ref().map(|m| {
+                    findings(&song.sections, ("your master", m), (&newest.name, &heard.this))
+                }),
+            },
             "sections": song.sections,
             "finished": song.finished,
             "page": "listen.html",
