@@ -425,6 +425,140 @@ pub fn findings(
     out
 }
 
+/// What stands out in one mix, judged against the rest of the same song. These are places
+/// to listen, not faults: many are just the arrangement.
+pub fn stands_out(audio: &Audio, sections: &[Section], d: &Description) -> Vec<Finding> {
+    let mut out = Vec::new();
+    let all = &d.overall;
+    // Leave out quiet parts, such as a fade, where any balance looks odd.
+    let full: Vec<(usize, f64)> = (d.sections.iter().enumerate())
+        .filter_map(|(i, r)| Some((i, r.loudness_lufs?)))
+        .filter(|(_, l)| *l > all.loudness_lufs.unwrap_or(0.0) - 5.0)
+        .collect();
+    let by_level = |a: &&(usize, f64), b: &&(usize, f64)| a.1.total_cmp(&b.1);
+    if let (Some(quiet), Some(loud)) = (full.iter().min_by(by_level), full.iter().max_by(by_level)) {
+        if loud.1 - quiet.1 >= 1.0 {
+            let (s, gap) = (&sections[loud.0], loud.1 - quiet.1);
+            let text = format!(
+                "The loudest part is {}. It's {gap:.1} LU above {}, the quietest full part.",
+                s.label(),
+                sections[quiet.0].label()
+            );
+            out.push(Finding::new("loudest", gap, text).between(s.start_seconds, s.end_seconds));
+        }
+    }
+
+    let usual = |of: &dyn Fn(&Reading) -> f64| {
+        // Longer sections count for more.
+        let values = full.iter().flat_map(|(i, _)| {
+            let seconds = sections[*i].end_seconds - sections[*i].start_seconds;
+            vec![of(&d.sections[*i]); seconds.ceil() as usize]
+        });
+        percentile(&values.collect::<Vec<_>>(), 0.5)
+    };
+    // Tone that builds up or thins out in some places.
+    let mut places: Vec<(f64, Finding)> = Vec::new();
+    for (b, band) in BANDS.iter().enumerate() {
+        // Compare with the typical section. An average would lean toward the loudest one.
+        let usual = usual(&|r| r.tone_db[b]);
+        let shift = |i: usize| match full.iter().any(|f| f.0 == i) {
+            true => d.sections[i].tone_db[b] - usual,
+            false => 0.0,
+        };
+        let mut i = 0;
+        while i < sections.len() {
+            let first = shift(i);
+            let mut j = i;
+            while first.abs() >= 2.0 && j + 1 < sections.len() && shift(j + 1) * first.signum() >= 2.0 {
+                j += 1;
+            }
+            let most = (i..=j).map(shift).max_by(|x, y| x.abs().total_cmp(&y.abs())).unwrap_or(0.0);
+            // Something dropping out is usually the arrangement, so it takes more to mention,
+            // and intros and endings are nearly always thinner.
+            let inside = i > 0 && j + 1 < sections.len();
+            if most >= 2.0 || (most <= -4.0 && inside) {
+                let verb = match (most > 0.0, band.ends_with('s')) {
+                    (true, true) => "build up",
+                    (true, false) => "builds up",
+                    (false, true) => "thin out",
+                    (false, false) => "thins out",
+                };
+                let (start, end) = (sections[i].start_seconds, sections[j].end_seconds);
+                let text = format!(
+                    "The {band} {verb} from {} to {}: {:.1} dB {} than in most of the song.",
+                    clock(start),
+                    clock(end),
+                    most.abs(),
+                    if most > 0.0 { "more" } else { "less" }
+                );
+                let rank = if most > 0.0 { most } else { most.abs() / 2.0 };
+                places.push((rank, Finding::new("tone", most, text).on(&[band]).between(start, end)));
+            }
+            i = j + 1;
+        }
+    }
+    places.sort_by(|a, b| b.0.total_cmp(&a.0));
+    out.extend(places.into_iter().take(4).map(|p| p.1));
+
+    let spikes = usual(&|r| r.upper_mid_spikes_db);
+    let sharp = full.iter().map(|f| (f.0, d.sections[f.0].upper_mid_spikes_db - spikes));
+    if let Some((i, over)) = sharp.max_by(|a, b| a.1.total_cmp(&b.1)).filter(|x| x.1 >= 1.0) {
+        let s = &sections[i];
+        let text = format!(
+            "Upper-mid spikes jump out most in {}, {over:.1} dB more than usual. Listen for harsh S sounds, cymbals or picks.",
+            s.label()
+        );
+        out.push(
+            Finding::new("spikes", over, text).on(&["upper-mids"]).between(s.start_seconds, s.end_seconds),
+        );
+    }
+
+    // A few hits far above the rest decide how loud the song can go.
+    let block = audio.rate() as usize / 4 * 2;
+    let mut hits: Vec<(f64, f64)> = (audio.samples().chunks(block).enumerate())
+        .map(|(i, w)| (w.iter().fold(0f32, |m, s| m.max(s.abs())) as f64, i as f64 / 4.0))
+        .collect();
+    hits.sort_by(|a, b| b.0.total_cmp(&a.0));
+    if let (Some(top), Some(usual)) = (hits.first(), hits.get(hits.len() / 50 + 5)) {
+        let over = 2.0 * db(top.0) - 2.0 * db(usual.0);
+        if over >= 2.0 {
+            let mut at: Vec<f64> = Vec::new();
+            for (_, t) in hits.iter().take_while(|h| 2.0 * db(h.0) - 2.0 * db(usual.0) >= over / 2.0) {
+                if at.iter().all(|u| (u - t).abs() >= 1.0) {
+                    at.push(*t);
+                }
+            }
+            at.truncate(4);
+            at.sort_by(f64::total_cmp);
+            let times: Vec<String> = at.iter().map(|t| clock(*t)).collect();
+            let text = format!(
+                "A few peaks rise up to {over:.1} dB above the rest, around {}. They'll reach a limiter first, so taming them in the mix would leave more room.",
+                times.join(", ")
+            );
+            out.push(Finding::new("peaks", over, text).between(top.1, top.1 + 0.25));
+        }
+    }
+
+    let side = |c: usize| audio.samples().iter().skip(c).step_by(2).map(|s| (*s as f64).powi(2)).sum::<f64>();
+    let lean = db(side(0)) - db(side(1));
+    if lean.abs() >= 1.0 {
+        let text = format!(
+            "The {} side is {:.1} dB louder overall.",
+            if lean > 0.0 { "left" } else { "right" },
+            lean.abs()
+        );
+        out.push(Finding::new("balance", lean, text));
+    }
+    // The sides cancel when a phone or club system plays in mono.
+    let lost = db(1.0 + 10f64.powf(all.width_db / 10.0));
+    if lost >= 1.0 {
+        let text =
+            format!("It loses {lost:.1} dB when played in mono, so parts at the sides will fade there.");
+        out.push(Finding::new("mono", -lost, text));
+    }
+    out
+}
+
 /// Loudest section minus quietest, ignoring sections under 25 LU below the loudest.
 fn spread(d: &Description) -> Option<f64> {
     let l: Vec<f64> = d.sections.iter().filter_map(|s| s.loudness_lufs).collect();

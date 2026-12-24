@@ -37,6 +37,10 @@ The handoff and the later plan disagreed in places. This build follows the later
 | Take A | No gain boost | Driven 3 dB into the limiter. Without drive it leaves a mix with headroom unchanged, so A would be a copy of the original |
 | Compressor gain record | Not available from FFmpeg | Measured by dividing the compressor's output by its input |
 
+## What stands out in one mix
+
+`stands_out` judges a song only against itself: its loudest part, tone that builds up or thins out in places, upper-mid spikes, a few peaks far above the rest, a lean to one side, and what's lost in mono. It doesn't say whether the overall tone is right, because that needs songs to compare with. The limits for mentioning something are guesses, checked by reading the output for ten mixes.
+
 ## Same mix or a different one
 
 Mastering changes everything playing at a moment together. Turning up one instrument only moves the frequencies it uses, while it plays. `relate.rs` measures 19 narrow ranges 20 times a second in both files, takes out one EQ for the whole song and one level for each moment, and looks at what's left.

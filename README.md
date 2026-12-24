@@ -37,7 +37,7 @@ lastfader finish mysong
 
 Add `--json` to any command for one JSON object on stdout.
 
-**`analyze`** splits the song into sections and describes each one: loudness, punch, tone and width. It also looks for signs that a file has already been mastered.
+**`analyze`** splits the song into sections and describes each one: loudness, punch, tone and width. Then it says what stands out, such as "The mids build up from 1:35 to 2:12" or "A few peaks rise up to 3 dB above the rest, around 0:42." It also looks for signs that a file has already been mastered.
 
 Add `--against master.wav` to compare two files. It says whether they're the same mix, and if not, what moved and when: "From 2:10 to 2:36, part of the mids and upper-mids gets louder on its own, by up to 3.1 dB."
 

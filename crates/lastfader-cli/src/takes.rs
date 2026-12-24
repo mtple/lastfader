@@ -2,7 +2,7 @@
 use crate::session::{self, Candidate, Run, Source, Staging};
 use crate::{backend, Outcome, RenderArgs, ReviseArgs};
 use lastfader::audio::file_sha256;
-use lastfader::describe::{describe, findings, starting_point, Profile, Reductions, BANDS};
+use lastfader::describe::{describe, findings, stands_out, starting_point, Profile, Reductions, BANDS};
 use lastfader::meter::{loudest_passage, GainTrace, METER};
 use lastfader::recipe::{presets, Adapted, Provenance};
 use lastfader::relate::{ending, relate};
@@ -46,6 +46,14 @@ pub fn analyze(input: &Path, reference: Option<&Path>, against: Option<&Path>) -
             r.punch_db
         ));
     }
+    let stands_out = stands_out(&audio, &sections, &d);
+    text.push_str("\nWhat stands out, against the rest of the song:\n");
+    for f in &stands_out {
+        text.push_str(&format!("  {}\n", f.text));
+    }
+    if stands_out.is_empty() {
+        text.push_str("  Nothing. It's even from start to finish.\n");
+    }
     let against = match against {
         Some(p) => {
             let mut other = read_wav(p)?.0;
@@ -80,6 +88,7 @@ pub fn analyze(input: &Path, reference: Option<&Path>, against: Option<&Path>) -
             "measured": m,
             "meter": METER,
             "starting_point": point,
+            "stands_out": stands_out,
             "overall": d.overall,
             "sections": rows,
             "tone_order": BANDS,

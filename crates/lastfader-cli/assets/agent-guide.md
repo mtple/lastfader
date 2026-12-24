@@ -7,7 +7,7 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 ## Start
 
 1. Find out where the song is going: streaming, social, cd, vinyl, club or download. If they don't say, use streaming.
-2. Run `lastfader analyze mix.wav --json`. Look at `starting_point`.
+2. Run `lastfader analyze mix.wav --json`. One stereo mix is all it needs. `stands_out` lists places where the song differs from itself. These are places to listen, not faults. Pick the one or two that matter most and ask about them: "The highs build up from 3:00. Is that on purpose?" Then look at `starting_point`.
    - **Likely mastered:** say what you see and ask if this is the sound they want. If so, use `--starting-point mastered`, which leaves the sound alone. Ask if they also have a version without the limiter. That's the better file to work from, with their master added as `--my-master`.
    - **Not mastered:** the readings can't tell a rough mix from a finished one. Go by what they've said. For a rough mix, use `--starting-point rough` and also mention what would be better fixed in the mix.
 3. Start the song:
@@ -32,9 +32,16 @@ When they say what they hear:
 
 Do as little as the song needs, and say why.
 
+## When they name a record they love
+
+- **If they have the file:** add `--reference song.wav` and compare the readings.
+- **If they don't:** work from what's known about how that record sounds and was made. Look it up if you can. Say that you're going by descriptions, not measurements.
+- **Split it into what mastering can do and what it can't.** Tone, density, loudness and width overall are mastering. Dry vocals, deadened drums, panning and the bass player's part are the mix or the recording. Say which is which, and offer to help with the mix too.
+- Aim for the feel. Don't try to copy the record.
+
 ## Comparing two files
 
-One stereo mix is all anyone needs. If they also have a master, or an earlier version of the mix, compare them:
+If they also have a master, or an earlier version of the mix, compare them:
 
     lastfader analyze mix.wav --against mymaster.wav --json
 

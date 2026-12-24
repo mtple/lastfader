@@ -1,5 +1,5 @@
 use lastfader::audio::{read_wav, write_wav, Audio, Format};
-use lastfader::describe::{describe, findings, starting_point, Profile, Reductions};
+use lastfader::describe::{describe, findings, stands_out, starting_point, Finding, Profile, Reductions};
 use lastfader::dsp::{mono_below, punch};
 use lastfader::meter::{loudest_passage, measure, GainTrace};
 use lastfader::preview::{level_difference_db, match_passage, spread_lu};
@@ -215,6 +215,35 @@ fn lines_up_a_master_with_a_trimmed_start() {
     assert!((r.starts_later_seconds + 1.25).abs() < 0.001 && r.verdict == "same mix", "{r:?}");
     let back = trimmed.starting_at(r.starts_later_seconds).with_frames(song.frames());
     assert_eq!(back.samples()[200_000..300_000], song.samples()[200_000..300_000]);
+}
+
+#[test]
+fn says_what_stands_out_in_one_mix() {
+    let look = |a: &Audio| -> Vec<Finding> {
+        let sections = Profile::new(a).sections();
+        stands_out(a, &sections, &describe(a, &sections, &Reductions::default()).unwrap())
+    };
+    let song = fixtures::song(48_000, 42);
+    let kinds = |f: &[Finding]| f.iter().map(|f| f.kind.clone()).collect::<Vec<_>>();
+    let before = look(&song);
+    assert!(!kinds(&before).iter().any(|k| k == "balance" || k == "peaks"), "{before:?}");
+
+    // One side turned down, and one hit turned up.
+    let mut s: Vec<f32> = song.samples().iter().enumerate().map(|(i, v)| v * [0.5, 0.35][i % 2]).collect();
+    let peak = s.iter().fold(0f32, |m, v| m.max(v.abs()));
+    (s[42 * 96_000], s[42 * 96_000 + 2]) = (peak * 1.8, -peak * 1.8);
+    let found = look(&Audio::new(48_000, s).unwrap());
+    let balance = found.iter().find(|f| f.kind == "balance").expect("should notice the left side is louder");
+    assert!((balance.change_db - 3.1).abs() < 1.0 && balance.text.contains("left"), "{balance:?}");
+    let hit = found.iter().find(|f| f.kind == "peaks").expect("should notice the loud hit");
+    assert!((hit.start_seconds.unwrap() - 42.0).abs() < 0.3 && hit.text.contains("0:42"), "{hit:?}");
+
+    let bright = look(&with_part(9000.0, -20.0, 80.0, 92.0));
+    let highs = bright
+        .iter()
+        .find(|f| f.range == ["highs"] && f.change_db > 2.0)
+        .unwrap_or_else(|| panic!("{bright:?}"));
+    assert!((highs.start_seconds.unwrap() - 80.0).abs() <= 2.0, "{bright:?}");
 }
 
 #[test]

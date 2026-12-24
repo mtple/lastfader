@@ -191,7 +191,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         starting_point(&mix.audio, mix.source.measured.integrated_lufs, mix.source.measured.true_peak_dbtp);
     if point.already_mastered == "likely" && !song.hands_off() {
         warnings.push(
-            "This file looks mastered already, so this version limits it a second time. Ask if this is the sound they want. If so, start again with --starting-point mastered.".to_string(),
+            "This file looks mastered already. Ask if this is the sound they want. If so, start again with --starting-point mastered.".to_string(),
         );
     }
     let mut recipe = Recipe::from_toml("schema_version = 1\n[saturation]\n")?;
