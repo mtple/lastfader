@@ -2,7 +2,7 @@
 
 Master a song by talking about how it sounds.
 
-Last Fader is an open-source audio mastering library and command-line tool for musicians and their agents. You listen and say what you hear. Your agent decides what to change. Last Fader measures the song, makes the change, and keeps every version.
+Last Fader is an open-source audio mastering library and command-line tool for musicians and their agents. All it needs is one stereo mix. You listen and say what you hear. Your agent decides what to change. Last Fader measures the song, makes the change, and keeps every version.
 
 > **You:** Master this for streaming and vinyl. I want it warmer, but don't lose the snare.
 >
@@ -12,7 +12,7 @@ Last Fader is an open-source audio mastering library and command-line tool for m
 >
 > **Agent:** The limiter was holding the chorus back. I eased it off. Here's the new one next to the last one.
 
-**Status: early prototype (M0).** It has only been tested on synthetic audio so far. FFmpeg supplies most of the audio effects for now, behind a development feature.
+**Status: early prototype (M0).** It has been measured on synthetic audio and a few unreleased songs. The sound of its masters hasn't been judged in proper listening tests yet. FFmpeg supplies most of the audio effects for now, behind a development feature.
 
 ## Set up
 
@@ -38,6 +38,8 @@ lastfader finish mysong
 Add `--json` to any command for one JSON object on stdout.
 
 **`analyze`** splits the song into sections and describes each one: loudness, punch, tone and width. It also looks for signs that a file has already been mastered.
+
+Add `--against master.wav` to compare two files. It says whether they're the same mix, and if not, what moved and when: "From 2:10 to 2:36, part of the mids and upper-mids gets louder on its own, by up to 3.1 dB."
 
 **`start`** and **`change`** each save a new version and say what changed in plain words, such as "The limiter takes 2.9 dB off the biggest moments in section 2 (0:20 to 0:51)." They also update `mysong/listen.html`, an offline player that switches between your original, the last version and the newest at matched volume.
 

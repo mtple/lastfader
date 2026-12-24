@@ -240,8 +240,9 @@ mod with_effects {
         t
     }
     fn texts(v: &Value) -> String {
-        v.as_array()
-            .map_or(String::new(), |a| a.iter().filter_map(|f| f.as_str()).collect::<Vec<_>>().join(" "))
+        v.as_array().map_or(String::new(), |a| {
+            a.iter().filter_map(|f| f.as_str().or(f["text"].as_str())).collect::<Vec<_>>().join(" ")
+        })
     }
 
     #[test]

@@ -4,6 +4,7 @@ use lastfader::dsp::{mono_below, punch};
 use lastfader::meter::{loudest_passage, measure, GainTrace};
 use lastfader::preview::{level_difference_db, match_passage, spread_lu};
 use lastfader::recipe::{presets, Recipe};
+use lastfader::relate::{ending, relate};
 use lastfader::{fixtures, Error};
 use std::path::PathBuf;
 
@@ -139,7 +140,7 @@ fn findings_name_real_changes_and_stay_quiet_otherwise() {
     let same = findings(&sections, ("the original", &before), ("v1", &read(&song.gained(-3.0))));
     assert!(same.is_empty(), "a volume change alone is not a change in sound: {same:?}");
     let sharp = findings(&sections, ("the original", &before), ("v1", &read(&punch(&song, 6.0))));
-    assert!(sharp.iter().any(|f| f.starts_with("Hits are sharper")), "{sharp:?}");
+    assert!(sharp.iter().any(|f| f.kind == "hits" && f.change_db > 0.0), "{sharp:?}");
 }
 
 #[test]
@@ -165,4 +166,62 @@ fn spots_a_file_that_was_already_limited() {
     assert_eq!(check(&song), "no");
     let squashed = song.gained(16.0).samples().iter().map(|s| s.clamp(-0.9, 0.9)).collect();
     assert_eq!(check(&Audio::new(48_000, squashed).unwrap()), "likely");
+}
+
+/// The test song with a sustained part added between two times.
+fn with_part(hz: f64, level_db: f64, from: f64, to: f64) -> Audio {
+    let song = fixtures::song(48_000, 42);
+    let part = fixtures::tone(48_000, hz, level_db, song.seconds());
+    let mixed = song.samples().iter().zip(part.samples()).enumerate().map(|(i, (s, p))| {
+        let t = (i / 2) as f64 / 48_000.0;
+        if (from..to).contains(&t) {
+            s + p
+        } else {
+            *s
+        }
+    });
+    Audio::new(48_000, mixed.collect()).unwrap()
+}
+
+#[test]
+fn tells_a_different_mix_from_a_master_of_the_same_one() {
+    let song = fixtures::song(48_000, 42);
+    let clipped = song.gained(6.0).samples().iter().map(|s| s.clamp(-0.6, 0.6)).collect();
+    let mastered = Audio::new(48_000, clipped).unwrap();
+    for same in [song.gained(-7.0), mastered] {
+        let r = relate(&song, &same);
+        assert_eq!((r.verdict.as_str(), r.changes.len()), ("same mix", 0), "{r:?}");
+    }
+    let louder_part = relate(&song, &with_part(330.0, -16.0, 0.0, 100.0));
+    assert!(louder_part.verdict.contains("different mix"), "{louder_part:?}");
+    let unrelated = fixtures::tone(48_000, 700.0, -12.0, 100.0);
+    assert_eq!(relate(&song, &unrelated).verdict, "not the same recording");
+}
+
+#[test]
+fn finds_a_part_that_is_louder_in_one_place() {
+    let song = fixtures::song(48_000, 42);
+    let found = relate(&song, &with_part(2200.0, -30.0, 70.0, 100.0)).changes;
+    let place = found.iter().find(|f| f.change_db > 0.0).expect("should notice the part");
+    assert!((place.start_seconds.unwrap() - 70.0).abs() <= 2.0, "{found:?}");
+    assert_eq!(place.range, ["upper-mids"], "{found:?}");
+}
+
+#[test]
+fn lines_up_a_master_with_a_trimmed_start() {
+    let song = fixtures::song(48_000, 42);
+    let trimmed = song.starting_at(1.25);
+    let r = relate(&song, &trimmed);
+    assert!((r.starts_later_seconds + 1.25).abs() < 0.001 && r.verdict == "same mix", "{r:?}");
+    let back = trimmed.starting_at(r.starts_later_seconds).with_frames(song.frames());
+    assert_eq!(back.samples()[200_000..300_000], song.samples()[200_000..300_000]);
+}
+
+#[test]
+fn notices_silence_and_cut_off_endings() {
+    let mut s = fixtures::tone(48_000, 300.0, -20.0, 5.0).samples().to_vec();
+    assert!(ending(&Audio::new(48_000, s.clone()).unwrap()).cut_off_at_db.is_some());
+    s.extend(vec![0.0; 10 * 96_000]);
+    let end = ending(&Audio::new(48_000, s).unwrap());
+    assert!((end.silence_seconds - 10.0).abs() < 0.1 && end.cut_off_at_db.is_none(), "{end:?}");
 }

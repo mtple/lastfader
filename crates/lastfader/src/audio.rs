@@ -68,6 +68,16 @@ impl Audio {
         self.samples.resize(frames * 2, 0.0);
         self
     }
+    /// The same audio starting `seconds` in. A negative time adds silence first.
+    pub fn starting_at(&self, seconds: f64) -> Audio {
+        let frames = (seconds.abs() * self.rate as f64).round() as usize;
+        let samples = if seconds < 0.0 {
+            [vec![0.0; frames * 2], self.samples.clone()].concat()
+        } else {
+            self.samples[(frames * 2).min(self.samples.len())..].to_vec()
+        };
+        Audio { samples, ..*self }
+    }
     /// Hash of the decoded samples, independent of the file container.
     pub fn pcm_sha256(&self) -> String {
         let mut h = Sha256::new();

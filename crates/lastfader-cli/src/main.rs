@@ -32,12 +32,17 @@ enum Cmd {
     /// How an agent should use Last Fader with a musician.
     Guide,
     /// Describe a song section by section, and spot one that's already mastered.
-    #[command(after_help = "Example:\n  lastfader analyze mix.wav --json")]
+    #[command(
+        after_help = "Examples:\n  lastfader analyze mix.wav --json\n  lastfader analyze mix.wav --against master.wav --json\n\n--against also says whether both files come from the same mix."
+    )]
     Analyze {
         input: PathBuf,
-        /// Another song to compare it with.
+        /// Another song to compare it with, as a whole.
         #[arg(long)]
         reference: Option<PathBuf>,
+        /// Another mix or master of the same song, to compare section by section.
+        #[arg(long)]
+        against: Option<PathBuf>,
     },
     /// Start a song folder and make the first version.
     #[command(
@@ -172,6 +177,9 @@ pub struct FinishArgs {
     /// Default: the destinations given at the start.
     #[arg(long = "for", value_delimiter = ',')]
     pub destinations: Vec<String>,
+    /// Cut long silence at the end down to one second.
+    #[arg(long)]
+    pub trim_silence: bool,
 }
 
 #[derive(Args)]
@@ -323,7 +331,9 @@ fn main() {
                 Ok(Outcome { body: json!({ "guide": text }), text: text.trim_end().into(), partial: false }),
             )
         }
-        Cmd::Analyze { input, reference } => ("analyze", takes::analyze(input, reference.as_deref())),
+        Cmd::Analyze { input, reference, against } => {
+            ("analyze", takes::analyze(input, reference.as_deref(), against.as_deref()))
+        }
         Cmd::Start(a) => ("start", song::start(a)),
         Cmd::Change(a) => ("change", song::change(a)),
         Cmd::Status { song } => ("status", song::status(song)),

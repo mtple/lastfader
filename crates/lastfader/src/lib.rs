@@ -12,6 +12,7 @@ pub mod fixtures;
 pub mod meter;
 pub mod preview;
 pub mod recipe;
+pub mod relate;
 pub mod render;
 pub mod sound;
 

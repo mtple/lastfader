@@ -2,7 +2,7 @@
 //! Every version is a normal run folder, so compare and reveal work on them too.
 use crate::compare::page_html;
 use crate::session::{self, Run, Staging};
-use crate::takes::{open_mix, save_run, save_take, unit, Job, Mix};
+use crate::takes::{open_mix, save_run, save_take, source_warnings, unit, Job, Mix};
 use crate::{backend, ChangeArgs, FinishArgs, ListenArgs, Outcome, StartArgs, StartingPoint};
 use base64::Engine;
 use lastfader::audio::{encode_wav, file_sha256};
@@ -14,6 +14,7 @@ use lastfader::dsp::{folded_to_mono, high_passed};
 use lastfader::meter::{loudest_passage, loudness};
 use lastfader::preview::{match_passage, FORMAT};
 use lastfader::recipe::differences;
+use lastfader::relate::{ending, relate, Relation};
 use lastfader::render::{fit_level, format_name, prepare, render, resolve, Rendered};
 use lastfader::{measure, read_wav, sound, Audio, Backend, Error, Recipe, Result, WORK_RATE};
 use serde::{Deserialize, Serialize};
@@ -31,6 +32,8 @@ struct Song {
     my_master: Option<Input>,
     #[serde(default)]
     my_master_heard: Option<Description>,
+    #[serde(default)]
+    my_master_relation: Option<Relation>,
     reference: Option<Reading>,
     sections: Vec<Section>,
     /// The passage on the listening page, in seconds.
@@ -152,8 +155,13 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     };
     let sections = Profile::new(&mix.audio).sections();
     let original = describe(&mix.audio, &sections, &Reductions::default())?;
+    let mut relation = None;
     let (my_master, my_master_heard) = match &a.my_master {
-        Some(p) => Some(open_master(&*b, p, &mix.audio, &sections)?).unzip(),
+        Some(p) => {
+            let (input, heard, r) = open_master(&*b, p, &mix.audio, &sections)?;
+            relation = Some(r);
+            (Some(input), Some(heard))
+        }
         None => (None, None),
     };
     let mut song = Song {
@@ -164,13 +172,21 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         destinations: dests.iter().map(|d| d.key.to_string()).collect(),
         my_master,
         my_master_heard,
+        my_master_relation: relation,
         reference,
         passage: default_passage(&mix.audio, &sections, &original)?,
         sections,
         versions: vec![],
         finished: vec![],
     };
-    let mut warnings = Vec::new();
+    let mut warnings = source_warnings(&mix.audio);
+    if let Some(r) = song.my_master_relation.as_ref().filter(|r| r.verdict != "same mix") {
+        warnings.push(format!(
+            "Their master looks like it's from a {} than this file. {} Ask for the mix behind that master, without its limiter.",
+            r.verdict.trim_start_matches("possibly a ").replace("not the same recording", "different recording"),
+            r.meaning
+        ));
+    }
     let point =
         starting_point(&mix.audio, mix.source.measured.integrated_lufs, mix.source.measured.true_peak_dbtp);
     if point.already_mastered == "likely" && !song.hands_off() {
@@ -210,8 +226,10 @@ fn open_master(
     path: &Path,
     mix: &Audio,
     sections: &[Section],
-) -> Result<(Input, Description)> {
+) -> Result<(Input, Description, Relation)> {
     let audio = prepare(b, &read_wav(path)?.0)?;
+    let relation = relate(mix, &audio);
+    let audio = audio.starting_at(relation.starts_later_seconds);
     let (short, long) = if audio.frames() < mix.frames() { (&audio, mix) } else { (mix, &audio) };
     let extra = long.slice(short.frames(), long.frames());
     // A longer fade or silence at the end is normal. Extra music means it's a different edit.
@@ -228,7 +246,7 @@ fn open_master(
     let heard = describe(&audio.with_frames(mix.frames()), sections, &Reductions::default())?;
     let input =
         Input { path: std::fs::canonicalize(path).unwrap_or(path.to_path_buf()), sha256: file_sha256(path)? };
-    Ok((input, heard))
+    Ok((input, heard, relation))
 }
 
 /// Starts shortly before the loudest section, so the change into it can be heard.
@@ -371,6 +389,7 @@ fn report(
         "readings": rows,
         "tone_order": BANDS,
         "reference": song.reference,
+        "my_master_relation": song.my_master_relation,
         "page": "listen.html",
         "artifacts": {
             "page": "listen.html",
@@ -386,7 +405,7 @@ fn done(dir: &Path, mut body: Value, made: &Made) -> Outcome {
     let key =
         if body["findings"]["since_previous"].is_array() { "since_previous" } else { "against_original" };
     for f in body["findings"][key].as_array().into_iter().flatten() {
-        text.push_str(&format!("  {}\n", f.as_str().unwrap_or("")));
+        text.push_str(&format!("  {}\n", f["text"].as_str().unwrap_or("")));
     }
     for n in made
         .level_note
@@ -479,6 +498,7 @@ pub fn status(dir: &Path) -> Result<Outcome> {
             "starting_point": song.starting_point,
             "destinations": song.destinations,
             "original_found": found,
+            "my_master_relation": song.my_master_relation,
             "versions": song.versions,
             "what_their_words_meant": words,
             "newest": newest.name,
@@ -604,7 +624,12 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     let version = song.version(a.version.as_deref())?.name.clone();
     let (_, recipe) = version_recipe(&a.song, &version)?;
     let b = backend()?;
-    let mix = open_source(&a.song, &song, &*b)?;
+    let mut mix = open_source(&a.song, &song, &*b)?;
+    let silence = ending(&mix.audio).silence_seconds;
+    if a.trim_silence && silence > 1.0 {
+        let keep = mix.audio.frames() - ((silence - 1.0) * mix.audio.rate() as f64) as usize;
+        mix.audio = mix.audio.slice(0, keep);
+    }
     let m = &mix.source.measured;
     let point = starting_point(&mix.audio, m.integrated_lufs, m.true_peak_dbtp);
     let folder = (1..)
@@ -645,6 +670,14 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
             }
         };
         let mut checks = checks(d, &song, &recipe, &out, note, &lossy, &point.already_mastered)?;
+        if silence >= 3.0 {
+            let detail = if a.trim_silence {
+                format!("Cut {:.0} seconds of silence from the end.", silence - 1.0)
+            } else {
+                format!("It ends with {silence:.0} seconds of silence. Add --trim-silence to cut it.")
+            };
+            checks.push(Check { what: "ending", result: "note", detail });
+        }
         if tries > 1 {
             checks.push(Check {
                 what: "headroom",

@@ -2,9 +2,10 @@
 use crate::session::{self, Candidate, Run, Source, Staging};
 use crate::{backend, Outcome, RenderArgs, ReviseArgs};
 use lastfader::audio::file_sha256;
-use lastfader::describe::{describe, starting_point, Profile, Reductions, BANDS};
+use lastfader::describe::{describe, findings, starting_point, Profile, Reductions, BANDS};
 use lastfader::meter::{loudest_passage, GainTrace, METER};
 use lastfader::recipe::{presets, Adapted, Provenance};
+use lastfader::relate::{ending, relate};
 use lastfader::render::{prepare, render as render_file, resolve, Rendered};
 use lastfader::{
     fixtures as fx, measure, read_wav, write_wav, Audio, Backend, Error, Format, Recipe, Result,
@@ -12,7 +13,7 @@ use lastfader::{
 use serde_json::{json, Value};
 use std::path::Path;
 
-pub fn analyze(input: &Path, reference: Option<&Path>) -> Result<Outcome> {
+pub fn analyze(input: &Path, reference: Option<&Path>, against: Option<&Path>) -> Result<Outcome> {
     let (audio, info) = read_wav(input)?;
     let m = measure(&audio)?;
     let (start, len) = loudest_passage(&audio, 30.0)?;
@@ -45,6 +46,31 @@ pub fn analyze(input: &Path, reference: Option<&Path>) -> Result<Outcome> {
             r.punch_db
         ));
     }
+    let against = match against {
+        Some(p) => {
+            let mut other = read_wav(p)?.0;
+            if other.rate() != audio.rate() {
+                other = backend()?.resample(&other, audio.rate())?;
+            }
+            let relation = relate(&audio, &other);
+            let other = other.starting_at(relation.starts_later_seconds).with_frames(audio.frames());
+            let other = describe(&other, &sections, &Reductions::default())?;
+            let mut found = findings(&sections, ("this file", &d), ("the other file", &other));
+            found.extend(relation.changes.iter().cloned());
+            text.push_str(&format!("\nThe other file: {}. {}\n", relation.verdict, relation.meaning));
+            text.push_str("In the other file, compared with this one:\n");
+            for f in &found {
+                text.push_str(&format!("  {}\n", f.text));
+            }
+            Some(
+                json!({"relation": relation, "findings": found, "overall": other.overall, "sections": other.sections}),
+            )
+        }
+        None => None,
+    };
+    for w in &warnings {
+        text.push_str(&format!("Note: {w}\n"));
+    }
     let rows: Vec<Value> =
         sections.iter().zip(&d.sections).map(|(s, r)| json!({"section": s, "reading": r})).collect();
     Ok(Outcome {
@@ -58,6 +84,7 @@ pub fn analyze(input: &Path, reference: Option<&Path>) -> Result<Outcome> {
             "sections": rows,
             "tone_order": BANDS,
             "reference": reference,
+            "against": against,
             "loudest_passage": {"start_seconds": start as f64 / rate, "seconds": len as f64 / rate},
             "warnings": warnings,
         }),
@@ -70,8 +97,15 @@ pub fn unit(v: Option<f64>, u: &str) -> String {
     v.map_or("not measurable".into(), |v| format!("{v:.1} {u}"))
 }
 
-fn source_warnings(a: &Audio) -> Vec<String> {
+pub fn source_warnings(a: &Audio) -> Vec<String> {
     let mut w = Vec::new();
+    let end = ending(a);
+    if end.silence_seconds >= 3.0 {
+        w.push(format!("There are {:.0} seconds of silence at the end.", end.silence_seconds));
+    }
+    if let Some(db) = end.cut_off_at_db {
+        w.push(format!("The ending is cut off: it's still at {db:.0} dB when the file stops."));
+    }
     let full = a.samples().windows(5).any(|s| [0, 2, 4].iter().all(|i| s[*i].abs() >= 0.9999));
     if full {
         w.push("The mix looks clipped already: several samples in a row sit at full scale.".into());

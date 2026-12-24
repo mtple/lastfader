@@ -7,7 +7,7 @@ use crate::meter::loudness;
 use serde::{Deserialize, Serialize};
 
 /// Band edges in Hz: low, low-mids, mids, upper-mids and highs.
-const EDGES: [f64; 4] = [120.0, 500.0, 2000.0, 6000.0];
+pub(crate) const EDGES: [f64; 4] = [120.0, 500.0, 2000.0, 6000.0];
 pub const BANDS: [&str; 5] = ["low end", "low-mids", "mids", "upper-mids", "highs"];
 const WINDOWS_PER_SECOND: usize = 100;
 const MIN_SECTION_SECONDS: usize = 8;
@@ -36,6 +36,12 @@ pub struct Reading {
     pub loudness_lufs: Option<f64>,
     /// How far the hits rise above the sound around them.
     pub punch_db: f64,
+    /// How far low hits, such as a kick, rise above the bass around them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub low_hits_db: Option<f64>,
+    /// How far peaks rise above the loudness. Lower is denser.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub peaks_over_loudness_db: Option<f64>,
     /// Each band against the song's loudness: low end, low-mids, mids, upper-mids, highs.
     pub tone_db: [f64; 5],
     /// How far the upper-mids jump above their own average. High values can sound harsh.
@@ -72,6 +78,8 @@ struct Window {
     side: f64,
     bass_mid: f64,
     bass_side: f64,
+    /// Below 60 Hz.
+    deep: f64,
 }
 
 /// Energies every 10 ms. Work it out once, then read any section from it.
@@ -96,6 +104,7 @@ impl<'a> Profile<'a> {
         };
         let mut banks: Vec<[Vec<Biquad>; 2]> = (0..5).map(|b| [chain(b), chain(b)]).collect();
         let mut bass = [vec![Biquad::low_pass(150.0, rate); 2], vec![Biquad::low_pass(150.0, rate); 2]];
+        let mut deep = vec![Biquad::low_pass(60.0, rate); 2];
         let through = |f: &mut Vec<Biquad>, x: f64| f.iter_mut().fold(x, |v, q| q.run(v));
         let size = rate as usize / WINDOWS_PER_SECOND * 2;
         let windows = audio
@@ -113,6 +122,7 @@ impl<'a> Profile<'a> {
                         e.bands[b] += through(fl, l).powi(2) + through(fr, r).powi(2);
                     }
                     e.bass_mid += through(&mut bass[0], m).powi(2);
+                    e.deep += through(&mut deep, m).powi(2);
                     e.bass_side += through(&mut bass[1], d).powi(2);
                 }
                 e
@@ -206,10 +216,15 @@ impl<'a> Profile<'a> {
         for i in r.clone().step_by(5) {
             spikes.push(db(self.sum(i..i + 5, |w| w.bands[3]) / 5.0) - db(upper));
         }
+        let lows: Vec<f64> = self.windows[r.clone()].iter().map(|w| db(w.deep)).collect();
+        let deep_enough = db(self.sum(r.clone(), |w| w.deep)) - db(self.sum(r.clone(), |w| w.total)) > -30.0;
+        let peak = cut.sample_peak_db();
         let ratio = |s: f64, m: f64| r1((db(s) - db(m)).max(-60.0));
         Ok(Reading {
             loudness_lufs: level.map(r1),
             punch_db: r1(percentile(&rises, 0.95)),
+            low_hits_db: deep_enough.then(|| r1(percentile(&lows, 0.95) - percentile(&lows, 0.5))),
+            peaks_over_loudness_db: level.filter(|_| peak.is_finite()).map(|l| r1(peak - l)),
             tone_db,
             upper_mid_spikes_db: r1(percentile(&spikes, 0.95)),
             width_db: ratio(
@@ -261,13 +276,51 @@ pub fn describe(audio: &Audio, sections: &[Section], work: &Reductions) -> Resul
     Ok(Description { overall, sections })
 }
 
+/// One difference worth mentioning.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Finding {
+    /// contrast, limiting, hits, low_hits, density, tone, place, spikes or width.
+    pub kind: String,
+    /// The part of the sound, for tone and place.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub range: Vec<String>,
+    /// Positive means more, louder, wider or denser.
+    pub change_db: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_seconds: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_seconds: Option<f64>,
+    pub text: String,
+}
+
+impl Finding {
+    pub(crate) fn new(kind: &str, change_db: f64, text: String) -> Self {
+        Self {
+            kind: kind.into(),
+            range: vec![],
+            change_db: r1(change_db),
+            start_seconds: None,
+            end_seconds: None,
+            text,
+        }
+    }
+    pub(crate) fn on(mut self, range: &[&str]) -> Self {
+        self.range = range.iter().map(|r| r.to_string()).collect();
+        self
+    }
+    pub(crate) fn between(mut self, start: f64, end: f64) -> Self {
+        (self.start_seconds, self.end_seconds) = (Some(start), Some(end));
+        self
+    }
+}
+
 /// Differences big enough to mention, in plain words. `before` and `after` name the
 /// versions, such as "the original" and "v2".
 pub fn findings(
     sections: &[Section],
     (before_name, before): (&str, &Description),
     (after_name, after): (&str, &Description),
-) -> Vec<String> {
+) -> Vec<Finding> {
     let mut out = Vec::new();
     let (b, a) = (&before.overall, &after.overall);
     let many = sections.len() > 1;
@@ -275,9 +328,10 @@ pub fn findings(
     if let (Some(x), Some(y)) = (spread(before), spread(after)) {
         if many && (y - x).abs() >= 0.5 {
             let word = if y < x { "closer together" } else { "further apart" };
-            out.push(format!(
+            let text = format!(
                 "Quiet and loud sections are {word}: {x:.1} LU apart in {before_name}, {y:.1} LU in {after_name}."
-            ));
+            );
+            out.push(Finding::new("contrast", y - x, text));
         }
     }
     let hardest = |d: &Description| {
@@ -286,11 +340,11 @@ pub fn findings(
     };
     if let Some((i, most)) = hardest(after) {
         let place = if many { sections[i].label() } else { "the song".into() };
-        match hardest(before) {
-            Some((_, was)) if (most - was).abs() >= 0.3 => out.push(format!(
+        let text = match hardest(before) {
+            Some((_, was)) if (most - was).abs() >= 0.3 => Some(format!(
                 "The limiter now takes {most:.1} dB off the biggest moments in {place}. In {before_name} the most was {was:.1} dB."
             )),
-            Some(_) => {}
+            Some(_) => None,
             None if most >= 1.0 => {
                 let least = after.sections.iter().filter_map(|r| r.limiting_db).fold(f64::INFINITY, f64::min);
                 let rest = if many && most - least >= 0.5 {
@@ -298,10 +352,11 @@ pub fn findings(
                 } else {
                     String::new()
                 };
-                out.push(format!("The limiter takes {most:.1} dB off the biggest moments in {place}{rest}."));
+                Some(format!("The limiter takes {most:.1} dB off the biggest moments in {place}{rest}."))
             }
-            None => {}
-        }
+            None => None,
+        };
+        out.extend(text.map(|t| Finding::new("limiting", most, t)));
     }
     let punch = sections
         .iter()
@@ -312,9 +367,29 @@ pub fn findings(
         if (y - x).abs() >= 0.5 {
             let word = if y < x { "softer" } else { "sharper" };
             let place = if many { format!(", most in {}", s.label()) } else { String::new() };
-            out.push(format!(
+            let text = format!(
                 "Hits are {word} than in {before_name}{place}: {x:.1} dB above the sound around them, now {y:.1} dB."
-            ));
+            );
+            out.push(Finding::new("hits", y - x, text));
+        }
+    }
+    if let (Some(x), Some(y)) = (b.low_hits_db, a.low_hits_db) {
+        if (y - x).abs() >= 1.0 {
+            let word = if y > x { "more" } else { "less" };
+            let text = format!(
+                "Low hits, such as a kick, stand out {word} than in {before_name}: {x:.1} dB above the bass around them, now {y:.1} dB."
+            );
+            out.push(Finding::new("low_hits", y - x, text));
+        }
+    }
+    if let (Some(x), Some(y)) = (b.peaks_over_loudness_db, a.peaks_over_loudness_db) {
+        if (y - x).abs() >= 1.5 {
+            let word = if y < x { "denser" } else { "less dense" };
+            let feel = if y < x { "heavier" } else { "lighter" };
+            let text = format!(
+                "The sound is {word} than in {before_name}, which can feel {feel}: peaks rise {x:.1} dB above the loudness, now {y:.1} dB."
+            );
+            out.push(Finding::new("density", x - y, text));
         }
     }
     // Judge each band against the middle of the pack, so a bass boost reads as more bass.
@@ -324,25 +399,28 @@ pub fn findings(
         if d.abs() >= 0.5 {
             let verb = if band.ends_with('s') { "are" } else { "is" };
             let word = if d > 0.0 { "up" } else { "down" };
-            out.push(format!(
+            let text = format!(
                 "The {band} {verb} {word} {:.1} dB against the rest, compared with {before_name}.",
                 d.abs()
-            ));
+            );
+            out.push(Finding::new("tone", d, text).on(&[band]));
         }
     }
     let spikes = a.upper_mid_spikes_db - b.upper_mid_spikes_db;
     if spikes >= 0.7 {
-        out.push(format!(
+        let text = format!(
             "Upper-mid spikes stand out {spikes:.1} dB more than in {before_name}, which can sound harsh."
-        ));
+        );
+        out.push(Finding::new("spikes", spikes, text));
     }
     let width = a.width_db - b.width_db;
     if width.abs() >= 0.5 {
         let word = if width > 0.0 { "wider" } else { "narrower" };
-        out.push(format!(
+        let text = format!(
             "The stereo image is {word} than in {before_name} by {:.1} dB of side level.",
             width.abs()
-        ));
+        );
+        out.push(Finding::new("width", width, text));
     }
     out
 }

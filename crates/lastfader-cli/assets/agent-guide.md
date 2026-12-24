@@ -32,6 +32,17 @@ When they say what they hear:
 
 Do as little as the song needs, and say why.
 
+## Comparing two files
+
+One stereo mix is all anyone needs. If they also have a master, or an earlier version of the mix, compare them:
+
+    lastfader analyze mix.wav --against mymaster.wav --json
+
+- **same mix:** the difference is mastering, so you can work toward it.
+- **different mix** or **possibly a different mix:** an instrument moved, and mastering can't copy that. `against.relation.changes` says where and when. Name the time and ask what they hear there, such as "Around 2:10 something in the range of a voice or lead guitar gets louder in your master. Is that the guitar?" Don't state which instrument it is.
+- What most of the song does counts as normal. If a part is louder for most of the song, you'll see the rest reported as quieter.
+- Changes under about 1 dB can go unnoticed.
+
 `lastfader status mysong --json` has everything said so far, including what their words turned out to mean. Read it first when you pick up someone else's session.
 
 ## Sound words
@@ -63,4 +74,4 @@ When they say it's done:
 
     lastfader finish mysong --json
 
-This makes one file for each destination and checks it. Pass on every warning in plain words, and the `listen_for` line. If a file stopped short of its loudness target, explain that it was to protect the sound, and that `louder` is there if they want it.
+This makes one file for each destination and checks it. Pass on every warning in plain words, and the `listen_for` line. If there's a long silence at the end, offer `--trim-silence`. If a file stopped short of its loudness target, explain that it was to protect the sound, and that `louder` is there if they want it.

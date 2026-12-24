@@ -37,6 +37,21 @@ The handoff and the later plan disagreed in places. This build follows the later
 | Take A | No gain boost | Driven 3 dB into the limiter. Without drive it leaves a mix with headroom unchanged, so A would be a copy of the original |
 | Compressor gain record | Not available from FFmpeg | Measured by dividing the compressor's output by its input |
 
+## Same mix or a different one
+
+Mastering changes everything playing at a moment together. Turning up one instrument only moves the frequencies it uses, while it plays. `relate.rs` measures 19 narrow ranges 20 times a second in both files, takes out one EQ for the whole song and one level for each moment, and looks at what's left.
+
+An earlier version compared waveforms instead. It called almost every change to a single instrument "same mix".
+
+Measured on known changes, with thresholds tuned on some songs and checked on two held back:
+
+| | Changes heard | Same mix, called a different one |
+|---|---|---|
+| Two held-back synthetic songs, changes that should be audible | 20 of 22 | 0 of 22, and 2 "possibly" |
+| Real songs with known edits | 39 of 52 | 0 of 5 |
+
+What it misses: changes under about 1 dB, single drum hits, timing changes and effects such as tremolo. What fools it: extreme compression or saturation, and stereo widening, which really does lift instruments at the sides.
+
 ## FFmpeg quirks the adapter handles
 
 - `alimiter` raises the level automatically unless `level=0`, and delays the audio by 5 ms unless `latency=1`.
@@ -69,4 +84,4 @@ About 10 seconds for a new version and 15 seconds per finished file, for a 100-s
 
 ## Listening evidence
 
-None yet. Everything so far ran on synthetic audio.
+One musician has compared a few versions of one song. No blind tests yet.
