@@ -111,6 +111,9 @@ pub struct StartArgs {
     /// The new song folder.
     #[arg(long)]
     pub out: PathBuf,
+    /// The song's name. Default: the file name.
+    #[arg(long)]
+    pub title: Option<String>,
     /// Where it's going: streaming, social, cd, vinyl, club, download.
     #[arg(long = "for", value_delimiter = ',', default_value = "streaming")]
     pub destinations: Vec<String>,

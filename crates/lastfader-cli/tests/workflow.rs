@@ -403,6 +403,13 @@ mod with_effects {
     fn mistakes_in_a_conversation_leave_the_song_as_it_was() {
         let t = song(48_000);
         let d = t.path();
+        ok(d, &["start", "Night Drive.wav", "--out", "named", "--title", "Song: One/Two"]);
+        assert_eq!(ok(d, &["status", "named"])["title"], "Song: One/Two");
+        assert!(std::fs::read_to_string(d.join("named/listen.html"))
+            .unwrap()
+            .contains("\"title\":\"Song: One/Two\""));
+        let f = ok(d, &["finish", "named"]);
+        assert!(d.join("named/final").join(f["files"][0]["file"].as_str().unwrap()).is_file(), "{f}");
         ok(d, &["start", "Night Drive.wav", "--out", "nd", "--for", "vinyl"]);
         let before = std::fs::read(d.join("nd/song.json")).unwrap();
         for (args, code) in [

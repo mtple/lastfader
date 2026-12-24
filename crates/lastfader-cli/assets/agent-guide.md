@@ -12,8 +12,9 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
    - **Not mastered:** the readings can't tell a rough mix from a finished one. Go by what they've said. For a rough mix, use `--starting-point rough` and also mention what would be better fixed in the mix.
 3. Start the song:
 
-       lastfader start mix.wav --out mysong --for streaming,vinyl --sound warmer --said "warmer, but don't lose the snare" --meant "a little more low end, almost no compression" --json
+       lastfader start mix.wav --out mysong --title "Night Drive" --for streaming,vinyl --sound warmer --said "warmer, but don't lose the snare" --meant "a little more low end, almost no compression" --json
 
+   Use the song's real name for `--title`. Export names like `mix-v7-final` mean nothing on the page.
 4. Give them the page at `page` to listen to. Tell them what you did in a sentence or two, without numbers unless they help.
 
 ## Talk

@@ -166,7 +166,10 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     };
     let mut song = Song {
         schema_version: lastfader::SCHEMA_VERSION,
-        title: title_of(&a.input),
+        title: match a.title.as_deref().map(str::trim) {
+            Some(t) if !t.is_empty() => t.into(),
+            _ => title_of(&a.input),
+        },
         source: Input { path: mix.source.path.clone(), sha256: mix.source.sha256.clone() },
         starting_point: a.starting_point,
         destinations: dests.iter().map(|d| d.key.to_string()).collect(),
