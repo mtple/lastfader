@@ -194,11 +194,23 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
             "This file looks mastered already. Ask if this is the sound they want. If so, start again with --starting-point mastered.".to_string(),
         );
     }
+    let recipe = from_original(&words, &dests[0], song.hands_off())?;
+    let say = Say { from: "original", said: &a.said, meant: &a.meant, sound: &a.sound };
+    let made = make_version(&*b, st.path(), &mut song, &mix, &original, recipe, say)?;
+    let body = report(&song, &made, None, &original, warnings);
+    write_page(st.path(), &song, &*b, None)?;
+    save(st.path(), &song)?;
+    let dir = st.finish()?;
+    Ok(done(&dir, body, &made))
+}
+
+/// A recipe that starts from the untouched mix: the sound words, then what the destination needs.
+fn from_original(words: &[(&'static str, f64)], dest: &Destination, hands_off: bool) -> Result<Recipe> {
     let mut recipe = Recipe::from_toml("schema_version = 1\n[saturation]\n")?;
     recipe.name = "v1".into();
-    for (w, steps) in &words {
+    for (w, steps) in words {
         sound::apply(&mut recipe, w, *steps, None).or_else(|e| match e.code {
-            // Nothing to ease or raise before the first version exists; the target is set next.
+            // Nothing to ease or raise before a version exists; the target is set next.
             "no_loudness_target" => {
                 recipe.delivery.loudness_offset_lu += if *w == "louder" { *steps } else { -*steps };
                 Ok(())
@@ -207,17 +219,11 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         })?;
     }
     let adapt = recipe.adapt.take();
-    let mut recipe = dests[0].apply(&recipe, song.hands_off());
+    let mut recipe = dest.apply(&recipe, hands_off);
     recipe.adapt = adapt;
     recipe.delivery.format = lastfader::Format::Pcm24;
     recipe.delivery.sample_rate_hz = WORK_RATE;
-    let say = Say { from: "original", said: &a.said, meant: &a.meant, sound: &a.sound };
-    let made = make_version(&*b, st.path(), &mut song, &mix, &original, recipe, say)?;
-    let body = report(&song, &made, None, &original, warnings);
-    write_page(st.path(), &song, &*b, None)?;
-    save(st.path(), &song)?;
-    let dir = st.finish()?;
-    Ok(done(&dir, body, &made))
+    Ok(recipe)
 }
 
 /// Opens the musician's own master and lines its length up with the mix.
@@ -429,14 +435,21 @@ fn version_recipe(dir: &Path, name: &str) -> Result<(Run, Recipe)> {
 pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     let mut song = load(&a.song)?;
     let words: Vec<_> = a.sound.iter().map(|w| sound::parse(w)).collect::<Result<_>>()?;
-    let from = song.version(a.from.as_deref())?.name.clone();
-    let (run, old) = version_recipe(&a.song, &from)?;
-    let now = &run.candidates[0].report;
-    let mut recipe = old.clone();
-    recipe.provenance = None;
-    for (w, steps) in &words {
-        sound::apply(&mut recipe, w, *steps, Some(now))?;
-    }
+    let afresh = a.from.as_deref().is_some_and(|f| f.eq_ignore_ascii_case("original"));
+    let from = if afresh { "original".into() } else { song.version(a.from.as_deref())?.name.clone() };
+    let (old, mut recipe) = if afresh {
+        let dest = destination::find(&song.destinations[0])?;
+        let start = |w: &[_]| from_original(w, &dest, song.hands_off());
+        (start(&[])?, start(&words)?)
+    } else {
+        let (run, old) = version_recipe(&a.song, &from)?;
+        let mut recipe = old.clone();
+        recipe.provenance = None;
+        for (w, steps) in &words {
+            sound::apply(&mut recipe, w, *steps, Some(&run.candidates[0].report))?;
+        }
+        (old, recipe)
+    };
     for s in &a.set {
         let (k, v) = s.split_once('=').ok_or_else(|| {
             Error::invalid("bad_setting", format!("'{s}' should look like compressor.ratio=2"))
@@ -448,7 +461,8 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     }
     let b = backend()?;
     let mix = open_source(&a.song, &song, &*b)?;
-    let heard: Heard = session::read_json(&a.song.join(&from).join("heard.json"))?;
+    let base = if afresh { song.version(None)?.name.clone() } else { from.clone() };
+    let heard: Heard = session::read_json(&a.song.join(base).join("heard.json"))?;
     let mut warnings = Vec::new();
     if words.len() + a.set.len() > 3 {
         warnings.push(
@@ -457,8 +471,8 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     }
     let say = Say { from: &from, said: &a.said, meant: &a.meant, sound: &a.sound };
     let made = make_version(&*b, &a.song, &mut song, &mix, &heard.original, recipe, say)?;
-    let before = Before { name: from, recipe: old, heard: heard.this };
-    let body = report(&song, &made, Some(&before), &heard.original, warnings);
+    let before = (!afresh).then_some(Before { name: from, recipe: old, heard: heard.this });
+    let body = report(&song, &made, before.as_ref(), &heard.original, warnings);
     save(&a.song, &song)?;
     write_page(&a.song, &song, &*b, None)?;
     Ok(done(&a.song, body, &made))

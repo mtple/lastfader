@@ -1,0 +1,68 @@
+artist = "Frank Ocean"
+title = "Thinkin Bout You"
+year = 2012
+album = "Channel Orange"
+versions = "The 2011 demo posted online has no strings; the album version adds them and was remastered."
+sound = "Soft, hazy synths and muffled drums under a clear, intimate voice that lifts into falsetto. Gentle, with plenty of air around the singer."
+people = ["Frank Ocean, writer and producer", "Shea Taylor, producer"]
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Ocean put his demo on Tumblr in July 2011, then removed it. Strings came later, for the album version."
+source = "https://en.wikipedia.org/wiki/Thinkin_Bout_You_(Frank_Ocean_song)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "He first wrote it for another singer, Bridget Kelly, who released her own version in 2011."
+source = "https://en.wikipedia.org/wiki/Thinkin_Bout_You_(Frank_Ocean_song)"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The strings open with a four-note figure. The liner notes name just three string players, so the section was probably small."
+source = "https://reverb.com/news/the-gear-of-channel-orange"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Two critics hear the electronic drums as soft and indistinct: one calls them muffled, the other murmuring."
+source = "https://en.wikipedia.org/wiki/Thinkin_Bout_You_(Frank_Ocean_song)"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Reverb reports that most album vocals used a vintage Neumann U47 or Telefunken 251, and occasionally an SM58 for a live feel. This song isn't singled out."
+source = "https://reverb.com/news/the-gear-of-channel-orange"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Those album vocals passed through a Neve 1073, followed by either a Tube-Tech CL1B or a Fairchild 670 compressor."
+source = "https://reverb.com/news/the-gear-of-channel-orange"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Ocean recorded most of the album's singing by himself across roughly nine months, according to Malay."
+source = "https://reverb.com/news/the-gear-of-channel-orange"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "Malay says the album's keyboards were mostly software, with Arturia's collection of modeled vintage synths among them."
+source = "https://reverb.com/news/the-gear-of-channel-orange"
+sure = "likely"
+
+[reading]
+mastering = ["smoother", "warmer", "quieter"]
+mix = ["Voice clear and close, everything else softer", "Roll the top off the drums, not the vocal", "Keep synths hazy and low in the mix", "A few real string notes can open the song", "Gentle vocal compression that keeps the falsetto soft"]
+why = "Muffled drums and hazy synths leave the brightness to the voice, so hard limiting or added top would break the mood."

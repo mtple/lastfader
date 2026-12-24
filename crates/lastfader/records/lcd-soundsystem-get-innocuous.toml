@@ -1,0 +1,75 @@
+artist = "LCD Soundsystem"
+title = "Get Innocuous!"
+year = 2007
+album = "Sound of Silver"
+sound = "A hypnotic dance groove that keeps adding layers: machine beat, buzzing synth bass, then live drums on top. Dry, punchy and a little loose."
+people = [
+  "James Murphy, producer and engineer",
+  "Eric Broucek, assistant",
+]
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "The beat began with kick and snare sounds James Murphy made on a Yamaha CS60 synthesizer, mixed with sampled snares."
+source = "https://xlr8r.com/?p=112158"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Murphy built the beat loops off the grid on purpose, so the machine part already feels loose."
+source = "https://xlr8r.com/?p=112158"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "Murphy thinks the synth bass was probably a Moog Taurus, driven by a Korg SQ-10 sequencer."
+source = "https://xlr8r.com/?p=112158"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "He recorded the drum machine and synths first, then played a real kit along with them."
+source = "https://xlr8r.com/?p=112158"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "The album has one drum kit throughout, a 1957 Gretsch jazz set. Murphy finds it hard to make it sound bad."
+source = "https://xlr8r.com/?p=112158"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "bass"
+text = "The album's bass guitar is a 1960s Epiphone through a small Ampeg B-15 flip-top amp."
+source = "https://xlr8r.com/?p=112158"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Half the album was made at Long View Farm in Massachusetts. The final push ran 35 days without a break, 10 to 14 hours each."
+source = "https://xlr8r.com/?p=112158"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Murphy is uneasy recording his own vocals and usually sends everyone out of the room first."
+source = "https://xlr8r.com/?p=112158"
+sure = "yes"
+
+[reading]
+mastering = ["punchier", "tighter", "forward"]
+mix = [
+  "Record live drums on top of the machine beat, not instead of it",
+  "Leave loops slightly off the grid",
+  "Use one good kit and stop changing it",
+  "Add layers one at a time so the build does the work",
+]
+why = "Synth-made drums with a real jazz kit played over them give both hit and looseness; a master should sharpen the hit without squeezing out the build."

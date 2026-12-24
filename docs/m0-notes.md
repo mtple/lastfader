@@ -39,7 +39,15 @@ The handoff and the later plan disagreed in places. This build follows the later
 
 ## What stands out in one mix
 
-`stands_out` judges a song only against itself: its loudest part, tone that builds up or thins out in places, upper-mid spikes, a few peaks far above the rest, a lean to one side, and what's lost in mono. It doesn't say whether the overall tone is right, because that needs songs to compare with. The limits for mentioning something are guesses, checked by reading the output for ten mixes.
+`stands_out` judges a song only against itself: its loudest part, tone that builds up or thins out in places, upper-mid spikes, a few peaks far above the rest, a lean to one side, and what's lost in mono. The limits for mentioning something are guesses, checked by reading the output for ten mixes.
+
+## Tone against hit records
+
+`against_hits` compares a song with the average of 772 US and UK number ones from the 1950s to about 2010, from [Pestana and others, 2013](https://joshreiss.github.io/documents/2013/Pestana%20Ma%20Reiss%20-%20AES135.pdf). The paper only shows the curve as a picture, so the points were traced, with about 1 dB of reading error, then converted to Last Fader's five bands. Noise shaped like the curve reads within 0.1 dB of the converted numbers.
+
+It's a place to start, not a target. The paper gives no spread between songs, so the limits for mentioning a difference come from how far genres and decades differ. The paper's own figures disagree by about 2 dB below 120 Hz. In the same study, hits around 1970 were clearly darker than the average, and hits after 1980 a little brighter.
+
+Measuring a few hundred legally owned tracks with Last Fader itself would give real ranges.
 
 ## Same mix or a different one
 

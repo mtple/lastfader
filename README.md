@@ -37,7 +37,7 @@ lastfader finish mysong
 
 Add `--json` to any command for one JSON object on stdout.
 
-**`analyze`** splits the song into sections and describes each one: loudness, punch, tone and width. Then it says what stands out, such as "The mids build up from 1:35 to 2:12" or "A few peaks rise up to 3 dB above the rest, around 0:42." It also looks for signs that a file has already been mastered.
+**`analyze`** splits the song into sections and describes each one: loudness, punch, tone and width. Then it says what stands out, such as "The mids build up from 1:35 to 2:12" or "A few peaks rise up to 3 dB above the rest, around 0:42." It also compares the overall tone with the average number-one hit, and looks for signs that a file has already been mastered.
 
 Add `--against master.wav` to compare two files. It says whether they're the same mix, and if not, what moved and when: "From 2:10 to 2:36, part of the mids and upper-mids gets louder on its own, by up to 3.1 dB."
 
@@ -63,6 +63,16 @@ Each is a small step. `punchier=2` is a bigger one. Use `--set compressor.attack
 | Your own master and the mix without a limiter | Start from the mix and add `--my-master mine.wav` |
 
 Add `--reference song.wav` to compare with a song you like.
+
+### "Make it sound like..."
+
+```sh
+lastfader like "come together"
+```
+
+This looks up how a famous record sounds and how it was made, with sources. It also separates what mastering can do from what has to happen in the mix or the recording. It knows 32 records so far. [Add more](crates/lastfader/records/README.md).
+
+It helps your agent understand what you mean. It can't turn a song into that record, because most of a record's sound comes from the playing, the recording and the mix.
 
 ### Where the song is going
 

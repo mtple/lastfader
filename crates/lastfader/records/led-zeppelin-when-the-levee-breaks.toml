@@ -1,0 +1,74 @@
+artist = "Led Zeppelin"
+title = "When the Levee Breaks"
+year = 1971
+album = "Led Zeppelin IV"
+sound = "Huge, slow drums heard from up a stairwell, with an echo that answers every kick. Everything else is murky and heavy around them."
+people = ["Andy Johns, recording engineer and mixer", "Jimmy Page, guitarist, set up the stairwell mics with Johns"]
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Andy Johns moved John Bonham's kit out of the main room at Headley Grange into the lobby and put two Beyerdynamic M160 mics up the stairs."
+source = "https://www.musicradar.com/news/recording-week-2023-engineer-andy-johns-on-the-recording-of-led-zep-IV-john-bonham"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "dynamics"
+text = "Johns put a couple of limiters on the stairwell mics. He says the song's tempo gave them time to recover between hits."
+source = "https://www.musicradar.com/news/recording-week-2023-engineer-andy-johns-on-the-recording-of-led-zep-IV-john-bonham"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "The stuttering double kick is an echo, not footwork. Johns credits Jimmy Page's Binson Echorec, a unit that records onto a steel drum instead of tape."
+source = "https://www.musicradar.com/news/recording-week-2023-engineer-andy-johns-on-the-recording-of-led-zep-IV-john-bonham"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "The band played it faster than the record sounds. The tape was then slowed down, and Vintage King credits that for part of its rough, heavy character."
+source = "https://vintageking.com/blogs/how-to/when-the-levee-breaks-drum"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "dynamics"
+text = "Vintage King names the limiters as a pair of Helios F760 compressors in the mobile truck. Johns himself does not name a model."
+source = "https://vintageking.com/blogs/how-to/when-the-levee-breaks-drum"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Accounts differ on mic height: Johns says up the first flight of stairs, while Vintage King puts the pair on the second floor."
+source = "https://vintageking.com/blogs/how-to/when-the-levee-breaks-drum"
+sure = "disputed"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "The story that the finished drums are only two room mics plus echo is a rumor. Vintage King's writer suspects close mics on kick and snare too."
+source = "https://vintageking.com/blogs/how-to/when-the-levee-breaks-drum"
+sure = "disputed"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "John Bonham used a 26-inch Ludwig bass drum."
+source = "https://www.musicradar.com/news/recording-week-2023-engineer-andy-johns-on-the-recording-of-led-zep-IV-john-bonham"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "This is the only mix kept from Johns's sessions at Sunset Sound in Los Angeles. The rest of the album was mixed again at Island."
+source = "https://www.musicradar.com/news/recording-week-2023-engineer-andy-johns-on-the-recording-of-led-zep-IV-john-bonham"
+sure = "yes"
+
+[reading]
+mastering = ["fuller", "darker", "looser"]
+mix = ["Record drums from a distance in a tall, hard room", "Limit the room mics hard, with release timed to the tempo", "Add one clear echo to the whole kit", "Track a little fast, then slow everything down together", "Keep other parts out of the drums' way"]
+why = "The size comes from distance, limiting, echo and slowed tape before mastering, so a master can only protect the weight and the slow pumping."

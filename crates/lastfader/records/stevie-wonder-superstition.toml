@@ -1,0 +1,74 @@
+artist = "Stevie Wonder"
+title = "Superstition"
+year = 1972
+album = "Talking Book"
+sound = "Dry, funky and up front. Loose drums, several clavinets chattering against each other across the speakers, and a round synth bass underneath."
+people = ["Stevie Wonder, artist, played drums, clavinet and synth bass", "Robert Margouleff, production team and synth programmer", "Malcolm Cecil, production team"]
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "The drums were recorded first and Stevie Wonder played them. That was an exception, because the team usually started with keyboards."
+source = "https://reverb.com/news/stevie-wonder-and-tonto-the-synth-orchestra-and-production-duo-behind-his-pivotal-albums"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Wonder drummed without a click. His time is relaxed by session standards, yet solid enough to hold every overdub."
+source = "https://www.musicradar.com/artists/he-played-it-to-motown-and-they-said-no-way-is-beck-getting-this-song-its-too-good-dissecting-the-musical-magic-of-superstition-the-song-stevie-wonder-just-couldnt-let-go"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "The bass is a Moog synthesizer added after the drums. It mostly repeats one low note, then moves to a fuller line later in each verse."
+source = "https://www.musicradar.com/artists/he-played-it-to-motown-and-they-said-no-way-is-beck-getting-this-song-its-too-good-dissecting-the-musical-magic-of-superstition-the-song-stevie-wonder-just-couldnt-let-go"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "There are at least three clavinet parts, spread across the stereo picture with delay and reverb. The exact number is not settled."
+source = "https://www.musicradar.com/artists/he-played-it-to-motown-and-they-said-no-way-is-beck-getting-this-song-its-too-good-dissecting-the-musical-magic-of-superstition-the-song-stevie-wonder-just-couldnt-let-go"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Trumpet and tenor sax double the bass line in the second half of each verse, with bright fills and falls between."
+source = "https://www.musicradar.com/artists/he-played-it-to-motown-and-they-said-no-way-is-beck-getting-this-song-its-too-good-dissecting-the-musical-magic-of-superstition-the-song-stevie-wonder-just-couldnt-let-go"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Malcolm Cecil says the horn line started with him singing it."
+source = "https://reverb.com/news/stevie-wonder-and-tonto-the-synth-orchestra-and-production-duo-behind-his-pivotal-albums"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "At Electric Lady in New York, drums, clavinet, Rhodes and synths stayed set up together with a mic left on, so Wonder could move between them quickly."
+source = "https://www.musicradar.com/artists/he-played-it-to-motown-and-they-said-no-way-is-beck-getting-this-song-its-too-good-dissecting-the-musical-magic-of-superstition-the-song-stevie-wonder-just-couldnt-let-go"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Who found the beat is unclear. Jeff Beck says he was at the kit playing it when the riff appeared. Margouleff remembers the song already being recorded."
+source = "https://www.musicradar.com/artists/he-played-it-to-motown-and-they-said-no-way-is-beck-getting-this-song-its-too-good-dissecting-the-musical-magic-of-superstition-the-song-stevie-wonder-just-couldnt-let-go"
+sure = "disputed"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "The team made a four-channel mix as well as the stereo one."
+source = "https://www.musicradar.com/artists/he-played-it-to-motown-and-they-said-no-way-is-beck-getting-this-song-its-too-good-dissecting-the-musical-magic-of-superstition-the-song-stevie-wonder-just-couldnt-let-go"
+sure = "likely"
+
+[reading]
+mastering = ["punchier", "warmer", "wider"]
+mix = ["Record drums first and leave them human", "Pan several short, choppy keyboard parts apart", "One round synth bass in the middle", "Bring horns in on the bass line halfway through the verse", "Keep reverb short, and only on some parts"]
+why = "Live drums, a synth bass and clavinets spread left and right carry the song, so a master should keep the drum hits sharp and the sides clear."

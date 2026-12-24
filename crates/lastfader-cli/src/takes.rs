@@ -2,7 +2,9 @@
 use crate::session::{self, Candidate, Run, Source, Staging};
 use crate::{backend, Outcome, RenderArgs, ReviseArgs};
 use lastfader::audio::file_sha256;
-use lastfader::describe::{describe, findings, stands_out, starting_point, Profile, Reductions, BANDS};
+use lastfader::describe::{
+    against_hits, describe, findings, stands_out, starting_point, Profile, Reductions, BANDS,
+};
 use lastfader::meter::{loudest_passage, GainTrace, METER};
 use lastfader::recipe::{presets, Adapted, Provenance};
 use lastfader::relate::{ending, relate};
@@ -54,6 +56,14 @@ pub fn analyze(input: &Path, reference: Option<&Path>, against: Option<&Path>) -
     if stands_out.is_empty() {
         text.push_str("  Nothing. It's even from start to finish.\n");
     }
+    let hits = against_hits(&d.overall);
+    text.push_str("\nOverall tone, against the average number-one hit:\n");
+    for f in &hits {
+        text.push_str(&format!("  {}\n", f.text));
+    }
+    if hits.is_empty() {
+        text.push_str("  Within the usual spread of genres and decades.\n");
+    }
     let against = match against {
         Some(p) => {
             let mut other = read_wav(p)?.0;
@@ -89,6 +99,7 @@ pub fn analyze(input: &Path, reference: Option<&Path>, against: Option<&Path>) -
             "meter": METER,
             "starting_point": point,
             "stands_out": stands_out,
+            "against_hits": hits,
             "overall": d.overall,
             "sections": rows,
             "tone_order": BANDS,

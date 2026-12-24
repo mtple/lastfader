@@ -1,0 +1,67 @@
+artist = "Michael Jackson"
+title = "Billie Jean"
+year = 1982
+album = "Thriller"
+sound = "A dry, close drum groove with a hard snap, a round bass line glued to it, and lots of empty space around a nervous, upfront vocal. Clean and punchy rather than loud."
+people = ["Quincy Jones, producer", "Bruce Swedien, recording engineer and mixer", "Leon Ndugu Chancler, drums"]
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "The beat is a drummer, not a machine. Swedien describes one live performance, recorded with unusually strong separation between the pieces of the kit."
+source = "https://www.soundonsound.com/people/bruce-swedien-recording-michael-jackson"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "The kick had no front head. A concrete block weighed it down, and a blanket cover with a zipped opening let a Sennheiser MD421 inside."
+source = "https://www.soundonsound.com/people/bruce-swedien-recording-michael-jackson"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Swedien put a small wood-and-metal shield between hi-hat and snare so each microphone picked up less of the other."
+source = "https://www.soundonsound.com/people/bruce-swedien-recording-michael-jackson"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "The kit stood on a stiff wooden riser, eight feet square and ten inches high. It was first built for Rock With You."
+source = "https://www.soundonsound.com/people/bruce-swedien-recording-michael-jackson"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "One Shure SM57 covered the snare. Swedien usually skipped a second mic underneath because the pair can cause phase trouble."
+source = "https://www.soundonsound.com/people/bruce-swedien-recording-michael-jackson"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "The lead vocal was sung mostly into a Shure SM7, a modest dynamic mic. One spoken-style aside was delivered through a long cardboard tube."
+source = "https://www.soundonsound.com/people/bruce-swedien-recording-michael-jackson"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "On Jackson's records generally, Swedien left drums, percussion and the stereo bus uncompressed, and only nudged other sources by a decibel or two."
+source = "https://www.soundonsound.com/people/bruce-swedien-recording-michael-jackson"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Swedien counted 91 mixes of the song. The one released was his second, which Quincy Jones asked to hear again."
+source = "https://www.soundonsound.com/people/bruce-swedien-recording-michael-jackson"
+sure = "yes"
+
+[reading]
+mastering = ["punchier", "clearer", "open"]
+mix = ["Very little bleed between drums", "Damped kick with a clear click", "Dry snare", "Few parts at once, each with its own spot", "Leave the drum peaks alone"]
+why = "The snap comes from isolated drums and almost no compression, so a master should protect the peaks rather than flatten them."

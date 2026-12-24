@@ -1,0 +1,61 @@
+artist = "Kanye West"
+title = "Runaway"
+year = 2010
+album = "My Beautiful Dark Twisted Fantasy"
+versions = "The album version runs 9:07; the 5:39 single is far shorter."
+sound = "One bare piano note opens into heavy drums, rough cello and strings. The long ending buries a wordless voice in distortion."
+people = ["Kanye West, producer", "Emile Haynie, producer", "Jeff Bhasker, producer and keyboards", "Mike Dean, producer"]
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "The song opens on one bare piano note, repeated alone before the rest of the piano melody follows."
+source = "https://en.wikipedia.org/wiki/Runaway_(Kanye_West_song)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The track grew from a beat Haynie played West late one night. West had it put into Pro Tools, and Bhasker contributed piano and keyboards."
+source = "https://en.wikipedia.org/wiki/Runaway_(Kanye_West_song)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Part of the drum track is sampled from Expo 83 by the Backyard Heavies, a break Pete Rock had also used."
+source = "https://en.wikipedia.org/wiki/Runaway_(Kanye_West_song)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "The shouted voice in the beat is Rick James, lifted from a 1981 concert in Long Beach."
+source = "https://en.wikipedia.org/wiki/Runaway_(Kanye_West_song)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Critic Greg Kot hears rough cello, mournful violins and a distorted guitar that disrupts the arrangement."
+source = "https://en.wikipedia.org/wiki/Runaway_(Kanye_West_song)"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "Over a closing stretch of about three minutes, West's voice goes through a vocoder and heavy overdrive until no words can be made out."
+source = "https://en.wikipedia.org/wiki/Runaway_(Kanye_West_song)"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Recording is credited to 2010 at Avex in Honolulu."
+source = "https://en.wikipedia.org/wiki/Runaway_(Kanye_West_song)"
+sure = "likely"
+
+[reading]
+mastering = ["fuller", "warmer", "open"]
+mix = ["Let the opening stay bare and quiet", "Bring drums and low strings in together so the entry feels huge", "Put the distortion on the voice, not the whole mix", "Strings can stay clean around the distorted part"]
+why = "The song works by contrast, from one lone note to thick drums, cello and a distorted voice, so limiting away the quiet parts would hurt it."

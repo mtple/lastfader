@@ -425,6 +425,29 @@ pub fn findings(
     out
 }
 
+/// Tone of the average US or UK number one, 1950s to about 2010, read the way `tone_db` is.
+/// Worked out from a curve in Pestana et al. (AES 2013), 772 songs. See docs/m0-notes.md.
+pub const AVERAGE_HIT_DB: [f64; 5] = [-5.9, -4.4, -8.8, -14.6, -22.0];
+/// How far each band can sit from that and still be ordinary. Genres and decades alone move
+/// the highs by about 5 dB.
+const ORDINARY_DB: [f64; 5] = [4.0, 3.0, 4.0, 4.0, 5.0];
+
+/// Where the overall tone is far from the average hit. A place to start, not a target.
+pub fn against_hits(overall: &Reading) -> Vec<Finding> {
+    let mut out = Vec::new();
+    for (b, band) in BANDS.iter().enumerate() {
+        let d = overall.tone_db[b] - AVERAGE_HIT_DB[b];
+        if d.abs() >= ORDINARY_DB[b] {
+            let verb = if band.ends_with('s') { "are" } else { "is" };
+            let word = if d > 0.0 { "stronger" } else { "weaker" };
+            let text =
+                format!("The {band} {verb} {:.1} dB {word} than on the average number-one hit.", d.abs());
+            out.push(Finding::new("against_hits", d, text).on(&[band]));
+        }
+    }
+    out
+}
+
 /// What stands out in one mix, judged against the rest of the same song. These are places
 /// to listen, not faults: many are just the arrangement.
 pub fn stands_out(audio: &Audio, sections: &[Section], d: &Description) -> Vec<Finding> {

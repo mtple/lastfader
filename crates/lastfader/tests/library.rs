@@ -1,5 +1,8 @@
 use lastfader::audio::{read_wav, write_wav, Audio, Format};
-use lastfader::describe::{describe, findings, stands_out, starting_point, Finding, Profile, Reductions};
+use lastfader::describe::{
+    against_hits, describe, findings, stands_out, starting_point, Finding, Profile, Reductions,
+    AVERAGE_HIT_DB,
+};
 use lastfader::dsp::{mono_below, punch};
 use lastfader::meter::{loudest_passage, measure, GainTrace};
 use lastfader::preview::{level_difference_db, match_passage, spread_lu};
@@ -244,6 +247,48 @@ fn says_what_stands_out_in_one_mix() {
         .find(|f| f.range == ["highs"] && f.change_db > 2.0)
         .unwrap_or_else(|| panic!("{bright:?}"));
     assert!((highs.start_seconds.unwrap() - 80.0).abs() <= 2.0, "{bright:?}");
+}
+
+#[test]
+fn every_record_is_complete() {
+    let all = lastfader::records::all().unwrap();
+    assert!(all.len() >= 30);
+    for r in &all {
+        assert!(!r.people.is_empty() && !r.reading.mix.is_empty(), "{}", r.line());
+        for word in &r.reading.mastering {
+            lastfader::sound::parse(word).unwrap_or_else(|_| panic!("{}: {word}", r.line()));
+        }
+        assert!(r.facts.len() >= 4, "{} has too few facts", r.line());
+        for f in &r.facts {
+            assert!(["playing", "recording", "mixing", "mastering"].contains(&f.stage.as_str()), "{f:?}");
+            assert!(["yes", "likely", "disputed"].contains(&f.sure.as_str()), "{f:?}");
+            assert!(f.source.starts_with("http") && !f.text.contains('"'), "{f:?}");
+        }
+    }
+}
+
+#[test]
+fn finds_records_by_any_part_of_the_name() {
+    let find =
+        |n: &str| lastfader::records::find(n).map(|r| r.iter().map(|r| r.title.clone()).collect::<Vec<_>>());
+    for name in ["come together", "Beatles", "abbey road", "beatles come"] {
+        assert_eq!(find(name).unwrap(), ["Come Together"], "{name}");
+    }
+    assert_eq!(find("no such song").unwrap_err().code, "record_not_found");
+}
+
+#[test]
+fn compares_tone_with_the_average_hit() {
+    let mut r = read_all(&fixtures::song(48_000, 42));
+    r.tone_db = AVERAGE_HIT_DB;
+    assert!(against_hits(&r).is_empty());
+    r.tone_db[4] -= 10.0;
+    let found = against_hits(&r);
+    assert_eq!((found.len(), found[0].range.join(","), found[0].change_db), (1, "highs".into(), -10.0));
+}
+
+fn read_all(a: &Audio) -> lastfader::describe::Reading {
+    describe(a, &[], &Reductions::default()).unwrap().overall
 }
 
 #[test]

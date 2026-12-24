@@ -304,6 +304,14 @@ mod with_effects {
         assert_eq!(s["what_their_words_meant"][1]["said"], "the chorus feels small");
         assert_eq!(s["what_their_words_meant"][1]["meant"], "less limiting");
 
+        // Starting over from the mix drops what earlier versions did.
+        let v4 = ok(d, &["change", "nd", "--from", "original", "--sound", "brighter"]);
+        assert_eq!(v4["version"]["from"], "original");
+        let recipe = std::fs::read_to_string(d.join("nd/v4/recipes/0001.toml")).unwrap();
+        let recipe: toml::Value = toml::from_str(&recipe).unwrap();
+        assert_eq!(recipe["punch"]["enabled"].as_bool(), Some(false));
+        assert_eq!(recipe["eq"]["high_shelf_gain_db"].as_float(), Some(1.0));
+
         // Versions work with the blind test too.
         let c = ok(d, &["compare", "nd/v1", "nd/v3", "--blind", "--duration", "5", "--out", "nd/blind-1"]);
         assert_eq!(c["choices"], 3);

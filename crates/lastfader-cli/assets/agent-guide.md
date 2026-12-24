@@ -28,14 +28,15 @@ When they say what they hear:
 
 4. **If you see two likely meanings, make both.** Run `change` twice with the same `--from`. The page shows both next to each other. Ask which is closer.
 5. **If the readings don't explain what they hear, say so.** Don't invent a reason. Their ears win. Try something, or ask which instrument it is.
-6. **Going back is free.** Use `--from v1` to branch from an earlier version.
+6. **Going back is free.** Use `--from v1` to branch from an earlier version, or `--from original` to start over from the mix.
 
 Do as little as the song needs, and say why.
 
 ## When they name a record they love
 
-- **If they have the file:** add `--reference song.wav` and compare the readings.
-- **If they don't:** work from what's known about how that record sounds and was made. Look it up if you can. Say that you're going by descriptions, not measurements.
+- **Look it up:** `lastfader like "come together" --json` says how a record sounds, how it was made, what mastering could do and what the mix has to do. `lastfader like` lists the records it knows. If yours isn't there, look it up elsewhere.
+- **If they have the file,** also add `--reference song.wav` and compare the readings. Otherwise say that you're going by descriptions, not measurements.
+- **Check where the song already is first.** `against_hits` in `analyze` compares its tone with the average number-one hit. If a record is dark and the song is already darker than most, making it darker still moves away from the record. Older records are darker: around 1970, expect the highs to sit a few dB lower than the average.
 - **Split it into what mastering can do and what it can't.** Tone, density, loudness and width overall are mastering. Dry vocals, deadened drums, panning and the bass player's part are the mix or the recording. Say which is which, and offer to help with the mix too.
 - Aim for the feel. Don't try to copy the record.
 

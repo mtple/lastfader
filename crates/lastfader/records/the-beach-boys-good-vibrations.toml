@@ -1,0 +1,75 @@
+artist = "The Beach Boys"
+title = "Good Vibrations"
+year = 1966
+album = "Single, later on Smiley Smile"
+versions = "The 1966 hit is mono. The first official stereo mix came in 2012 and was partly made by digitally separating sounds from the mono master."
+sound = "A string of short scenes, each with its own room and instruments, joined into one song. Thin organ and high voice in the verses, then cello, bass and stacked voices."
+people = ["Brian Wilson, producer", "Chuck Britz, engineer at Western", "Mark Linett, engineer on Brian Wilson's later recordings"]
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Brian Wilson recorded short sections and joined them by cutting tape, instead of recording whole takes. Several sections were never used."
+source = "https://en.wikipedia.org/wiki/Good_Vibrations"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Work took place in four Hollywood studios. Wilson said the different character of each room mattered to the finished sound."
+source = "https://en.wikipedia.org/wiki/Good_Vibrations"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "It took about 20 sessions over seven months in 1966, and more than 90 hours of tape by the usual estimate."
+source = "https://en.wikipedia.org/wiki/Good_Vibrations"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "Reverb tails were added during mixing to cover the joins between sections."
+source = "https://en.wikipedia.org/wiki/Good_Vibrations"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The eerie high sound is not a theremin. It is an Electro-Theremin, played by Paul Tanner with a slide. One session needed 26 takes."
+source = "https://en.wikipedia.org/wiki/Good_Vibrations"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "The chorus drive comes from cello and string bass bowing fast triplets. Wilson and Van Dyke Parks both claimed that idea."
+source = "https://en.wikipedia.org/wiki/Good_Vibrations"
+sure = "disputed"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "The released single is mono. The eight-track master has been missing since the 1980s, so the 2012 stereo mix relied on digital separation."
+source = "https://en.wikipedia.org/wiki/Good_Vibrations"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Reports of the cost run from 10,000 to 75,000 dollars. In 2018 Wilson put it nearer 25,000 and rejected the often repeated 50,000."
+source = "https://en.wikipedia.org/wiki/Good_Vibrations"
+sure = "disputed"
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "Carl Wilson sings the opening lead, with Brian doubling some lines. Mike Love takes the low chorus part."
+source = "https://en.wikipedia.org/wiki/Good_Vibrations"
+sure = "likely"
+
+[reading]
+mastering = ["narrower", "warmer"]
+mix = ["Record sections separately and let them sound different", "Use reverb tails to hide edits", "Double the bass line with a bowed or organ part", "Check the whole mix in mono", "Save the stacked voices for the chorus and ending"]
+why = "It was made to be heard in mono, with cello and string bass filling the low end, so a master should hold the center together and not even out the sections."

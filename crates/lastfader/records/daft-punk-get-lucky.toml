@@ -1,0 +1,93 @@
+artist = "Daft Punk"
+title = "Get Lucky"
+year = 2013
+album = "Random Access Memories"
+versions = "The vinyl album measures a few points more dynamic than the digital release, though a side-by-side listen found them very close."
+sound = "Clean, dry disco played by a real band: crisp rhythm guitar, round bass, tight drums, robot voices on top. Polished and steady, not pushed hard."
+people = [
+  "Daft Punk, producers",
+  "Peter Franco, recording engineer",
+  "Mick Guzauski, recording engineer and mixer",
+  "Bob Ludwig, mastering engineer",
+  "Antoine Chabert, additional mastering",
+]
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "Nile Rodgers' rhythm guitar is two separate parts working together, not one performance."
+source = "https://www.soundonsound.com/people/recording-random-access-memories-daft-punk"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "guitar"
+text = "Mick Guzauski barely touched the guitar: a little desk EQ near 5 kHz and, as he remembers it, no outboard gear."
+source = "https://www.soundonsound.com/people/recording-random-access-memories-daft-punk"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "Across the album, live parts went to 24-track tape and to 96 kHz digital at once. The team often chose between them by blind listening."
+source = "https://www.soundonsound.com/people/recording-random-access-memories-daft-punk"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Rooms were mostly kept dead for a 1970s drum sound, with little natural room captured. Most reverb came later, from an EMT 140 plate."
+source = "https://www.soundonsound.com/people/recording-random-access-memories-daft-punk"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "The album avoided plug-ins, digital compressors above all. The mix used only a software de-esser and some gates; hardware did the rest."
+source = "https://www.soundonsound.com/people/recording-random-access-memories-daft-punk"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "The album's mix bus usually ran through a Neve 33609 compressor, alongside hardware equalizers."
+source = "https://www.soundonsound.com/people/recording-random-access-memories-daft-punk"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Each album mix went to three half-inch tape machines, two at 30 ips and one at 15. A 30 ips print won for most songs."
+source = "https://www.soundonsound.com/people/recording-random-access-memories-daft-punk"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "loudness"
+text = "The duo policed loudness on the album: Guzauski was told to back off whenever a mix got too hot or too processed."
+source = "https://www.soundonsound.com/people/recording-random-access-memories-daft-punk"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Album mastering had two stages: Bob Ludwig worked from the analogue tapes, then Antoine Chabert and the band made more changes in Paris."
+source = "https://productionadvice.co.uk/daft-punk-mastering/"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "The album measures DR8 overall, and its loudest passages are clearly limited, so it isn't an untouched master."
+source = "https://productionadvice.co.uk/daft-punk-mastering/"
+sure = "yes"
+
+[reading]
+mastering = ["smoother", "punchier", "quieter"]
+mix = [
+  "Two interlocking clean guitar parts instead of one busy one",
+  "Dead room at recording, then a plate reverb at the mix instead of room mics",
+  "Shape tone with mic choice and light EQ, not heavy processing",
+  "Leave the relative levels between parts intact",
+]
+why = "Dead rooms, tape prints and a duo that pulled back overly loud mixes point to an unforced, groove-first master, with the limiter kept in the background."

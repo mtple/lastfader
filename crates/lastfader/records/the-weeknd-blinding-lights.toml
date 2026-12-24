@@ -1,0 +1,73 @@
+artist = "The Weeknd"
+title = "Blinding Lights"
+year = 2019
+album = "After Hours"
+sound = "Fast, glossy 1980s-style synth-pop: a bright synth hook, a driving drum machine and a clear, echoing vocal. Dense and energetic from start to finish."
+people = [
+  "Max Martin, producer",
+  "Oscar Holter, producer",
+  "The Weeknd, producer",
+  "Shin Kamiyama, recording engineer",
+  "Serban Ghenea, mixer",
+  "John Hanes, mix engineer",
+  "Dave Kutch, mastering engineer",
+  "Kevin Peterson, mastering engineer",
+]
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "The three producers, Max Martin, Oscar Holter and The Weeknd, share the credits for programming, keyboards, bass, guitar and drums."
+source = "https://en.wikipedia.org/wiki/Blinding_Lights"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Recording is credited to February 2019, split between MXM in Los Angeles and Jungle City in New York."
+source = "https://en.wikipedia.org/wiki/Blinding_Lights"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "MusicRadar says most experts put the main hook down to a Roland Juno-60, but it quotes nobody from the session."
+source = "https://www.musicradar.com/how-to/how-the-weeknd-recreated-80s-sound-blinding-lights"
+sure = "disputed"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Which drum machine it is remains unconfirmed. MusicRadar's guess, offered as a guess, is a blend of LinnDrum and TR-808 sounds."
+source = "https://www.musicradar.com/how-to/how-the-weeknd-recreated-80s-sound-blinding-lights"
+sure = "disputed"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "A Guardian critic picked out gated drums, the 1980s trick of cutting a big drum sound off short."
+source = "https://en.wikipedia.org/wiki/Blinding_Lights"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Serban Ghenea, who mixed it, describes the sound as a hybrid aimed at present-day ears."
+source = "https://en.wikipedia.org/wiki/Blinding_Lights"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Preparing the album's Atmos version, John Hanes found Serban Ghenea's unmastered mixes kept their overall sound. Some other stems fell short of the mastered stereo."
+source = "https://www.mixonline.com/recording/profiles/after-hours-on-the-weeknd"
+sure = "yes"
+
+[reading]
+mastering = ["brighter", "punchier", "forward"]
+mix = [
+  "One synth hook carrying as much weight as the vocal",
+  "Big drum ambience cut off short",
+  "Keep the low end modern and firm under the vintage sounds",
+]
+why = "The documented parts are gated drums, a vintage-style synth lead and a mixer aiming for something current, so we read it as retro sounds with modern impact."

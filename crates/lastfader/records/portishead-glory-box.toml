@@ -1,0 +1,92 @@
+artist = "Portishead"
+title = "Glory Box"
+year = 1994
+album = "Dummy"
+sound = "Slow, smoky and dark, with a close, thin-edged vocal over dusty drums and crackle. The guitar snarls, and the picture is narrow and worn."
+people = [
+  "Geoff Barrow, programming and sampling",
+  "Adrian Utley, guitar",
+  "Clive Deamer, drums",
+  "Dave McDonald, recording engineer",
+]
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "The song's thin, wobbly strings were bounced to cassette, not the usual DAT. Engineer Dave McDonald remembers puzzled looks."
+source = "https://reverb.com/news/making-portishead-dummy-production-experiments-trip-hop-classic"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "Two people made the chorus guitar bends: Adrian Utley played a Gretsch Silver Jet while Geoff Barrow worked its vibrato arm."
+source = "https://reverb.com/news/making-portishead-dummy-production-experiments-trip-hop-classic"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "The guitar tone pairs a Crybaby wah pedal with tremolo."
+source = "https://reverb.com/news/making-portishead-dummy-production-experiments-trip-hop-classic"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "For the album, drummer Clive Deamer played a range of grooves onto 16-track half-inch tape as raw material for sampling."
+source = "https://reverb.com/news/making-portishead-dummy-production-experiments-trip-hop-classic"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "The band had album recordings pressed to vinyl, then threw the records on the floor and kicked them about before sampling them."
+source = "https://reverb.com/news/making-portishead-dummy-production-experiments-trip-hop-classic"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "Drums on the album were also played back through a Marshall practice amp and re-recorded."
+source = "https://reverb.com/news/making-portishead-dummy-production-experiments-trip-hop-classic"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "stereo"
+text = "The album is mostly mono largely for a practical reason: stereo samples would have filled the Akai S1000's memory."
+source = "https://reverb.com/news/making-portishead-dummy-production-experiments-trip-hop-classic"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Album vocals used an AKG C414 and an LA-2A compressor, with a boost around 1 kHz."
+source = "https://reverb.com/news/making-portishead-dummy-production-experiments-trip-hop-classic"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "A Roland RE-201 Space Echo colors the album's vocals. On Mysterons, it also gives the snare its echo."
+source = "https://reverb.com/news/making-portishead-dummy-production-experiments-trip-hop-classic"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "A Drawmer LX20 compressor was pushed until parts of the album audibly pumped."
+source = "https://reverb.com/news/making-portishead-dummy-production-experiments-trip-hop-classic"
+sure = "likely"
+
+[reading]
+mastering = ["darker", "warmer", "narrower"]
+mix = [
+  "Run strings or loops through cassette, vinyl or a small amp",
+  "Keep samples mono",
+  "Push the vocal's midrange near 1 kHz instead of adding air",
+  "Tape echo instead of a clean digital reverb",
+  "Let one compressor pump on the drums",
+]
+why = "Mono samples, cassette bounces and worn vinyl put the darkness into the sources; a master can lean that way but can't add the damage."

@@ -1,0 +1,74 @@
+artist = "Pink Floyd"
+title = "Time"
+year = 1973
+album = "The Dark Side of the Moon"
+sound = "Clocks, a long tuned-drum introduction, then a wide, hard-hitting verse and a soaring guitar solo. Big changes in level from one section to the next."
+people = ["Pink Floyd, producers", "Alan Parsons, recording engineer", "Chris Thomas, mixer with the band"]
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Alan Parsons recorded the opening clocks one at a time in an antique shop. They began as a surround sound test and were reused here."
+source = "https://en.wikipedia.org/wiki/Time_(Pink_Floyd_song)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Nick Mason's introduction, around two minutes long, is built on rototoms. The band tried small tuned drums called boo-bams first."
+source = "https://en.wikipedia.org/wiki/Time_(Pink_Floyd_song)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "The ticking under the introduction is Roger Waters picking muted strings on his bass, not a clock."
+source = "https://en.wikipedia.org/wiki/Time_(Pink_Floyd_song)"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "In the verses the guitar is fully right and the keyboards are fully left."
+source = "https://en.wikipedia.org/wiki/Time_(Pink_Floyd_song)"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "Parsons was happy to compress instruments and voices, but he wanted drums kept as natural as possible."
+source = "https://musictech.com/guides/essential-guide/landmark-productions-pink-floyd-the-dark-side-of-the-moon/"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "The voices were treated with an Abbey Road device known as the Frequency Translator."
+source = "https://musictech.com/guides/essential-guide/landmark-productions-pink-floyd-the-dark-side-of-the-moon/"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Four backing singers, recorded in several layers, sing long wordless notes behind the bridges."
+source = "https://en.wikipedia.org/wiki/Time_(Pink_Floyd_song)"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "The album's reverb came from a single EMT plate, with Fairchild limiters used on vocals, bass and the overall mix."
+source = "https://musictech.com/guides/essential-guide/landmark-productions-pink-floyd-the-dark-side-of-the-moon/"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "The album's mix is credited to the band and Chris Thomas. Parsons is credited as engineer, and usually let the band take the lead at that point."
+source = "https://musictech.com/guides/essential-guide/landmark-productions-pink-floyd-the-dark-side-of-the-moon/"
+sure = "likely"
+
+[reading]
+mastering = ["open", "wider", "quieter"]
+mix = ["Go easy on drum compression", "Hard-pan guitar against keys in the verses", "One plate reverb shared by everything", "Stacked backing vocals only in the bridges", "Keep the introduction far below the verse in level"]
+why = "Natural drums, hard panning and a slow build only work with dynamic range left in, so a master should stay out of the way and play quieter."

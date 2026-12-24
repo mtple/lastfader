@@ -1,0 +1,67 @@
+artist = "Radiohead"
+title = "Paranoid Android"
+year = 1997
+album = "OK Computer"
+sound = "Three songs in one: hushed acoustic guitar and shakers, a snarling electric section, then a slow, mournful choir. Natural room sound and big swings in level."
+people = ["Radiohead, producer", "Nigel Godrich, co-producer, recording engineer and mixer"]
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The song was recorded in three sections. Its heavy middle and heavy ending were taped months apart."
+source = "https://citizeninsane.eu/media/uk/etc/03/pt_1997-08_themix.html"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Several versions of the middle were tried before one was kept. Godrich then joined the sections, so the whole song plays from a single 24-track tape."
+source = "https://citizeninsane.eu/media/uk/etc/03/pt_1997-08_themix.html"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "Thom Yorke's vocal was a quick single take, as on several other songs from the album."
+source = "https://citizeninsane.eu/media/uk/etc/03/pt_1997-08_themix.html"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Most of the album was played live by the band together in one room, largely at St Catherine's Court, a house near Bath. The library was the control room."
+source = "https://citizeninsane.eu/media/uk/etc/03/pt_1997-08_themix.html"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Album vocals used either a valve Neumann 47 or a valve Rode into a UREI 1176. Godrich later felt the Rode had too much top."
+source = "https://citizeninsane.eu/media/uk/etc/03/pt_1997-08_themix.html"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "Apart from compression while recording, Godrich did little to the album's vocals: some plate reverb or a short delay."
+source = "https://citizeninsane.eu/media/uk/etc/03/pt_1997-08_themix.html"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "There was no elaborate guitar miking on the album. Godrich describes placing an SM57 in front of the amp."
+source = "https://citizeninsane.eu/media/uk/etc/03/pt_1997-08_themix.html"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "The album was mixed on Neve consoles at Mayfair and Air in London. Godrich says a mix normally takes him around half a day."
+source = "https://citizeninsane.eu/media/uk/etc/03/pt_1997-08_themix.html"
+sure = "yes"
+
+[reading]
+mastering = ["open", "warmer"]
+mix = ["Play together in one room", "Give each section its own sound, then join them", "Keep first-take vocals", "Plate or short delay on the voice, little else"]
+why = "The drama comes from sections recorded separately with different energy, so a master should keep their level differences instead of evening them out."

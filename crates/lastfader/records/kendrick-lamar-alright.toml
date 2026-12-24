@@ -1,0 +1,60 @@
+artist = "Kendrick Lamar"
+title = "Alright"
+year = 2015
+album = "To Pimp a Butterfly"
+sound = "A gritty, forward rap vocal over chopped voices, knocking drums and jazz saxophone. Dense but lively, with an analog edge."
+people = ["Derek Ali, recording engineer and mixer", "Mike Bozzi, mastering engineer"]
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Ali switched microphones for this song, putting a U67 on Lamar where he would normally use a U47."
+source = "https://www.soundonsound.com/techniques/inside-track-kendrick-lamars-pimp-butterfly"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Lamar's usual chain on the album ran into a Neve 1073 and Tube-Tech CL1B, with a Pultec EQ added at times."
+source = "https://www.soundonsound.com/techniques/inside-track-kendrick-lamars-pimp-butterfly"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Rough mixes relied on plug-ins alone. Album finals moved to an SSL 4000 G+ desk that once belonged to Dr. Dre."
+source = "https://www.soundonsound.com/techniques/inside-track-kendrick-lamars-pimp-butterfly"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "Ali balances mostly in mono through a single small Auratone, checking NS10s and the big monitors afterward."
+source = "https://www.soundonsound.com/techniques/inside-track-kendrick-lamars-pimp-butterfly"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "An Eventide H3500, standing in for flanger and stereo-widening plug-ins, and a Lexicon 480L reverb turn up in some of the album's mixes."
+source = "https://www.soundonsound.com/techniques/inside-track-kendrick-lamars-pimp-butterfly"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "loudness"
+text = "Ali usually puts an SSL bus compressor on his mixes, often with a GML EQ. He leaves both off when a mix is already loud."
+source = "https://www.soundonsound.com/techniques/inside-track-kendrick-lamars-pimp-butterfly"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Album mixes were printed to half-inch tape on an Ampex ATR102. Mastering worked from those reels, with Mike Bozzi of Bernie Grundman Mastering."
+source = "https://www.soundonsound.com/techniques/inside-track-kendrick-lamars-pimp-butterfly"
+sure = "yes"
+
+[reading]
+mastering = ["forward", "punchier", "warmer"]
+mix = ["Set the balance in mono on a small speaker first", "Lead vocal compressed on the way in and kept in front", "Keep the lead vocal central, with only a touch of stereo widening if it needs to open up", "Skip bus processing if the mix is already loud"]
+why = "Ali's mono balancing keeps the vocal and drums in front, and the desk and half-inch tape account for the warmth."

@@ -44,6 +44,14 @@ enum Cmd {
         #[arg(long)]
         against: Option<PathBuf>,
     },
+    /// Look up how a famous record sounds and how it was made.
+    #[command(
+        after_help = "Examples:\n  lastfader like \"come together\" --json\n  lastfader like\n\nWithout a name, it lists every record it knows."
+    )]
+    Like {
+        /// Any part of the title, artist or album.
+        name: Vec<String>,
+    },
     /// Start a song folder and make the first version.
     #[command(
         after_help = "Example:\n  lastfader start mix.wav --out mysong --for streaming,vinyl --sound warmer --said \"warm, keep the snare\" --json\n\nInput: stereo WAV at 44.1 or 48 kHz. The folder keeps every version, what was said about each, and a listening page."
@@ -143,7 +151,7 @@ pub struct ChangeArgs {
     /// An exact setting, such as compressor.attack_ms=40. Repeatable.
     #[arg(long, value_name = "SETTING=VALUE")]
     pub set: Vec<String>,
-    /// The version to change. Default: the newest.
+    /// The version to change, or "original" to start over from the mix. Default: the newest.
     #[arg(long)]
     pub from: Option<String>,
     /// The musician's own words.
@@ -289,6 +297,15 @@ pub fn backend() -> Result<Box<dyn Backend>> {
         .hint("Build with --features prototype-ffmpeg. Saved takes and listening pages still work."))
 }
 
+fn like(name: &str) -> Result<Outcome> {
+    let found = lastfader::records::find(name)?;
+    let text = match found.as_slice() {
+        [one] if !name.is_empty() => one.to_string(),
+        many => many.iter().map(|r| r.line()).collect::<Vec<_>>().join("\n"),
+    };
+    Ok(Outcome { body: json!({ "records": found }), text, partial: false })
+}
+
 fn envelope(command: &str, status: &str, body: Value) -> Value {
     let mut v = json!({
         "schema_version": lastfader::SCHEMA_VERSION,
@@ -334,6 +351,7 @@ fn main() {
         Cmd::Analyze { input, reference, against } => {
             ("analyze", takes::analyze(input, reference.as_deref(), against.as_deref()))
         }
+        Cmd::Like { name } => ("like", like(&name.join(" "))),
         Cmd::Start(a) => ("start", song::start(a)),
         Cmd::Change(a) => ("change", song::change(a)),
         Cmd::Status { song } => ("status", song::status(song)),

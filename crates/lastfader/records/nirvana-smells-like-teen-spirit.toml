@@ -1,0 +1,75 @@
+artist = "Nirvana"
+title = "Smells Like Teen Spirit"
+year = 1991
+album = "Nevermind"
+versions = "Butch Vig's own earlier mix, known as the Devonshire mix, is on the 20th anniversary Super Deluxe edition and can be compared with Andy Wallace's released mix."
+sound = "Quiet, watery verses that slam into a wall of doubled guitars and big, hard drums. Raw playing with a polished, radio-ready finish."
+people = ["Butch Vig, producer and recording engineer", "Andy Wallace, mixer", "Dave Grohl, drums", "Krist Novoselic, bass", "Kurt Cobain, guitar and vocal"]
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Drums were recorded in Sound City's large live room. Vig recalls a pair of Neumann U87 room mics about 15 to 18 feet from the kit."
+source = "https://www.musicradar.com/artists/weve-got-a-new-drummer-his-name-is-dave-hes-the-best-drummer-in-the-world-how-dave-grohl-delivered-the-smells-like-teen-spirit-drum-track"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "For the album's drum sessions, old shells were joined into a tunnel about six feet long on the kick. A mic could sit further back without picking up cymbals."
+source = "https://www.soundonsound.com/people/butcvig-nevermind-garbage"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "The rhythm guitar is only two passes, one panned to each side. Cobain was reluctant to play it twice, and Vig first preferred the opening take alone."
+source = "https://www.livenirvana.com/sessions/studio/may-june-1991.php"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "Cobain played through a Fender Bassman on this song. The swirl in the build before the chorus is an Electro-Harmonix Small Clone chorus pedal."
+source = "https://www.livenirvana.com/sessions/studio/may-june-1991.php"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Vig assembled the lead vocal from the best parts of three takes, then had the chorus doubled."
+source = "https://www.livenirvana.com/sessions/studio/may-june-1991.php"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Most vocals on the album went through a Neumann U67 and an LA-2A straight to tape, with noticeable compression."
+source = "https://www.soundonsound.com/people/butcvig-nevermind-garbage"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Vig tightened the arrangement: the chorus lost two of its eight chord cycles, the solo got shorter, and an ending ad-lib was moved to follow each chorus."
+source = "https://www.livenirvana.com/sessions/studio/may-june-1991.php"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "The band wanted a fairly dry album. Vig says Wallace added only a little reverb and, on a couple of songs, a short slap echo on the voice."
+source = "https://www.soundonsound.com/people/butcvig-nevermind-garbage"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "Whether samples reinforce these drums is unsettled. Wallace has not said yes or no, but reportedly allows that some may have boosted the room mics."
+source = "https://www.musicradar.com/artists/weve-got-a-new-drummer-his-name-is-dave-hes-the-best-drummer-in-the-world-how-dave-grohl-delivered-the-smells-like-teen-spirit-drum-track"
+sure = "disputed"
+
+[reading]
+mastering = ["punchier", "forward", "fuller"]
+mix = ["Two guitar takes, hard left and right", "Drums in a big room with distant mics", "Double the chorus vocal, not the verse", "Keep reverb low", "Make the verse much smaller than the chorus"]
+why = "The size comes from the room, two doubled parts and a big step from verse to chorus, so a master should add weight without evening out that step."

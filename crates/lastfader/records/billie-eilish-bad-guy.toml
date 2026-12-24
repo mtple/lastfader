@@ -1,0 +1,91 @@
+artist = "Billie Eilish"
+title = "bad guy"
+year = 2019
+album = "When We All Fall Asleep, Where Do We Go?"
+sound = "A near-whispered vocal right at your ear over a thick sub bass and a hard, short kick. Very dry and very sparse, with lots of empty space."
+people = [
+  "Finneas O'Connell, producer",
+  "Rob Kinelski, mixer",
+  "John Greenham, mastering engineer",
+]
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "Reverb on an early mix came off at the artists' request. Dryness was the plan for most of the album."
+source = "https://www.soundonsound.com/techniques/inside-track-billie-eilish-bad-guy"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "Width comes mainly from one shared micro-pitch effect (Soundtoys MicroShift), not from reverb."
+source = "https://www.soundonsound.com/techniques/inside-track-billie-eilish-bad-guy"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "bass"
+text = "Two sub-bass tracks carry the main riff, and in the hooks a distorted bass thickens the same line."
+source = "https://www.soundonsound.com/techniques/inside-track-billie-eilish-bad-guy"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "bass"
+text = "The sub gets a lift near 800 Hz and a cut near 400 Hz, with two compressors in a row at 6:1 and 20:1."
+source = "https://www.soundonsound.com/techniques/inside-track-billie-eilish-bad-guy"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "The second bass compressor listens to the main kick, so the sub ducks slightly on each hit."
+source = "https://www.soundonsound.com/techniques/inside-track-billie-eilish-bad-guy"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "The combined kicks sounded too full, so 500 Hz was cut (260 Hz on one kick only), while 60, 90, 200, 800 Hz and 3 kHz were boosted."
+source = "https://www.soundonsound.com/techniques/inside-track-billie-eilish-bad-guy"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "Vocals reached the mixer already produced, with effects printed. He added no tuning or timing fixes and skipped his usual extra vocal compressor."
+source = "https://www.soundonsound.com/techniques/inside-track-billie-eilish-bad-guy"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "Compressing her voice brings up small clicks. Rob Kinelski drew those out by hand and mostly left the sibilance alone."
+source = "https://www.soundonsound.com/techniques/inside-track-billie-eilish-bad-guy"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "The drum group runs hard into a British-console emulation until it clips, which adds harmonics as well as level."
+source = "https://www.soundonsound.com/techniques/inside-track-billie-eilish-bad-guy"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "loudness"
+text = "Kinelski's mix bus has tape emulation with its hiss switched off, a trace of Culture Vulture distortion, then a limiter on an aggressive EDM preset."
+source = "https://www.soundonsound.com/techniques/inside-track-billie-eilish-bad-guy"
+sure = "yes"
+
+[reading]
+mastering = ["tighter", "fuller", "forward"]
+mix = [
+  "No reverb on the lead vocal; use doubles and micro-pitch for size",
+  "Duck the sub slightly under the kick",
+  "Cut the kick near 500 Hz, then add weight near 60 Hz and click near 3 kHz",
+  "Bring distortion in only for the hook",
+  "Keep the arrangement almost empty",
+]
+why = "The weight comes from controlled sub and a scooped kick, and the closeness from a dry vocal, so a master can firm up the low end but can't create the dryness."

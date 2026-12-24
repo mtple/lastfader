@@ -1,0 +1,88 @@
+artist = "Tame Impala"
+title = "Let It Happen"
+year = 2015
+album = "Currents"
+sound = "A long psychedelic disco groove with thick synths, dreamy vocals and compressed drums. Halfway through it sticks like a scratched CD, then slams back in."
+people = [
+  "Kevin Parker, writer, performer, producer and mixer",
+]
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Kevin Parker wrote it in fragments on tour. The middle jam came together on his laptop, looping ideas during a train ride to Toulouse."
+source = "https://en.wikipedia.org/wiki/Let_It_Happen"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The passage that skips like a faulty CD is there on purpose. Parker likes the sound of playback going wrong."
+source = "https://en.wikipedia.org/wiki/Let_It_Happen"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "The robotic voice late in the song is often compared to a vocoder. It is reported to be Parker singing through a keyboard sampler."
+source = "https://en.wikipedia.org/wiki/Let_It_Happen"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "The wordless singing near the end was meant to get lyrics. Parker tried some, found they lost the groove, and kept the nonsense."
+source = "https://en.wikipedia.org/wiki/Let_It_Happen"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Parker mixed the album himself at home in Ableton Live. Dave Fridmann had mixed the one before."
+source = "https://audiotechnology.com/?p=32047"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Album mixes left the computer for passive analogue summing, Neve preamps, an SPL Vitalizer and a Manley Vari-Mu compressor across the whole mix."
+source = "https://audiotechnology.com/?p=32047"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Drums on the album mix parts of a 1960s Ludwig and an old Tama kick with a deep sampled kick, a drum machine and stacked claps."
+source = "https://audiotechnology.com/?p=32047"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Parker used a Shure SM7 on much of the album, for drums as well as vocals. Sometimes one mic was enough, sometimes he used several."
+source = "https://audiotechnology.com/?p=32047"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "Album guitars skipped the amp. Parker recorded them direct, using drive, compression and reverb pedals plus a rack preamp."
+source = "https://audiotechnology.com/?p=32047"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "He makes some of the album's intros and verses sound small and lo-fi so that the full-range chorus feels bigger."
+source = "https://audiotechnology.com/?p=32047"
+sure = "yes"
+
+[reading]
+mastering = ["warmer", "smoother", "fuller"]
+mix = [
+  "Put a deep sampled kick under real drums",
+  "Filter whole sections down, then open to full range",
+  "Glue the mix with slow tube-style bus compression",
+  "Hard-edit a loop until it feels stuck, then release it",
+]
+why = "Analogue summing, one tube compressor over everything and a deep kick under live drums all point to a thick, glued sound; the drama comes from edits and filters."

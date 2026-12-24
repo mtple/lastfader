@@ -1,0 +1,74 @@
+artist = "Dr. Dre"
+title = "Still D.R.E."
+year = 1999
+album = "2001"
+sound = "A dry, stabbing piano loop over a hard, simple beat, almost all of it in the center. Lean, clean and very steady in level."
+people = ["Dr. Dre, producer", "Mel-Man, producer", "Scott Storch, keyboards and co-writer"]
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "Storch was idly playing piano while Dre ate a sandwich nearby. Dre overheard the figure, looked in and knew it was the one."
+source = "https://redbullmusicacademy.com/lectures/scott-storch-hits-dr-dre-fat-joe-the-roots"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Storch remembers the kick and snare coming first, programmed by Dre, with the piano played on top."
+source = "https://redbullmusicacademy.com/lectures/scott-storch-hits-dr-dre-fat-joe-the-roots"
+sure = "disputed"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Another account reverses that order: keyboard melody first, then drums from Mel-Man, then changes by Dre."
+source = "https://en.wikipedia.org/wiki/Still_D.R.E."
+sure = "disputed"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Talking about why such a simple track works, Storch points first to its sloppiness, then to its sonics."
+source = "https://redbullmusicacademy.com/lectures/scott-storch-hits-dr-dre-fat-joe-the-roots"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "Kick, snare, bass, piano and lead vocal sit close to mono. Only the chorus voices and a synth pluck spread wide."
+source = "https://masteringthemix.com/blogs/learn/decoding-the-mix-4-the-king-of-hip-hop"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "dynamics"
+text = "One analysis measured a loudness range of just 1.8 LU, so the level hardly moves from start to finish."
+source = "https://masteringthemix.com/blogs/learn/decoding-the-mix-4-the-king-of-hip-hop"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "bass"
+text = "In a plug-in comparison, its lows read almost 6 dB below those of Drake's God's Plan, with the midrange standing out more."
+source = "https://masteringthemix.com/blogs/learn/decoding-the-mix-4-the-king-of-hip-hop"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "In a 2001 interview Dre described using SSL compressors at high ratios, around 8:1 to 10:1. He was speaking generally, not about this song."
+source = "https://masteringthemix.com/blogs/learn/decoding-the-mix-4-the-king-of-hip-hop"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The two-bar piano, drums and low cello-like bass never stop. Variety comes from high strings that switch in and out every eight bars."
+source = "https://masteringthemix.com/blogs/learn/decoding-the-mix-4-the-king-of-hip-hop"
+sure = "likely"
+
+[reading]
+mastering = ["leaner", "tighter", "forward", "narrower"]
+mix = ["Drums, bass, piano and lead vocal down the center", "Save width for the chorus", "Very few parts, each one dry and clear", "Firm compression so the loop never dips", "Do not chase modern sub-bass"]
+why = "The measurements show a mid-heavy record with modest lows, near-mono main parts and almost no level change."

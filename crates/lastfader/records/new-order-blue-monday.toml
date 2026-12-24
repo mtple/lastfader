@@ -1,0 +1,68 @@
+artist = "New Order"
+title = "Blue Monday"
+year = 1983
+album = "Non-album single"
+versions = "The 1988 seven-inch is a different mix, supervised by Quincy Jones, with extra parts added to the original tracks."
+sound = "A stuttering machine kick, a rolling synth bass and a flat, distant vocal. Hard-edged, cold and spacious, built for a club system."
+people = ["New Order, producer", "Michael Johnson, recording engineer", "Stephen Morris, drum programming", "Gillian Gilbert, synths and sequencing", "Peter Hook, bass", "Bernard Sumner, vocal and synths"]
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "The kick was played out of a big studio monitor in the Britannia Row games room and recorded again with microphones. The drum machine was an Oberheim DMX."
+source = "https://www.musicweek.com/public_html/index.php/talent/read/the-story-behind-new-order-s-blue-monday-the-uk-s-biggest-selling-12-inch-single/087537"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Roger Lyons, who rebuilt the song for the stage from its multitrack, places the kick around 100Hz. He added extra low end for live shows."
+source = "https://www.soundonsound.com/people/recreating-new-orders-blue-monday-live"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "The pulsing bass line is a Moog Source, driven by a Powertran sequencer that Bernard Sumner put together himself."
+source = "https://www.soundonsound.com/people/recreating-new-orders-blue-monday-live"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "One synth line drifts against the beat because Gillian Gilbert entered a sixteenth-note rest too many. Johnson thinks the slip gives the track its bounce."
+source = "https://www.musicweek.com/public_html/index.php/talent/read/the-story-behind-new-order-s-blue-monday-the-uk-s-biggest-selling-12-inch-single/087537"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Sync pulses used up two tape tracks, leaving 22 for music, so several parts had to share a track."
+source = "https://www.musicweek.com/public_html/index.php/talent/read/the-story-behind-new-order-s-blue-monday-the-uk-s-biggest-selling-12-inch-single/087537"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "Peter Hook credits engineer Michael Johnson with suggesting the bass guitar, which Johnson does not recall. Until then it was a programmed encore piece nobody played on."
+source = "https://www.musicweek.com/public_html/index.php/talent/read/the-story-behind-new-order-s-blue-monday-the-uk-s-biggest-selling-12-inch-single/087537"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "In places a vocoder copy of Sumner's voice sits beside the real one and works like a double."
+source = "https://www.soundonsound.com/people/recreating-new-orders-blue-monday-live"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "keys"
+text = "The choir's origin is argued over. MusicRadar traces it to Kraftwerk's Uranium, but Johnson, in Music Week, lists the Kraftwerk sample and the choir as separate borrowings."
+source = "https://www.musicradar.com/artists/he-spent-all-day-programming-a-backing-track-then-ripped-the-power-cable-out-with-his-bloody-foot-and-lost-all-the-drum-programming-the-new-order-classic-stolen-from-a-donna-summer-b-side"
+sure = "disputed"
+
+[reading]
+mastering = ["punchier", "tighter", "leaner"]
+mix = ["Play the drum machine through speakers in a room and record that", "Put the kick's weight near 100Hz, not in the sub", "Let the synth bass own the lowest notes", "Leave one part slightly out of step"]
+why = "The kick sits near 100Hz with real room air around it, so a lot of extra sub would move the record away from its own sound."

@@ -1,0 +1,81 @@
+artist = "David Bowie"
+title = "Heroes"
+year = 1977
+album = "Heroes"
+sound = "A dense, droning wall of guitar and synth with a vocal that starts near and ends up shouting across a hall. The bass drives it, and the kick is almost missing."
+people = ["Tony Visconti, producer and engineer", "Brian Eno, synthesizer", "Robert Fripp, lead guitar"]
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Visconti used three vocal mics: one close, one about 15 feet away and one across the hall. Gates opened the far two only when Bowie sang louder."
+source = "https://www.soundonsound.com/techniques/classic-tracks-david-bowie-heroes"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "dynamics"
+text = "The close vocal mic, a valve Neumann U47, was heavily compressed because Bowie's level varied so much."
+source = "https://www.soundonsound.com/techniques/classic-tracks-david-bowie-heroes"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "Bowie sings the first two verses an octave lower than the rest, so the song lifts when he jumps up."
+source = "https://www.soundonsound.com/techniques/classic-tracks-david-bowie-heroes"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "The kick drum is so low in the mix that it can hardly be heard. Visconti found that the song moved better with the bass leading."
+source = "https://www.soundonsound.com/techniques/classic-tracks-david-bowie-heroes"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "guitar"
+text = "Many people assume Fripp used an E-bow. Visconti says it was loud feedback, with Fripp standing at particular spots to hold each note."
+source = "https://www.soundonsound.com/techniques/classic-tracks-david-bowie-heroes"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "Three Fripp takes, treated through Eno's EMS synth, play together. They were bounced to two tracks and blur into one part."
+source = "https://www.soundonsound.com/techniques/classic-tracks-david-bowie-heroes"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "Eno's shuddering sound is an EMS Synthi with a very slow oscillator, around five cycles a second, working on filtered noise."
+source = "https://www.soundonsound.com/techniques/classic-tracks-david-bowie-heroes"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "Visconti says there is no artificial reverb. Extra echo came from playing sounds through a speaker in the hall and recording the room."
+source = "https://www.soundonsound.com/techniques/classic-tracks-david-bowie-heroes"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Eight or nine drum tracks were reduced to six during recording, so much of the balance was fixed before the mix."
+source = "https://www.soundonsound.com/techniques/classic-tracks-david-bowie-heroes"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "The Eventide Harmonizer appears elsewhere on the album, but Visconti says not on this song."
+source = "https://www.soundonsound.com/techniques/classic-tracks-david-bowie-heroes"
+sure = "yes"
+
+[reading]
+mastering = ["forward", "fuller"]
+mix = ["Turn the kick down and let the bass drive", "Stack three imperfect guitar takes", "Use real room sound that opens up as the singer gets louder", "Sing the first verses an octave down", "Commit balances early"]
+why = "Heavy vocal compression and layered guitars make it dense in the middle, and the build comes from the singer and the room more than from level."

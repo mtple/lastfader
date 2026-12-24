@@ -1,0 +1,68 @@
+artist = "My Bloody Valentine"
+title = "Only Shallow"
+year = 1991
+album = "Loveless"
+versions = "Kevin Shields remade the vinyl master in 2018 from copies of the analogue half-inch mix tapes, joined by physically cutting tape; the original release was assembled digitally from DAT."
+sound = "Four snare hits, then a howling, bending guitar riff that fills everything. The vocal is soft and blurred, tucked inside the guitars instead of sitting on top."
+people = ["Kevin Shields, producer, guitar and mixer", "Harold Burgon, engineer, helped program drums", "Alan Moulder, recording engineer", "Darren Allison, mix engineer", "Dick Meaney, mix engineer", "Colm Ó Cíosóig, drums", "Bilinda Butcher, vocal"]
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "For the riff, Shields faced two amps at each other with one mic in between. Each amp's tremolo ran at its own speed, and overdubbing made four speeds."
+source = "https://www.soundonsound.com/techniques/classic-tracks-my-bloody-valentine-only-shallow"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "That riff was then loaded into an Akai sampler and layered: forwards and backwards together, then played again an octave higher."
+source = "https://www.soundonsound.com/techniques/classic-tracks-my-bloody-valentine-only-shallow"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "There are fewer guitars than it seems. Shields describes two main parts panned apart, a guide guitar in the last verse, and four tracks for the riff."
+source = "https://www.soundonsound.com/techniques/classic-tracks-my-bloody-valentine-only-shallow"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "guitar"
+text = "The pitch bending is played by hand. Shields set the tremolo arm loose and taped it to limit its travel, so only pushing down changes the pitch."
+source = "https://www.soundonsound.com/techniques/classic-tracks-my-bloody-valentine-only-shallow"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Guitar amps on the album were covered with blankets to keep the room out, because bending notes clashed with natural ambience."
+source = "https://www.soundonsound.com/techniques/classic-tracks-my-bloody-valentine-only-shallow"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Much of the album's drumming was programmed from drum samples, but Shields names this song as one with live drums."
+source = "https://www.soundonsound.com/techniques/classic-tracks-my-bloody-valentine-only-shallow"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "The album's vocals had no compression, reverb or delay. The haze comes from about ten or more takes layered under one lead, which supplies the consonants."
+source = "https://www.soundonsound.com/techniques/classic-tracks-my-bloody-valentine-only-shallow"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "For the original release, mixes went from DAT through a GML 8200 equaliser into a digital editor, where the crossfades between songs were made."
+source = "https://www.soundonsound.com/techniques/classic-tracks-my-bloody-valentine-only-shallow"
+sure = "yes"
+
+[reading]
+mastering = ["fuller", "warmer", "smoother"]
+mix = ["Record guitar amps dry, with no room", "Two amps with different tremolo speeds into one mic", "Stack many soft vocal takes under one lead", "Tuck the vocal into the guitars", "Skip reverb on the voice"]
+why = "The blur is made by layering and pitch movement rather than reverb, so a master can only thicken it, not create it."

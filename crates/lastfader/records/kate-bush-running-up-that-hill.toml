@@ -1,0 +1,74 @@
+artist = "Kate Bush"
+title = "Running Up That Hill (A Deal with God)"
+year = 1985
+album = "Hounds of Love"
+sound = "A galloping tom pattern under a steady, misty drone, with a strange sampled hook and stacked voices. Dense and dreamlike, but the beat never lets up."
+people = ["Kate Bush, producer, vocal and Fairlight", "Del Palmer, recording engineer, drum programming and bass", "Brian Tench, mixer", "Stuart Elliott, drums", "Alan Murphy, guitar", "Paddy Bush, balalaika"]
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Bush sang the drum pattern to Del Palmer, who programmed it on a Linn drum machine."
+source = "https://www.muzines.co.uk/articles/what-katy-did/12683"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "The drone running through the song is a Fairlight chord of three or four notes, held indefinitely by the freeze function of a Quantec reverb."
+source = "https://www.muzines.co.uk/articles/what-katy-did/12683"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "keys"
+text = "The hook and short chord stabs come from a Fairlight cello sound that was altered with effects."
+source = "https://www.mojo4music.com/articles/stories/inside-the-making-of-kate-bushs-running-up-that-hill"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The demo grew into the record. Her home eight-track was copied to 24-track, where the noisy Fairlight riff was replayed and the drum machine recorded again."
+source = "https://www.muzines.co.uk/articles/what-katy-did/12683"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Drummer Stuart Elliott did not replace the machine. His snare and fills were added to it."
+source = "https://www.muzines.co.uk/articles/what-katy-did/12683"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "Del Palmer's bass was added to sit with the tom pattern. The guitar came last and completed the track."
+source = "https://www.muzines.co.uk/articles/what-katy-did/12683"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Most backing vocal parts date from the demo and were later sung again. Bush then laid wilder voices across the whole track."
+source = "https://www.muzines.co.uk/articles/what-katy-did/12683"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "The Quantec, a room simulator, was Bush's favourite reverb. Palmer says it was kept for voices, though this song's drone also went through it."
+source = "https://www.muzines.co.uk/articles/what-katy-did/12683"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Brian Tench was the engineer for the album's mixing. Extra equalisers were rented because those on Bush's Soundcraft desk, bought to a budget, were limited."
+source = "https://www.muzines.co.uk/articles/what-katy-did/12683"
+sure = "yes"
+
+[reading]
+mastering = ["fuller", "smoother"]
+mix = ["Hold one chord under the whole song", "Build the groove on toms, not cymbals", "Real drums on top of the machine", "Stack voices around one clear lead", "Bass follows the toms"]
+why = "A constant drone and a tom-led groove fill the middle of the sound, so the master should stay thick and even instead of bright."

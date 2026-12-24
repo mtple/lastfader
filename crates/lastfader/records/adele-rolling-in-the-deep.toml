@@ -1,0 +1,91 @@
+artist = "Adele"
+title = "Rolling in the Deep"
+year = 2010
+album = "21"
+sound = "A big, slightly gritty voice over a stomping beat and chugging acoustic guitar. It starts small and centered, then opens wide in the chorus."
+people = [
+  "Paul Epworth, producer",
+  "Mark Rankin, engineer on the Eastcote sessions",
+  "Tom Elmhirst, mixer",
+]
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "The lead vocal is the demo take. Paul Epworth's mumbled count-in can still be heard at the very start."
+source = "https://www.soundonsound.com/techniques/tom-elmhirst-recording-adele-rolling-deep"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "That demo vocal used a Rode Classic II mic into a Universal Audio 6176. Epworth thinks he added some Logic overdrive too."
+source = "https://www.soundonsound.com/techniques/tom-elmhirst-recording-adele-rolling-deep"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Rick Rubin cut another version in Malibu. Epworth felt it couldn't match the demo's rawness, so he rebuilt around the demo."
+source = "https://www.soundonsound.com/techniques/tom-elmhirst-recording-adele-rolling-deep"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "The thump combines a low-tuned, damped 26-inch kick, an old marching drum set against it, and Adele stomping on a wooden step."
+source = "https://www.soundonsound.com/techniques/tom-elmhirst-recording-adele-rolling-deep"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "stereo"
+text = "Drums were captured with a dummy-head stereo setup plus close and room mics, chasing Tchad Blake's work with Tom Waits."
+source = "https://www.soundonsound.com/techniques/tom-elmhirst-recording-adele-rolling-deep"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "Tom Elmhirst planned the mix around growth: a mono opening, a wider acoustic guitar later, then a chorus with extra sub-bass and vocal delays."
+source = "https://www.soundonsound.com/techniques/tom-elmhirst-recording-adele-rolling-deep"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "Harshness in the chorus vocal was handled with very narrow cuts of 12 to 18 dB at 930, 1634 and 3175 Hz, plus two de-essers."
+source = "https://www.soundonsound.com/techniques/tom-elmhirst-recording-adele-rolling-deep"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "A Pultec also raised the vocal at about 100 Hz and 12 kHz. A fast 1176 caught peaks and a slower CL1B evened the level."
+source = "https://www.soundonsound.com/techniques/tom-elmhirst-recording-adele-rolling-deep"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "The full mix ran through a Manley Vari-Mu, a Chandler Curvebender EQ and a Crane Song HEDD, which added tape-style color."
+source = "https://www.soundonsound.com/techniques/tom-elmhirst-recording-adele-rolling-deep"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Elmhirst put limiters only on the loud reference copy for the label. The file for mastering went out without them."
+source = "https://www.soundonsound.com/techniques/tom-elmhirst-recording-adele-rolling-deep"
+sure = "yes"
+
+[reading]
+mastering = ["warmer", "punchier", "forward"]
+mix = [
+  "Keep the raw early vocal take if it has the feeling",
+  "Start mono or narrow and widen at the chorus",
+  "Layer foot stomps with a damped, low-tuned kick",
+  "Cut harsh vocal notes narrowly, then add broad top",
+  "Hold the sub-bass back until the chorus",
+]
+why = "Its size comes from contrast built into the mix, so a master should protect the quiet, narrow opening and add warmth and hit, not even everything out."

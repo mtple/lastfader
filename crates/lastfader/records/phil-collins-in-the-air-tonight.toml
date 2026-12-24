@@ -1,0 +1,68 @@
+artist = "Phil Collins"
+title = "In the Air Tonight"
+year = 1981
+album = "Face Value"
+versions = "The single has an extra snare backbeat before the big drum entry, added because Ahmet Ertegun asked for one; the album version leaves that stretch without it."
+sound = "Minutes of quiet drum machine, dark synth pads and a haunted vocal, then huge, crushed drums that stop dead after every hit. The contrast is the hook."
+people = ["Phil Collins, producer, drums, vocal and keyboards", "Hugh Padgham, co-producer and engineer", "John Giblin, bass", "Daryl Stuermer, guitar"]
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "The soft opening pattern comes from a Roland CR-78 drum machine. Collins programmed its bass drum part himself."
+source = "https://www.mixonline.com/recording/classic-tracks/classic-tracks-phil-collins-air-tonight-365521"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "keys"
+text = "The finished record is built on Collins's home eight-track demo. Its synth, electric piano and drum machine were carried over, not replayed."
+source = "https://www.mixonline.com/recording/classic-tracks/classic-tracks-phil-collins-air-tonight-365521"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Padgham found the drum sound by chance through the console's talkback mic, which was very heavily compressed. He had the desk altered so it could be recorded."
+source = "https://www.mixonline.com/recording/classic-tracks/classic-tracks-phil-collins-air-tonight-365521"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Legend credits the talkback mic, but Padgham says about nine-tenths of the sound was room mics: two Neumann U87s, 12 to 15 feet away, through UREI 1176 compressors."
+source = "https://www.mixonline.com/recording/classic-tracks/classic-tracks-phil-collins-air-tonight-365521"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Collins remembers a small Townhouse room that was not especially live. Heavy compression made it sound big, and noise gates cut the tail off."
+source = "https://www.mixonline.com/recording/classic-tracks/classic-tracks-phil-collins-air-tonight-365521"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "The vocal went through a Beyerdynamic M88 and an Allen & Heath limiter set to grab slowly and let go fast, so the limiting became part of the performance."
+source = "https://www.mixonline.com/recording/classic-tracks/classic-tracks-phil-collins-air-tonight-365521"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "The jump from quiet to loud was planned. Padgham found it hard to judge, because tape hiss and the limits of vinyl squeezed both ends."
+source = "https://www.mixonline.com/recording/classic-tracks/classic-tracks-phil-collins-air-tonight-365521"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "The mix went to quarter-inch two-track tape and was mastered at Sterling Sound in New York."
+source = "https://www.mixonline.com/recording/classic-tracks/classic-tracks-phil-collins-air-tonight-365521"
+sure = "likely"
+
+[reading]
+mastering = ["open", "quieter"]
+mix = ["Crush the drum room mics, then gate them so the tail stops suddenly", "Hold the real drums back until late", "Keep the first section sparse", "Limit the vocal until you can hear it working"]
+why = "The drums feel enormous because the first section stays quiet, so loud, even mastering would erase the main effect."

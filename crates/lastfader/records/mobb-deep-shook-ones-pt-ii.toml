@@ -1,0 +1,68 @@
+artist = "Mobb Deep"
+title = "Shook Ones, Pt. II"
+year = 1995
+album = "The Infamous"
+versions = "Part II is a new version of the group's 1994 promo single Shook Ones, with a different beat and a similar chorus."
+sound = "Cold and murky, with a warped sample drifting behind hard, dry drums. Sparse, tense and gritty."
+people = ["Havoc, producer", "Prodigy, vocals and early beat work", "Q-Tip, mixer on some album tracks", "Matty C, executive producer"]
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "Havoc chopped a sample, tried it faster and slower, and played the pieces from a keyboard. He nearly wiped the beat until friends talked him round."
+source = "https://www.complex.com/music/a/insanul-ahmed/the-making-of-mobb-deep-the-infamous"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Havoc says the drums came from the Vinyl Dogs breakbeat series. Matty C remembers a rare-45s compilation found at a record convention."
+source = "https://www.complex.com/music/a/insanul-ahmed/the-making-of-mobb-deep-the-infamous"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "The famous stove-click story is false. Havoc says the sound is a hi-hat that happens to resemble a stove."
+source = "https://www.complex.com/music/a/markelibert/havoc-stove-sound-shook-ones-part-ii"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Where the beat was made is unsettled: Havoc says his mother's home in Queensbridge, Prodigy says his own on Long Island."
+source = "https://www.complex.com/music/a/insanul-ahmed/the-making-of-mobb-deep-the-infamous"
+sure = "disputed"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Beats for the album began at home and were finished in city studios, chiefly Platinum Island."
+source = "https://www.complex.com/music/a/insanul-ahmed/the-making-of-mobb-deep-the-infamous"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "Prodigy names an EPS 16 Plus as their first sampler, with an MPC later. He doesn't say which one made this beat."
+source = "https://www.complex.com/music/a/insanul-ahmed/the-making-of-mobb-deep-the-infamous"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Schott Free says Q-Tip was in charge of mixing the album. Q-Tip remembers mixing only some songs, and nobody quoted links him to this one."
+source = "https://www.complex.com/music/a/insanul-ahmed/the-making-of-mobb-deep-the-infamous"
+sure = "disputed"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "Q-Tip's drum help is documented elsewhere on the album: a sharper snare on Give Up the Goods, per Havoc, and doubled kicks, per Schott Free."
+source = "https://www.complex.com/music/a/insanul-ahmed/the-making-of-mobb-deep-the-infamous"
+sure = "yes"
+
+[reading]
+mastering = ["darker", "punchier"]
+mix = ["Chop the sample and shift its speed until it feels uneasy", "Dry, loud snare with little else around it", "Double the kick with a second sample for weight", "Vocals close and plain, no gloss", "Leave the empty space empty"]
+why = "A chopped sample shifted in speed gives the murk, and the snare and kick work heard elsewhere on the album suggests drums that hit first."

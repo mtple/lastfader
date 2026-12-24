@@ -1,0 +1,75 @@
+artist = "Lauryn Hill"
+title = "Doo Wop (That Thing)"
+year = 1998
+album = "The Miseducation of Lauryn Hill"
+versions = "The album version is 5:20 and the single edit 4:02; the usual releases mute some words."
+sound = "Hard programmed drums under live piano, horns and stacked soul harmonies. Punchy and upfront, with a warm middle."
+people = ["Lauryn Hill, writer and producer", "Commissioner Gordon Williams, recording engineer and mixer", "Warren Riker, recording engineer", "James Poyser, keyboards", "Herb Powers Jr., mastering engineer"]
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "As Williams recalls it, an SSL mix makes this song the odd one out on an album made almost wholly on Neve desks."
+source = "https://musicradar.com/news/miseducation-lauryn-hill-1"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "Williams liked Neve gear, older modules included, for its warmth, and felt it suited Hill."
+source = "https://musicradar.com/news/miseducation-lauryn-hill-1"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "The beat is programmed, not played: Che Guevara is credited with the drum programming and Vada Nobles with extra programming."
+source = "https://en.wikipedia.org/wiki/Doo_Wop_(That_Thing)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "James Poyser covers all the keyboards: piano, Rhodes, Wurlitzer and celesta."
+source = "https://en.wikipedia.org/wiki/Doo_Wop_(That_Thing)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The horns are real players: Everol Wray on trumpet, Nambo Robinson on trombone and Dean Fraser on saxophone."
+source = "https://en.wikipedia.org/wiki/Doo_Wop_(That_Thing)"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Williams says the album's horn section had played on many Bob Marley records, and basic tracks were cut in the studio at Marley's old house."
+source = "https://musicradar.com/news/miseducation-lauryn-hill-1"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "Hill sings lead, and four more singers are credited behind her along with Poyser."
+source = "https://en.wikipedia.org/wiki/Doo_Wop_(That_Thing)"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Work moved between rooms: recording in Kingston and at Chung King in New York, then mixing at Sony Music Studios."
+source = "https://en.wikipedia.org/wiki/Doo_Wop_(That_Thing)"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Herb Powers Jr. mastered it in New York at Powers House of Sound."
+source = "https://en.wikipedia.org/wiki/Doo_Wop_(That_Thing)"
+sure = "likely"
+
+[reading]
+mastering = ["punchier", "clearer", "warmer"]
+mix = ["Programmed drums on top, live instruments around them", "Piano and horns share the middle, so carve space for the lead", "Group harmonies answering a dry, close lead", "Keep the snare sharp and short"]
+why = "Machine drums mixed on an SSL give the snap, while live horns, keys and singers recorded through Neve gear keep it warm."

@@ -1,0 +1,67 @@
+artist = "Massive Attack"
+title = "Teardrop"
+year = 1998
+album = "Mezzanine"
+sound = "A slow, heartbeat-like drum loop, a brittle harpsichord figure and deep bass, with one pure voice floating above. Dark, intimate and mostly empty."
+people = ["Neil Davidge, producer", "Massive Attack, producer", "Mark 'Spike' Stent, mixer", "Tim Young, mastering engineer", "Elizabeth Fraser, vocal"]
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "The harpsichord came first. Davidge was improvising in the studio on a weighted Kurzweil keyboard, so it is an electronic sound."
+source = "https://www.soundonsound.com/techniques/how-got-sound-neil-davidge?amp"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Mushroom found the beats, which were sampled into an Akai MPC60. Later a loop at twice the speed joins, running through the sampler's own delay."
+source = "https://www.soundonsound.com/techniques/how-got-sound-neil-davidge?amp"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "keys"
+text = "The piano is a Kurzweil sound strengthened with samples of the studio's upright on the root notes, then sent through a Leslie speaker."
+source = "https://www.soundonsound.com/techniques/how-got-sound-neil-davidge?amp"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "The bass is a Moog Prodigy synth, not a bass guitar."
+source = "https://www.soundonsound.com/techniques/how-got-sound-neil-davidge?amp"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "Guitar appears only as texture. Sustained notes and clicks were sampled from a jam with Angelo Bruschini and shifted in pitch."
+source = "https://www.soundonsound.com/techniques/how-got-sound-neil-davidge?amp"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Elizabeth Fraser re-recorded the vocal on a Neumann U87 and Avalon VT-737 to 24-track tape. The best parts were then edited together in Cubase."
+source = "https://www.soundonsound.com/techniques/how-got-sound-neil-davidge?amp"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "Spike Stent mixed it with the synths and samplers running live. Davidge stayed up overnight adjusting balances and riding the vocal level."
+source = "https://www.soundonsound.com/techniques/how-got-sound-neil-davidge?amp"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "An analogue tape print existed, but mastering engineer Tim Young at Metropolis liked the digital DAT better, so the DAT was used."
+source = "https://www.soundonsound.com/techniques/how-got-sound-neil-davidge?amp"
+sure = "yes"
+
+[reading]
+mastering = ["darker", "warmer", "open"]
+mix = ["Few parts, lots of space", "Ride the vocal by hand", "Use guitar as texture, not chords", "Simple synth bass under everything", "Bring in a delayed, faster loop late for lift"]
+why = "The mood comes from sparse parts and a hand-ridden vocal, so the master should keep the low end deep and the gaps quiet."

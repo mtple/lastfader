@@ -1,0 +1,82 @@
+artist = "D'Angelo"
+title = "Untitled (How Does It Feel)"
+year = 2000
+album = "Voodoo"
+versions = "The album cut runs a little over seven minutes; the radio edit is a bit over four, so it loses much of the slow build."
+sound = "Warm, close and unhurried, with deep bass, soft-edged drums and whispered voices. It starts nearly empty and swells into a loud, overdriven choir."
+people = ["D'Angelo, producer and co-mixer", "Raphael Saadiq, producer", "Russell Elevado, recording engineer and mixer", "Tom Coyne, mastering engineer"]
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "This was the final song cut for Voodoo. Elevado started recording as soon as D'Angelo came back from a break and played it to him."
+source = "https://www.redbullmusicacademy.com/lectures/russell-elevado-elevate-your-mind"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "Elevado puts the album at about 85 percent live. He says everything reached tape, though three songs also went through Pro Tools."
+source = "https://www.redbullmusicacademy.com/lectures/russell-elevado-elevate-your-mind"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "For the album's mixes, Elevado chased the roughness of a forgotten demo tape and kept EQ moves small."
+source = "https://www.redbullmusicacademy.com/lectures/russell-elevado-elevate-your-mind"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "bass"
+text = "Elevado wanted a 1970s character with a bigger bottom end than the originals, and credits mix automation and CD's wider range for it."
+source = "https://www.redbullmusicacademy.com/lectures/russell-elevado-elevate-your-mind"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Vocal stacks on the album were sung pass by pass. Elevado says no part was copied and pasted."
+source = "https://www.redbullmusicacademy.com/lectures/russell-elevado-elevate-your-mind"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "The credits list no other singer: the choir in the choruses is D'Angelo overdubbing himself."
+source = "https://en.wikipedia.org/wiki/Untitled_(How_Does_It_Feel)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Guitar and bass are credited to Raphael Saadiq and Spanky Alford. Every other instrument is credited to D'Angelo, which would make the drums his."
+source = "https://en.wikipedia.org/wiki/Untitled_(How_Does_It_Feel)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "The beat is in six-eight, with off-beat cross-stick, loose kick timing and hits of nearly equal strength."
+source = "https://en.wikipedia.org/wiki/Untitled_(How_Does_It_Feel)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "dynamics"
+text = "After the guitar break the song thins to Rhodes, guitar chords and whispered voices. The last chorus then climbs to stacked vocals and overdriven guitar."
+source = "https://en.wikipedia.org/wiki/Untitled_(How_Does_It_Feel)"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "The ending never resolves. The song stops dead partway through a word, during its final climax."
+source = "https://en.wikipedia.org/wiki/Untitled_(How_Does_It_Feel)"
+sure = "likely"
+
+[reading]
+mastering = ["warmer", "fuller", "smoother", "quieter"]
+mix = ["Leave the first verse almost empty so the ending has somewhere to go", "Real stacked vocal takes, whispered and close", "Bass louder than feels polite, drums soft and even", "Light EQ, some tape or saturation", "Hold the overdrive back for the final chorus"]
+why = "Tape, light EQ, heavy bass and a long climb from whispers to a full choir all depend on warmth and headroom, not level."

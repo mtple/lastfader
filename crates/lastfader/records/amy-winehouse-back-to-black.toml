@@ -1,0 +1,81 @@
+artist = "Amy Winehouse"
+title = "Back to Black"
+year = 2006
+album = "Back to Black"
+sound = "A 1960s girl-group sound with modern weight: pounding piano, roomy drums, reverb-soaked tambourine, dark strings and a close, up-front voice."
+people = ["Mark Ronson, producer", "Gabriel Roth, recording engineer at Daptone", "Tom Elmhirst, mixer", "Chris Elliot, string arranger"]
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "After Winehouse played him 1960s music, Ronson wrote the piano part and built the basic sound around it in one session."
+source = "https://www.musicradar.com/news/the-making-of-amy-winehouses-back-to-black-damn-i-wish-it-did-take-longer-because-i-would-have-more-memories"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "Ronson drenched a tambourine in reverb to place the track in the 1960s."
+source = "https://www.musicradar.com/news/the-making-of-amy-winehouses-back-to-black-damn-i-wish-it-did-take-longer-because-i-would-have-more-memories"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Ronson's demo relied on simple plug-ins. He put distortion and small amounts of spring or plate reverb on piano and drums."
+source = "https://www.musicradar.com/news/the-making-of-amy-winehouses-back-to-black-damn-i-wish-it-did-take-longer-because-i-would-have-more-memories"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "On Ronson's sessions the Dap-Kings played together in one room. A single mic covered the drums, and every instrument leaked into the others."
+source = "https://www.soundonsound.com/techniques/secrets-mix-engineers-tom-elmhirst"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "Daptone, where the band recorded, worked only on tape, with a Trident Series 65 desk."
+source = "https://www.musicradar.com/news/the-making-of-amy-winehouses-back-to-black-damn-i-wish-it-did-take-longer-because-i-would-have-more-memories"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "The album mixes were not all-analog. Elmhirst ran Pro Tools through a Neve desk and used plug-ins and outboard together."
+source = "https://www.soundonsound.com/techniques/secrets-mix-engineers-tom-elmhirst"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "Ronson's early mixes pushed the drums to one side, Beatles style. Elmhirst tried that on Love Is a Losing Game and dropped it."
+source = "https://www.soundonsound.com/techniques/secrets-mix-engineers-tom-elmhirst"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "On Rehab, from the same album, Elmhirst kept the drums on one mono track and layered kick and snare samples over it for modern radio impact."
+source = "https://www.soundonsound.com/techniques/secrets-mix-engineers-tom-elmhirst"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "On Rehab's vocal, a Pultec brightened around 12 kHz, a fast 1176 took off perhaps 10 dB, and a slow Fairchild evened out what was left."
+source = "https://www.soundonsound.com/techniques/secrets-mix-engineers-tom-elmhirst"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Orchestral parts were added in London without telling Winehouse, who disliked strings. She came round after hearing them."
+source = "https://www.musicradar.com/news/the-making-of-amy-winehouses-back-to-black-damn-i-wish-it-did-take-longer-because-i-would-have-more-memories"
+sure = "yes"
+
+[reading]
+mastering = ["warmer", "fuller", "forward"]
+mix = ["Record the band in one room and accept the bleed", "One mic on the drums, then support kick and snare with samples", "Spring or plate reverb on tambourine, piano, drums and voice", "Heavy vocal compression in two stages", "Keep the drums in the middle"]
+why = "Room bleed, tape and spring reverb supply the age, while reinforced drums and a heavily compressed vocal supply the modern weight."

@@ -1,0 +1,81 @@
+artist = "Fleetwood Mac"
+title = "Dreams"
+year = 1977
+album = "Rumours"
+sound = "Steady, dry and hypnotic. The kick and bass barely change, the vocal is close, and everything else drifts in and out around them."
+people = ["Ken Caillat, producer and engineer", "Richard Dashut, producer and engineer"]
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "The famous groove is an eight-bar loop of Mick Fleetwood's playing. Ken Caillat says the team made it because the song needed a rhythm that never shifted."
+source = "https://musicradar.com/news/fleetwood-mac-rumours-album-track-by-track"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Stevie Nicks's rough guide vocal is the one on the record. She sang very close to a Sennheiser 441, and later attempts never beat it."
+source = "https://www.soundonsound.com/techniques/classic-tracks-fleetwood-mac-go-your-own-way"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Drums can be heard leaking into that vocal mic, since it was sung while the band played."
+source = "https://www.soundonsound.com/techniques/classic-tracks-fleetwood-mac-go-your-own-way"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "The Record Plant room in Sausalito was heavily padded and very dead, so the basic sounds carry very little natural room."
+source = "https://www.soundonsound.com/techniques/classic-tracks-fleetwood-mac-go-your-own-way"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "After eight or nine days of poor sounds, Caillat pushed the API desk's preamps harder and turned the EQ on every channel up to +12."
+source = "https://www.soundonsound.com/techniques/classic-tracks-fleetwood-mac-go-your-own-way"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "dynamics"
+text = "The album went to tape at a modest level with Dolby noise reduction, leaving headroom so drum hits were not flattened."
+source = "https://www.soundonsound.com/techniques/classic-tracks-fleetwood-mac-go-your-own-way"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "bass"
+text = "Bass was recorded both direct and through an amp. When tracks ran out, the amp version was sometimes wiped."
+source = "https://www.soundonsound.com/techniques/classic-tracks-fleetwood-mac-go-your-own-way"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Worn tape dulled the album's kick and snare. Overdubs were moved onto an unworn backup of the basic tracks, recorded at the same time, and lined up by ear."
+source = "https://www.soundonsound.com/techniques/classic-tracks-fleetwood-mac-go-your-own-way"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "tone"
+text = "When parts clashed in the same range, the band moved one of them. Christine McVie might shift her keyboard part down a third."
+source = "https://www.soundonsound.com/techniques/classic-tracks-fleetwood-mac-go-your-own-way"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "The album's main mix was done at Producers Workshop in Hollywood on a custom desk without transformers."
+source = "https://www.soundonsound.com/techniques/classic-tracks-fleetwood-mac-go-your-own-way"
+sure = "yes"
+
+[reading]
+mastering = ["tighter", "clearer"]
+mix = ["Loop or edit the drums until they do not waver", "Dry room, close mics", "Give each part its own range before reaching for EQ", "Try the guide vocal before replacing it", "Leave peaks on the kick and snare"]
+why = "A fixed drum loop, a dead room, headroom on tape and parts kept out of each other's range make it steady and clear, so a master should not blur or flatten it."

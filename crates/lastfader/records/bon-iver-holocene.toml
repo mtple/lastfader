@@ -1,0 +1,74 @@
+artist = "Bon Iver"
+title = "Holocene"
+year = 2011
+album = "Bon Iver, Bon Iver"
+sound = "Rippling fingerpicked guitars and stacked falsetto in a wide, soft space. Gentle percussion and shimmer swell slowly without ever getting hard."
+people = [
+  "Justin Vernon, producer",
+]
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "The album was made at April Base in Wisconsin, a converted animal clinic whose studio sits mostly over a former swimming pool."
+source = "https://en.wikipedia.org/wiki/Bon_Iver_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "guitar"
+text = "Justin Vernon's credits on this song include baritone guitar and high-strung guitar, so the guitar layers reach both below and above a normal one."
+source = "https://en.wikipedia.org/wiki/Bon_Iver_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Matt McCaughan's percussion credits here are snare, brushes, bass drum and hand claps. Vernon adds more drums and cymbals."
+source = "https://en.wikipedia.org/wiki/Bon_Iver_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "Sean Carey is credited with vibraphone on the song, both struck and bowed."
+source = "https://en.wikipedia.org/wiki/Bon_Iver_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The song's credits list soprano saxophone, clarinets and French horns, plus some granular synthesis."
+source = "https://en.wikipedia.org/wiki/Bon_Iver_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Pedal steel is credited on five of the album's songs, but this isn't one of them."
+source = "https://en.wikipedia.org/wiki/Bon_Iver_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Two singers are credited on the track, Vernon and Mikey Noyce, so not every voice in the stack is Vernon's."
+source = "https://en.wikipedia.org/wiki/Bon_Iver_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Vernon invited outside players to loosen his grip as sole author, but he still assembled the record himself."
+source = "https://en.wikipedia.org/wiki/Bon_Iver_(album)"
+sure = "yes"
+
+[reading]
+mastering = ["open", "warmer", "smoother", "quieter"]
+mix = [
+  "Layer high-strung and baritone guitars around one picked pattern",
+  "Brushes and claps instead of a full hard-hit kit",
+  "Blend horns and bowed vibraphone low, as a pad",
+  "Let the parts build the swell, not the bus compressor",
+]
+why = "The credits describe many soft instruments stacked together, so the size comes from layers; heavy limiting would flatten the slow swell."

@@ -1,0 +1,82 @@
+artist = "The Beatles"
+title = "Come Together"
+year = 1969
+album = "Abbey Road"
+versions = "The 2019 remix by Giles Martin and Sam Okell spreads the toms and hi-hat wider and slightly fills out the vocal compared with the 1969 mix, which the 2009 remaster keeps."
+sound = "Slow, swampy and close, with a sliding bass line in charge and dull, thudding toms. There is a lot of empty space, and it never gets loud for its own sake."
+people = ["George Martin, producer", "Geoff Emerick, balance engineer", "Phil McDonald, balance engineer", "Giles Martin, producer of the 2019 remix", "Sam Okell, mixer of the 2019 remix", "Miles Showell, mastering engineer for the 2019 remix"]
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Tea towels over the toms kept Ringo Starr's kit dull and quiet. Speaking to MusicRadar, Emerick praised the result as right for so uneasy a song."
+source = "https://www.the-paulmccartney-project.com/song/come-together/"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "McCartney says he slowed the song down, suggested a swampy feel and wrote the bass line. He also says he played the smoky electric piano part."
+source = "https://www.the-paulmccartney-project.com/song/come-together/"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "Emerick disagrees about the electric piano. He says McCartney only played it at first, and Lennon picked it up by watching and took over for the recording."
+source = "https://www.musicradar.com/news/abbey-road-beatles-track-by-track"
+sure = "disputed"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "The lead vocal and handclaps were redone a day after the backing track, through a tape delay. The choruses also got automatic double tracking."
+source = "https://www.the-paulmccartney-project.com/song/come-together/"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "This was the band's first album on EMI's transistor desk, with a compressor and limiter on each channel. Emerick heard softer guitars, bass, snare and kick than before."
+source = "https://www.musicradar.com/news/abbey-road-beatles-track-by-track"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "bass"
+text = "In the 1969 mix a bass note lands on the second word of Lennon's whispered hook and hides it, according to Emerick."
+source = "https://www.the-paulmccartney-project.com/song/come-together/"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "For 2019, Okell copied the hi-hat and each tom in the riff fill to separate tracks, then panned and equalized them individually for a wider kit."
+source = "https://www.audiotechnology.com/features/remixing-abbey-road-50th-anniversary-edition"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "Okell calls the 2019 vocal change small: a touch fuller, with automated EQ taming harsh mids. In some instrumental sections it sits left, with harmonies right."
+source = "https://www.audiotechnology.com/features/remixing-abbey-road-50th-anniversary-edition"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "For 2019, parts of many album songs went through an older valve REDD desk, which distorts more willingly than the transistor one. The songs are not named."
+source = "https://www.audiotechnology.com/features/remixing-abbey-road-50th-anniversary-edition"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Okell says beating the 2009 remaster for level was not a goal in 2019, and that the new mixes sit well below other current releases."
+source = "https://www.audiotechnology.com/features/remixing-abbey-road-50th-anniversary-edition"
+sure = "yes"
+
+[reading]
+mastering = ["warmer", "darker", "fuller", "quieter"]
+mix = ["Towels or heavy damping on the toms", "Let the bass carry the hook, even over a word", "Short tape-style delay on the vocal and claps", "Leave gaps: few parts at once in the verses", "For the 2019 feel, pan toms and hi-hat apart"]
+why = "Damped toms, a soft-sounding desk and a restrained level all point away from bright and loud, so the weight should come from the bass and the space around it."

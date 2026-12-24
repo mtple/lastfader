@@ -1,0 +1,75 @@
+artist = "Marvin Gaye"
+title = "What's Going On"
+year = 1971
+album = "What's Going On"
+versions = "An early Detroit mix and a softer Los Angeles mix of the album are usually described, but engineer Ken Sands disputes that history and says the mix he heard on the radio was his own."
+sound = "Warm and relaxed, with two lead vocals weaving around each other over a busy, singing bass. Percussion, strings and voices float in a soft echo."
+people = ["Marvin Gaye, artist, took part in the final mix", "Ken Sands, vocal and overdub engineer and mixer", "Steve Smith, engineer for the rhythm track", "Mike McLean, Motown chief engineer", "Dave Van DePitte, arranger"]
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "The overlapping lead vocals are often called a mistake. Ken Sands says he chose to put both takes on one copy, left and right, for Gaye."
+source = "https://www.soundonsound.com/techniques/classic-tracks-marvin-gaye-whats-going"
+sure = "disputed"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "The usual story has Gaye replacing the Detroit mix with a softer Los Angeles one. Sands disputes it and says the mix he heard on the radio was his."
+source = "https://www.soundonsound.com/techniques/classic-tracks-marvin-gaye-whats-going"
+sure = "disputed"
+
+[[facts]]
+stage = "recording"
+about = "bass"
+text = "Motown recorded bass and guitar direct, through a five-channel amplifier built in-house, with a 12-inch speaker for listening."
+source = "https://www.soundonsound.com/techniques/classic-tracks-marvin-gaye-whats-going"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "James Jamerson reportedly played the bass part lying on the floor. Arranger Dave Van DePitte says he read it as written."
+source = "https://www.soundonsound.com/techniques/classic-tracks-marvin-gaye-whats-going"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "The drummer was Chet Forest, whose background was big-band swing, instead of Gaye's usual player, Richard Allen."
+source = "https://www.soundonsound.com/techniques/classic-tracks-marvin-gaye-whats-going"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Percussion was layered on top: Gaye tapped an extra beat on a box drum, with tambourine, bongos and congas around it."
+source = "https://www.soundonsound.com/techniques/classic-tracks-marvin-gaye-whats-going"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Sands recorded Gaye's lead vocals in Motown's Studio B with a solid-state Neumann U87."
+source = "https://www.soundonsound.com/techniques/classic-tracks-marvin-gaye-whats-going"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "Motown's echo came from real chambers in the attics of two houses on its street. Each was equalized separately and reached the mixing rooms over a phone line."
+source = "https://www.soundonsound.com/techniques/classic-tracks-marvin-gaye-whats-going"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Eli Fountain's alto sax opening was not planned. Gaye heard it and kept it."
+source = "https://www.soundonsound.com/techniques/classic-tracks-marvin-gaye-whats-going"
+sure = "likely"
+
+[reading]
+mastering = ["warmer", "smoother", "open"]
+mix = ["Two lead takes, each kept as its own voice", "Bass recorded direct, loud enough to follow as a melody", "Light percussion on top of a gentle kit", "Real-room or chamber echo, filtered", "Background talk and voices low in the picture"]
+why = "Direct bass, layered hand percussion and filtered chamber echo give warmth and depth without hard edges, so a master should keep the peaks and the air between voices."
