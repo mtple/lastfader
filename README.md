@@ -28,8 +28,9 @@ Then tell your agent: *"Run `lastfader guide`, then help me master mix.wav."* An
 ## What the agent runs
 
 ```sh
-lastfader analyze mix.wav
+lastfader analyze mix.wav --style "psychedelic rock"
 lastfader start mix.wav --out mysong --for streaming,vinyl --sound warmer
+lastfader means "the chorus feels small"
 lastfader change mysong --sound open --said "the chorus feels small" --meant "less limiting"
 lastfader status mysong
 lastfader finish mysong
@@ -41,6 +42,10 @@ Add `--json` to any command for one JSON object on stdout.
 
 Add `--against master.wav` to compare two files. It says whether they're the same mix, and if not, what moved and when: "From 2:10 to 2:36, part of the mids and upper-mids gets louder on its own, by up to 3.1 dB."
 
+Add `--style` to see how loud and dense it is next to released records in that style. If it's already denser than nine in ten of them, it says to ask for a version without the limiter.
+
+**`means`** looks up what musicians usually mean by something, in English, Spanish, French or Portuguese: what to check, what to try first, the other likely meaning, and whether it's really a mix fix.
+
 **`start`** and **`change`** each save a new version and say what changed in plain words, such as "The limiter takes 2.9 dB off the biggest moments in section 2 (0:20 to 0:51)." They also update `mysong/listen.html`, an offline player that switches between your original, the last version and the newest at matched volume.
 
 **`status`** has everything said so far, so a different agent can pick up the song tomorrow.
@@ -51,7 +56,7 @@ Add `--against master.wav` to compare two files. It says whether they're the sam
 
 warmer, brighter, airier, darker, fuller, heavier, leaner, clearer, forward, smoother, punchier, tighter, looser, open, wider, narrower, louder, quieter
 
-Each is a small step. `punchier=2` is a bigger one. Use `--set compressor.attack_ms=40` for exact control.
+Each is a small step. `punchier=2` is a bigger one. Use `--set compressor.attack_ms=40` for exact control. The tone words follow what listeners did with an EQ when given the word. If the EQ adds up to more than mastering usually does, a note says it may be better made in the mix.
 
 ### Where the song starts
 
@@ -74,6 +79,15 @@ lastfader like --sounds "dry, warm"
 The first looks up how a famous record sounds and how it was made, with sources. It also separates what mastering can do from what has to happen in the mix or the recording. Any part of the title, artist, album or year will find it. The second finds records described a certain way. It knows 112 records so far. [Add more](crates/lastfader/records/README.md).
 
 It helps your agent understand what you mean. It can't turn a song into that record, because most of a record's sound comes from the playing, the recording and the mix.
+
+### What's normal for a style
+
+```sh
+lastfader styles "psychedelic rock"
+lastfader styles 1994
+```
+
+This gives the loudness and density of released records in a style or from a year, and what to protect and avoid, with sources. Near names such as "psych" and "dnb" work. It's estimated from the tags in people's own music files up to 2017 ([AcousticBrainz](https://acousticbrainz.org), CC0). It describes records. It isn't a target.
 
 ### Where the song is going
 

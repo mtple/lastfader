@@ -20,6 +20,8 @@ None of these have been tuned on real music.
 - Stopping at 4 dB of limiting on the busiest 1% of moments
 - Loudness for CD, club and download
 - When a change is big enough to mention, in `describe.rs`
+- When an EQ move is big enough to belong in the mix, in `sound.rs`
+- The first moves in `phrases.toml`, and how close a phrase has to be to count
 - The warnings for wide bass on vinyl, mono and phone speakers
 - When a file counts as already mastered
 
@@ -57,6 +59,48 @@ TikTok and Instagram level videos as they play, so a louder file doesn't stay lo
 - **TikTok:** each video carries a loudness reading, and developers who measured downloads ([one](https://github.com/jonatyum/telegram-downloader-bot/pull/42), [two](https://github.com/andersonrocharsrr-code/Clausclan/pull/296)) found that the app sets its volume from it. Both measured quiet videos being turned up. We haven't seen a measurement of a loud one being turned down.
 
 Neither company publishes the level. Those two developers assume −14 and −11 LUFS. Last Fader aims for −14 on social, and there's no reason to limit harder for it.
+
+## What the tone words do
+
+The shapes come from two public sets of EQ settings that people saved under a word: [SAFE](https://github.com/notadev111/semantic-eq), mostly plug-in users, and [SocialEQ](https://github.com/interactiveaudiolab/audealize_api), mostly untrained listeners. We averaged them per person into Last Fader's five bands. The sizes are ours: about 1 dB per step in the main band, where those people moved much more.
+
+| Word | What people did | How far to trust it |
+|---|---|---|
+| warmer | Raised 120 to 500 Hz and lowered everything above 2 kHz. Below 120 Hz they split evenly, so it's left alone | 35 people, and they agreed loosely |
+| brighter | Took out lows more than they added top, and peaked at 2 to 6 kHz | 28 people, 96% close to the average |
+| clearer | Took out lows and low-mids, with a small lift at 2 to 6 kHz. We leave the lows alone, since clear isn't thin | 12 people |
+| airier | The only words that end highest above 6 kHz | 13 people |
+| fuller | Centred on 120 to 500 Hz, with lows in one set and not the other. We lift both | 13 people |
+| heavier | Raised everything below 500 Hz | 40 people in SocialEQ. In SAFE, the nearest words barely agree |
+
+Small moves the other way keep each word close to level: within about 0.5 dB on a song with the tone of the average hit. Saved recipes hold settings, not words, so songs made before this sound the same.
+
+## When an EQ move is too big
+
+Every version starts from the original mix, so its EQ is the whole change. A note appears when any band moves by more than 3 dB, or when two bands end up 4 dB or more apart. It never stops anything.
+
+Bob Ludwig [calls 3 dB a lot](https://glidemagazine.com/142887/interview-bob-ludwig-master/), Brian Lucey [rarely goes past it](https://www.puremix.com/blog/brian-lucey-limiting-and-saturation), and Jesse Skeens and Mark Mynett [send bigger problems back to the mix](https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf). In 21 published figures from new masters, the middle one was 1.3 dB. The 4 dB is our guess.
+
+## Styles and years
+
+`styles.toml` holds loudness and density for released records. The numbers come only from [AcousticBrainz](https://acousticbrainz.org), which is public domain (CC0): the genre, year and ReplayGain tags in people's own lossless files. That's 44,335 studio tracks from 2000 to 2017, and more by year from 1983.
+
+- **They're estimates.** Loudness comes from ReplayGain, not from a LUFS meter, and genre is whatever people typed.
+- **Density uses the highest sample, not true peak,** so it's compared with Last Fader's sample-peak reading. Only about one track in seven had what it needs, so many styles borrow their density from all styles. The output says so.
+- **A style with fewer than 80 tracks or 25 artists has no numbers.** It borrows the nearest style's and says which. That choice is ours.
+- **The advice** comes from interviews and papers, linked in the file, in our words. Where no source says it, it's marked as our guess. Vocal levels are from [Gerdes and Siedenburg, 2023](https://www.geidai.ac.jp/~marui/course_enshu_2024/gerdes_siedenburg_202304.pdf). Width habits are from [one mastering company's measurements](https://freshlybakedstudios.com/blog/stereo-width-by-genre), so they're described without numbers.
+
+None of this is a target. It answers "is this usual?"
+
+## Already too dense
+
+`starting_point` compares a file's peaks over loudness with its style, or with all styles. Closer than nine in ten records means denser, and the advice is to add no level and ask for a version without the limiter. Flattened peaks can't be put back: Rush [remixed Vapor Trails](https://pwrwindows.2112.net/vaportrailsremixed.html) eleven years later to fix it.
+
+## What people mean
+
+`phrases.toml` has 179 complaints and requests with 580 wordings, in English, Spanish, French and Portuguese. Each has a source for the meaning, and `sure` says how good it is. The moves are ours, use only what Last Fader can do, and haven't been tested by ear. When something needs a change to one section, one instrument or a bit of distortion, it says to do it in the mix.
+
+Matching is by shared words, so rare words count more, small typos are forgiven, and asking for more isn't taken for a complaint about too much. If nothing is close, it says so. The Spanish, French and Portuguese entries are the weakest part, because few real requests are published.
 
 ## Same mix or a different one
 

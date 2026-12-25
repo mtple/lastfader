@@ -8,7 +8,7 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 
 1. Find out where the song is going: streaming, social, cd, vinyl, club or download. If they don't say, use streaming.
 2. Run `lastfader analyze mix.wav --json`. `stands_out` lists places where the song differs from itself. They're places to listen, not faults. Ask about the one or two that matter most: "The highs build up from 3:00. Is that on purpose?" Then look at `starting_point`.
-   - **Likely mastered:** ask if this is the sound they want. If so, use `--starting-point mastered`, which leaves the sound alone. Ask if they also have a version without the limiter. That's the better file to work from, with their master added as `--my-master`. If there's `advice`, the file is already denser than nine in ten records, so ask for that version before anything else.
+   - **Likely mastered:** ask if this is the sound they want. If so, use `--starting-point mastered`, which leaves the sound alone. A version without the limiter is better to work from, with their master added as `--my-master`. Ask if they have one. If there's `advice`, the file is already denser than nine in ten records, so ask before anything else.
    - **Not mastered:** the readings can't tell a rough mix from a finished one. Go by what they've said. For a rough mix, use `--starting-point rough` and also mention what would be better fixed in the mix.
 3. Start the song:
 
@@ -16,14 +16,14 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 
    Use the song's real name for `--title`. Export names like `mix-v7-final` mean nothing on the page.
 4. Give them the page at `page` to listen to. Tell them what you did in a sentence or two, without numbers unless they help.
-   The page starts at matched volume, which is fair for judging the sound but hides what loudness adds. When the question is how loud to go, ask them to switch to **Real volume**. Making it louder can cost smoothness or punch, and whether that's worth it is their call. It can differ by destination: streaming, TikTok and Instagram level songs as they play, so extra loudness mostly helps downloads, clubs and players with leveling off.
+   The page starts at matched volume, which is fair for judging the sound but hides what loudness adds. To decide how loud to go, ask them to switch to **Real volume**. Louder can cost smoothness or punch, and that's their call. Streaming, TikTok and Instagram level songs as they play, so extra loudness mostly helps downloads, clubs and players with leveling off.
 
 ## Talk
 
 When they say what they hear:
 
-1. **Look up what they said, then check the readings.** `lastfader means "the chorus feels small" --json` gives the usual meaning, what to check, a first move, the other likely meaning, and whether it's a mix fix. It knows English, Spanish, French and Portuguese. Let the readings decide: `findings` compares versions in plain words, and `readings` has every section.
-2. **Interpret vague requests. Don't ask first.** Make your best guess, then say what you took it to mean, so they can correct you. Ask first only when a wrong guess would waste their time.
+1. **Look up what they said, then check the readings.** `lastfader means "the chorus feels small" --json` gives the usual meaning, what to check, a first move, the other likely meaning, and whether it's a mix fix. Spanish, French and Portuguese work too. Let the readings decide: `findings` compares versions in plain words, and `readings` has every section.
+2. **Interpret vague requests. Don't ask first.** Make your best guess, then say what you took it to mean, so they can correct you.
 3. **Change one idea at a time.** One or two sound words per version.
 
        lastfader change mysong --sound open --said "the chorus feels smaller" --meant "ease the limiter so the chorus can grow" --json
@@ -53,7 +53,7 @@ If they also have a master, or an earlier version of the mix, compare them:
     lastfader analyze mix.wav --against mymaster.wav --json
 
 - **same mix:** the difference is mastering, so you can work toward it.
-- **different mix** or **possibly a different mix:** an instrument moved, and mastering can't copy that. `against.relation.changes` says where and when. Name the time and ask what they hear there, such as "Around 2:10 something in the range of a voice or lead guitar gets louder in your master. Is that the guitar?" Don't state which instrument it is.
+- **different mix** or **possibly a different mix:** an instrument moved, and mastering can't copy that. `against.relation.changes` says where and when. Name the time and ask what they hear there: "Around 2:10 something in the range of a voice or lead guitar gets louder. Is that the guitar?" Don't state which instrument it is.
 - What most of the song does counts as normal. If a part is louder for most of the song, you'll see the rest reported as quieter.
 - Changes under about 1 dB can go unnoticed.
 
@@ -88,4 +88,4 @@ When they say it's done:
 
     lastfader finish mysong --json
 
-This makes one file for each destination and checks it. Pass on every warning in plain words, and the `listen_for` line. If there's a long silence at the end, offer `--trim-silence`. If a file stopped short of its loudness target, explain that it was to protect the sound, and that `louder` is there if they want it.
+This makes one file for each destination and checks it. Pass on every warning in plain words, and the `listen_for` line. If there's a long silence at the end, offer `--trim-silence`. If a file stopped short of its loudness target, that was to protect the sound. `louder` is there if they want it.
