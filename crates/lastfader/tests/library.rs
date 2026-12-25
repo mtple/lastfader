@@ -4,6 +4,7 @@ use lastfader::describe::{
     AVERAGE_HIT_DB,
 };
 use lastfader::dsp::{mono_below, punch};
+use lastfader::faults::faults;
 use lastfader::meter::{loudest_passage, measure, GainTrace};
 use lastfader::phrases::means;
 use lastfader::preview::{level_difference_db, match_passage, spread_lu};
@@ -93,6 +94,134 @@ fn finished_files_keep_the_rate_of_the_mix() {
     }
     assert_eq!([44_100, 96_000].map(|r| rate("social", r)), [48_000; 2]);
     assert_eq!([48_000, 192_000].map(|r| rate("cd", r)), [44_100; 2]);
+}
+
+const RATE: usize = 48_000;
+
+/// The first seconds of the test song's louder part, changed one frame at a time.
+fn changed(mut f: impl FnMut(usize, f32, f32) -> [f32; 2]) -> Audio {
+    static SONG: std::sync::OnceLock<Audio> = std::sync::OnceLock::new();
+    let song = SONG.get_or_init(|| fixtures::song(48_000, 42).slice(14 * RATE, 24 * RATE));
+    let out = song.samples().chunks_exact(2).enumerate().flat_map(|(i, s)| f(i, s[0], s[1])).collect();
+    Audio::new(48_000, out).unwrap()
+}
+
+fn names(a: &Audio) -> Vec<String> {
+    faults(a, 2).into_iter().map(|f| f.fault.unwrap()).collect()
+}
+
+/// Everything above `hz` gone at once, the way a lossy encoder does it.
+fn brick_wall(a: &Audio, hz: f64) -> Audio {
+    use rustfft::{num_complex::Complex, FftPlanner};
+    let n = a.frames();
+    let mut v: Vec<Complex<f32>> = a.samples().chunks_exact(2).map(|s| Complex::new(s[0], s[1])).collect();
+    let mut plan = FftPlanner::new();
+    plan.plan_fft_forward(n).process(&mut v);
+    for (k, c) in v.iter_mut().enumerate() {
+        if k.min(n - k) as f64 * 48_000.0 / n as f64 > hz {
+            *c = Complex::default();
+        }
+    }
+    plan.plan_fft_inverse(n).process(&mut v);
+    Audio::new(48_000, v.iter().flat_map(|c| [c.re / n as f32, c.im / n as f32]).collect()).unwrap()
+}
+
+#[test]
+fn finds_each_fault_and_says_where() {
+    let at = |i: usize, t: f64| i == (t * RATE as f64) as usize;
+    let within = |i: usize, a: f64, b: f64| (a..b).contains(&(i as f64 / RATE as f64));
+    let cut = |x: f32, gone: bool| if gone { 0.0 } else { x };
+    let hot = |x: f32| (x * 4.0).clamp(-0.9, 0.9);
+    for (name, audio) in [
+        ("upside down", changed(|_, l, r| [l, -r])),
+        ("identical sides", changed(|_, l, _| [l, l])),
+        ("silent side", changed(|_, l, _| [l, 0.0])),
+        ("missing side", changed(|i, l, r| [l, cut(r, within(i, 10.1, 13.0))])),
+        ("dropout", changed(|i, l, r| [l, r].map(|x| cut(x, within(i, 10.1, 10.12))))),
+        ("click", changed(|i, l, r| [l + if at(i, 10.7) { 0.4 } else { 0.0 }, r])),
+        ("clipping", changed(|_, l, r| [hot(l), hot(r)])),
+        ("constant offset", changed(|_, l, r| [l + 0.03, r])),
+        ("silence at the start", changed(|_, l, r| [l, r]).starting_at(-5.0)),
+        ("lossy copy", brick_wall(&changed(|_, l, r| [l, r]), 16_300.0)),
+    ] {
+        assert_eq!(names(&audio), [name]);
+        let f = &faults(&audio, 2)[0];
+        assert_eq!(f.kind, "fault");
+        if ["missing side", "dropout", "click"].contains(&name) {
+            assert!(f.text.contains("0:10"), "{}", f.text);
+            assert!((f.start_seconds.unwrap() - 10.4).abs() < 0.4, "{f:?}");
+        }
+    }
+    // A mono file is meant to have one side, but it can still be clipped.
+    let mono = changed(|_, l, _| [hot(l); 2]);
+    assert_eq!(faults(&mono, 1)[0].fault.as_deref(), Some("clipping"));
+    let bass = changed(|i, l, r| {
+        let b = 0.3 * (std::f32::consts::TAU * 50.0 * i as f32 / RATE as f32).sin();
+        [l + b, r - b]
+    });
+    assert_eq!(faults(&bass, 2)[0].range, ["low end"], "only the bass is upside down");
+}
+
+#[test]
+fn healthy_songs_have_no_faults() {
+    let tau = std::f64::consts::TAU;
+    let song = changed(|_, l, r| [l, r]);
+    let mut slope = [[(); 4]; 2].map(|s| s.map(|_| lastfader::dsp::Biquad::low_pass(3000.0, 48_000)));
+    let mut dull = |c: usize, x: f32| slope[c].iter_mut().fold(x as f64, |v, f| f.run(v)) as f32;
+    let dark = changed(|_, l, r| [dull(0, l), dull(1, r)]);
+    let wide = changed(|_, l, r| {
+        let (m, s) = ((l + r) / 2.0 * 0.6, (l - r) / 2.0 * 3.0);
+        [m + s, m - s]
+    });
+    // One plucked string that moves from side to side, with silence between the notes.
+    let sparse = (0..20 * RATE)
+        .flat_map(|i| {
+            let t = i as f64 / RATE as f64;
+            let v = (0.5 * (-6.0 * (t % 2.0)).exp() * (tau * 220.0 * t).sin()) as f32;
+            if t % 4.0 < 2.0 {
+                [v, 0.0]
+            } else {
+                [0.0, v]
+            }
+        })
+        .collect();
+    let sparse = Audio::new(48_000, sparse).unwrap();
+    // Naive synths jump all the time, and that's their sound.
+    let buzz = |i: usize, hz: f64| ((i as f64 * hz / RATE as f64) % 1.0 - 0.5) as f32;
+    let synth = changed(|i, l, r| [0.3 * l + buzz(i, 110.0), 0.3 * r + buzz(i, 110.4)]);
+    let square = (0..10 * RATE).flat_map(|i| [if i / 400 % 2 == 0 { 0.9 } else { -0.9 }; 2]);
+    let square = Audio::new(48_000, square.collect()).unwrap();
+    let sine = fixtures::tone(48_000, 40.0, 0.0, 10.0);
+    for (what, audio) in [
+        ("plain", song.clone()),
+        ("limited", limited(&song, 14.0)),
+        ("dark", dark),
+        ("wide", wide),
+        ("sparse", sparse),
+        ("synth", synth),
+    ] {
+        assert_eq!(names(&audio), [""; 0], "{what}");
+    }
+    for audio in [square, sine] {
+        assert_eq!(names(&audio), ["identical sides"]);
+    }
+}
+
+/// A simple limiter that sees peaks coming, 5 ms ahead.
+fn limited(a: &Audio, drive_db: f64) -> Audio {
+    const AHEAD: usize = 240;
+    let x = a.gained(drive_db);
+    let peaks: Vec<f32> = x.samples().chunks_exact(2).map(|s| s[0].abs().max(s[1].abs())).collect();
+    let need: Vec<f32> = peaks.chunks(AHEAD).map(|w| 0.9 / w.iter().fold(0.9f32, |m, v| m.max(*v))).collect();
+    // The lowest of the blocks around each point, joined by straight lines.
+    let low =
+        |b: usize| need[b.saturating_sub(1)..(b + 1).min(need.len())].iter().copied().fold(1.0, f32::min);
+    let out = x.samples().chunks_exact(2).enumerate().flat_map(|(i, s)| {
+        let (b, t) = (i / AHEAD, (i % AHEAD) as f32 / AHEAD as f32);
+        let g = low(b) * (1.0 - t) + low(b + 1) * t;
+        [s[0] * g, s[1] * g]
+    });
+    Audio::new(a.rate(), out.collect()).unwrap()
 }
 
 #[test]

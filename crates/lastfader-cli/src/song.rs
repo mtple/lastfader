@@ -12,6 +12,7 @@ use lastfader::describe::{
 };
 use lastfader::destination::{self, Destination};
 use lastfader::dsp::{folded_to_mono, high_passed};
+use lastfader::faults::faults;
 use lastfader::meter::{loudest_passage, loudness};
 use lastfader::preview::{match_passage, FORMAT};
 use lastfader::recipe::differences;
@@ -151,7 +152,8 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         a.destinations.iter().map(|d| destination::find(d)).collect::<Result<_>>()?;
     let words: Vec<_> = a.sound.iter().map(|w| sound::parse(w)).collect::<Result<_>>()?;
     let style = a.style.as_deref().map(styles::find).transpose()?;
-    let (_, format) = read_wav(&a.input)?;
+    let (native, format) = read_wav(&a.input)?;
+    let faults = faults(&native, format.channels);
     let st = Staging::new(&a.out)?;
     let b = backend()?;
     let mix = open_mix(&*b, &a.input)?;
@@ -213,7 +215,8 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     let recipe = from_original(&words, &dests[0], &song)?;
     let say = Say { from: "original", said: &a.said, meant: &a.meant, sound: &a.sound };
     let made = make_version(&*b, st.path(), &mut song, &mix, &original, recipe, say)?;
-    let body = report(&song, &made, None, &original, warnings);
+    let mut body = report(&song, &made, None, &original, warnings);
+    body["faults"] = json!(faults);
     write_page(st.path(), &song, &*b, None)?;
     save(st.path(), &song)?;
     let dir = st.finish()?;
@@ -461,6 +464,9 @@ fn done(dir: &Path, mut body: Value, made: &Made) -> Outcome {
         if body["findings"]["since_previous"].is_array() { "since_previous" } else { "against_original" };
     for f in body["findings"][key].as_array().into_iter().flatten() {
         text.push_str(&format!("  {}\n", f["text"].as_str().unwrap_or("")));
+    }
+    for f in body["faults"].as_array().into_iter().flatten() {
+        text.push_str(&format!("Fault: {}\n", f["text"].as_str().unwrap_or("")));
     }
     let style = &body["against_style"];
     if let Some(name) = style["style"].as_str() {

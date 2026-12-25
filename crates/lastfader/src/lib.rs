@@ -8,6 +8,7 @@ pub mod describe;
 pub mod destination;
 pub mod dsp;
 pub mod error;
+pub mod faults;
 pub mod fixtures;
 pub mod harm;
 pub mod limiter;

@@ -5,6 +5,7 @@ use lastfader::audio::file_sha256;
 use lastfader::describe::{
     against_hits, describe, findings, stands_out, starting_point_in, Profile, Reading, Reductions, BANDS,
 };
+use lastfader::faults::faults;
 use lastfader::meter::{loudest_passage, GainTrace, METER};
 use lastfader::recipe::{presets, Adapted, Provenance};
 use lastfader::relate::{ending, relate};
@@ -31,6 +32,7 @@ pub fn analyze(
     let style = style.map(styles::find).transpose()?;
     let (native, info) = read_wav(input)?;
     let m = measure(&native)?;
+    let faults = faults(&native, info.channels);
     let audio = audible(native)?;
     let (start, len) = loudest_passage(&audio, 30.0)?;
     let rate = audio.rate() as f64;
@@ -62,6 +64,12 @@ pub fn analyze(
             unit(r.loudness_lufs, "LUFS"),
             r.punch_db
         ));
+    }
+    if !faults.is_empty() {
+        text.push_str("\nLooks like a fault in the file:\n");
+    }
+    for f in &faults {
+        text.push_str(&format!("  {}\n", f.text));
     }
     let stands_out = stands_out(&audio, &sections, &d);
     text.push_str("\nWhat stands out, against the rest of the song:\n");
@@ -128,6 +136,7 @@ pub fn analyze(
             "measured": m,
             "meter": METER,
             "starting_point": point,
+            "faults": faults,
             "stands_out": stands_out,
             "against_hits": hits,
             "against_style": in_style,
@@ -168,13 +177,6 @@ pub fn source_warnings(a: &Audio, format: &WavInfo) -> Vec<String> {
     }
     if let Some(db) = end.cut_off_at_db {
         w.push(format!("The ending is cut off: it's still at {db:.0} dB when the file stops."));
-    }
-    let full = a.samples().windows(5).any(|s| [0, 2, 4].iter().all(|i| s[*i].abs() >= 0.9999));
-    if full {
-        w.push("The mix looks clipped already: several samples in a row sit at full scale.".into());
-    }
-    if format.channels == 2 && a.samples().chunks_exact(2).all(|f| f[0] == f[1]) {
-        w.push("Both channels are identical, so width settings will do nothing.".into());
     }
     w
 }
@@ -294,10 +296,11 @@ pub fn render(a: &RenderArgs) -> Result<Outcome> {
     };
     let st = Staging::new(&a.out)?;
     // Check the audio before looking for a backend, so a bad file gets the clearer message.
-    read_wav(&a.input)?;
+    let (native, format) = read_wav(&a.input)?;
     let b = backend()?;
     let mix = open_mix(&*b, &a.input)?;
-    let mut warnings = source_warnings(&mix.audio, &mix.source.format);
+    let mut warnings = source_warnings(&mix.audio, &format);
+    warnings.extend(faults(&native, format.channels).into_iter().map(|f| f.text));
     let (mut done, mut attempts, mut failures) = (Vec::new(), Vec::new(), Vec::new());
     for (i, recipe) in recipes.into_iter().enumerate() {
         let id = format!("{:04}", i + 1);

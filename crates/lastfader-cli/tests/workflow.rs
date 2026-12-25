@@ -49,6 +49,7 @@ fn analyze_needs_no_effects() {
     save_mix(&t.path().join("mix.wav"), 48_000);
     let v = ok(t.path(), &["analyze", "mix.wav"]);
     assert!(v["measured"]["integrated_lufs"].as_f64().unwrap() < 0.0);
+    assert_eq!(v["faults"].as_array().unwrap().len(), 0, "{v}");
     assert!(v["against_style"].is_null());
     let v = ok(t.path(), &["analyze", "mix.wav", "--style", "psych"]);
     let style = &v["against_style"];
@@ -418,6 +419,7 @@ mod with_effects {
         );
         let v = ok(d, &["start", "mono.wav", "--out", "m", "--for", "vinyl"]);
         assert!(texts(&v["warnings"]).contains("mono file"), "{v}");
+        assert_eq!(texts(&v["faults"]), "", "a mono file isn't a fault");
         let f = ok(d, &["finish", "m"]);
         let file = &f["files"][0];
         assert!(file["checks"].to_string().contains("Your mix is 96 kHz and this file is 48 kHz"), "{file}");
@@ -434,6 +436,10 @@ mod with_effects {
         write_wav(&d.join("mine.wav"), &Audio::new(48_000, loud).unwrap(), Format::Pcm24, 1).unwrap();
         let v = ok(d, &["start", "mine.wav", "--out", "warned"]);
         assert!(texts(&v["warnings"]).contains("looks mastered already"), "{v}");
+        assert_eq!(
+            (v["faults"][0]["kind"].as_str(), v["faults"][0]["fault"].as_str()),
+            (Some("fault"), Some("clipping"))
+        );
 
         let v = ok(
             d,

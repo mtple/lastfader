@@ -292,8 +292,11 @@ pub fn describe(audio: &Audio, sections: &[Section], work: &Reductions) -> Resul
 /// One difference worth mentioning.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Finding {
-    /// contrast, limiting, hits, low_hits, density, tone, place, spikes or width.
+    /// contrast, limiting, hits, low_hits, density, tone, place, spikes, width or fault.
     pub kind: String,
+    /// Which fault, such as "clipping" or "upside down".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fault: Option<String>,
     /// The part of the sound, for tone and place.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub range: Vec<String>,
@@ -310,6 +313,7 @@ impl Finding {
     pub(crate) fn new(kind: &str, change_db: f64, text: String) -> Self {
         Self {
             kind: kind.into(),
+            fault: None,
             range: vec![],
             change_db: r1(change_db),
             start_seconds: None,
