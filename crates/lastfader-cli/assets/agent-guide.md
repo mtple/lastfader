@@ -7,8 +7,8 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 ## Start
 
 1. Find out where the song is going: streaming, social, cd, vinyl, club or download. If they don't say, use streaming.
-2. Run `lastfader analyze mix.wav --json`. One stereo mix is all it needs. `stands_out` lists places where the song differs from itself. These are places to listen, not faults. Pick the one or two that matter most and ask about them: "The highs build up from 3:00. Is that on purpose?" Then look at `starting_point`.
-   - **Likely mastered:** say what you see and ask if this is the sound they want. If so, use `--starting-point mastered`, which leaves the sound alone. Ask if they also have a version without the limiter. That's the better file to work from, with their master added as `--my-master`.
+2. Run `lastfader analyze mix.wav --json`. `stands_out` lists places where the song differs from itself. They're places to listen, not faults. Ask about the one or two that matter most: "The highs build up from 3:00. Is that on purpose?" Then look at `starting_point`.
+   - **Likely mastered:** ask if this is the sound they want. If so, use `--starting-point mastered`, which leaves the sound alone. Ask if they also have a version without the limiter. That's the better file to work from, with their master added as `--my-master`. If there's `advice`, the file is already denser than nine in ten records, so ask for that version before anything else.
    - **Not mastered:** the readings can't tell a rough mix from a finished one. Go by what they've said. For a rough mix, use `--starting-point rough` and also mention what would be better fixed in the mix.
 3. Start the song:
 
@@ -22,7 +22,7 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 
 When they say what they hear:
 
-1. **Check the readings first.** `findings` compares versions in plain words, including against their own master if they gave one, and `readings` has every section of the song.
+1. **Look up what they said, then check the readings.** `lastfader means "the chorus feels small" --json` gives the usual meaning, what to check, a first move, the other likely meaning, and whether it's a mix fix. It knows English, Spanish, French and Portuguese. Let the readings decide: `findings` compares versions in plain words, and `readings` has every section.
 2. **Interpret vague requests. Don't ask first.** Make your best guess, then say what you took it to mean, so they can correct you. Ask first only when a wrong guess would waste their time.
 3. **Change one idea at a time.** One or two sound words per version.
 
@@ -32,15 +32,19 @@ When they say what they hear:
 5. **If the readings don't explain what they hear, say so.** Don't invent a reason. Their ears win. Try something, or ask which instrument it is.
 6. **Going back is free.** Use `--from v1` to branch from an earlier version, or `--from original` to start over from the mix.
 
-Do as little as the song needs, and say why.
+Do as little as the song needs, and say why. If a note says a move is better made in the mix, pass it on.
 
 ## When they name a record they love
 
-- **Look it up:** `lastfader like "come together" --json` says how a record sounds, how it was made, what mastering could do and what the mix has to do. `lastfader like` lists the records it knows. If yours isn't there, look it up elsewhere.
+- **Look it up:** `lastfader like "come together" --json` says how a record sounds, how it was made, and what mastering and the mix could each do. `lastfader like --sounds "dry, warm"` finds records described that way. If a record isn't there, look it up elsewhere.
 - **If they have the file,** also add `--reference song.wav` and compare the readings. Otherwise say that you're going by descriptions, not measurements.
-- **Check where the song already is first.** `against_hits` in `analyze` compares its tone with the average number-one hit. If a record is dark and the song is already darker than most, making it darker still moves away from the record. Older records are darker: around 1970, expect the highs to sit a few dB lower than the average.
-- **Split it into what mastering can do and what it can't.** Tone, density, loudness and width overall are mastering. Dry vocals, deadened drums, panning and the bass player's part are the mix or the recording. Say which is which, and offer to help with the mix too.
+- **Check where the song already is first.** `against_hits` in `analyze` compares its tone with the average number-one hit. If the song is already darker than most, `darker` may move it away from a dark record. Around 1970, hits had less top than the average.
+- **Split it into what mastering can do and what it can't.** Overall tone, density, loudness and width are mastering. Dry vocals, deadened drums and panning are the mix or the recording. Say which is which, and offer to help with the mix too.
 - Aim for the feel. Don't try to copy the record.
+
+## Styles
+
+`lastfader styles "psychedelic rock" --json` says how loud and dense released records are in a style, and what to protect and avoid. A year works too, such as `1994`. Add `--style` to `analyze` or `start` to see where the song sits. It describes other records. It isn't a target.
 
 ## Comparing two files
 
@@ -61,13 +65,13 @@ warmer, brighter, airier, darker, fuller, heavier, leaner, clearer, forward, smo
 
 Each is a small step. Use `punchier=2` for more or `warmer=0.5` for less. For anything else, use `--set`, such as `--set compressor.attack_ms=40`.
 
-| They say | Look at | Try |
-|---|---|---|
-| "The chorus feels small" | limiting and loudness by section | open |
-| "The snare got soft" | punch | open, looser or punchier |
-| "It's muddy" | low-mids | clearer |
-| "It's harsh" | upper-mids and their spikes | smoother or darker |
-| "It needs more life" | tone and punch | brighter or punchier |
+**warmer** adds body and softens the top, **fuller** adds body and bass, and **heavier** adds weight from the deep bass up. **brighter** lifts the upper-mids and highs, **airier** only the very top.
+
+The most common cases:
+
+- **The chorus feels small, or the snare got soft:** if the limiter is working hard there, `open`.
+- **It's muddy:** `clearer`.
+- **It's harsh:** `smoother`, or `open` if the limiter causes it.
 
 ## When they're not sure it's better
 

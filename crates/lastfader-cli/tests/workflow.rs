@@ -69,6 +69,11 @@ fn styles_and_records_can_be_looked_up() {
     let (code, v) = run(t.path(), &["styles", "sandwiches"]);
     assert_eq!((code, v["error"]["code"].as_str()), (3, Some("style_not_found")));
 
+    let v = ok(t.path(), &["means", "the chorus feels small"]);
+    assert!(v["matches"][0]["first"].as_str().unwrap().contains("open"), "{v}");
+    let (code, v) = run(t.path(), &["means", "what time is it"]);
+    assert_eq!((code, v["error"]["code"].as_str()), (3, Some("nothing_close")));
+
     // One match has everything. A list stays short.
     let one = ok(t.path(), &["like", "come", "together"]);
     assert!(one["records"][0]["facts"].is_array());

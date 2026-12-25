@@ -1,0 +1,1980 @@
+# What musicians say, what they usually mean, and what to try first. `lastfader means` reads this.
+#
+# says     ways people put it
+# means    what they usually mean
+# check    the readings to look at before changing anything
+# first    the first move, with `sound words` and settings in backticks
+# or_else  the other likely meaning, how to tell, and what to do then
+# fix      whether mastering can fix it: yes, partly or no
+# mix      what would fix it in the mix
+# sure     how well the meaning is supported: yes (engineers, artists or a study), likely (a glossary or
+#          second-hand), guess (thin or related reading only)
+# source   where the meaning comes from
+# language es, fr or pt. English when missing
+#
+# The moves and their sizes are our starting guesses. None have been tested by ear. "High" and "low" mean
+# about 1.5 dB or more from the song they named, or from the average hit.
+
+[[phrase]]
+says = ["more bass", "needs more bass", "I can't hear the bass", "turn the bass up"]
+means = "Either more weight, or bass notes that are easier to follow. These need different moves."
+check = "Low end, against their reference or the average hit."
+first = "If it's low, `heavier`. If it isn't, `forward=0.5`, so the notes are easier to follow."
+or_else = "The low-mids cover the bass line. If they're high, `clearer`."
+fix = "partly"
+mix = "If only the bass guitar or synth is quiet, raise it in the mix."
+sure = "yes"
+source = "https://www.soundonsound.com/sound-advice/understanding-client-feedback"
+
+[[phrase]]
+says = ["too much bass", "the bass is overpowering", "bass heavy", "it's all bass"]
+means = "The low end is louder than the rest, often one narrow area."
+check = "Low end and low-mids, section by section."
+first = "`leaner` if the low end is the high one, `clearer` if it's the low-mids."
+or_else = "One pair of speakers exaggerates it. If both bands look normal, ask where they heard it."
+fix = "yes"
+sure = "likely"
+source = "https://itu.int/dms_pub/itu-r/opb/rep/R-REP-BS.2399-2017-PDF-E.pdf"
+
+[[phrase]]
+says = ["it's boomy", "the low end booms", "the bass rings on"]
+means = "Too much around 90 to 175 Hz, or one bass note louder than the others."
+check = "Low end and low hits. Boom sits at about 90 to 175 Hz."
+first = "`leaner`."
+or_else = "The kick or 808 rings for too long. If low hits barely stand out from the bass around them, shorten it in the mix."
+fix = "partly"
+mix = "Shorten the kick or 808 tail, or even out the bass notes."
+sure = "likely"
+source = "https://www.radioworld.com/news-and-business/glossary-of-sound-quality-terms"
+
+[[phrase]]
+says = ["it's muddy", "sounds like mud", "it's murky", "cloudy"]
+means = "A build-up in the low-mids hides detail."
+check = "Low-mids, worst section first."
+first = "`clearer`."
+or_else = "There's too much deep bass. If the low-mids are normal and the low end is high, `leaner`."
+fix = "partly"
+mix = "High-pass parts that don't need lows, and roll lows off the reverb returns."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-mistakes"
+
+[[phrase]]
+says = ["the low end is a mess", "kick and bass are fighting", "I can't tell the kick from the bass"]
+means = "Kick and bass share the same range, or overlap in time."
+check = "Low end, low-mids and low hits."
+first = "`clearer`, and leave the deep bass alone."
+or_else = "Layered kicks are out of step with each other, if the low end changes from hit to hit."
+fix = "no"
+mix = "Give kick and bass different home ranges, or duck the bass when the kick hits."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-rearranging"
+
+[[phrase]]
+says = ["it needs more weight", "needs more bottom", "make it heavier", "more low end thickness"]
+means = "More below about 120 Hz, and enough body just above it."
+check = "Low end, then low-mids."
+first = "`heavier`."
+or_else = "It's thin a little higher up. If the low end is fine and the low-mids are low, `fuller`."
+fix = "yes"
+sure = "yes"
+source = "https://huggingface.co/datasets/seungheondoh/socialfx-original"
+
+[[phrase]]
+says = ["I want more sub", "I want to feel it in my chest", "needs more rumble"]
+means = "Weight below about 60 to 70 Hz, not more around 100 to 150 Hz."
+check = "Low end and limiting. The readings don't separate the very deepest bass, so ask what they're listening on."
+first = "`heavier`."
+or_else = "There's no deep bass there to lift. If `heavier` changes little, it has to come from the mix."
+fix = "partly"
+mix = "Add a sub layer or choose a deeper kick."
+sure = "yes"
+source = "https://www.soundonsound.com/sound-advice/understanding-client-feedback"
+
+[[phrase]]
+says = ["I want to feel the kick", "bring back the kick", "the kick doesn't thump"]
+means = "More around 100 to 110 Hz, and kick attacks that aren't being flattened."
+check = "Low hits, punch and limiting, against the mix."
+first = "If the limiter takes more than about 3 dB, `open`. If not, `punchier`."
+or_else = "The bass buries the kick. If the low end is high and low hits are weak, that's the mix."
+fix = "partly"
+mix = "Raise the kick, or duck the bass under it."
+sure = "yes"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+
+[[phrase]]
+says = ["it's thin", "sounds weak", "no body", "anaemic", "it sounds skinny"]
+means = "Too little from about 60 to 500 Hz."
+check = "Low end and low-mids."
+first = "`fuller`."
+or_else = "The top is too strong. If both are normal and the highs are high, `darker`."
+fix = "yes"
+sure = "likely"
+source = "https://stereophile.com/content/sounds-audio-glossary-glossary-t-u"
+
+[[phrase]]
+says = ["it's too lean", "needs meat", "needs more body"]
+means = "Slightly short from 120 to 500 Hz."
+check = "Low-mids."
+first = "`fuller`."
+or_else = "It isn't dense enough. If the tone is normal and peaks rise far above the loudness, `tighter`."
+fix = "yes"
+sure = "likely"
+source = "https://stereophile.com/content/sounds-audio-glossary-glossary-i-m"
+
+[[phrase]]
+says = ["the low end is loose", "bass is flabby", "tighten the low end", "woolly bass"]
+means = "Bass notes and kick tails that hang on, or uneven bass level."
+check = "Low hits and low end."
+first = "`leaner=0.5`. If the bass notes jump about in level, `tighter`."
+or_else = "It's the low-mids. If they're high, `clearer`."
+fix = "partly"
+mix = "Shorten the kick and bass notes, or compress the bass on its own."
+sure = "likely"
+source = "https://stereophile.com/content/sounds-audio-glossary-glossary-v-z"
+
+[[phrase]]
+says = ["more punch in the bass", "the bass needs bite", "I want to hear the bass string"]
+means = "More of the bass's 800 Hz to 2 kHz, where its attack and string sound live."
+check = "Mids, 500 Hz to 2 kHz."
+first = "`forward=0.5`."
+or_else = "The low-mids cover it. If they're high, `clearer`."
+fix = "no"
+mix = "Lift 800 Hz to 2 kHz on the bass, or add distortion to it."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-ember-rev?amp"
+
+[[phrase]]
+says = ["the 808 doesn't hit", "the 808 disappears", "the 808 isn't knocking"]
+means = "The 808 has little above 100 Hz, or the limiter is flattening it."
+check = "Limiting and low hits."
+first = "If the limiter takes more than about 3 dB, `open`. If not, `punchier`."
+or_else = "It's only missing on small speakers, because the note is too deep for them. That needs distortion on the 808, in the mix."
+fix = "partly"
+mix = "Distort or layer the 808, and tune it so its lowest note isn't below about 40 Hz."
+sure = "guess"
+source = "https://www.soundonsound.com/techniques/mixing-mobile?amp"
+
+[[phrase]]
+says = ["make it warmer", "needs warmth", "I want it warm"]
+means = "A small tilt: more below about 400 Hz and a little less above 2 kHz."
+check = "Low-mids, upper-mids and highs."
+first = "`warmer`."
+or_else = "They want it less harsh. If the low-mids are normal and the upper-mids are high, `smoother`."
+fix = "yes"
+sure = "yes"
+source = "https://huggingface.co/datasets/seungheondoh/socialfx-original"
+
+[[phrase]]
+says = ["warm but still clear", "warmer without losing clarity", "warm but not muddy"]
+means = "Body at 200 to 400 Hz without a pile-up at 120 to 200 Hz, and the top left alone."
+check = "Low-mids."
+first = "`warmer=0.5`."
+or_else = "They miss the grit of tape or tubes. If the tone is already where it should be, that's for the mix."
+fix = "yes"
+mix = "For the grit of tape or tubes, add light distortion to single parts."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-blue-lit-moon"
+
+[[phrase]]
+says = ["make it brighter", "needs more highs", "not bright enough"]
+means = "More above 2 kHz, or less low-mid weight covering it."
+check = "Highs, upper-mids and low-mids."
+first = "If the low-mids are high, `clearer`. If not, `brighter`."
+or_else = "They want the voice closer. If the highs are fine and the upper-mids are low, `forward`."
+fix = "yes"
+sure = "yes"
+source = "https://www.soundonsound.com/sound-advice/understanding-client-feedback"
+
+[[phrase]]
+says = ["it's dull", "lifeless top", "no sparkle", "it needs to shine"]
+means = "Weak highs from about 5 kHz up, or lows and low-mids that are too strong."
+check = "Highs, then low-mids, then punch."
+first = "`brighter`."
+or_else = "The hits are flattened. If the top is normal and punch has dropped since the mix, `open`."
+fix = "yes"
+sure = "likely"
+source = "https://stereophile.com/content/sounds-audio-glossary-glossary-d-e"
+
+[[phrase]]
+says = ["it sounds like there's a blanket over it", "like it's behind a curtain", "muffled", "veiled", "like cotton over the speakers"]
+means = "Weak highs and upper-mids together, or a bump at 250 to 600 Hz covering them."
+check = "Low-mids against upper-mids and highs. The gap matters more than either one."
+first = "`clearer`, with `brighter=0.5`."
+or_else = "It was made from a lossy file, such as an MP3. Ask for the original export."
+fix = "partly"
+mix = "If one bus or the voice is dull, brighten that."
+sure = "likely"
+source = "https://www.radioworld.com/news-and-business/glossary-of-sound-quality-terms"
+
+[[phrase]]
+says = ["it's too bright", "too much treble", "too crispy", "the highs are too much"]
+means = "Too much at about 4 to 8 kHz."
+check = "Upper-mids, highs and spikes."
+first = "`darker`."
+or_else = "Only the cymbals or S sounds stick out. If the average is normal and the spikes are high, `smoother`."
+fix = "partly"
+mix = "Turn down or de-ess the cymbals or voice that sticks out."
+sure = "likely"
+source = "https://stereophile.com/content/sounds-audio-glossary-glossary-b-c"
+
+[[phrase]]
+says = ["it's harsh", "it hurts", "abrasive", "it's piercing", "grating"]
+means = "Too much at 2 to 4 kHz, often with thin low end or heavy limiting."
+check = "Upper-mids, their spikes, and limiting."
+first = "`smoother`."
+or_else = "It's distortion. If the tone is normal and the limiter is working hard, `open`."
+fix = "partly"
+mix = "Cut 2 to 5 kHz on the parts that compete, not everywhere."
+sure = "yes"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+
+[[phrase]]
+says = ["it's dull and harsh at the same time", "muddy but also piercing", "dark and painful"]
+means = "Too much in the low-mids and the upper-mids, with a dip between or a weak top."
+check = "Low-mids and upper-mids, both high."
+first = "`clearer` with `smoother`."
+or_else = "Heavy limiting adds both. If the mix doesn't have it, `open`."
+fix = "partly"
+mix = "Clear lows off parts that don't need them, then tame the harshest part."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-adding-energy"
+
+[[phrase]]
+says = ["the S sounds are too sharp", "the esses hurt", "it hisses when I sing", "spitty"]
+means = "S and T sounds jump out at about 5 to 10 kHz."
+check = "Upper-mid spikes in sung parts. The readings don't pick out S sounds, so go by their ears."
+first = "De-ess the voice in the mix. If the mix can't change, `smoother=0.5`."
+or_else = "The whole top is high. If the highs are up on average too, `darker`."
+fix = "partly"
+mix = "De-ess the voice itself, before its reverb."
+sure = "likely"
+source = "https://www.radioworld.com/news-and-business/glossary-of-sound-quality-terms"
+
+[[phrase]]
+says = ["it's brittle", "sounds glassy", "thin and sharp", "like broken glass"]
+means = "Strong highs with weak low-mids."
+check = "Highs high, low-mids low."
+first = "`warmer`."
+or_else = "It's clipping. If the file looks clipped or mastered already, ask for a version without a limiter."
+fix = "yes"
+sure = "likely"
+source = "https://www.radioworld.com/news-and-business/glossary-of-sound-quality-terms"
+
+[[phrase]]
+says = ["tinny", "sounds like a tin can", "like a phone speaker", "transistor radio"]
+means = "Very little below about 300 Hz with a peak in the mids."
+check = "Low end and low-mids, both low."
+first = "`fuller`."
+or_else = "They're listening on a phone. If every band looks normal, say so."
+fix = "yes"
+sure = "yes"
+source = "https://archives.ismir.net/ismir2013/paper/000173.pdf"
+
+[[phrase]]
+says = ["boxy", "sounds like it's in a box", "cardboard", "closed up in the middle"]
+means = "Too much at 300 to 900 Hz, with less at both ends."
+check = "Low-mids and mids. Boxy sits at about 300 to 600 Hz."
+first = "`clearer`, aimed higher with `--set eq.low_mid_hz=450`."
+or_else = "Something cancels in mono. If the mono warning shows up, check the effects on the voice."
+fix = "partly"
+mix = "Cut 300 to 600 Hz on the drums or voice that causes it."
+sure = "likely"
+source = "https://core.ac.uk/download/159076804.pdf"
+
+[[phrase]]
+says = ["nasal", "honky", "sounds pinched", "like singing through a peg"]
+means = "A peak between about 500 Hz and 1.5 kHz, usually from one voice or guitar."
+check = "Mids. It's usually one voice or guitar."
+first = "Cut it on that part in the mix. Here, a small dip: `--set eq.enabled=true`, `--set eq.bell_hz=1000`, `--set eq.bell_gain_db=-1`."
+or_else = "It's the room or the mic. If it's only there when they sing, treat the voice in the mix."
+fix = "partly"
+mix = "Cut the peak on that voice or guitar."
+sure = "likely"
+source = "https://www.radioworld.com/news-and-business/glossary-of-sound-quality-terms"
+
+[[phrase]]
+says = ["it's hollow", "something's missing in the middle", "scooped"]
+means = "A dip in the mids, or phase cancellation."
+check = "Mids, then what's lost in mono."
+first = "`--set eq.enabled=true`, `--set eq.bell_hz=800`, `--set eq.bell_gain_db=0.7`."
+or_else = "Parts cancel each other out. If it loses 2 dB or more in mono, EQ won't fix it."
+fix = "partly"
+mix = "Fix delays between mics or doubled parts."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-mistakes"
+
+[[phrase]]
+says = ["make it clearer", "more clarity", "I can't make things out", "needs definition"]
+means = "Less masking at 200 to 800 Hz, or a bit more at 2 to 4 kHz."
+check = "Low-mids, then upper-mids."
+first = "`clearer`."
+or_else = "It's too dense. If the tone is normal and it's much denser than the mix, `open`."
+fix = "partly"
+mix = "Pan parts apart and mute what isn't needed."
+sure = "yes"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+
+[[phrase]]
+says = ["it needs air", "more airy", "open up the top", "more breath"]
+means = "A gentle lift above about 10 kHz."
+check = "Highs."
+first = "`airier`."
+or_else = "They want space between the parts. If the highs are fine, `clearer`."
+fix = "yes"
+sure = "likely"
+source = "https://core.ac.uk/download/159076804.pdf"
+
+[[phrase]]
+says = ["make it smoother", "take the edge off", "silkier", "softer on the ears"]
+means = "Less at about 700 Hz to 4 kHz. Not less top overall."
+check = "Upper-mids and their spikes."
+first = "`smoother`."
+or_else = "They mean fewer jumps in level. If the upper-mids are normal, `tighter=0.5`."
+fix = "yes"
+sure = "yes"
+source = "https://huggingface.co/datasets/seungheondoh/socialfx-original"
+
+[[phrase]]
+says = ["make it darker", "moodier", "less shiny", "more late night"]
+means = "Less at 1.5 to 6 kHz and a touch more low end."
+check = "Highs and upper-mids. Skip it if the song is already dark."
+first = "`darker`."
+or_else = "It's about mood, space and playing. If the song is already dark, say so."
+fix = "yes"
+sure = "yes"
+source = "https://huggingface.co/datasets/seungheondoh/socialfx-original"
+
+[[phrase]]
+says = ["it's cold", "sterile", "clinical", "too digital"]
+means = "Lows and low-mids are short against the top, or the sound is very clean."
+check = "Low-mids, against the upper-mids and highs."
+first = "`warmer`."
+or_else = "It's very clean. If the tone is normal, they may want a little distortion, which is for the mix."
+fix = "yes"
+mix = "Add light distortion to single parts."
+sure = "yes"
+source = "https://huggingface.co/datasets/seungheondoh/socialfx-original"
+
+[[phrase]]
+says = ["make it fatter", "needs to be thicker", "make it chunky", "phat"]
+means = "More at about 60 to 250 Hz, plus density."
+check = "Low end, low-mids, then density."
+first = "`fuller`."
+or_else = "There aren't enough layers. If both bands are normal, `tighter=0.5`, or double the parts in the mix."
+fix = "partly"
+mix = "Double the parts or add a lower layer."
+sure = "likely"
+source = "https://core.ac.uk/download/159076804.pdf"
+
+[[phrase]]
+says = ["make it full", "fuller", "fill it out", "sounds empty"]
+means = "Lows and highs both well present, with no hole between."
+check = "All five bands."
+first = "`fuller`."
+or_else = "Too few parts are playing. If the tone is normal, name the arrangement."
+fix = "partly"
+mix = "Add a pad, a double or a room sound."
+sure = "likely"
+source = "https://itu.int/dms_pub/itu-r/opb/rep/R-REP-BS.2399-2017-PDF-E.pdf"
+
+[[phrase]]
+says = ["too thick", "too heavy", "too dense", "stodgy"]
+means = "Too much at 120 to 500 Hz, or too much compression."
+check = "Low-mids, then compression."
+first = "`clearer`."
+or_else = "It's compression. If the low-mids are normal and the compressor is working hard, `looser`."
+fix = "yes"
+sure = "likely"
+source = "https://stereophile.com/content/sounds-audio-glossary-glossary-t-u"
+
+[[phrase]]
+says = ["more presence", "bring it closer", "in your face", "more up front"]
+means = "More at about 2 to 5 kHz."
+check = "Upper-mids."
+first = "`forward`."
+or_else = "The mix has too much reverb. If the upper-mids are normal and it still sounds far away, that's it."
+fix = "partly"
+mix = "Lower the reverb or raise the voice."
+sure = "likely"
+source = "https://core.ac.uk/download/159076804.pdf"
+
+[[phrase]]
+says = ["it's too forward", "it's shouting at me", "too aggressive", "in my face in a bad way"]
+means = "Too much at 2 to 5 kHz."
+check = "Upper-mids and their spikes."
+first = "`smoother`."
+or_else = "It's squashed. If the tone is normal and the limiter is working hard, `open`."
+fix = "yes"
+sure = "likely"
+source = "https://www.radioworld.com/news-and-business/glossary-of-sound-quality-terms"
+
+[[phrase]]
+says = ["more bite", "more edge", "give it teeth", "more aggressive"]
+means = "More at 2 to 6 kHz, sometimes with a little grit."
+check = "Upper-mids and punch."
+first = "`forward`."
+or_else = "They want distortion. If the upper-mids are already strong, that's for the mix."
+fix = "partly"
+mix = "Add distortion to guitars, bass or drums."
+sure = "likely"
+source = "https://core.ac.uk/download/159076804.pdf"
+
+[[phrase]]
+says = ["more crunch", "grittier", "dirtier", "make it filthy"]
+means = "Distortion they can hear. Not EQ."
+check = "Upper-mids."
+first = "Distort single parts in the mix, so the voice stays clean."
+or_else = "They mean more edge. If the upper-mids are low, `forward`."
+fix = "no"
+mix = "Distort individual parts, so the voice stays clean."
+sure = "likely"
+source = "https://mixdownmag.com.au/features/an-a-z-glossary-of-all-the-audio-buzzwords-you-need-to-know/"
+
+[[phrase]]
+says = ["it's crunchy", "it's crackling", "I hear distortion", "it's fuzzy when it gets loud"]
+means = "Unwanted distortion from limiting, clipping or the original mix."
+check = "Limiting, and whether the mix was clipped already."
+first = "If the mix is clean there, `open=2`. If it was clipped already, leave it and say so."
+or_else = "It's in one instrument. If the mix has it in the same place, fix it there."
+fix = "partly"
+mix = "Export the mix without clipping, with 3 dB or more of headroom."
+sure = "likely"
+source = "https://www.izotope.com/en/learn/a-glossary-of-common-and-confusing-mixing-terms"
+
+[[phrase]]
+says = ["make it clean", "cleaner", "too dirty"]
+means = "No distortion and less low-mid clutter."
+check = "Limiting, then low-mids."
+first = "If the limiter takes more than about 3 dB, `open`. If not, `clearer`."
+or_else = "There's noise or hum in the recording, which has to go at the source."
+fix = "partly"
+mix = "Clean noise and distortion at the source."
+sure = "likely"
+source = "https://itu.int/dms_pub/itu-r/opb/rep/R-REP-BS.2399-2017-PDF-E.pdf"
+
+[[phrase]]
+says = ["it's too clean", "needs more character", "too polite"]
+means = "Not enough density or grit. Sometimes too little contrast."
+check = "Density, limiting and tone, all near normal."
+first = "`tighter=0.5`."
+or_else = "The sections are too alike. If choruses are less than 1 LU above verses, that's the mix."
+fix = "partly"
+mix = "Commit to bolder sounds, a little distortion, and louder new parts."
+sure = "yes"
+source = "https://www.soundonsound.com/sound-advice/understanding-client-feedback"
+
+[[phrase]]
+says = ["more punch", "make it punchier", "it needs to hit", "more impact"]
+means = "Drum hits that stand out, with a firm low end behind them."
+check = "Punch against the mix, then limiting, then low end."
+first = "If punch dropped since the mix, `open`. If not, `punchier`."
+or_else = "The low end is short. If punch is normal, `heavier=0.5`."
+fix = "partly"
+mix = "Raise the kick and snare, or tighten when they land."
+sure = "yes"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+
+[[phrase]]
+says = ["hit harder", "make it slap", "it needs to knock", "make it bang"]
+means = "Kick and snare louder against everything else, plus density."
+check = "Punch, low end and density."
+first = "`punchier`, and don't add limiting."
+or_else = "They want it louder. If punch and lows are already strong, `louder`, where the destination allows it."
+fix = "partly"
+mix = "Pick bigger drum sounds and turn them up."
+sure = "yes"
+source = "https://huggingface.co/datasets/seungheondoh/socialfx-original"
+
+[[phrase]]
+says = ["it lost its punch", "it doesn't hit like the mix did", "the drums got soft"]
+means = "The limiter or compressor is flattening drum attacks."
+check = "Punch against the mix, and limiting."
+first = "`open`, even if it ends up a little quieter."
+or_else = "It's only quieter. If punch is the same and loudness is lower, compare at matched volume."
+fix = "yes"
+sure = "yes"
+source = "https://proaudiogarden.com/bob-katz-the-lost-interview-part-1/"
+
+[[phrase]]
+says = ["it's squashed", "too compressed", "overcompressed", "it can't breathe"]
+means = "Too much limiting or compression."
+check = "Limiting, compression, and density against the mix."
+first = "`open=2`."
+or_else = "They mean thick low-mids. If nothing is working hard, `clearer`."
+fix = "partly"
+mix = "Remove the limiter from the mix's own master channel and export again."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-richard-wilkinson"
+
+[[phrase]]
+says = ["let it breathe", "I want it open", "more dynamic", "give it room"]
+means = "Less limiting and compression, so loud and quiet parts differ more."
+check = "Limiting, compression and density, against the mix."
+first = "`open`."
+or_else = "They mean the top or the space. If the limiter is barely working, `airier` or `wider=0.5`."
+fix = "partly"
+mix = "Mute parts so there's space between phrases."
+sure = "guess"
+source = "https://blackroosteraudio.com/en/blogreader/when-artists-have-a-vision-heres-how-to-elevate-it"
+
+[[phrase]]
+says = ["dynamic but loud", "loud but not squashed", "loud and still breathing"]
+means = "Two wishes that pull against each other. They want it to feel loud without audible limiting."
+check = "Loudness, limiting and punch."
+first = "`open`, then `tighter=0.5` for density."
+or_else = "They only mean the chorus. If it's already well above the verse, leave it."
+fix = "partly"
+mix = "Control single peaks in the mix so the master needs less limiting."
+sure = "yes"
+source = "https://www.hebakadry.com/press/heba-kadry-tape-op-interview-building-community"
+
+[[phrase]]
+says = ["make it louder", "it's not loud enough", "louder!"]
+means = "Higher loudness, or a denser and fuller sound."
+check = "Loudness against the destination, and limiting."
+first = "`louder`, if the limiter isn't already working hard. For streaming and social, say that the app levels it."
+or_else = "Its tone makes it feel quiet. If the low end is high and the mids are low, `leaner=0.5`."
+fix = "yes"
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics"
+
+[[phrase]]
+says = ["it's too loud", "it's exhausting how loud it is", "turn it down"]
+means = "Too much limiting and density, not simply level."
+check = "Limiting, density and loudness."
+first = "`quieter` with `open`."
+or_else = "It's harsh, not loud. If the limiter is light and the upper-mids are high, `smoother`."
+fix = "yes"
+sure = "yes"
+source = "https://salford-repository.worktribe.com/OutputFile/1494893"
+
+[[phrase]]
+says = ["glue it together", "it doesn't gel", "sounds like separate tracks", "not cohesive"]
+means = "Light compression that moves the whole mix together."
+check = "Density, and compression so far."
+first = "`tighter`."
+or_else = "The limiter is upsetting the balance. If it's working hard, `open`."
+fix = "partly"
+mix = "Give parts a shared room sound."
+sure = "yes"
+source = "https://musicradar.com/news/tech/master-bus-compression-explained-by-a-mastering-engineer-629292"
+
+[[phrase]]
+says = ["tighten it up", "make it tighter", "it's sloppy", "all over the place"]
+means = "More even level and shorter low end. Often it's really timing."
+check = "Density, punch and low hits."
+first = "`tighter`."
+or_else = "It's timing. If the readings are normal, mastering can't fix it."
+fix = "partly"
+mix = "Edit the timing of drums and bass against each other."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-mistakes"
+
+[[phrase]]
+says = ["it's too tight", "too snappy", "stiff", "it feels mechanical"]
+means = "Too much compression, or attacks that are too sharp."
+check = "Compression, and punch against the mix."
+first = "`looser`. If there's no compression, go back to before `punchier`."
+or_else = "The drums are programmed without variation. That's the mix."
+fix = "partly"
+mix = "Vary drum strength and bring the room sound up."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-ember-rev?amp"
+
+[[phrase]]
+says = ["it's pumping", "it ducks when the kick hits", "the volume wobbles", "it's sucking"]
+means = "Compressor or limiter release is audible."
+check = "Compression and limiting, and whether the mix already does it."
+first = "`looser`. If there's no compression, `open`."
+or_else = "It's in the mix on purpose. Check the original."
+fix = "partly"
+mix = "Ease the compressor on the mix's own master channel."
+sure = "likely"
+source = "https://www.izotope.com/en/learn/a-glossary-of-common-and-confusing-mixing-terms"
+
+[[phrase]]
+says = ["some hits jump out", "random loud bits", "the snare spikes"]
+means = "A few peaks rise far above the rest."
+check = "The peaks that stand out, and where they fall."
+first = "Let the limiter catch them, and name the times."
+or_else = "One drum is too loud all the way through. If the peaks fall on every backbeat, lower it in the mix."
+fix = "partly"
+mix = "Lower or compress the drum that jumps out."
+sure = "guess"
+source = "https://www.soundonsound.com/techniques/mix-mistakes"
+
+[[phrase]]
+says = ["it's too quiet in places", "I keep reaching for the volume", "the quiet parts disappear"]
+means = "Wide level differences between sections or phrases."
+check = "Loudness by section."
+first = "`tighter`."
+or_else = "Only the voice drops out. If section loudness is steady, ride the voice in the mix."
+fix = "partly"
+mix = "Ride the vocal level."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics"
+
+[[phrase]]
+says = ["it needs more energy", "not enough energy", "it's lacking energy"]
+means = "Usually section contrast or density. Then mids at about 700 Hz to 4 kHz."
+check = "Chorus against verse, density, punch, then upper-mids. Take the one that's furthest off."
+first = "If choruses are less than 1 LU above verses, `open`. If not, `forward`."
+or_else = "It's only quieter than the version they know. Compare at matched volume."
+fix = "partly"
+mix = "Change drum patterns, fills or layers from section to section."
+sure = "yes"
+source = "https://huggingface.co/datasets/seungheondoh/socialfx-original"
+
+[[phrase]]
+says = ["make it more exciting", "it's a bit meh", "it doesn't grab me", "needs a spark"]
+means = "More contrast between sections, or more density. Sometimes just level."
+check = "Loudness by section, density and highs."
+first = "`open`. If the limiter is barely working, `tighter=0.5`."
+or_else = "The top is dull. If the highs are low, `brighter`."
+fix = "partly"
+mix = "Be bolder with new parts, fills and effects at each section."
+sure = "yes"
+source = "https://www.soundonsound.com/sound-advice/understanding-client-feedback"
+
+[[phrase]]
+says = ["it needs to be more powerful", "more balls", "make it massive", "needs power"]
+means = "Weight below 120 Hz and choruses that open up. Not more limiting."
+check = "Limiting, chorus against verse, then low end."
+first = "If the limiter takes more than about 4 dB, `open=2`. If not, `heavier`."
+or_else = "The arrangement is too crowded to sound big. That's the mix."
+fix = "partly"
+mix = "Strip layers from verses and double the chorus parts."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-richard-wilkinson"
+
+[[phrase]]
+says = ["it needs groove", "it doesn't make me move", "I can't dance to it"]
+means = "Timing and how compression moves with the beat."
+check = "Punch, low hits and compression."
+first = "`punchier`."
+or_else = "It's timing. If the readings are normal, name it and leave it."
+fix = "partly"
+mix = "Fix timing between drums and bass, and clean bleed off the drum mics."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-phre-eon"
+
+[[phrase]]
+says = ["the chorus doesn't lift", "the chorus feels small", "the chorus feels smaller than the verse", "the hook isn't big enough"]
+means = "Limiting is holding the chorus down, so it isn't clearly louder than the verse."
+check = "Chorus loudness minus verse loudness, and limiting in the chorus, both against the mix."
+first = "If the limiter is busiest in the chorus, `open`."
+or_else = "The verse is as full as the chorus. If the mix has less than 1 LU between them too, change it there."
+fix = "partly"
+mix = "Thin out the verse, widen and double the chorus."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-richard-wilkinson"
+
+[[phrase]]
+says = ["the drop is weak", "the drop doesn't drop", "no payoff"]
+means = "The build-up is already as loud and full as the drop."
+check = "Loudness and low end of the build-up against the drop, and limiting in the drop."
+first = "`open`."
+or_else = "The drop has no low end. If the lows don't rise when it lands, that's the mix."
+fix = "partly"
+mix = "Lower the build-up, take its bass out, and leave a gap before the drop."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-mistakes"
+
+[[phrase]]
+says = ["it sounds flat after two minutes", "the ending doesn't build", "the climax is flat", "it just stays the same"]
+means = "Section loudness doesn't rise where the song should peak."
+check = "Loudness by section, in order, against the mix."
+first = "If the limiter is flattening the ending, `open`. If not, raise the last sections in the mix."
+or_else = "A part drops out there. If one band falls in that section, name it."
+fix = "partly"
+mix = "Raise the last sections in steps, or add bass, a double or a new part."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-cats-beach"
+
+[[phrase]]
+says = ["the chorus is too loud", "the chorus jumps out", "the chorus hits me in the face"]
+means = "Too big a step between verse and chorus."
+check = "Chorus loudness minus verse loudness. Over 4 LU is a lot."
+first = "`tighter`."
+or_else = "It's harsh, not loud. If the upper-mids jump in the chorus, `smoother`."
+fix = "yes"
+mix = "Lower the chorus a little."
+sure = "guess"
+source = "https://forums.steinberg.net/t/c-11-advice-needed-to-avoid-verse-to-chorus-volume-increase-blowout/759125"
+
+[[phrase]]
+says = ["the verse is too quiet", "the verse feels empty", "the start is weak"]
+means = "Verses sit too far under the choruses, or are thin."
+check = "Verse loudness against the chorus, and the verse's tone."
+first = "`tighter=0.5`. Lifting one section by itself has to happen in the mix."
+or_else = "It's meant to start small. If the tone is normal, leave it and say so."
+fix = "partly"
+mix = "Raise the verse, add a part to it, or bring the voice up."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics"
+
+[[phrase]]
+says = ["the bridge feels off", "something's wrong at the bridge", "that part doesn't fit"]
+means = "That section differs from its neighbours in level or tone."
+check = "That section against its neighbours: loudness and all five bands."
+first = "Name what differs. Only the mix can change one section."
+or_else = "It's the arrangement. If nothing is 2 dB or more off, leave it."
+fix = "no"
+mix = "Change that section's level or tone, or rework the way into it."
+sure = "guess"
+source = "https://twisbyrecords.com/post/give-mix-notes/"
+
+[[phrase]]
+says = ["it's repetitive", "samey", "it all sounds the same"]
+means = "Little change from section to section. Mostly arrangement."
+check = "Loudness, width and tone from section to section."
+first = "Say it's the arrangement, and leave the master alone."
+or_else = "Limiting evened it out. If the mix has more contrast than the master, `open`."
+fix = "no"
+mix = "Drop, vary or re-order parts between sections."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-strong-arrangements"
+
+[[phrase]]
+says = ["the songs don't sound like the same album", "one track jumps out", "the levels change between songs"]
+means = "Loudness or tone differs between tracks."
+check = "Run `lastfader analyze` on each song, and compare loudness and tone."
+first = "Pick the song they like best, and master the others with it as `--reference`."
+or_else = "One quiet song should stay quiet."
+fix = "partly"
+mix = "Export every song at a similar level, without a limiter."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics"
+
+[[phrase]]
+says = ["make it wider", "more stereo", "spread it out", "it sounds narrow"]
+means = "More level at the sides, above the low end."
+check = "Width, and what's lost in mono."
+first = "`wider=0.5`."
+or_else = "Everything is panned to the middle. If there's almost nothing at the sides, widening does nothing."
+fix = "partly"
+mix = "Pan guitars, keys and backing vocals apart."
+sure = "yes"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+
+[[phrase]]
+says = ["it's too wide", "it feels disconnected", "there's a hole in the middle", "my head hurts on headphones"]
+means = "Too much side level against the centre, or out-of-phase sound."
+check = "Width, bass width, and what's lost in mono."
+first = "`narrower`. If the bass is wide too, add `--set width.mono_below_hz=120`."
+or_else = "One part is panned hard. If the song leans to one side, fix it in the mix."
+fix = "partly"
+mix = "Bring hard-panned parts inward and drop fake-stereo effects."
+sure = "guess"
+source = "https://stereophile.com/content/sounds-audio-glossary-glossary-b-c"
+
+[[phrase]]
+says = ["it sounds small", "make it bigger", "it's tiny", "not big enough"]
+means = "Weak low end, narrow width, or choruses held down by limiting."
+check = "In order: limiting, low end, width."
+first = "Fix the first one that's off: `open`, `heavier` or `wider=0.5`."
+or_else = "A loud voice or thick low-mids shrink the band. If the low-mids are high, `clearer`."
+fix = "partly"
+mix = "Lower the voice slightly or thin the low-mids so the band can grow."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-mistakes"
+
+[[phrase]]
+says = ["more depth", "it's one-dimensional", "I want it 3D", "it's flat like a photo"]
+means = "Front-to-back space, which comes from reverb and level contrast in the mix."
+check = "Limiting, density and punch."
+first = "If the limiter takes more than about 3 dB, `open`. If not, it's a mix change."
+or_else = "The top is dull, which hides reverb. If the highs are low, `airier`."
+fix = "no"
+mix = "Add short reverbs and delays to some parts and keep others dry."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-steven-separovich"
+
+[[phrase]]
+says = ["too much reverb", "it's washy", "drowning in reverb", "like it's in a cave"]
+means = "The mix has more reverb than they want."
+check = "Compression and limiting, which both lift echoes."
+first = "`looser` or `open`, whichever is working."
+or_else = "The mix has just as much. Then only the mix can fix it."
+fix = "no"
+mix = "Lower the reverb sends or shorten the decay."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-wronguns"
+
+[[phrase]]
+says = ["it's too dry", "needs space", "sounds dead", "needs atmosphere"]
+means = "Not enough reverb or room in the mix."
+check = "Width and highs."
+first = "`airier=0.5` or `wider=0.5`, and say that reverb belongs in the mix."
+or_else = "In French or in hi-fi talk, dry can mean short of body. If the low-mids are low, `fuller`."
+fix = "no"
+mix = "Add a short room or plate to the main parts."
+sure = "likely"
+source = "https://www.gavinbradley.com/linernotes/?p=1370"
+
+[[phrase]]
+says = ["it's epic but small", "I want it expansive", "cinematic", "make it epic"]
+means = "Long sustain, wide sides, deep lows and real contrast. The opposite of tight."
+check = "Limiting, width, low end, and loudness by section."
+first = "`open`, then `wider=0.5`."
+or_else = "They only want louder choruses. If width and lows are strong, `open` is enough."
+fix = "partly"
+mix = "Bring up room mics and long reverbs."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-ember-rev?amp"
+
+[[phrase]]
+says = ["it leans to one side", "it's louder on the left", "the middle isn't in the middle"]
+means = "One channel is louder."
+check = "The left and right balance that stands out in the analysis."
+first = "Even it out in the mix. Nothing here moves one side alone."
+or_else = "One part is panned hard. If it only leans in some sections, leave it."
+fix = "no"
+mix = "Even out the left and right levels."
+sure = "guess"
+source = "https://itu.int/dms_pub/itu-r/opb/rep/R-REP-BS.2399-2017-PDF-E.pdf"
+
+[[phrase]]
+says = ["it sounds distant", "far away", "like it's in another room"]
+means = "Reverb in the mix, or weak 2 to 6 kHz."
+check = "Upper-mids."
+first = "`forward`."
+or_else = "It's reverb. If the upper-mids are normal, that's the mix."
+fix = "partly"
+mix = "Lower the reverb and raise the direct sound."
+sure = "likely"
+source = "https://core.ac.uk/download/159076804.pdf"
+
+[[phrase]]
+says = ["it's crowded", "too busy", "cluttered", "I don't know what to listen to"]
+means = "Too many parts in the mids, with little width."
+check = "Low-mids, mids, width and density."
+first = "`clearer`."
+or_else = "Compression pulls everything forward. If it's much denser than the mix, `looser` or `open`."
+fix = "partly"
+mix = "Mute or pan parts, and choose one lead at a time."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-daniel-thompson"
+
+[[phrase]]
+says = ["more separation", "everything blends into one", "I can't pick out the instruments"]
+means = "Less masking and less compression."
+check = "Low-mids, compression and width."
+first = "`clearer`. If there's compression, `looser`."
+or_else = "Everything is in the middle. If it's narrow and the tone is normal, pan parts apart in the mix."
+fix = "partly"
+mix = "Pan parts apart and give each its own range."
+sure = "yes"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+
+[[phrase]]
+says = ["more intimate", "make it feel like they are in the room", "closer and smaller"]
+means = "Voice near and dry, less density, less width."
+check = "Limiting, upper-mids and width."
+first = "`open`, and don't widen."
+or_else = "They want warmth. If the low-mids are low, `warmer`."
+fix = "partly"
+mix = "Lower reverb and raise the voice."
+sure = "guess"
+source = "https://www.gavinbradley.com/linernotes/?p=1370"
+
+[[phrase]]
+says = ["turn the vocal up", "I can't hear the words", "the vocal is buried", "the voice gets lost"]
+means = "The voice is masked at 1.5 to 5 kHz, or low in the mix."
+check = "Upper-mids and low-mids in the sung sections."
+first = "`forward=0.5`. If the low-mids are high, `clearer`."
+or_else = "The limiter or compressor pulled the band up. If the voice sits better in the mix, `open`."
+fix = "partly"
+mix = "Raise the voice about 1 dB, and turn down guitars or keys under it."
+sure = "yes"
+source = "https://www.soundonsound.com/sound-advice/understanding-client-feedback"
+
+[[phrase]]
+says = ["the vocal is too loud", "the voice sits on top", "it's all vocal"]
+means = "The voice is above the band. Sometimes the singer just isn't used to it."
+check = "Upper-mids in the sung sections."
+first = "Lower it in the mix. Here, `smoother=0.5` or `wider=0.5` moves it back a little."
+or_else = "It only pokes out on loud notes. Compress the voice in the mix."
+fix = "partly"
+mix = "Lower the voice by about 1 dB."
+sure = "yes"
+source = "https://www.soundonsound.com/sound-advice/how-finish-mix"
+
+[[phrase]]
+says = ["the vocal isn't sitting right", "the vocal doesn't blend", "the voice floats on top", "it sounds like karaoke"]
+means = "Voice and band don't share a tone or space."
+check = "Upper-mid spikes when the voice comes in."
+first = "`tighter=0.5`."
+or_else = "The room is on the recording. Treat the voice in the mix."
+fix = "partly"
+mix = "Treat room peaks on the voice and give it the band's reverb."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-0"
+
+[[phrase]]
+says = ["the vocal gets harsh when it's loud", "the high notes hurt", "the belting is painful"]
+means = "The voice spikes at about 3 to 6 kHz on loud notes."
+check = "Upper-mid spikes in the loudest sung parts."
+first = "`smoother`."
+or_else = "The limiter adds it. If the spikes are smaller in the mix, `open`."
+fix = "partly"
+mix = "Use a dynamic EQ on the voice."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-ollie-wright"
+
+[[phrase]]
+says = ["I hate my voice on this", "my vocal sounds bad", "I sound terrible"]
+means = "Often about the performance being easier to hear, not the sound."
+check = "Whether the upper-mids rose since the version they liked."
+first = "If they did, `smoother=0.5`, and offer both versions."
+or_else = "It's one line of the take. Be kind, and suggest singing it again."
+fix = "partly"
+mix = "Re-sing or tune the lines that bother them."
+sure = "yes"
+source = "https://www.soundonsound.com/sound-advice/how-finish-mix"
+
+[[phrase]]
+says = ["the vocal is weird", "something's off with the vocal"]
+means = "Could be level, dryness, brightness, tuning, compression or width. Take the reading that stands out most."
+check = "Upper-mids and spikes in the sung sections."
+first = "Take the reading that stands out most, and say what you assumed."
+or_else = "Nothing stands out. Name level, tuning and reverb as things to check in the mix."
+fix = "no"
+mix = "Check tuning, level, reverb and width on the voice."
+sure = "guess"
+source = "https://bchillmix.com/blogs/news/mixing-engineer-communication-how-to-give-effective-feedback"
+
+[[phrase]]
+says = ["the snare is too loud", "the snare is annoying", "snare is poking out"]
+means = "The snare needs lowering in the mix."
+check = "The peaks that stand out, and punch."
+first = "Lower it in the mix. Here, `--set punch.enabled=true` with `--set punch.amount_db=-2` softens every hit."
+or_else = "It's a ringing note, not the level. Cut that note on the snare."
+fix = "partly"
+mix = "Lower the snare."
+sure = "guess"
+source = "https://twisbyrecords.com/post/mastering-revisions/"
+
+[[phrase]]
+says = ["I lost the snare", "the snare doesn't cut through", "where did the snare go"]
+means = "Limiting flattened it, or it's low in the mix."
+check = "Punch against the mix, and limiting."
+first = "`open`. If it's still soft, `punchier`."
+or_else = "It was already dull in the mix. If punch is the same in both, raise it there."
+fix = "partly"
+mix = "Raise the snare and brighten it."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-blue-lit-moon"
+
+[[phrase]]
+says = ["the cymbals are too loud", "the hi-hat is killing me", "splashy cymbals"]
+means = "Cymbals or hats stand out, mostly at 4 to 12 kHz."
+check = "Highs and upper-mid spikes."
+first = "`darker`."
+or_else = "Limiting raised them. If they're quieter in the mix, `open`."
+fix = "partly"
+mix = "Lower the hats or cut 4 to 5 kHz on the overheads."
+sure = "yes"
+source = "https://www.soundonsound.com/node/4910834"
+
+[[phrase]]
+says = ["the drums sound weak", "the drums are limp", "drums sound far away"]
+means = "Too little attack or body, or reverb used for size."
+check = "Punch and low-mids."
+first = "`punchier`."
+or_else = "It's loose timing or bleed. If punch stays low, that's the mix."
+fix = "partly"
+mix = "Compress the drums and use a short room sound instead of a long reverb."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-zeno"
+
+[[phrase]]
+says = ["the guitars are too loud", "guitars are fizzy", "the guitars are muddy"]
+means = "One layer needs changing in the mix. Fizz sits near 3 to 4 kHz, mud near 200 to 400 Hz."
+check = "Upper-mids for fizz and low-mids for mud, where the guitars play."
+first = "`smoother=0.5` for fizz, `clearer=0.5` for mud."
+or_else = "There are too many layers. If it grows with each section, that's the mix."
+fix = "partly"
+mix = "Lower or thin the guitar layers."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-no-logo"
+
+[[phrase]]
+says = ["the piano is too harsh", "the synth is too loud", "turn the strings down"]
+means = "One instrument's level. Only the mix can really change it."
+check = "Whether that instrument's range stands out where it plays."
+first = "Change it in the mix. Don't bend the whole song for one part."
+or_else = "It covers the voice. Move one of them in the mix."
+fix = "no"
+mix = "Lower that instrument."
+sure = "yes"
+source = "https://articles.starsoundstudios.com/post/how-to-listen-to-a-master-for-revisions-a-practical-guide"
+
+[[phrase]]
+says = ["the bass and guitar fight", "the guitars are swallowing everything"]
+means = "A shared build-up around 90 to 250 Hz."
+check = "Low end and low-mids in the full sections."
+first = "`clearer`."
+or_else = "The guitars cover the voice instead. If the upper-mids are high, `smoother`."
+fix = "partly"
+mix = "Cut the guitar's lows and about 170 Hz on the bass."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-blue-lit-moon"
+
+[[phrase]]
+says = ["it sounds amateur", "it sounds homemade", "like a kid made it in his bedroom", "it sounds cheap"]
+means = "Usually distortion, harshness, thinness or dullness. If none of those, timing, tuning and balance."
+check = "In order: limiting or clipping, upper-mids, low-mids, highs."
+first = "Fix the first one that's off: `open`, `smoother`, `fuller` or `brighter`."
+or_else = "It's timing, tuning or balance. If the readings are normal, it isn't the master."
+fix = "partly"
+mix = "Tighten timing and tuning, and choose what leads."
+sure = "yes"
+source = "https://salford-repository.worktribe.com/OutputFile/1494893"
+
+[[phrase]]
+says = ["it sounds like a demo", "it doesn't sound finished", "it still sounds rough"]
+means = "Most often timing, tuning and unbalanced levels. Sometimes low density and thin tone."
+check = "Density and loudness, then tone."
+first = "`tighter`."
+or_else = "It's the performance. If density and tone are normal, say so."
+fix = "partly"
+mix = "Edit timing and tuning, and automate the voice."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-mistakes"
+
+[[phrase]]
+says = ["make it professional", "make it radio ready", "I want it to sound commercial", "industry standard"]
+means = "Clean, punchy, clear and full, as loud as songs they know."
+check = "All five bands, limiting, and loudness for the destination."
+first = "Fix the biggest difference by one step, then set the loudness."
+or_else = "They mean loudness. If the tone already matches songs they like, `louder`."
+fix = "partly"
+mix = "Name the one mix problem the readings show."
+sure = "yes"
+source = "https://salford-repository.worktribe.com/OutputFile/1494893"
+
+[[phrase]]
+says = ["it doesn't sound as good as other songs", "next to other songs it sounds weak", "it doesn't stand up to real records"]
+means = "Level first, then tone balance, then density."
+check = "Loudness first, then tone and density at matched volume."
+first = "Compare at matched volume, then fix the band that's furthest off."
+or_else = "It's less dense. If the tone matches, `tighter`."
+fix = "partly"
+mix = "Compare one part at a time against that song."
+sure = "yes"
+source = "https://www.theclinic.cl/2024/06/14/mastering-el-desconocido-oficio-que-hace-que-las-canciones-se-escuchen-bien/"
+
+[[phrase]]
+says = ["make it better", "just make it sound good", "do your thing", "whatever you think"]
+means = "Trust, often with a wish about loudness that shows up later."
+check = "What stands out, and the biggest difference in tone."
+first = "Fix one or two things at most, and say how loud it is."
+or_else = "They like it as it is. If nothing stands out, change only loudness and peaks."
+fix = "yes"
+sure = "yes"
+source = "https://www.hebakadry.com/press/heba-kadry-tape-op-interview-building-community"
+
+[[phrase]]
+says = ["don't change the sound", "I like the mix, just make it louder", "keep it as it is"]
+means = "Loudness and peaks only."
+check = "Tone against the mix, and limiting."
+first = "Use no sound words. Set only loudness and peaks."
+or_else = "They'd give up a little punch for level. If it stopped short, say why and offer `louder=0.5`."
+fix = "yes"
+sure = "yes"
+source = "https://www.hebakadry.com/press/heba-kadry-tape-op-interview-building-community"
+
+[[phrase]]
+says = ["it needs more vibe", "the vibe is off", "it's lost the magic"]
+means = "Often something was lost against an earlier version: level, low end, contrast or grit."
+check = "Every reading, against the version they liked."
+first = "Go back to that version with `--from`, and try the change at half size."
+or_else = "They want grit. If there's no earlier version, that's for the mix."
+fix = "partly"
+mix = "Compare with the rough mix and bring back its balance."
+sure = "guess"
+source = "https://arxiv.org/html/2309.03404v3"
+
+[[phrase]]
+says = ["something's off", "it's not quite there", "it just doesn't feel right", "I don't know, I don't love it"]
+means = "No clue in the words. Use the readings and what changed last."
+check = "The biggest change since the version they liked."
+first = "Undo half of it. On a first version, fix the one thing that stands out most."
+or_else = "The volumes didn't match. The page evens them out, so compare there."
+fix = "partly"
+mix = "Name the mix problem only if a reading shows one."
+sure = "guess"
+source = "https://twisbyrecords.com/post/mastering-revisions/"
+
+[[phrase]]
+says = ["make it more modern", "more current", "like stuff that's out now"]
+means = "More low end and top, denser, with a louder centre."
+check = "Low end, highs and density."
+first = "`brighter=0.5` with `heavier=0.5`."
+or_else = "They mean loudness. If the tone is close to a recent song, `louder`."
+fix = "partly"
+mix = "Modern sounds come from sound choice, vocal treatment and tight editing."
+sure = "guess"
+source = "https://notetracks.com/blog/mix-revision-notes"
+
+[[phrase]]
+says = ["more vintage", "make it old school", "analog", "like a record from the 70s"]
+means = "Often a softer top, fuller low-mids and less limiting. Plenty of old records are bright, so check the one they mean."
+check = "Highs, density and limiting."
+first = "`warmer`, and keep the limiter light."
+or_else = "They want the grit of tape, which is for the mix."
+fix = "partly"
+mix = "Dry drums, fewer layers, room mics, real instruments, and light distortion."
+sure = "guess"
+source = "https://mixdownmag.com.au/features/an-a-z-glossary-of-all-the-audio-buzzwords-you-need-to-know/"
+
+[[phrase]]
+says = ["make it raw", "more real", "natural", "less produced"]
+means = "Less compression, limiting and brightening."
+check = "Every change against the mix."
+first = "`looser` or `open`, whichever is working."
+or_else = "They want grit. If the master is already close to the mix, that's for the mix."
+fix = "partly"
+mix = "Leave timing loose and use less tuning."
+sure = "likely"
+source = "https://mixdownmag.com.au/features/an-a-z-glossary-of-all-the-audio-buzzwords-you-need-to-know/"
+
+[[phrase]]
+says = ["it's too polished", "too perfect", "overproduced"]
+means = "Too much smoothing, tuning or density. Mostly the mix."
+check = "Density and limiting against the mix, and highs."
+first = "`looser`. If there's no compression, `open`."
+or_else = "It's the editing and tuning. If the mix reads the same, that's it."
+fix = "partly"
+mix = "Undo some tuning and timing edits."
+sure = "likely"
+source = "https://www.musicradar.com/how-to/fix-an-amatuer-sounding-mix-to-sound-pro"
+
+[[phrase]]
+says = ["make it pop", "make it jump out of the speakers"]
+means = "More attack and upper-mids, so parts stand out."
+check = "Punch, then upper-mids."
+first = "`punchier`. If the upper-mids are low, `forward=0.5`."
+or_else = "They want louder choruses. If they're within 1 LU of the verses, `open`."
+fix = "partly"
+mix = "Give the lead part more level than the rest."
+sure = "guess"
+source = "https://itu.int/dms_pub/itu-r/opb/rep/R-REP-BS.2399-2017-PDF-E.pdf"
+
+[[phrase]]
+says = ["give it polish", "make it sparkle", "the final shine", "make it expensive"]
+means = "A light lift at the very top, and control of harsh spots."
+check = "Highs, and upper-mid spikes."
+first = "`airier=0.5`. If the spikes are high, `smoother=0.5`."
+or_else = "It's low-mid clutter. If they're high, `clearer`."
+fix = "yes"
+sure = "guess"
+source = "https://soundscapehq.com/fr/frequences-degalisation/"
+
+[[phrase]]
+says = ["it sounds bad in the car", "the bass is crazy in the car", "it's boomy in my car"]
+means = "Car cabins exaggerate lows by up to 12 dB. The song may have a real excess at 80 to 200 Hz."
+check = "Low end and low-mids."
+first = "If either is high, `leaner=0.5`. If not, change nothing, and ask how songs they know sound in that car."
+or_else = "It's boxy, not boomy. If only the low-mids are high, `clearer`."
+fix = "partly"
+mix = "Even out the bass notes."
+sure = "yes"
+source = "https://www.soundonsound.com/sound-advice/7-reasons-not-check-your-mixes-car"
+
+[[phrase]]
+says = ["it sounds small in the car", "it's weak in the car", "no power in the car"]
+means = "Not enough level or density to beat road noise, or lows missing below 80 Hz."
+check = "Loudness, density, then low end."
+first = "`tighter`. If the low end is low, `heavier=0.5`."
+or_else = "Parts cancel in mono. See if the analysis warns about it."
+fix = "partly"
+mix = "Check stereo effects on the voice in mono."
+sure = "yes"
+source = "https://www.soundonsound.com/sound-advice/q-why-did-my-mixes-sound-bad-car-stereo"
+
+[[phrase]]
+says = ["it sounds bad on my phone", "there's no bass on my phone", "it disappears on the phone"]
+means = "Phones play almost nothing low and are often mono."
+check = "What's lost in mono, and the phone check in `lastfader finish` for social."
+first = "Don't lift the deep bass, because a phone can't play it. `warmer=0.5` adds a little where it can."
+or_else = "Something cancels in mono. If it loses 2 dB or more, `narrower`."
+fix = "partly"
+mix = "Add harmonics to the bass and more click to the kick."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mixing-mobile?amp"
+
+[[phrase]]
+says = ["it sounds great in the studio but not anywhere else", "it doesn't translate", "it's different on every speaker"]
+means = "Room or headphone error during mixing, mostly in the bass."
+check = "Low end against their reference, and what's lost in mono."
+first = "Move the band that's furthest off, by one step."
+or_else = "It's very deep bass that only big speakers play. If the low end is high, `leaner`."
+fix = "partly"
+mix = "Compare the mix with known songs on the same speakers."
+sure = "yes"
+source = "https://www.soundonsound.com/sound-advice/q-why-wont-my-mixes-translate-better"
+
+[[phrase]]
+says = ["it hurts on earbuds", "it's too sharp on AirPods", "harsh on headphones"]
+means = "Peaks at 2 to 8 kHz, which earbuds bring close."
+check = "Upper-mid spikes."
+first = "`smoother`."
+or_else = "It's too wide. If it loses a lot in mono, `narrower`."
+fix = "partly"
+mix = "De-ess and tame the sharpest part."
+sure = "guess"
+source = "https://www.soundonsound.com/techniques/mixing-mobile?amp"
+
+[[phrase]]
+says = ["it's quieter on Spotify", "other songs are louder on Spotify", "it got turned down"]
+means = "Spotify plays every song at about -14 LUFS, so extra loudness is lost."
+check = "Loudness."
+first = "If it's at -14 LUFS or louder, leave it. If it's lower, `louder`."
+or_else = "Deep bass uses up the loudness. If the low end is high, `leaner=0.5`."
+fix = "yes"
+sure = "yes"
+source = "https://support.spotify.com/au/artists/article/track-not-as-loud-as-others/"
+
+[[phrase]]
+says = ["it doesn't hit in the club", "no bass in the club", "weak on a big system"]
+means = "Lows aren't solid or mono, or attacks are flattened."
+check = "Low hits, punch, loudness and bass width."
+first = "Make the club file with `--for club`. If the hits are soft, `punchier`."
+or_else = "The drop has no contrast. If the build-up is within 1 LU of it, that's the mix."
+fix = "partly"
+mix = "Choose one element to own the deep lows."
+sure = "guess"
+source = "https://www.soundonsound.com/techniques/mix-rescue-remixing-silent-majority"
+
+[[phrase]]
+says = ["it sounds muddy on the TV", "in my living room it's a mess", "on my Bluetooth speaker it's all bass"]
+means = "A real excess at 100 to 300 Hz, or speakers that boost it."
+check = "Low-mids and low end."
+first = "If the low-mids are high, `clearer`. If not, leave it."
+or_else = "The voice drops out in mono. See if the analysis warns about it."
+fix = "partly"
+mix = "Clear lows off parts that don't need them."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mixing-mobile?amp"
+
+[[phrase]]
+says = ["it distorts when I turn it up", "it breaks up on small speakers"]
+means = "Heavy deep bass overloads small speakers, or the file itself is clipped."
+check = "Limiting and low end."
+first = "`open`. If the low end is high, `leaner`."
+or_else = "The mix was clipped already. Ask for a cleaner export."
+fix = "yes"
+mix = "Export the mix without clipping, with some room at the top."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mixing-mobile?amp"
+
+[[phrase]]
+says = ["it's tiring", "I get tired of it halfway", "my ears get tired", "it wears me out"]
+means = "Heavy limiting or distortion, or a steady excess at 2 to 5 kHz."
+check = "Limiting, density, then upper-mids."
+first = "`open`. If the upper-mids are high, `smoother` next."
+or_else = "Nothing changes over the song. If the sections are within 1 LU of each other, that's the arrangement."
+fix = "partly"
+mix = "Give the arrangement quieter or emptier moments."
+sure = "likely"
+source = "https://stereophile.com/content/sounds-audio-glossary-glossary-i-m"
+
+[[phrase]]
+says = ["it's boring", "it's flat", "lifeless", "it just sits there"]
+means = "Little contrast between sections, soft hits or a dull top."
+check = "Chorus against verse, punch against the mix, and highs. Take the one that's furthest off."
+first = "`open`."
+or_else = "The top is dull. If the highs are low and the contrast is healthy, `brighter`."
+fix = "partly"
+mix = "Vary parts, fills and levels between sections."
+sure = "yes"
+source = "https://www.soundonsound.com/sound-advice/understanding-client-feedback"
+
+[[phrase]]
+says = ["make it come alive", "more life", "it needs to feel alive"]
+means = "The hits and level changes brought back, plus some top."
+check = "Punch against the mix, then highs."
+first = "`open`. If the limiter is barely working, `punchier`."
+or_else = "The top is dull. If punch is the same as in the mix, `brighter=0.5`."
+fix = "partly"
+mix = "Automate levels and vary drum strength."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-ollie-wright"
+
+[[phrase]]
+says = ["it's too nice", "it needs attitude", "make it nastier"]
+means = "Upper-mids, grit and density."
+check = "Upper-mids and density."
+first = "`forward`."
+or_else = "There's too much warmth. If the low-mids are high, `clearer`."
+fix = "partly"
+mix = "Distort drums, bass or voice."
+sure = "yes"
+source = "https://www.soundonsound.com/sound-advice/understanding-client-feedback"
+
+[[phrase]]
+says = ["make it dreamy", "floaty", "hazy", "soft focus"]
+means = "Softer attacks and upper-mids, wide sides."
+check = "Punch, upper-mids and width."
+first = "`smoother` with `wider=0.5`."
+or_else = "They want more reverb. That's the mix."
+fix = "partly"
+mix = "Add long reverbs and slow modulation."
+sure = "guess"
+source = "https://plymsea.ac.uk/9746/1/21823.pdf"
+
+[[phrase]]
+says = ["make it relaxing", "chill", "calmer", "more soothing"]
+means = "Fuller lows with less at about 700 Hz to 4 kHz, and nothing sudden."
+check = "Upper-mids, punch and loudness."
+first = "`smoother` with `quieter`."
+or_else = "They mean fewer jumps in level. If the sections differ a lot, `tighter=0.5`."
+fix = "partly"
+mix = "Lower the drums."
+sure = "yes"
+source = "https://huggingface.co/datasets/seungheondoh/socialfx-original"
+
+[[phrase]]
+says = ["it sounds happy but I want it sad", "more melancholy", "it's too cheerful"]
+means = "Darker and less dense. Mostly arrangement and performance."
+check = "Highs and density."
+first = "`darker`."
+or_else = "It's the tempo, key and playing. If it's already dark, say so."
+fix = "no"
+mix = "Change the arrangement, not the master."
+sure = "guess"
+source = "https://huggingface.co/datasets/seungheondoh/socialfx-original"
+
+[[phrase]]
+says = ["it feels angry", "it's stressful", "it makes me anxious"]
+means = "Dense level with an excess at 2 to 5 kHz."
+check = "Limiting, density and upper-mids."
+first = "`open`. If the upper-mids are high, `smoother`."
+or_else = "It's the style. Check with `lastfader styles` before changing it."
+fix = "yes"
+sure = "guess"
+source = "https://comma.eecs.qmul.ac.uk/projects/timbre_metaphors/"
+
+[[phrase]]
+says = ["make it more purple", "I want it to sound gold", "make it blue", "greyer"]
+means = "A mood, not a frequency. Dark colours usually mean more low end and less top. Gold and silver mean more air."
+check = "Low end and highs."
+first = "For a dark colour, `warmer` or `darker`. For gold or silver, `airier`."
+or_else = "A picture or a song says more than a colour. Ask for one if the first try misses."
+fix = "partly"
+mix = "Ask which song or image they have in mind if the first try misses."
+sure = "yes"
+source = "https://www.prosoundweb.com/in-the-studio-mixing-in-colors-with-bruce-swedien/"
+
+[[phrase]]
+says = ["it sounds like it's underwater", "soggy", "like listening through a wall"]
+means = "Highs and upper-mids are missing, or a filter or lossy file is involved."
+check = "Upper-mids and highs, both low."
+first = "`brighter` with `clearer`."
+or_else = "A filter, an MP3 or noise removal did it. Ask for the original export."
+fix = "partly"
+mix = "Use the original recording, not an MP3 or a cleaned-up file."
+sure = "likely"
+source = "https://stereophile.com/content/sounds-audio-glossary-glossary-i-m"
+
+[[phrase]]
+says = ["it's got no soul", "it sounds like a robot", "it's too mechanical"]
+means = "Even drum hits, tight timing and tuning. Rarely the master."
+check = "Compression, and punch against the mix."
+first = "If there's compression, `looser`. If not, leave it."
+or_else = "It's the playing, timing and tuning, if the master is close to the mix."
+fix = "no"
+mix = "Vary drum strength and loosen timing and tuning."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-rescue-ollie-wright"
+
+[[phrase]]
+says = ["the big moment doesn't land", "the climax doesn't get me"]
+means = "The peak moment isn't louder, wider or brighter than what comes before."
+check = "Loudness, width and limiting there, against the part before it."
+first = "`open`."
+or_else = "The part before is already as loud. Lower it in the mix."
+fix = "partly"
+mix = "Hold parts back until that moment."
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/mix-mistakes"
+
+[[phrase]]
+says = ["I liked the old one better", "the mix sounded better", "go back to how it was", "my version was better"]
+means = "Something they were used to has gone: loudness, low end or top."
+check = "Every reading against that version, loudness first."
+first = "If it was louder, compare at matched volume. If not, go back with `--from` and try half."
+or_else = "The limiter took the punch out. If loudness is equal and punch is lower, `open`."
+fix = "yes"
+sure = "yes"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+
+[[phrase]]
+says = ["it's worse than before", "you made it worse", "that's the wrong direction"]
+means = "The last move was wrong, or right but too big."
+check = "What the last change moved."
+first = "Go back with `--from`, and try the other meaning at half a step."
+or_else = "It's only louder or quieter. Compare at matched volume."
+fix = "yes"
+sure = "guess"
+source = "https://www.soundonsound.com/sound-advice/how-finish-mix"
+
+[[phrase]]
+says = ["too much", "go easier", "that's overdone", "a bit less"]
+means = "Right direction, too far."
+check = "The size of the last change."
+first = "Go back with `--from`, and do it again at half size."
+or_else = "It's a side effect. If something else moved too, undo that instead."
+fix = "yes"
+sure = "guess"
+source = "https://www.soundonsound.com/sound-advice/how-finish-mix"
+
+[[phrase]]
+says = ["more", "keep going", "a bit more of that", "almost there"]
+means = "Right direction, not far enough."
+check = "The last change, and limiting."
+first = "The same word again, at half a step."
+or_else = "They're getting used to it. If it's already past their reference, say so."
+fix = "yes"
+sure = "guess"
+source = "https://www.soundonsound.com/sound-advice/how-finish-mix"
+
+[[phrase]]
+says = ["I can't hear a difference", "it sounds the same", "nothing changed"]
+means = "The change is smaller than they can hear, or in a range their speakers don't play."
+check = "How far each reading moved. Under 1 dB is easy to miss."
+first = "Go back with `--from`, and use the same word with =2."
+or_else = "Their speakers can't play it. If the change is in the low end, ask what they're listening on."
+fix = "yes"
+sure = "guess"
+source = "https://archives.ismir.net/ismir2013/paper/000173.pdf"
+
+[[phrase]]
+says = ["it's quieter than my mix", "why is it quieter", "I lost volume"]
+means = "The master is lower in loudness than their limited mix."
+check = "Loudness of both, and whether the mix was limited already."
+first = "Say why, and compare at matched volume. Then offer `louder` and what it costs in punch."
+or_else = "It lost low end, which reads as quieter. If so, `heavier=0.5`."
+fix = "yes"
+sure = "yes"
+source = "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics"
+
+[[phrase]]
+says = ["make it sound like this song", "like the reference", "I want it like Billie Eilish"]
+means = "Usually one quality of that record: low end, density, voice level or mood."
+check = "Look it up with `lastfader like`. If they have the file, add it as `--reference` and compare tone, density and width."
+first = "Move the biggest difference about halfway, by one step at most."
+or_else = "It's the sounds and the arrangement. If the readings are close, say so."
+fix = "partly"
+mix = "Name what the record gets from its recording and mix."
+sure = "yes"
+source = "https://arxiv.org/html/2309.03404v3"
+
+[[phrase]]
+says = ["it's too much like the reference", "it lost its own identity"]
+means = "Matching went too far."
+check = "Tone against the mix."
+first = "Go back with `--from`, and halve the tone changes."
+or_else = "It's loudness. If the limiter works harder than in the mix, `open`."
+fix = "yes"
+sure = "yes"
+source = "https://arxiv.org/html/2309.03404v3"
+
+[[phrase]]
+says = ["it needs compression", "can you compress it more"]
+means = "A feeling of steadiness, thickness or energy, named as a tool."
+check = "Density, and compression so far."
+first = "`tighter`."
+or_else = "They mean the mids. If it's already dense, `forward=0.5`."
+fix = "yes"
+sure = "yes"
+source = "https://fr.audiofanzine.com/mastering/editorial/dossiers/le-facteur-humain.html"
+
+[[phrase]]
+says = ["cut 3 dB at 200 hertz", "boost the 10k", "roll off the bass"]
+means = "A complaint in engineer's words. The number is often a guess."
+check = "The band they named."
+first = "If the readings agree, do it at half size with `--set`. If they don't, say what they show."
+or_else = "It's something near that number."
+fix = "yes"
+sure = "guess"
+source = "https://twisbyrecords.com/post/mastering-revisions/"
+
+[[phrase]]
+says = ["my friend says it's too loud", "my manager wants it louder", "the band can't agree"]
+means = "Several people's notes that may cancel out."
+check = "Each note against the readings."
+first = "Act on the one the readings support most, and say which you left out."
+or_else = "They heard it at different volumes. That's likely if the notes are only about level or bass."
+fix = "yes"
+sure = "yes"
+source = "https://tapeop.com/interviews/158/working-mix-engineer"
+
+[[phrase]]
+says = ["it's perfect, just one small thing", "I love it, but"]
+means = "Change only that. Everything else is approved."
+check = "The one thing they named."
+first = "Half a step, and nothing else."
+or_else = "It's one instrument. Then it has to change in the mix."
+fix = "partly"
+mix = "Change that one part and export again."
+sure = "yes"
+source = "https://www.soundonsound.com/sound-advice/how-finish-mix"
+
+[[phrase]]
+says = ["más cálido", "que suene más cálido", "con más calidez"]
+language = "es"
+means = "Warmer: body at about 125 to 400 Hz with a softer top."
+check = "Low-mids and highs."
+first = "`warmer`."
+or_else = "They want it less harsh. If the upper-mids are high, `smoother`."
+fix = "yes"
+sure = "guess"
+source = "https://platzi.com/cursos/audio-produccion/introduccion-y-conceptos-de-mezcla-i/"
+
+[[phrase]]
+says = ["más profundo", "que tenga más profundidad"]
+language = "es"
+means = "Usually deeper and warmer lows. Profundidad can also mean front-to-back space."
+check = "Low end. If it's full already, take it as space."
+first = "`heavier`."
+or_else = "They mean near and far. If the lows are fine, `open`, and name reverb in the mix."
+fix = "partly"
+mix = "Add short reverbs for space."
+sure = "yes"
+source = "https://interactiveaudiolab.github.io/assets/papers/cartwright_pardo_collintel_2014.pdf"
+
+[[phrase]]
+says = ["muy pesado", "está pesado", "demasiado cargado"]
+language = "es"
+means = "Too much low end. It can be praise in rock and metal, as in más pesado."
+check = "Low end and low-mids."
+first = "`leaner` for muy or demasiado. `heavier` for más pesado, which is a wish."
+or_else = "It's too compressed. If the lows are normal and it's dense, `open`."
+fix = "yes"
+sure = "guess"
+source = "https://interactiveaudiolab.github.io/assets/papers/cartwright_pardo_collintel_2014.pdf"
+
+[[phrase]]
+says = ["muy agudo", "suena chillón", "chirría"]
+language = "es"
+means = "Too much treble or upper-mids. Agudo is treble, not acute."
+check = "Upper-mids and highs."
+first = "`smoother` if the upper-mids are high, `darker` if it's the highs."
+or_else = "The low end is thin. If it's low, `fuller`."
+fix = "yes"
+sure = "guess"
+source = "https://interactiveaudiolab.github.io/assets/papers/cartwright_pardo_collintel_2014.pdf"
+
+[[phrase]]
+says = ["suena opaco", "está apagado", "sin brillo"]
+language = "es"
+means = "Dull: weak highs, or low-mids covering them."
+check = "Highs and low-mids."
+first = "`brighter`. If the low-mids are high, `clearer`."
+or_else = "It lacks energy. If it isn't dense, `tighter`."
+fix = "yes"
+sure = "yes"
+source = "https://www.theclinic.cl/2024/06/14/mastering-el-desconocido-oficio-que-hace-que-las-canciones-se-escuchen-bien/"
+
+[[phrase]]
+says = ["suena enterrada", "la voz está enterrada", "está muy atrás"]
+language = "es"
+means = "Buried: low in level, or the voice is masked."
+check = "Loudness, then upper-mids in the sung sections."
+first = "`forward=0.5`."
+or_else = "The whole song is quiet. If it's under its destination's loudness, `louder`."
+fix = "partly"
+mix = "Raise the voice."
+sure = "yes"
+source = "https://www.theclinic.cl/2024/06/14/mastering-el-desconocido-oficio-que-hace-que-las-canciones-se-escuchen-bien/"
+
+[[phrase]]
+says = ["suena turbio", "embarrado", "fangoso", "mucho barro"]
+language = "es"
+means = "Muddy, at about 200 to 500 Hz."
+check = "Low-mids."
+first = "`clearer`."
+or_else = "It's deep bass. If the low end is the high one, `leaner`."
+fix = "partly"
+mix = "Clear lows off parts that don't need them."
+sure = "guess"
+source = "https://emastered.com/es/blog/avoiding-muddy-sound"
+
+[[phrase]]
+says = ["suena enlatado", "como en una caja"]
+language = "es"
+means = "Boxy or tinny: mids without lows or highs."
+check = "Low end and highs, both low."
+first = "`fuller` with `airier=0.5`."
+or_else = "They're listening on a phone. If every band looks normal, say so."
+fix = "partly"
+mix = "Fix the room sound on the voice or drums."
+sure = "guess"
+source = "https://blog.landr.com/es/terminos-de-mezcla"
+
+[[phrase]]
+says = ["le falta fuerza", "sin energía", "le falta potencia"]
+language = "es"
+means = "Weak: low level or density, or lows missing."
+check = "Loudness, density, chorus against verse, and low end."
+first = "If the low end is low, `heavier`. If not, `tighter`."
+or_else = "The choruses don't rise. If they're within 1 LU of the verses, `open`."
+fix = "partly"
+mix = "Raise drums and bass."
+sure = "yes"
+source = "https://www.theclinic.cl/2024/06/14/mastering-el-desconocido-oficio-que-hace-que-las-canciones-se-escuchen-bien/"
+
+[[phrase]]
+says = ["más fuerte", "que suene más fuerte"]
+language = "es"
+means = "Louder, or stronger. Fuerte covers both."
+check = "Loudness against the destination, then punch."
+first = "`louder`. If it's already at its loudness, `punchier`."
+or_else = "They mean harder hits. If the loudness is there, that's it."
+fix = "yes"
+sure = "guess"
+source = "https://interactiveaudiolab.github.io/assets/papers/cartwright_pardo_collintel_2014.pdf"
+
+[[phrase]]
+says = ["más pegada", "que pegue más", "que golpee"]
+language = "es"
+means = "Punch: drum hits that land."
+check = "Punch against the mix, and limiting."
+first = "If the limiter takes more than about 3 dB, `open`. If not, `punchier`."
+or_else = "They mean loudness. If punch is strong and the file is quiet, `louder`."
+fix = "partly"
+mix = "Raise kick and snare."
+sure = "guess"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+
+[[phrase]]
+says = ["más suave", "que sea más suave"]
+language = "es"
+means = "Softer: smoother upper-mids, or simply quieter."
+check = "Upper-mids and limiting."
+first = "`smoother`."
+or_else = "They want it quieter. If the upper-mids are normal, `quieter`."
+fix = "yes"
+sure = "guess"
+source = "https://interactiveaudiolab.github.io/assets/papers/cartwright_pardo_collintel_2014.pdf"
+
+[[phrase]]
+says = ["más claro", "que se entienda mejor"]
+language = "es"
+means = "Clearer. Not lighter in weight."
+check = "Low-mids, then upper-mids."
+first = "`clearer`."
+or_else = "The words are hard to follow. If the upper-mids are low where they sing, `forward=0.5`."
+fix = "partly"
+mix = "Raise the voice."
+sure = "guess"
+source = "https://interactiveaudiolab.github.io/assets/papers/cartwright_pardo_collintel_2014.pdf"
+
+[[phrase]]
+says = ["quiero que cruja", "con un toque de saturación", "más sucio"]
+language = "es"
+means = "A light distortion they can hear."
+check = "Upper-mids."
+first = "Distort single parts lightly in the mix."
+or_else = "They mean more edge. If the upper-mids are low, `forward`."
+fix = "no"
+mix = "Distort individual parts lightly."
+sure = "yes"
+source = "https://www.theclinic.cl/2024/06/14/mastering-el-desconocido-oficio-que-hace-que-las-canciones-se-escuchen-bien/"
+
+[[phrase]]
+says = ["suena bajo", "está muy bajo", "le falta bajo"]
+language = "es"
+means = "Suena bajo means it's quiet. Le falta bajo means it needs bass."
+check = "Loudness for the first, low end for the second."
+first = "`louder` for suena bajo. `heavier` for le falta bajo."
+or_else = "It's the other meaning. Go by which reading is low."
+fix = "yes"
+sure = "guess"
+source = "https://interactiveaudiolab.github.io/assets/papers/cartwright_pardo_collintel_2014.pdf"
+
+[[phrase]]
+says = ["plus chaud", "plus chaleureux", "ça manque de chaleur"]
+language = "fr"
+means = "Warmer: more low-mids and bass, and less glassy top. The opposite is cassant or froid."
+check = "Low-mids, and upper-mid spikes."
+first = "`warmer`."
+or_else = "They mean charm, not tone. If the readings are normal, that's for the mix."
+fix = "yes"
+sure = "yes"
+source = "https://escholarship.mcgill.ca/downloads/xw42n845p"
+
+[[phrase]]
+says = ["c'est trop brillant", "ça brille trop"]
+language = "fr"
+means = "Too bright or piercing. In hi-fi French, brillant is a fault. Among guitarists it can be praise."
+check = "Highs and upper-mids."
+first = "`darker`."
+or_else = "It's only the S sounds. If the average is normal and the spikes are high, `smoother`."
+fix = "yes"
+sure = "likely"
+source = "https://www.son-video.com/guide/comprendre-le-langage-de-la-hi-fi-comment-decrit-on-le-son"
+
+[[phrase]]
+says = ["c'est sourd", "c'est étouffé", "ça sonne sourd"]
+language = "fr"
+means = "Muffled, with weak attacks."
+check = "Highs, upper-mids and punch."
+first = "`brighter`. If the low-mids are high, `clearer`."
+or_else = "The hits are flattened. If the top is normal and punch dropped, `open`."
+fix = "partly"
+mix = "Brighten the main parts."
+sure = "yes"
+source = "https://escholarship.mcgill.ca/downloads/xw42n845p"
+
+[[phrase]]
+says = ["c'est trop sec", "ça manque de rondeur"]
+language = "fr"
+means = "Lacks body in the bass and mids, or attacks are too short. Not always about reverb."
+check = "Low-mids, then punch."
+first = "`fuller`."
+or_else = "There's too little reverb. If the low-mids are normal, that's the mix."
+fix = "partly"
+mix = "Add a little room sound."
+sure = "likely"
+source = "https://www.son-video.com/guide/comprendre-le-langage-de-la-hi-fi-comment-decrit-on-le-son"
+
+[[phrase]]
+says = ["plus rond", "je veux un son rond"]
+language = "fr"
+means = "Full and mellow: body with no nasal or metallic edge."
+check = "Low-mids and upper-mids."
+first = "`warmer` with `smoother=0.5`."
+or_else = "They want softer hits. If punch is well above the mix's, go back to before `punchier`."
+fix = "yes"
+sure = "yes"
+source = "https://escholarship.mcgill.ca/downloads/xw42n845p"
+
+[[phrase]]
+says = ["plus velouté", "plus doux"]
+language = "fr"
+means = "Velvety: soft attacks and gentle upper-mids. Doux can also mean quieter."
+check = "Punch and upper-mids."
+first = "`smoother`."
+or_else = "They want it quieter. If the readings are smooth already, `quieter`."
+fix = "yes"
+sure = "yes"
+source = "https://escholarship.mcgill.ca/downloads/xw42n845p"
+
+[[phrase]]
+says = ["c'est nasillard", "ça sonne du nez"]
+language = "fr"
+means = "Nasal, at about 500 Hz to 2 kHz."
+check = "Mids."
+first = "Cut it on that part in the mix. Here, a small dip: `--set eq.enabled=true`, `--set eq.bell_hz=1000`, `--set eq.bell_gain_db=-1`."
+or_else = "It's only the voice. If it's there just when they sing, fix it in the mix."
+fix = "partly"
+mix = "Cut it on the voice."
+sure = "yes"
+source = "https://escholarship.mcgill.ca/downloads/xw42n845p"
+
+[[phrase]]
+says = ["c'est agressif", "c'est criard", "ça agresse"]
+language = "fr"
+means = "Harsh, at about 2 to 6 kHz."
+check = "Upper-mids and limiting."
+first = "`smoother`."
+or_else = "It's limiting. If the tone is normal and the limiter is working hard, `open`."
+fix = "partly"
+mix = "Tame the harsh part."
+sure = "guess"
+source = "https://soundscapehq.com/fr/frequences-degalisation/"
+
+[[phrase]]
+says = ["c'est boueux", "c'est brouillon", "ça manque de clarté"]
+language = "fr"
+means = "Muddy, at about 200 to 400 Hz."
+check = "Low-mids."
+first = "`clearer`."
+or_else = "It's too dense. If it's much denser than the mix, `open`."
+fix = "partly"
+mix = "Clear lows off parts that don't need them."
+sure = "guess"
+source = "https://blog.landr.com/fr/7-termes-de-mix-abstraits/"
+
+[[phrase]]
+says = ["ça sonne carton", "c'est cartonneux", "ça sonne boîte"]
+language = "fr"
+means = "Boxy: mids without lows or highs."
+check = "Low-mids and mids."
+first = "`clearer`, aimed higher with `--set eq.low_mid_hz=400`."
+or_else = "Both ends are weak. If so, `fuller` with `airier=0.5`."
+fix = "partly"
+mix = "Cut it on drums or voice."
+sure = "guess"
+source = "https://blog.landr.com/fr/7-termes-de-mix-abstraits/"
+
+[[phrase]]
+says = ["plus aérien", "plus aéré"]
+language = "fr"
+means = "Lighter: more upper-mids and highs with less bass, or more space."
+check = "Low end, highs and density."
+first = "`airier` with `leaner=0.5`."
+or_else = "They want room between the parts. If it's dense, `clearer`."
+fix = "partly"
+mix = "Mute or pan parts."
+sure = "likely"
+source = "https://www.son-video.com/guide/comprendre-le-langage-de-la-hi-fi-comment-decrit-on-le-son"
+
+[[phrase]]
+says = ["ça manque de patate", "ça manque de pêche", "plus de punch"]
+language = "fr"
+means = "Punch and energy."
+check = "Punch against the mix, and limiting."
+first = "If the limiter takes more than about 3 dB, `open`. If not, `punchier`."
+or_else = "They mean loudness. If punch is strong and the file is quiet, `louder`."
+fix = "partly"
+mix = "Raise kick and snare."
+sure = "guess"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+
+[[phrase]]
+says = ["c'est maigre", "c'est mince", "ça manque de corps"]
+language = "fr"
+means = "Thin: short of body, with highs too strong for it."
+check = "Low end and low-mids, against the highs."
+first = "`fuller`."
+or_else = "The highs are too strong. If the lows are normal, `darker`."
+fix = "partly"
+mix = "Double or layer the main part."
+sure = "yes"
+source = "https://escholarship.mcgill.ca/downloads/xw42n845p"
+
+[[phrase]]
+says = ["está embolado", "o grave está embolado", "sem definição"]
+language = "pt"
+means = "Crowded low end, mostly around 80 to 100 Hz and below."
+check = "Low end, then low-mids."
+first = "`leaner`."
+or_else = "It's low-mid mud. If those are the high ones, `clearer`."
+fix = "partly"
+mix = "Separate kick and bass."
+sure = "yes"
+source = "https://repositorio.ufmg.br/bitstream/1843/AAGS-AXGMR4/1/ppgmusica_fernandobragacampos_dissertacaomestrado_final_v3_reduzido.pdf"
+
+[[phrase]]
+says = ["está magrelo", "muito magro", "falta corpo"]
+language = "pt"
+means = "Thin: short of body."
+check = "Low-mids."
+first = "`fuller`."
+or_else = "The deep bass is weak. If the low end is further off, `heavier`."
+fix = "partly"
+mix = "Layer the main part."
+sure = "yes"
+source = "https://repositorio.ufmg.br/bitstream/1843/AAGS-AXGMR4/1/ppgmusica_fernandobragacampos_dissertacaomestrado_final_v3_reduzido.pdf"
+
+[[phrase]]
+says = ["falta peso", "mais peso"]
+language = "pt"
+means = "Weight at about 40 to 100 Hz."
+check = "Low end."
+first = "`heavier`."
+or_else = "It isn't dense enough. If the low end is fine, `tighter`."
+fix = "partly"
+mix = "Choose a deeper kick or bass."
+sure = "yes"
+source = "https://repositorio.ufmg.br/bitstream/1843/AAGS-AXGMR4/1/ppgmusica_fernandobragacampos_dissertacaomestrado_final_v3_reduzido.pdf"
+
+[[phrase]]
+says = ["mais pegada", "tem que ter pegada"]
+language = "pt"
+means = "Punch, attack and drive. In one Brazilian chart, about 2.5 kHz on the bass."
+check = "Punch, then upper-mids."
+first = "`punchier`. If the upper-mids are low, `forward=0.5`."
+or_else = "It's loose playing. If the readings are normal, name the timing."
+fix = "partly"
+mix = "Raise drums and bass attack."
+sure = "likely"
+source = "https://repositorio.ufmg.br/bitstream/1843/AAGS-AXGMR4/1/ppgmusica_fernandobragacampos_dissertacaomestrado_final_v3_reduzido.pdf"
+
+[[phrase]]
+says = ["está abafado", "som abafado"]
+language = "pt"
+means = "Muffled: weak highs and upper-mids."
+check = "Highs, upper-mids and low-mids."
+first = "`brighter`. If the low-mids are high, `clearer`."
+or_else = "It was made from a lossy file, such as an MP3. Ask for the original export."
+fix = "partly"
+mix = "Brighten the voice or drums."
+sure = "guess"
+source = "https://sistemas-prp.unicamp.br/sys_pibic/arquivos/rel_final/AlunoCod_49015_1-RelFinal_2024.pdf"
+
+[[phrase]]
+says = ["mais brilho", "falta brilho"]
+language = "pt"
+means = "Brightness, often nearer 2.5 to 5 kHz than the very top."
+check = "Upper-mids, then highs."
+first = "`brighter`."
+or_else = "The low-mids cover it. If they're high, `clearer`."
+fix = "yes"
+sure = "guess"
+source = "https://www.oficinadanet.com.br/headphones/45143-termos-descrever-som-fones-de-ouvido-parte-1"
+
+[[phrase]]
+says = ["mais arejado", "mais ar entre os instrumentos"]
+language = "pt"
+means = "Room between instruments. Not only more highs."
+check = "Low-mids, density and width."
+first = "`clearer`. If there's compression, `looser`."
+or_else = "They mean air at the top. If the highs are low, `airier`."
+fix = "partly"
+mix = "Pan and mute parts."
+sure = "guess"
+source = "https://www.oficinadanet.com.br/headphones/45143-termos-descrever-som-fones-de-ouvido-parte-1"
+
+[[phrase]]
+says = ["está agressivo", "está ardido", "arde o ouvido"]
+language = "pt"
+means = "Harsh at about 3 kHz and up."
+check = "Upper-mids."
+first = "`smoother`."
+or_else = "It's the S sounds. De-ess the voice in the mix."
+fix = "partly"
+mix = "Tame the harsh part."
+sure = "guess"
+source = "https://www.oficinadanet.com.br/headphones/45143-termos-descrever-som-fones-de-ouvido-parte-1"
+
+[[phrase]]
+says = ["mais gordo", "encorpado", "mais cheio"]
+language = "pt"
+means = "Fuller and thicker lows and low-mids. Musicians agree little on gordo and cheio."
+check = "Low end and low-mids, then density."
+first = "`fuller`."
+or_else = "It isn't dense enough. If both are full already, `tighter=0.5`."
+fix = "partly"
+mix = "Double or layer parts."
+sure = "guess"
+source = "https://sistemas-prp.unicamp.br/sys_pibic/arquivos/rel_final/AlunoCod_49015_1-RelFinal_2024.pdf"
+
+[[phrase]]
+says = ["mais quente", "som quente"]
+language = "pt"
+means = "Warmer: softer highs, more body, and sometimes a little distortion."
+check = "Highs and low-mids."
+first = "`warmer`."
+or_else = "They want the grit of tape. If the tone is fine, that's for the mix."
+fix = "yes"
+mix = "Add light distortion to single parts."
+sure = "guess"
+source = "https://blog.landr.com/pt-br/7-termos-abstratos-da-mixagem/"
+
+[[phrase]]
+says = ["está oco", "som oco"]
+language = "pt"
+means = "Hollow or boxy. In a Brazilian chart, about 400 Hz on a kick."
+check = "Low-mids, mids, and what's lost in mono."
+first = "`clearer`, aimed higher with `--set eq.low_mid_hz=400`."
+or_else = "Parts cancel each other out. If it loses 2 dB or more in mono, fix it in the mix."
+fix = "partly"
+mix = "Fix the kick or mic timing."
+sure = "likely"
+source = "https://repositorio.ufmg.br/bitstream/1843/AAGS-AXGMR4/1/ppgmusica_fernandobragacampos_dissertacaomestrado_final_v3_reduzido.pdf"

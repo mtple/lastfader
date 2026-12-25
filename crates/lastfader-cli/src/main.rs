@@ -59,6 +59,15 @@ enum Cmd {
         #[arg(long, value_name = "WORDS")]
         sounds: Option<String>,
     },
+    /// Look up what musicians usually mean by something, and what to try first.
+    #[command(
+        after_help = "Examples:\n  lastfader means \"the chorus feels small\" --json\n  lastfader means \"que suene más cálido\" --json\n\nEnglish, Spanish, French and Portuguese. It gives the three closest, or says that nothing is close."
+    )]
+    Means {
+        /// The musician's own words.
+        #[arg(required = true)]
+        said: Vec<String>,
+    },
     /// What's normal for a style or a year: loudness, density, and what to look after.
     #[command(
         after_help = "Examples:\n  lastfader styles \"psychedelic rock\" --json\n  lastfader styles dnb\n  lastfader styles 1994\n  lastfader styles\n\nNear names and small typos are fine. Without a name, it lists every style."
@@ -335,6 +344,33 @@ fn like(name: &str, sounds: Option<&str>) -> Result<Outcome> {
     Ok(Outcome { text, body, partial: false })
 }
 
+fn means(said: &str) -> Result<Outcome> {
+    let found = lastfader::phrases::means(said)?;
+    let mut text = String::new();
+    for m in &found {
+        let p = &m.phrase;
+        text.push_str(&format!("\"{}\"\n", m.like));
+        let fix = match p.fix.as_str() {
+            "yes" => "Mastering can fix it.",
+            "no" => "Mastering can't fix it.",
+            _ => "Mastering can help, but may not be enough.",
+        };
+        let guess = if p.sure == "guess" { " (our guess)" } else { "" };
+        text.push_str(&format!("  Usually     {}{guess}\n  Check       {}\n", p.means, p.check));
+        text.push_str(&format!(
+            "  First       {}\n  Or          {}\n  Fixable?    {fix}\n",
+            p.first, p.or_else
+        ));
+        if let Some(mix) = &p.mix {
+            text.push_str(&format!("  In the mix  {mix}\n"));
+        }
+        text.push('\n');
+    }
+    let note = "The readings decide between these. The first moves are starting guesses.";
+    text.push_str(note);
+    Ok(Outcome { text, body: json!({"said": said, "matches": found, "note": note}), partial: false })
+}
+
 fn all_styles() -> Outcome {
     let all = lastfader::styles::all();
     let mut text = format!("{:<24} {:<18} Density, middle half\n", "", "Loudness, middle half");
@@ -407,6 +443,7 @@ fn main() {
         Cmd::Analyze { input, reference, against, style } => {
             ("analyze", takes::analyze(input, reference.as_deref(), against.as_deref(), style.as_deref()))
         }
+        Cmd::Means { said } => ("means", means(&said.join(" "))),
         Cmd::Styles { name } => ("styles", styles(&name.join(" "))),
         Cmd::Like { name, sounds } => ("like", like(&name.join(" "), sounds.as_deref())),
         Cmd::Start(a) => ("start", song::start(a)),

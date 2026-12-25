@@ -5,6 +5,7 @@ use lastfader::describe::{
 };
 use lastfader::dsp::{mono_below, punch};
 use lastfader::meter::{loudest_passage, measure, GainTrace};
+use lastfader::phrases::means;
 use lastfader::preview::{level_difference_db, match_passage, spread_lu};
 use lastfader::recipe::{presets, Recipe};
 use lastfader::records::{all, find, sounding, Record};
@@ -324,6 +325,50 @@ fn says_what_stands_out_in_one_mix() {
         .find(|f| f.range == ["highs"] && f.change_db > 2.0)
         .unwrap_or_else(|| panic!("{bright:?}"));
     assert!((highs.start_seconds.unwrap() - 80.0).abs() <= 2.0, "{bright:?}");
+}
+
+#[test]
+fn looks_up_what_people_mean() {
+    let first = |said: &str| means(said).unwrap().remove(0);
+    for (said, word) in [
+        ("the chorus feels small", "`open`"),
+        ("The chorus feels smaller now!", "`open`"),
+        ("it's kinda muddy", "`clearer`"),
+        ("its mudy", "`clearer`"),
+        ("there's too much bass", "`leaner`"),
+        ("there isn't enough bass", "`heavier`"),
+        ("the vocal is too quiet", "`forward=0.5`"),
+        ("que suene mas calido", "`warmer`"),
+        ("c'est trop agressif", "`smoother`"),
+        ("está muito abafado", "`brighter`"),
+    ] {
+        assert!(first(said).phrase.first.contains(word), "{said}: {:?}", first(said));
+    }
+    assert!(means("too much reverb").unwrap().len() <= 3);
+    for said in ["", "what time is it", "it sounds like it was recorded in a bathroom"] {
+        assert_eq!(means(said).unwrap_err().code, "nothing_close", "{said}");
+    }
+}
+
+#[test]
+fn every_phrase_can_be_acted_on() {
+    let everything_on =
+        "schema_version = 1\n[eq]\nenabled = true\n[width]\nenabled = true\n[punch]\nenabled = true\n";
+    for p in lastfader::phrases::all() {
+        assert!(["yes", "partly", "no"].contains(&p.fix.as_str()), "{p:?}");
+        assert!(["yes", "likely", "guess"].contains(&p.sure.as_str()), "{p:?}");
+        assert!(p.fix == "yes" || p.mix.is_some(), "say what the mix needs: {p:?}");
+        assert!(p.source.starts_with("http") && !p.says.is_empty(), "{p:?}");
+        // Whatever is in backticks has to be something the tool can do.
+        for todo in [&p.first, &p.or_else, &p.check].iter().flat_map(|t| t.split('`').skip(1).step_by(2)) {
+            if let Some(set) = todo.strip_prefix("--set ") {
+                let (key, value) = set.split_once('=').unwrap();
+                Recipe::from_toml(everything_on).unwrap().set(key, value).unwrap();
+            } else if !todo.starts_with("--") && !todo.starts_with("lastfader ") {
+                parse(todo).unwrap_or_else(|_| panic!("{todo}: {p:?}"));
+            }
+        }
+    }
 }
 
 #[test]

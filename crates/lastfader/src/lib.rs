@@ -13,6 +13,7 @@ pub mod harm;
 pub mod limiter;
 pub mod meter;
 pub mod native;
+pub mod phrases;
 pub mod preview;
 pub mod recipe;
 pub mod records;
