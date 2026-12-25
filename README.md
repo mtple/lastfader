@@ -49,7 +49,7 @@ Add `--against master.wav` to compare two files. It says whether they're the sam
 
 ### Sound words
 
-warmer, brighter, darker, fuller, leaner, clearer, forward, smoother, punchier, tighter, looser, open, wider, narrower, louder, quieter
+warmer, brighter, airier, darker, fuller, heavier, leaner, clearer, forward, smoother, punchier, tighter, looser, open, wider, narrower, louder, quieter
 
 Each is a small step. `punchier=2` is a bigger one. Use `--set compressor.attack_ms=40` for exact control.
 

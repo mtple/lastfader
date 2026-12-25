@@ -306,7 +306,7 @@ mod with_effects {
         let recipe = std::fs::read_to_string(d.join("nd/v4/recipes/0001.toml")).unwrap();
         let recipe: toml::Value = toml::from_str(&recipe).unwrap();
         assert_eq!(recipe["punch"]["enabled"].as_bool(), Some(false));
-        assert_eq!(recipe["eq"]["high_shelf_gain_db"].as_float(), Some(1.0));
+        assert_eq!(recipe["eq"]["high_shelf_gain_db"].as_float(), Some(0.8));
 
         // Versions work with the blind test too.
         let c = ok(d, &["compare", "nd/v1", "nd/v3", "--blind", "--duration", "5", "--out", "nd/blind-1"]);

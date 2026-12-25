@@ -9,6 +9,7 @@ use lastfader::preview::{level_difference_db, match_passage, spread_lu};
 use lastfader::recipe::{presets, Recipe};
 use lastfader::records::{all, find, sounding, Record};
 use lastfader::relate::{ending, relate};
+use lastfader::sound::{apply, eq_gain_db, parse};
 use lastfader::{fixtures, Error};
 use std::path::PathBuf;
 
@@ -120,6 +121,55 @@ fn recipes_round_trip_and_reject_mistakes() {
     assert_eq!(r, same, "a refused change must leave the recipe alone");
     assert_eq!(Recipe::from_toml("schema_version = 1\nmystery = 2").unwrap_err().code, "bad_recipe");
     assert_eq!(Recipe::from_toml("schema_version = 9").unwrap_err().code, "unsupported_schema");
+}
+
+/// What some sound words do to each of the five bands, on average.
+fn heard_as(words: &str) -> [f64; 5] {
+    let mut r = Recipe::from_toml("schema_version = 1").unwrap();
+    for w in words.split(',') {
+        let (word, steps) = parse(w).unwrap();
+        apply(&mut r, word, steps, None).unwrap();
+    }
+    [(30.0, 120.0), (120.0, 500.0), (500.0, 2000.0), (2000.0, 6000.0), (6000.0, 16000.0)].map(|(lo, hi)| {
+        (0..=20).map(|i| eq_gain_db(&r.eq, lo * f64::powf(hi / lo, i as f64 / 20.0))).sum::<f64>() / 21.0
+    })
+}
+
+#[test]
+fn tone_words_do_what_people_mean_by_them() {
+    let [low, low_mid, _, upper, high] = heard_as("warmer");
+    assert!(low_mid > 0.5 && low.abs() < 0.15 && upper < -0.1 && high < -0.3);
+    let [low, low_mid, _, upper, high] = heard_as("brighter");
+    assert!(upper > 0.5 && high > 0.5 && low < -0.2 && low_mid < 0.0);
+    let [low, _, mid, upper, high] = heard_as("airier");
+    assert!(high > 0.8 && upper < 0.3 && mid.abs() < 0.1 && (-0.3..0.0).contains(&low));
+    let [low, low_mid, _, upper, _] = heard_as("clearer");
+    assert!(low_mid < -0.5 && upper > 0.1 && low.abs() < 0.15);
+    let [low, low_mid, ..] = heard_as("fuller");
+    assert!(low > 0.5 && low_mid > 0.5 && (low - low_mid).abs() < 0.2);
+    let [low, low_mid, ..] = heard_as("heavier");
+    assert!(low > low_mid + 0.3 && low_mid > 0.3);
+    for word in ["warmer", "brighter", "airier", "darker", "fuller", "heavier", "leaner", "clearer"] {
+        let moved = heard_as(word);
+        let most = moved.iter().fold(0f64, |m, d| m.max(d.abs()));
+        assert!((0.5..1.2).contains(&most), "{word}: one step should be modest, not {moved:?}");
+        // How much louder it makes a song with the tone of the average hit.
+        let energy = |d: &dyn Fn(usize) -> f64| -> f64 {
+            (0..5).map(|b| 10f64.powf((AVERAGE_HIT_DB[b] + d(b)) / 10.0)).sum()
+        };
+        let louder = 10.0 * (energy(&|b| moved[b]) / energy(&|_| 0.0)).log10();
+        assert!(louder.abs() < 0.7, "{word} changes the level by {louder:.2} dB");
+    }
+}
+
+#[test]
+fn a_recipe_saved_before_the_words_changed_still_sounds_the_same() {
+    // What "warmer,clearer" used to save. Recipes hold settings, so nothing reads the words again.
+    let saved = "schema_version = 1\n[eq]\nenabled = true\nlow_shelf_gain_db = 0.8\nlow_mid_gain_db = -1.2\nhigh_shelf_gain_db = -0.6\n";
+    let r = Recipe::from_toml(saved).unwrap();
+    assert_eq!((r.eq.low_shelf_gain_db, r.eq.low_mid_gain_db, r.eq.high_shelf_gain_db), (0.8, -1.2, -0.6));
+    assert_eq!((r.eq.low_shelf_hz, r.eq.low_mid_hz, r.eq.high_shelf_hz), (180.0, 300.0, 7000.0));
+    assert_eq!((r.eq.bell_hz, r.eq.bell_gain_db), (2500.0, 0.0));
 }
 
 #[test]
@@ -257,7 +307,7 @@ fn every_record_is_complete() {
     for r in &all {
         assert!(!r.people.is_empty() && !r.reading.mix.is_empty(), "{}", r.line());
         for word in &r.reading.mastering {
-            lastfader::sound::parse(word).unwrap_or_else(|_| panic!("{}: {word}", r.line()));
+            parse(word).unwrap_or_else(|_| panic!("{}: {word}", r.line()));
         }
         assert!(r.facts.len() >= 4, "{} has too few facts", r.line());
         for f in &r.facts {

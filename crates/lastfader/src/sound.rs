@@ -1,16 +1,20 @@
 //! Turns plain sound words into small setting changes. One step is meant to be
-//! a modest change that's possible to hear. These sizes are starting guesses.
+//! a modest change that's possible to hear. The shapes of the tone words follow what
+//! listeners did with an EQ when given the word (see docs/m0-notes.md). The sizes are ours.
 use crate::error::{Error, Result};
-use crate::recipe::{Adapt, Recipe, Ride};
+use crate::recipe::{Adapt, Eq, Recipe, Ride};
 use crate::render::Report;
+use std::f64::consts::{FRAC_1_SQRT_2, TAU};
 
-pub const WORDS: [(&str, &str); 16] = [
-    ("warmer", "a little more low end and a little less top"),
-    ("brighter", "more highs"),
+pub const WORDS: [(&str, &str); 18] = [
+    ("warmer", "more low-mids and a softer top, with the deep bass left alone"),
+    ("brighter", "more upper-mids and highs, and a little less low end"),
+    ("airier", "more of the very top"),
     ("darker", "less highs"),
-    ("fuller", "more low end"),
+    ("fuller", "more low end and low-mids"),
+    ("heavier", "more weight, from the deep bass up"),
     ("leaner", "less low end"),
-    ("clearer", "less low-mid mud"),
+    ("clearer", "less low-mid mud, and a touch more upper-mids"),
     ("forward", "more upper-mids, where voices and guitars cut through"),
     ("smoother", "takes the edge off moments that jump out, without darkening the rest"),
     ("punchier", "lifts the start of each hit"),
@@ -48,12 +52,15 @@ pub fn apply(recipe: &mut Recipe, word: &str, steps: f64, now: Option<&Report>) 
         r.eq.high_shelf_gain_db = round(r.eq.high_shelf_gain_db + high * steps);
     };
     match word {
-        "warmer" => eq(0.8, 0.0, 0.0, -0.6),
-        "brighter" => eq(0.0, 0.0, 0.0, 1.0),
+        // Small moves the other way keep the level about the same.
+        "warmer" => eq(0.0, 1.0, -0.3, -0.6),
+        "brighter" => eq(-0.4, -0.2, 0.8, 0.8),
+        "airier" => eq(-0.2, 0.0, 0.0, 1.2),
         "darker" => eq(0.0, 0.0, 0.0, -1.0),
-        "fuller" => eq(1.0, 0.0, 0.0, 0.0),
+        "fuller" => eq(0.7, 0.7, -0.1, -0.2),
+        "heavier" => eq(1.1, 0.3, -0.2, -0.2),
         "leaner" => eq(-1.0, 0.0, 0.0, 0.0),
-        "clearer" => eq(0.0, -1.2, 0.0, 0.0),
+        "clearer" => eq(0.0, -1.1, 0.4, 0.0),
         "forward" => eq(0.0, 0.0, 1.0, 0.0),
         "smoother" => {
             let had = if r.tame.enabled { r.tame.max_cut_db } else { 0.0 };
@@ -148,4 +155,42 @@ pub fn ride(recipe: &mut Recipe, word: &str, steps: f64, (start, end): (f64, f64
 
 fn round(v: f64) -> f64 {
     (v * 100.0).round() / 100.0
+}
+
+/// What an EQ does at one frequency, in dB. Matches the filters that render it.
+pub fn eq_gain_db(eq: &Eq, hz: f64) -> f64 {
+    if !eq.enabled {
+        return 0.0;
+    }
+    bell(eq.low_mid_hz, eq.low_mid_q, eq.low_mid_gain_db, hz)
+        + bell(eq.bell_hz, eq.bell_q, eq.bell_gain_db, hz)
+        + shelf(eq.low_shelf_hz, eq.low_shelf_gain_db, hz, true)
+        + shelf(eq.high_shelf_hz, eq.high_shelf_gain_db, hz, false)
+}
+
+/// The size of a second-order filter at `hz`, from its coefficients.
+fn size_db(b: [f64; 3], a: [f64; 3], hz: f64) -> f64 {
+    let (s, c) = (TAU * hz / crate::WORK_RATE as f64).sin_cos();
+    let power = |k: [f64; 3]| {
+        let (re, im) = (k[0] + k[1] * c + k[2] * (2.0 * c * c - 1.0), k[1] * s + k[2] * 2.0 * s * c);
+        re * re + im * im
+    };
+    10.0 * (power(b) / power(a)).log10()
+}
+
+fn bell(center: f64, q: f64, gain_db: f64, hz: f64) -> f64 {
+    let (s, c) = (TAU * center / crate::WORK_RATE as f64).sin_cos();
+    let (g, alpha) = (10f64.powf(gain_db / 40.0), s / (2.0 * q));
+    size_db([1.0 + alpha * g, -2.0 * c, 1.0 - alpha * g], [1.0 + alpha / g, -2.0 * c, 1.0 - alpha / g], hz)
+}
+
+fn shelf(corner: f64, gain_db: f64, hz: f64, low: bool) -> f64 {
+    let (s, mut c) = (TAU * corner / crate::WORK_RATE as f64).sin_cos();
+    let (g, k) = (10f64.powf(gain_db / 40.0), if low { 1.0 } else { -1.0 });
+    // A high shelf is a low shelf mirrored, so one set of formulas does both.
+    c *= k;
+    let (up, down, slope) = (g + 1.0, g - 1.0, g.sqrt() * s / FRAC_1_SQRT_2);
+    let b = [g * (up - down * c + slope), k * 2.0 * g * (down - up * c), g * (up - down * c - slope)];
+    let a = [up + down * c + slope, k * -2.0 * (down + up * c), up + down * c - slope];
+    size_db(b, a, hz)
 }
