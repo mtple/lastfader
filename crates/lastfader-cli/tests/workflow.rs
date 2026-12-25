@@ -63,16 +63,6 @@ fn the_agent_guide_names_real_commands_and_words() {
     }
 }
 
-#[cfg(not(feature = "prototype-ffmpeg"))]
-#[test]
-fn a_build_without_effects_says_so() {
-    let t = tempfile::tempdir().unwrap();
-    save_mix(&t.path().join("mix.wav"), 48_000);
-    let (code, v) = run(t.path(), &["render", "mix.wav", "--variations", "1", "--out", "takes"]);
-    assert_eq!((code, v["error"]["code"].as_str()), (4, Some("backend_unavailable")));
-}
-
-#[cfg(feature = "prototype-ffmpeg")]
 mod with_effects {
     use super::*;
     use lastfader::{read_wav, Audio};
@@ -182,17 +172,15 @@ mod with_effects {
     #[test]
     fn compressor_matches_theory_at_a_constant_level() {
         // -6 dBFS is 12 dB over a -18 dB threshold. At 2:1 that is 6 dB of reduction.
-        // This uses a square wave because FFmpeg smooths the waveform before measuring
-        // it, so a sine at the same peak reads about 1 dB lower.
         let t = tempfile::tempdir().unwrap();
-        let level = 10f32.powf(-6.0 / 20.0);
-        let square: Vec<f32> =
-            (0..5 * 48_000).flat_map(|i| [if i / 240 % 2 == 0 { level } else { -level }; 2]).collect();
-        let square = Audio::new(48_000, square).unwrap();
-        write_wav(&t.path().join("square.wav"), &square, Format::Float32, 1).unwrap();
+        let level = 10f64.powf(-6.0 / 20.0);
+        let wave = |i: usize| level * (std::f64::consts::TAU * 1000.0 * i as f64 / 48_000.0).sin();
+        let steady: Vec<f32> = (0..5 * 48_000).flat_map(|i| [wave(i) as f32; 2]).collect();
+        let steady = Audio::new(48_000, steady).unwrap();
+        write_wav(&t.path().join("steady.wav"), &steady, Format::Float32, 1).unwrap();
         let recipe = "schema_version = 1\n[compressor]\nenabled = true\nthreshold_db = -18.0\nratio = 2.0\nknee_db = 0.0\n[delivery]\nformat = \"float32\"\n";
         std::fs::write(t.path().join("c.toml"), recipe).unwrap();
-        let v = ok(t.path(), &["render", "square.wav", "--recipe", "c.toml", "--out", "o"]);
+        let v = ok(t.path(), &["render", "steady.wav", "--recipe", "c.toml", "--out", "o"]);
         let gr = v["candidates"][0]["report"]["compressor"]["p95_db"].as_f64().unwrap();
         assert!((gr - 6.0).abs() < 0.05, "{gr}");
         assert!(t.path().join("o/traces/0001.csv").is_file());
@@ -266,7 +254,8 @@ mod with_effects {
             ],
         );
         assert_eq!(v1["version"]["name"], "v1");
-        assert!((v1["loudness_lufs"].as_f64().unwrap() + 14.0).abs() <= 0.2, "{v1}");
+        // At least streaming's level, and further only if the limiter stays hidden.
+        assert!((-14.2..=-9.6).contains(&v1["loudness_lufs"].as_f64().unwrap()), "{v1}");
 
         // One idea, saved in their words, measured against the version before it.
         let v2 = ok(

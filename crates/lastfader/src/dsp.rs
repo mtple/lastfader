@@ -1,8 +1,13 @@
-//! Small native filters used for measuring and for mono bass.
-use crate::audio::Audio;
+//! Small native effects and filters.
+use crate::audio::{db_to_gain, Audio};
+use crate::recipe::{Clipper, Compressor, Ride};
+use crate::resample::channel;
 use std::f64::consts::{FRAC_1_SQRT_2, TAU};
 
-/// A second-order Butterworth filter.
+/// Slightly steeper than the textbook shelf, to match the FFmpeg shelves early versions were made with.
+const SHELF_Q: f64 = 1.0;
+
+/// A second-order filter.
 #[derive(Clone)]
 pub struct Biquad {
     b: [f64; 3],
@@ -24,6 +29,36 @@ impl Biquad {
     }
     pub fn low_pass(hz: f64, rate: u32) -> Self {
         Self::new(hz, rate, false)
+    }
+    /// The usual EQ shapes, after Robert Bristow-Johnson's cookbook.
+    fn shaped(b: [f64; 3], a: [f64; 3]) -> Self {
+        Self { b: b.map(|v| v / a[0]), a: [a[1] / a[0], a[2] / a[0]], z: [0.0; 2] }
+    }
+    pub fn bell(hz: f64, q: f64, gain_db: f64, rate: u32) -> Self {
+        let (s, c) = (TAU * hz / rate as f64).sin_cos();
+        let (gain, alpha) = (10f64.powf(gain_db / 40.0), s / (2.0 * q));
+        Self::shaped(
+            [1.0 + alpha * gain, -2.0 * c, 1.0 - alpha * gain],
+            [1.0 + alpha / gain, -2.0 * c, 1.0 - alpha / gain],
+        )
+    }
+    pub fn low_shelf(hz: f64, gain_db: f64, rate: u32) -> Self {
+        let (s, c) = (TAU * hz / rate as f64).sin_cos();
+        let g = 10f64.powf(gain_db / 40.0);
+        let (up, down, slope) = (g + 1.0, g - 1.0, g.sqrt() * s / SHELF_Q);
+        Self::shaped(
+            [g * (up - down * c + slope), 2.0 * g * (down - up * c), g * (up - down * c - slope)],
+            [up + down * c + slope, -2.0 * (down + up * c), up + down * c - slope],
+        )
+    }
+    pub fn high_shelf(hz: f64, gain_db: f64, rate: u32) -> Self {
+        let (s, c) = (TAU * hz / rate as f64).sin_cos();
+        let g = 10f64.powf(gain_db / 40.0);
+        let (up, down, slope) = (g + 1.0, g - 1.0, g.sqrt() * s / SHELF_Q);
+        Self::shaped(
+            [g * (up + down * c + slope), -2.0 * g * (down + up * c), g * (up + down * c - slope)],
+            [up - down * c + slope, 2.0 * (down - up * c), up - down * c - slope],
+        )
     }
     pub fn run(&mut self, x: f64) -> f64 {
         let y = self.b[0] * x + self.z[0];
@@ -75,6 +110,121 @@ pub fn punch(audio: &Audio, amount_db: f64) -> Audio {
             slow += (x - slow) * if x > slow { slow_rise } else { fall };
             let ahead = (20.0 * (fast / slow).log10()).clamp(0.0, 6.0) / 6.0;
             let g = 10f64.powf(amount_db * ahead / 20.0) as f32;
+            [s[0] * g, s[1] * g]
+        })
+        .collect();
+    Audio::new(audio.rate(), out).expect("gain stays finite")
+}
+
+/// Runs each channel through the same filters.
+pub fn filtered(audio: &Audio, filters: &[Biquad]) -> Audio {
+    let mut both = [filters.to_vec(), filters.to_vec()];
+    let run = |(i, s): (usize, &f32)| both[i % 2].iter_mut().fold(*s as f64, |v, f| f.run(v)) as f32;
+    let out = audio.samples().iter().enumerate().map(run).collect();
+    Audio::new(audio.rate(), out).expect("filters stay finite")
+}
+
+/// Scales the difference between left and right.
+pub fn widened(audio: &Audio, side_gain_db: f64) -> Audio {
+    let k = db_to_gain(side_gain_db);
+    let out = audio
+        .samples()
+        .chunks_exact(2)
+        .flat_map(|s| {
+            let (m, d) = ((s[0] as f64 + s[1] as f64) / 2.0, k * (s[0] as f64 - s[1] as f64) / 2.0);
+            [(m + d) as f32, (m - d) as f32]
+        })
+        .collect();
+    Audio::new(audio.rate(), out).expect("gain stays finite")
+}
+
+/// A compressor with a soft knee. One gain for both channels, read from the louder one.
+/// Bass under about 80 Hz counts for less, so a kick doesn't pump the whole song.
+pub fn compressed(audio: &Audio, c: &Compressor) -> Audio {
+    let coefficient = |ms: f64| (-1000.0 / (ms * audio.rate() as f64)).exp();
+    let (attack, release) = (coefficient(c.attack_ms), coefficient(c.release_ms));
+    let mut ears = [Biquad::low_shelf(80.0, -6.0, audio.rate()), Biquad::low_shelf(80.0, -6.0, audio.rate())];
+    let (mut held, mut now) = (0f64, 0f64);
+    let out = audio
+        .samples()
+        .chunks_exact(2)
+        .flat_map(|s| {
+            let level = ears[0].run(s[0] as f64).abs().max(ears[1].run(s[1] as f64).abs());
+            let over = 20.0 * level.max(1e-9).log10() - c.threshold_db;
+            let bent = match over {
+                o if 2.0 * o <= -c.knee_db => 0.0,
+                o if 2.0 * o < c.knee_db => (o + c.knee_db / 2.0).powi(2) / (2.0 * c.knee_db),
+                o => o,
+            };
+            let want = bent * (1.0 - 1.0 / c.ratio);
+            // Holding first, then easing in, keeps the gain from following single waves.
+            held = want.max(release * held + (1.0 - release) * want);
+            now = attack * now + (1.0 - attack) * held;
+            let g = db_to_gain(c.makeup_db - now);
+            [(s[0] as f64 * g) as f32, (s[1] as f64 * g) as f32]
+        })
+        .collect();
+    Audio::new(audio.rate(), out).expect("gain stays finite")
+}
+
+/// Raises the level by `drive_db`, cuts everything over full scale straight off, then lowers it by
+/// `compensation_db`. Works at eight times the rate so the corners don't fold back into the music.
+pub fn clipped(audio: &Audio, c: &Clipper) -> Audio {
+    let (drive, after) = (db_to_gain(c.drive_db) as f32, db_to_gain(c.compensation_db) as f32);
+    let rate = audio.rate();
+    let out = audio.channels().map(|x| {
+        let x: Vec<f32> = x.iter().map(|s| s * drive).collect();
+        // Only the stretches near a clipped peak need the higher rate.
+        let mut out: Vec<f32> = x.clone();
+        let (reach, mut i) = (256, 0);
+        while i < x.len() {
+            if x[i].abs() < 0.7 {
+                i += 1;
+                continue;
+            }
+            let (mut last, mut j) = (i, i);
+            while j < x.len() && j - last <= 2 * reach && j - i < rate as usize * 4 {
+                if x[j].abs() >= 0.7 {
+                    last = j;
+                }
+                j += 1;
+            }
+            let (from, to) = (i.saturating_sub(reach), (last + reach).min(x.len()));
+            let fine = channel(&x[from..to], rate, rate * 8);
+            let cut: Vec<f32> = fine.iter().map(|s| s.clamp(-1.0, 1.0) - s).collect();
+            if cut.iter().any(|v| *v != 0.0) {
+                let cut = channel(&cut, rate * 8, rate);
+                out[from..to].iter_mut().zip(cut).for_each(|(o, v)| *o += v);
+            }
+            i = last + 1;
+        }
+        out.iter().map(|s| s * after).collect::<Vec<f32>>()
+    });
+    Audio::from_channels(rate, &out).expect("clipping stays finite")
+}
+
+/// Raises or lowers stretches of the song. Each move is done by the time its stretch starts and
+/// takes a little longer to let go.
+pub fn ridden(audio: &Audio, rides: &[Ride]) -> Audio {
+    const IN: f64 = 0.4;
+    const OUT: f64 = 0.8;
+    let ease = |x: f64| 0.5 - 0.5 * (TAU / 2.0 * x.clamp(0.0, 1.0)).cos();
+    let rate = audio.rate() as f64;
+    let out = audio
+        .samples()
+        .chunks_exact(2)
+        .enumerate()
+        .flat_map(|(i, s)| {
+            let t = i as f64 / rate;
+            let db: f64 = rides
+                .iter()
+                .map(|r| {
+                    let inside =
+                        ease((t - r.start_seconds + IN) / IN) * ease((r.end_seconds + OUT - t) / OUT);
+                    r.gain_db * inside
+                })
+                .sum();
+            let g = if db == 0.0 { 1.0 } else { db_to_gain(db) as f32 };
             [s[0] * g, s[1] * g]
         })
         .collect();

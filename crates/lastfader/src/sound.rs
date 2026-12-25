@@ -1,7 +1,7 @@
 //! Turns plain sound words into small setting changes. One step is meant to be
 //! a modest change that's possible to hear. These sizes are starting guesses.
 use crate::error::{Error, Result};
-use crate::recipe::{Adapt, Recipe};
+use crate::recipe::{Adapt, Recipe, Ride};
 use crate::render::Report;
 
 pub const WORDS: [(&str, &str); 16] = [
@@ -12,7 +12,7 @@ pub const WORDS: [(&str, &str); 16] = [
     ("leaner", "less low end"),
     ("clearer", "less low-mid mud"),
     ("forward", "more upper-mids, where voices and guitars cut through"),
-    ("smoother", "less upper-mids, for harshness"),
+    ("smoother", "takes the edge off moments that jump out, without darkening the rest"),
     ("punchier", "lifts the start of each hit"),
     ("tighter", "more compression, for a more even sound"),
     ("looser", "less compression"),
@@ -55,7 +55,11 @@ pub fn apply(recipe: &mut Recipe, word: &str, steps: f64, now: Option<&Report>) 
         "leaner" => eq(-1.0, 0.0, 0.0, 0.0),
         "clearer" => eq(0.0, -1.2, 0.0, 0.0),
         "forward" => eq(0.0, 0.0, 1.0, 0.0),
-        "smoother" => eq(0.0, 0.0, -1.0, 0.0),
+        "smoother" => {
+            let had = if r.tame.enabled { r.tame.max_cut_db } else { 0.0 };
+            r.tame.enabled = true;
+            r.tame.max_cut_db = round((had + 2.0 * steps).min(6.0));
+        }
         "wider" | "narrower" => {
             r.width.enabled = true;
             let d = if word == "wider" { steps } else { -steps };
@@ -71,7 +75,7 @@ pub fn apply(recipe: &mut Recipe, word: &str, steps: f64, now: Option<&Report>) 
             if c.enabled {
                 had = now.and_then(|n| n.compressor.as_ref()).map_or(0.0, |g| g.p95_db);
             } else {
-                (c.enabled, c.ratio, c.attack_ms, c.release_ms) = (true, 2.0, 15.0, 120.0);
+                (c.enabled, c.ratio, c.attack_ms, c.release_ms) = (true, 1.8, 30.0, 200.0);
             }
             r.adapt = Some(Adapt {
                 compressor_p95_reduction_db: Some((had + 1.5 * steps).min(10.0)),
@@ -120,6 +124,26 @@ pub fn apply(recipe: &mut Recipe, word: &str, steps: f64, now: Option<&Report>) 
         _ => return Err(Error::invalid("unknown_sound", format!("'{word}' is not a sound word"))),
     }
     r.validate()
+}
+
+/// Makes one part of the song louder or quieter, 1 dB for each step.
+pub fn ride(recipe: &mut Recipe, word: &str, steps: f64, (start, end): (f64, f64)) -> Result<()> {
+    let gain_db = match word {
+        "louder" => steps,
+        "quieter" => -steps,
+        _ => {
+            return Err(Error::invalid(
+                "whole_song_only",
+                format!("'{word}' works on the whole song. Only louder and quieter work on one part."),
+            ))
+        }
+    };
+    match recipe.rides.iter_mut().find(|r| r.start_seconds == start && r.end_seconds == end) {
+        Some(r) => r.gain_db = round(r.gain_db + gain_db),
+        None => recipe.rides.push(Ride { start_seconds: start, end_seconds: end, gain_db }),
+    }
+    recipe.rides.retain(|r| r.gain_db != 0.0);
+    recipe.validate()
 }
 
 fn round(v: f64) -> f64 {

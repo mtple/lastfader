@@ -37,6 +37,10 @@ pub struct Destination {
     pub listen_for: &'static str,
 }
 
+/// How loud a master may go when the limiting stays hidden. The middle of 44,000 songs released from
+/// 2000 to 2017 is -9.8. See docs/m0-notes.md.
+const FREE_TO_LUFS: f64 = -9.8;
+
 pub const ALL: [Destination; 6] = [
     Destination {
         key: "streaming",
@@ -130,6 +134,7 @@ impl Destination {
         let d = &mut r.delivery;
         d.target_lufs = self.target_lufs;
         d.raise_only = self.raise_only;
+        d.free_to_lufs = self.limiter.then_some(FREE_TO_LUFS);
         d.format = self.format;
         d.sample_rate_hz = self.sample_rate_hz;
         d.ceiling = true;

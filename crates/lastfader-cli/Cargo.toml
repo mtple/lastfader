@@ -11,8 +11,7 @@ name = "lastfader"
 path = "src/main.rs"
 
 [features]
-default = []
-# Development only: use an installed FFmpeg for effects and sample-rate conversion.
+# Does nothing. Kept so older build commands still work.
 prototype-ffmpeg = []
 
 [dependencies]

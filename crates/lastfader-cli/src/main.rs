@@ -1,5 +1,4 @@
 mod compare;
-#[cfg(feature = "prototype-ffmpeg")]
 mod ffmpeg;
 mod reveal;
 mod session;
@@ -59,7 +58,7 @@ enum Cmd {
     Start(StartArgs),
     /// Change how it sounds and save the result as a new version.
     #[command(
-        after_help = "Examples:\n  lastfader change mysong --sound open --said \"the chorus feels small\" --meant \"less limiting\" --json\n  lastfader change mysong --from v1 --sound punchier=2,brighter --json\n  lastfader change mysong --set compressor.attack_ms=40 --json\n\nSound words, each a small step (add =2 for more, =0.5 for less):\n  warmer brighter darker fuller leaner clearer forward smoother\n  punchier tighter looser open wider narrower louder quieter"
+        after_help = "Examples:\n  lastfader change mysong --sound open --said \"the chorus feels small\" --meant \"less limiting\" --json\n  lastfader change mysong --from v1 --sound punchier=2,brighter --json\n  lastfader change mysong --at 4 --sound louder=0.5 --said \"the chorus should lift\" --json\n  lastfader change mysong --set compressor.attack_ms=40 --json\n\nSound words, each a small step (add =2 for more, =0.5 for less):\n  warmer brighter darker fuller leaner clearer forward smoother\n  punchier tighter looser open wider narrower louder quieter"
     )]
     Change(ChangeArgs),
     /// Show everything known about a song, for picking it up again.
@@ -154,6 +153,9 @@ pub struct ChangeArgs {
     /// An exact setting, such as compressor.attack_ms=40. Repeatable.
     #[arg(long, value_name = "SETTING=VALUE")]
     pub set: Vec<String>,
+    /// Only this part of the song: section numbers, or times such as 2:10-2:45. For louder and quieter.
+    #[arg(long, value_delimiter = ',', conflicts_with = "set")]
+    pub at: Vec<String>,
     /// The version to change, or "original" to start over from the mix. Default: the newest.
     #[arg(long)]
     pub from: Option<String>,
@@ -290,14 +292,8 @@ pub struct Outcome {
     pub partial: bool,
 }
 
-#[cfg(feature = "prototype-ffmpeg")]
 pub fn backend() -> Result<Box<dyn Backend>> {
-    Ok(Box::new(ffmpeg::Ffmpeg::find()?))
-}
-#[cfg(not(feature = "prototype-ffmpeg"))]
-pub fn backend() -> Result<Box<dyn Backend>> {
-    Err(lastfader::Error::runtime("backend_unavailable", "this build has no audio effects yet")
-        .hint("Build with --features prototype-ffmpeg. Saved takes and listening pages still work."))
+    Ok(Box::new(ffmpeg::Effects::new()))
 }
 
 fn like(name: &str) -> Result<Outcome> {

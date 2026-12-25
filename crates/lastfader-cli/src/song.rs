@@ -443,16 +443,24 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     let (old, mut recipe) = if afresh {
         let dest = destination::find(&song.destinations[0])?;
         let start = |w: &[_]| from_original(w, &dest, song.hands_off());
-        (start(&[])?, start(&words)?)
+        (start(&[])?, start(if a.at.is_empty() { &words } else { &[] })?)
     } else {
         let (run, old) = version_recipe(&a.song, &from)?;
         let mut recipe = old.clone();
         recipe.provenance = None;
-        for (w, steps) in &words {
-            sound::apply(&mut recipe, w, *steps, Some(&run.candidates[0].report))?;
+        if a.at.is_empty() {
+            for (w, steps) in &words {
+                sound::apply(&mut recipe, w, *steps, Some(&run.candidates[0].report))?;
+            }
         }
         (old, recipe)
     };
+    for place in &a.at {
+        let (from, to) = part(place, &song.sections)?;
+        for (w, steps) in &words {
+            sound::ride(&mut recipe, w, *steps, (from, to))?;
+        }
+    }
     for s in &a.set {
         let (k, v) = s.split_once('=').ok_or_else(|| {
             Error::invalid("bad_setting", format!("'{s}' should look like compressor.ratio=2"))
@@ -479,6 +487,31 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     save(&a.song, &song)?;
     write_page(&a.song, &song, &*b, None)?;
     Ok(done(&a.song, body, &made))
+}
+
+/// Reads "4" as section 4, and "2:10-2:45" or "130-165" as times.
+fn part(text: &str, sections: &[Section]) -> Result<(f64, f64)> {
+    let end = sections.last().map_or(0.0, |s| s.end_seconds);
+    let bad = || {
+        Error::invalid("bad_place", format!("'{text}' isn't a part of this song"))
+            .hint(format!("Use a section from 1 to {}, or times such as 0:30-1:05.", sections.len()))
+    };
+    let time = |t: &str| -> Option<f64> {
+        t.trim().split(':').try_fold(0.0, |sum, n| Some(sum * 60.0 + n.parse::<f64>().ok()?))
+    };
+    let (from, to) = match text.split_once('-') {
+        Some((a, b)) => (time(a).ok_or_else(bad)?, time(b).ok_or_else(bad)?.min(end)),
+        None => {
+            let n: usize = text.trim().parse().map_err(|_| bad())?;
+            let s = sections.iter().find(|s| s.number == n).ok_or_else(bad)?;
+            (s.start_seconds, s.end_seconds)
+        }
+    };
+    if from >= 0.0 && to - from >= 0.5 {
+        Ok((from, to))
+    } else {
+        Err(bad())
+    }
 }
 
 pub fn status(dir: &Path) -> Result<Outcome> {

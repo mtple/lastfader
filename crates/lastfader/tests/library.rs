@@ -299,3 +299,135 @@ fn notices_silence_and_cut_off_endings() {
     let end = ending(&Audio::new(48_000, s).unwrap());
     assert!((end.silence_seconds - 10.0).abs() < 0.1 && end.cut_off_at_db.is_none(), "{end:?}");
 }
+
+mod native {
+    use super::*;
+    use lastfader::harm::harm;
+    use lastfader::limiter::{draft, limit};
+    use lastfader::recipe::{Limiter, Ride, Tame};
+    use lastfader::{Backend, Native};
+
+    fn song() -> Audio {
+        fixtures::song(48_000, 42).slice(48_000 * 15, 48_000 * 12)
+    }
+
+    fn tone(hz: f64, level: f64, seconds: usize) -> Audio {
+        let s = (0..48_000 * seconds)
+            .flat_map(|i| [(level * (std::f64::consts::TAU * hz * i as f64 / 48_000.0).sin()) as f32; 2]);
+        Audio::new(48_000, s.collect()).unwrap()
+    }
+    /// How loud the difference is, against the first one.
+    fn apart_db(a: &Audio, b: &Audio) -> f64 {
+        assert_eq!(a.frames(), b.frames());
+        let d = a.samples().iter().zip(b.samples()).map(|(x, y)| x - y).collect();
+        rms_db(&Audio::new(a.rate(), d).unwrap()) - rms_db(a)
+    }
+    fn rms_db(a: &Audio) -> f64 {
+        let n = a.samples().len() as f64;
+        10.0 * (a.samples().iter().map(|s| (*s as f64).powi(2)).sum::<f64>() / n).log10()
+    }
+
+    #[test]
+    fn resampling_there_and_back_changes_nothing_you_can_hear() {
+        for hz in [60.0, 1000.0, 15_000.0, 20_000.0] {
+            let a = tone(hz, 0.5, 1);
+            let there = lastfader::resample::resample(&a, 44_100).unwrap();
+            assert_eq!(there.frames(), 44_100);
+            let back = lastfader::resample::resample(&there, 48_000).unwrap();
+            let left = a.samples().iter().zip(back.samples()).map(|(x, y)| x - y).collect::<Vec<f32>>();
+            let left = Audio::new(48_000, left).unwrap().slice(2400, 48_000 - 4800);
+            assert!(rms_db(&left) < -100.0, "{hz} Hz comes back {:.0} dB off", rms_db(&left));
+        }
+        // Too high for 44.1 kHz, so it has to go rather than turn into another note.
+        let gone = lastfader::resample::resample(&tone(23_000.0, 0.5, 1), 44_100).unwrap();
+        assert!(rms_db(&gone.slice(2400, 38_000)) < -90.0);
+    }
+
+    #[test]
+    fn the_limiter_holds_the_ceiling_and_leaves_the_rest_alone() {
+        let mix = song();
+        let room = -1.0 - measure(&mix).unwrap().true_peak_dbtp.unwrap();
+        let l = |drive_db: f64| Limiter { enabled: true, drive_db, ..Limiter::default() };
+        let out = limit(&mix, &l(room + 6.0), -1.0);
+        assert_eq!(out.frames(), mix.frames());
+        let peak = measure(&out).unwrap().true_peak_dbtp.unwrap();
+        // The fixture is full of noise right up to 24 kHz, where peak meters disagree the most.
+        assert!(peak < -0.6, "{peak}");
+        assert!(out == limit(&mix, &l(room + 6.0), -1.0), "the same input must give the same output");
+        // The rough version is only used to find the level, so its level has to be right.
+        let rough = draft(&mix, &l(room + 6.0), -1.0);
+        let gap = measure(&rough).unwrap().integrated_lufs.unwrap()
+            - measure(&out).unwrap().integrated_lufs.unwrap();
+        assert!(gap.abs() < 0.25, "{gap}");
+        // Nothing over the limit, nothing changed.
+        assert!(limit(&mix, &l(room - 1.0), -1.0) == mix.gained(room - 1.0));
+    }
+
+    #[test]
+    fn the_damage_estimate_ignores_eq_and_level_but_not_limiting() {
+        let mix = song();
+        assert!(harm(&mix, &mix.gained(-6.0)).heard < 1e-4);
+        let r = Recipe::from_toml(
+            "schema_version = 1\n[eq]\nenabled = true\nlow_shelf_gain_db = 2.0\nhigh_shelf_gain_db = -3.0\n",
+        )
+        .unwrap();
+        assert!(harm(&mix, &Native.shape(&mix, &r).unwrap()).heard < 1e-3);
+        let peak = mix.sample_peak_db();
+        let score = |db: f64| {
+            let l = Limiter { enabled: true, drive_db: db - peak, ..Limiter::default() };
+            harm(&mix, &limit(&mix, &l, 0.0)).heard
+        };
+        let (light, hard) = (score(1.0), score(12.0));
+        assert!(light < hard && hard > 0.01, "{light} {hard}");
+        // Clipped bass hits buzz over a quiet chord. The limiter has to do better than that.
+        let bass: Vec<f32> = (0..48_000 * 4)
+            .flat_map(|i| {
+                let sine = |hz: f64| (std::f64::consts::TAU * hz * i as f64 / 48_000.0).sin();
+                let hit = 0.8 * (-6.0 * ((i % 24_000) as f64 / 48_000.0)).exp();
+                [(hit * sine(55.0) + 0.05 * (sine(440.0) + sine(554.4) + sine(659.3))) as f32; 2]
+            })
+            .collect();
+        let bass = Audio::new(48_000, bass).unwrap();
+        let l = Limiter { enabled: true, drive_db: 3.0, ..Limiter::default() };
+        let (clipped, ours) =
+            (harm(&bass, &draft(&bass, &l, -1.0)).heard, harm(&bass, &limit(&bass, &l, -1.0)).heard);
+        assert!(clipped > 1.5 * ours, "{clipped} {ours}");
+    }
+
+    #[test]
+    fn taming_only_touches_what_jumps_out() {
+        // A steady hiss with one harsh burst every second.
+        let mut rng = lastfader::audio::Rng::new(1);
+        let burst = |i: usize| if (i % 48_000) < 4_800 { 0.4 } else { 0.0 };
+        let s: Vec<f32> = (0..48_000 * 6)
+            .flat_map(|i| {
+                let t = std::f64::consts::TAU * i as f64 / 48_000.0;
+                let v = 0.2 * (220.0 * t).sin() + 0.02 * (rng.unit() - 0.5) + burst(i) * (4000.0 * t).sin();
+                [v as f32; 2]
+            })
+            .collect();
+        let a = Audio::new(48_000, s).unwrap();
+        let out = lastfader::tame::tame(&a, &Tame { enabled: true, max_cut_db: 4.0, margin_db: 3.0 });
+        let level = |x: &Audio, from: usize, len: usize| {
+            let part = x.slice(from, len);
+            let mut f = lastfader::dsp::Biquad::bell(4000.0, 8.0, 40.0, 48_000);
+            let v = part.samples().iter().step_by(2).map(|s| f.run(*s as f64).powi(2)).sum::<f64>();
+            10.0 * (v / len as f64).log10()
+        };
+        let drop = level(&a, 97_000, 3_000) - level(&out, 97_000, 3_000);
+        assert!((2.5..4.6).contains(&drop), "the burst dropped {drop:.1} dB");
+        // Away from a burst, next to nothing changes.
+        let away = apart_db(&a.slice(130_000, 8_000), &out.slice(130_000, 8_000));
+        assert!(away < -45.0, "{away:.0} dB");
+    }
+
+    #[test]
+    fn a_ride_lifts_its_part_and_nothing_else() {
+        let a = tone(500.0, 0.1, 10);
+        let out = lastfader::dsp::ridden(&a, &[Ride { start_seconds: 4.0, end_seconds: 6.0, gain_db: 2.0 }]);
+        let lift = |from: usize| rms_db(&out.slice(from, 4800)) - rms_db(&a.slice(from, 4800));
+        assert!((lift(4 * 48_000) - 2.0).abs() < 0.01 && (lift(48_000 * 59 / 10) - 2.0).abs() < 0.01);
+        assert!(a.slice(0, 48_000 * 35 / 10) == out.slice(0, 48_000 * 35 / 10));
+        assert!(a.slice(48_000 * 7, 48_000) == out.slice(48_000 * 7, 48_000));
+    }
+}

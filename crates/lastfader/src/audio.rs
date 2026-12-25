@@ -51,6 +51,12 @@ impl Audio {
     pub fn seconds(&self) -> f64 {
         self.frames() as f64 / self.rate as f64
     }
+    pub fn channels(&self) -> [Vec<f32>; 2] {
+        [0, 1].map(|c| self.samples.iter().skip(c).step_by(2).copied().collect())
+    }
+    pub fn from_channels(rate: u32, c: &[Vec<f32>; 2]) -> Result<Self> {
+        Self::new(rate, c[0].iter().zip(&c[1]).flat_map(|(l, r)| [*l, *r]).collect())
+    }
     pub fn slice(&self, start: usize, len: usize) -> Audio {
         let end = (start + len).min(self.frames());
         let start = start.min(end);
