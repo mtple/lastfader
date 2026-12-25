@@ -78,7 +78,7 @@ enum Cmd {
     },
     /// Start a song folder and make the first version.
     #[command(
-        after_help = "Example:\n  lastfader start mix.wav --out mysong --for streaming,vinyl --sound warmer --said \"warm, keep the snare\" --json\n\nInput: stereo WAV at 44.1 or 48 kHz. The folder keeps every version, what was said about each, and a listening page."
+        after_help = "Example:\n  lastfader start mix.wav --out mysong --for streaming,vinyl --sound warmer --said \"warm, keep the snare\" --json\n\nInput: a WAV from 44.1 to 192 kHz. The folder keeps every version, what was said about each, and a listening page."
     )]
     Start(StartArgs),
     /// Change how it sounds and save the result as a new version.
@@ -101,7 +101,7 @@ enum Cmd {
     Finish(FinishArgs),
     /// Render takes of a mix: the five starting sounds, or one recipe.
     #[command(
-        after_help = "Examples:\n  lastfader render mix.wav --variations 5 --out takes --json\n  lastfader render mix.wav --recipe takes/recipes/0002.toml --out replay --json\n\nInput: stereo WAV at 44.1 or 48 kHz. Output: 48 kHz, 24-bit, -1 dB true-peak ceiling unless the recipe says otherwise."
+        after_help = "Examples:\n  lastfader render mix.wav --variations 5 --out takes --json\n  lastfader render mix.wav --recipe takes/recipes/0002.toml --out replay --json\n\nInput: a WAV from 44.1 to 192 kHz. Output: 48 kHz, 24-bit, -1 dB true-peak ceiling unless the recipe says otherwise."
     )]
     Render(RenderArgs),
     /// Change settings on a saved take and render again from the original mix.

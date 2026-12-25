@@ -54,20 +54,45 @@ fn pcm_never_clamps_silently() {
 #[test]
 fn bad_audio_is_refused() {
     assert_eq!(Audio::new(48_000, vec![0.0, f32::NAN]).unwrap_err().code, "nonfinite_audio");
-    let p = temp("mono.wav");
-    let spec = hound::WavSpec {
-        channels: 1,
-        sample_rate: 48_000,
-        bits_per_sample: 16,
-        sample_format: hound::SampleFormat::Int,
-    };
-    let mut w = hound::WavWriter::create(&p, spec).unwrap();
-    w.write_sample(1i16).unwrap();
-    w.finalize().unwrap();
-    assert_eq!(read_wav(&p).unwrap_err().code, "unsupported_channels");
+    let p = temp("bad.wav");
+    for (channels, rate, code) in [(6, 48_000, "unsupported_channels"), (2, 22_050, "unsupported_rate")] {
+        write_small(&p, channels, rate);
+        assert_eq!(read_wav(&p).unwrap_err().code, code);
+    }
     std::fs::write(&p, b"not a wav").unwrap();
     assert_eq!(read_wav(&p).unwrap_err().code, "unreadable_wav");
     std::fs::remove_file(p).unwrap();
+}
+
+fn write_small(path: &std::path::Path, channels: u16, sample_rate: u32) {
+    let sample_format = hound::SampleFormat::Int;
+    let spec = hound::WavSpec { channels, sample_rate, bits_per_sample: 16, sample_format };
+    let mut w = hound::WavWriter::create(path, spec).unwrap();
+    (0..12i16).for_each(|i| w.write_sample(i * 1000).unwrap());
+    w.finalize().unwrap();
+}
+
+#[test]
+fn opens_mono_and_high_rate_files() {
+    let p = temp("mono.wav");
+    write_small(&p, 1, 96_000);
+    let (a, info) = read_wav(&p).unwrap();
+    assert_eq!((a.rate(), a.frames(), info.frames, info.channels), (96_000, 12, 12, 1));
+    assert!(a.samples().chunks_exact(2).all(|f| f[0] == f[1]), "mono plays from both sides");
+    assert_eq!(a.samples()[4], 2000.0 / 32768.0);
+    write_small(&p, 2, 176_400);
+    assert_eq!(read_wav(&p).unwrap().1.channels, 2);
+    std::fs::remove_file(p).unwrap();
+}
+
+#[test]
+fn finished_files_keep_the_rate_of_the_mix() {
+    let rate = |key: &str, mix: u32| lastfader::destination::find(key).unwrap().rate_for(mix);
+    for key in ["streaming", "vinyl", "download", "club"] {
+        assert_eq!([44_100, 48_000, 96_000].map(|r| rate(key, r)), [44_100, 48_000, 48_000], "{key}");
+    }
+    assert_eq!([44_100, 96_000].map(|r| rate("social", r)), [48_000; 2]);
+    assert_eq!([48_000, 192_000].map(|r| rate("cd", r)), [44_100; 2]);
 }
 
 #[test]

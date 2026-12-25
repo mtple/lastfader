@@ -374,12 +374,12 @@ mod with_effects {
         let f = ok(d, &["finish", "nd", "--version", "v1", "--for", "streaming,social,cd,vinyl"]);
         let files = f["files"].as_array().unwrap();
         for (file, (rate, bits, ceiling)) in
-            files.iter().zip([(48_000, 24, -1.0), (48_000, 24, -1.0), (44_100, 16, -0.3), (48_000, 24, -3.0)])
+            files.iter().zip([(44_100, 24, -1.0), (48_000, 24, -1.0), (44_100, 16, -0.3), (44_100, 24, -3.0)])
         {
             let (audio, info) = read_wav(&d.join("nd/final").join(file["file"].as_str().unwrap())).unwrap();
             assert_eq!((info.sample_rate_hz, info.bits), (rate, bits), "{file}");
             assert!(file["measured"]["true_peak_dbtp"].as_f64().unwrap() <= ceiling, "{file}");
-            assert!((audio.seconds() - 20.0).abs() < 0.001);
+            assert_eq!(audio.frames(), 20 * rate as usize);
             assert!(file["checks"]
                 .as_array()
                 .unwrap()
@@ -392,6 +392,37 @@ mod with_effects {
         assert_eq!(again["run_dir"], "nd/final-2", "earlier files are never replaced");
         assert_eq!(again["files"][0]["pcm_sha256"], files[0]["pcm_sha256"], "same version, same file");
         assert_eq!(std::fs::read(d.join("Night Drive.wav")).unwrap(), original);
+    }
+
+    /// A 24-bit mono file: a stereo one whose header says each pair is two moments.
+    fn save_mono(path: &Path, rate: u32, samples: Vec<f32>) {
+        let audio = Audio::new(rate, samples).unwrap();
+        let mut bytes = lastfader::audio::encode_wav(&audio, Format::Pcm24, 1).unwrap();
+        bytes[22] = 1;
+        bytes[28..32].copy_from_slice(&(rate * 3).to_le_bytes());
+        bytes[32] = 3;
+        std::fs::write(path, bytes).unwrap();
+    }
+
+    #[test]
+    fn a_mono_96k_mix_opens_and_comes_out_at_48k() {
+        let t = tempfile::tempdir().unwrap();
+        let d = t.path();
+        let song = fixtures::song(96_000, 42).slice(14 * 96_000, 12 * 96_000);
+        let left: Vec<f32> = song.samples().chunks_exact(2).map(|f| f[0]).collect();
+        save_mono(&d.join("mono.wav"), 96_000, left);
+        let v = ok(d, &["analyze", "mono.wav"]);
+        assert_eq!(
+            (v["format"]["channels"].as_u64(), v["format"]["frames"].as_u64()),
+            (Some(1), Some(1_152_000))
+        );
+        let v = ok(d, &["start", "mono.wav", "--out", "m", "--for", "vinyl"]);
+        assert!(texts(&v["warnings"]).contains("mono file"), "{v}");
+        let f = ok(d, &["finish", "m"]);
+        let file = &f["files"][0];
+        assert!(file["checks"].to_string().contains("Your mix is 96 kHz and this file is 48 kHz"), "{file}");
+        let (audio, _) = read_wav(&d.join("m/final").join(file["file"].as_str().unwrap())).unwrap();
+        assert_eq!((audio.rate(), audio.frames()), (48_000, 12 * 48_000));
     }
 
     #[test]

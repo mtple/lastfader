@@ -24,7 +24,17 @@ pub struct WavInfo {
     pub bits: u16,
     pub float: bool,
     pub frames: usize,
+    /// 1 for a mono file, which plays from both sides.
+    #[serde(default = "stereo")]
+    pub channels: u16,
 }
+
+fn stereo() -> u16 {
+    2
+}
+
+/// Sample rates that can be opened. Work happens at `WORK_RATE`.
+pub const RATES: [u32; 6] = [44_100, 48_000, 88_200, 96_000, 176_400, 192_000];
 
 impl Audio {
     pub fn new(rate: u32, samples: Vec<f32>) -> Result<Self> {
@@ -110,27 +120,35 @@ pub fn file_sha256(path: &Path) -> Result<String> {
     Ok(hex(&Sha256::digest(&bytes)))
 }
 
+/// Opens a mono or stereo WAV. A mono file is played from both sides.
 pub fn read_wav(path: &Path) -> Result<(Audio, WavInfo)> {
     let bad = |e: hound::Error| {
         Error::invalid("unreadable_wav", format!("cannot read {} as a WAV file: {e}", path.display()))
-            .hint("Export a stereo WAV at 44.1 or 48 kHz: 16, 24 or 32-bit PCM, or 32-bit float.")
+            .hint("Export a stereo WAV: 16, 24 or 32-bit PCM, or 32-bit float.")
     };
     let mut r = hound::WavReader::open(path).map_err(bad)?;
     let spec = r.spec();
-    if spec.channels != 2 {
+    if !(1..=2).contains(&spec.channels) {
         return Err(Error::invalid(
             "unsupported_channels",
-            format!("{} has {} channel(s); Last Fader needs a stereo file", path.display(), spec.channels),
+            format!(
+                "{} has {} channels; Last Fader needs a stereo or mono file",
+                path.display(),
+                spec.channels
+            ),
         ));
     }
-    if spec.sample_rate != 44_100 && spec.sample_rate != 48_000 {
+    if !RATES.contains(&spec.sample_rate) {
         return Err(Error::invalid(
             "unsupported_rate",
-            format!("{} Hz is not supported yet; use 44100 or 48000", spec.sample_rate),
+            format!(
+                "{} Hz is not supported; export at the rate you mixed at, 44100 or higher",
+                spec.sample_rate
+            ),
         ));
     }
     let float = spec.sample_format == hound::SampleFormat::Float;
-    let samples: Vec<f32> = if float {
+    let mut samples: Vec<f32> = if float {
         r.samples::<f32>().collect::<std::result::Result<_, _>>().map_err(bad)?
     } else {
         let scale = 1.0 / (1i64 << (spec.bits_per_sample - 1)) as f64;
@@ -142,7 +160,11 @@ pub fn read_wav(path: &Path) -> Result<(Audio, WavInfo)> {
     if samples.is_empty() {
         return Err(Error::invalid("empty_audio", format!("{} contains no audio", path.display())));
     }
+    if spec.channels == 1 {
+        samples = samples.iter().flat_map(|s| [*s; 2]).collect();
+    }
     let info = WavInfo {
+        channels: spec.channels,
         sample_rate_hz: spec.sample_rate,
         bits: spec.bits_per_sample,
         float,

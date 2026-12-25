@@ -31,7 +31,8 @@ pub struct Destination {
     pub raise_only: bool,
     pub ceiling_dbtp: f64,
     pub format: Format,
-    pub sample_rate_hz: u32,
+    /// `None` keeps the rate of the mix, up to 48 kHz.
+    pub sample_rate_hz: Option<u32>,
     pub limiter: bool,
     pub codecs: &'static [Codec],
     pub listen_for: &'static str,
@@ -45,7 +46,7 @@ pub const ALL: [Destination; 6] = [
         raise_only: false,
         ceiling_dbtp: -1.0,
         format: Format::Pcm24,
-        sample_rate_hz: 48_000,
+        sample_rate_hz: None,
         limiter: true,
         codecs: &[Codec::Vorbis, Codec::Aac],
         listen_for: "Check it next to a song you like on the same service.",
@@ -57,7 +58,7 @@ pub const ALL: [Destination; 6] = [
         raise_only: false,
         ceiling_dbtp: -1.0,
         format: Format::Pcm24,
-        sample_rate_hz: 48_000,
+        sample_rate_hz: Some(48_000),
         limiter: true,
         codecs: &[Codec::Aac],
         listen_for: "Play it on a phone speaker, held the way people hold one.",
@@ -69,7 +70,7 @@ pub const ALL: [Destination; 6] = [
         raise_only: true,
         ceiling_dbtp: -0.3,
         format: Format::Pcm16,
-        sample_rate_hz: 44_100,
+        sample_rate_hz: Some(44_100),
         limiter: true,
         codecs: &[],
         listen_for: "Ask the plant whether they want WAV files or a DDP image. This makes WAV files.",
@@ -81,7 +82,7 @@ pub const ALL: [Destination; 6] = [
         raise_only: true,
         ceiling_dbtp: -3.0,
         format: Format::Pcm24,
-        sample_rate_hz: 48_000,
+        sample_rate_hz: None,
         limiter: false,
         codecs: &[],
         listen_for: "Listen for harsh S sounds, which can distort on a record. Tell the cutting engineer the length of each side.",
@@ -93,7 +94,7 @@ pub const ALL: [Destination; 6] = [
         raise_only: true,
         ceiling_dbtp: -0.3,
         format: Format::Pcm24,
-        sample_rate_hz: 48_000,
+        sample_rate_hz: None,
         limiter: true,
         codecs: &[],
         listen_for: "Check the low end on a big system if you can.",
@@ -105,7 +106,7 @@ pub const ALL: [Destination; 6] = [
         raise_only: true,
         ceiling_dbtp: -1.0,
         format: Format::Pcm24,
-        sample_rate_hz: 48_000,
+        sample_rate_hz: None,
         limiter: true,
         codecs: &[Codec::Mp3],
         listen_for: "Downloads usually play at full level, so compare it with other files in your library.",
@@ -121,11 +122,22 @@ pub fn find(key: &str) -> Result<Destination> {
 }
 
 impl Destination {
+    /// The rate to write for a mix made at `source_hz`.
+    pub fn rate_for(&self, source_hz: u32) -> u32 {
+        self.sample_rate_hz.unwrap_or(source_hz.min(crate::WORK_RATE))
+    }
+
     /// Keeps the sound of a version and replaces only what the destination decides.
     /// `hands_off` is for songs that were already mastered: no limiting, only level.
     /// `usual_lufs` is how loud records in the song's style are. The master goes that loud if the
     /// limiting stays hidden.
-    pub fn apply(&self, sound: &Recipe, hands_off: bool, usual_lufs: Option<f64>) -> Recipe {
+    pub fn apply(
+        &self,
+        sound: &Recipe,
+        hands_off: bool,
+        usual_lufs: Option<f64>,
+        source_hz: u32,
+    ) -> Recipe {
         let mut r = sound.clone();
         r.adapt = None;
         r.provenance = None;
@@ -134,7 +146,7 @@ impl Destination {
         d.raise_only = self.raise_only;
         d.free_to_lufs = usual_lufs.filter(|_| self.limiter);
         d.format = self.format;
-        d.sample_rate_hz = self.sample_rate_hz;
+        d.sample_rate_hz = self.rate_for(source_hz);
         d.ceiling = true;
         d.ceiling_dbtp = self.ceiling_dbtp;
         // Spotify asks for more headroom from masters louder than its own level.

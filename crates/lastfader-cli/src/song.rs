@@ -151,12 +151,12 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         a.destinations.iter().map(|d| destination::find(d)).collect::<Result<_>>()?;
     let words: Vec<_> = a.sound.iter().map(|w| sound::parse(w)).collect::<Result<_>>()?;
     let style = a.style.as_deref().map(styles::find).transpose()?;
-    read_wav(&a.input)?;
+    let (_, format) = read_wav(&a.input)?;
     let st = Staging::new(&a.out)?;
     let b = backend()?;
     let mix = open_mix(&*b, &a.input)?;
     let reference = match &a.reference {
-        Some(p) => Some(describe(&read_wav(p)?.0, &[], &Reductions::default())?.overall),
+        Some(p) => Some(describe(&prepare(&*b, &read_wav(p)?.0)?, &[], &Reductions::default())?.overall),
         None => None,
     };
     let sections = Profile::new(&mix.audio).sections();
@@ -189,7 +189,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         versions: vec![],
         finished: vec![],
     };
-    let mut warnings = source_warnings(&mix.audio);
+    let mut warnings = source_warnings(&mix.audio, &format);
     if let Some(r) = song.my_master_relation.as_ref().filter(|r| r.verdict != "same mix") {
         warnings.push(format!(
             "Their master looks like it's from a {} than this file. {} Ask for the mix behind that master, without its limiter.",
@@ -235,10 +235,9 @@ fn from_original(words: &[(&'static str, f64)], dest: &Destination, song: &Song)
         })?;
     }
     let adapt = recipe.adapt.take();
-    let mut recipe = dest.apply(&recipe, song.hands_off(), usual_loudness(song));
+    let mut recipe = dest.apply(&recipe, song.hands_off(), usual_loudness(song), WORK_RATE);
     recipe.adapt = adapt;
     recipe.delivery.format = lastfader::Format::Pcm24;
-    recipe.delivery.sample_rate_hz = WORK_RATE;
     Ok(recipe)
 }
 
@@ -754,7 +753,8 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     for d in &dests {
         let file = format!("{stem}-{}.wav", d.key);
         let path = st.path().join(&file);
-        let mut r = d.apply(&recipe, song.hands_off(), usual_loudness(&song));
+        let source_hz = mix.source.format.sample_rate_hz;
+        let mut r = d.apply(&recipe, song.hands_off(), usual_loudness(&song), source_hz);
         let (mut tries, mut lossy);
         let (out, note) = {
             tries = 0;
@@ -788,6 +788,10 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
             };
             checks.push(Check { what: "ending", result: "note", detail });
         }
+        if d.sample_rate_hz.is_none() && source_hz > WORK_RATE {
+            let detail = format!("Your mix is {} kHz and this file is 48 kHz.", source_hz as f64 / 1000.0);
+            checks.push(Check { what: "sample rate", result: "note", detail });
+        }
         if tries > 1 {
             checks.push(Check {
                 what: "headroom",
@@ -816,7 +820,7 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
             "file": file,
             "recipe": format!("recipes/{}.toml", d.key),
             "measured": o,
-            "format": format!("{} at {} Hz", format_name(d.format), d.sample_rate_hz),
+            "format": format!("{} at {} Hz", format_name(d.format), out.audio.rate()),
             "pcm_sha256": out.audio.pcm_sha256(),
             "checks": checks,
             "listen_for": d.listen_for,

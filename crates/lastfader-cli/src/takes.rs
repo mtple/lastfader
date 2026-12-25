@@ -11,7 +11,8 @@ use lastfader::relate::{ending, relate};
 use lastfader::render::{prepare, render as render_file, resolve, Rendered};
 use lastfader::styles::{self, Style, ABOUT};
 use lastfader::{
-    fixtures as fx, measure, read_wav, write_wav, Audio, Backend, Error, Format, Recipe, Result,
+    fixtures as fx, measure, read_wav, write_wav, Audio, Backend, Error, Format, Recipe, Result, WavInfo,
+    WORK_RATE,
 };
 use serde_json::{json, Value};
 use std::path::Path;
@@ -28,11 +29,12 @@ pub fn analyze(
     style: Option<&str>,
 ) -> Result<Outcome> {
     let style = style.map(styles::find).transpose()?;
-    let (audio, info) = read_wav(input)?;
-    let m = measure(&audio)?;
+    let (native, info) = read_wav(input)?;
+    let m = measure(&native)?;
+    let audio = audible(native)?;
     let (start, len) = loudest_passage(&audio, 30.0)?;
     let rate = audio.rate() as f64;
-    let warnings = source_warnings(&audio);
+    let warnings = source_warnings(&audio, &info);
     let usual = style.clone().unwrap_or_else(Style::any);
     let point = starting_point_in(&usual, &audio, m.integrated_lufs, m.true_peak_dbtp);
     let sections = Profile::new(&audio).sections();
@@ -40,7 +42,7 @@ pub fn analyze(
     let reference = match reference {
         Some(p) => {
             let (r, _) = read_wav(p)?;
-            Some(describe(&r, &[], &Reductions::default())?.overall)
+            Some(describe(&audible(r)?, &[], &Reductions::default())?.overall)
         }
         None => None,
     };
@@ -146,8 +148,20 @@ pub fn unit(v: Option<f64>, u: &str) -> String {
     v.map_or("not measurable".into(), |v| format!("{v:.1} {u}"))
 }
 
-pub fn source_warnings(a: &Audio) -> Vec<String> {
+/// Brings a file above 48 kHz down, so sound nobody can hear doesn't count as highs.
+/// A build without effects measures it as it is.
+fn audible(audio: Audio) -> Result<Audio> {
+    if audio.rate() <= WORK_RATE {
+        return Ok(audio);
+    }
+    backend().map_or(Ok(audio.clone()), |b| prepare(&*b, &audio))
+}
+
+pub fn source_warnings(a: &Audio, format: &WavInfo) -> Vec<String> {
     let mut w = Vec::new();
+    if format.channels == 1 {
+        w.push("This is a mono file, so it plays the same from both sides.".into());
+    }
     let end = ending(a);
     if end.silence_seconds >= 3.0 {
         w.push(format!("There are {:.0} seconds of silence at the end.", end.silence_seconds));
@@ -159,7 +173,7 @@ pub fn source_warnings(a: &Audio) -> Vec<String> {
     if full {
         w.push("The mix looks clipped already: several samples in a row sit at full scale.".into());
     }
-    if a.samples().chunks_exact(2).all(|f| f[0] == f[1]) {
+    if format.channels == 2 && a.samples().chunks_exact(2).all(|f| f[0] == f[1]) {
         w.push("Both channels are identical, so width settings will do nothing.".into());
     }
     w
@@ -283,7 +297,7 @@ pub fn render(a: &RenderArgs) -> Result<Outcome> {
     read_wav(&a.input)?;
     let b = backend()?;
     let mix = open_mix(&*b, &a.input)?;
-    let mut warnings = source_warnings(&mix.audio);
+    let mut warnings = source_warnings(&mix.audio, &mix.source.format);
     let (mut done, mut attempts, mut failures) = (Vec::new(), Vec::new(), Vec::new());
     for (i, recipe) in recipes.into_iter().enumerate() {
         let id = format!("{:04}", i + 1);
