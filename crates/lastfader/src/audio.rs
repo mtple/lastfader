@@ -177,37 +177,48 @@ pub fn write_wav(path: &Path, audio: &Audio, format: Format, dither_seed: u64) -
         .map_err(|e| Error::runtime("write_failed", format!("cannot write {}: {e}", path.display())))
 }
 
-/// The bytes `write_wav` would write.
+/// The bytes `write_wav` would write: a plain 44-byte header, then the audio, then nothing.
+/// Spotify refuses the extended header that most libraries write for 24-bit files.
 pub fn encode_wav(audio: &Audio, format: Format, dither_seed: u64) -> Result<Vec<u8>> {
-    let io = |e: hound::Error| Error::runtime("write_failed", format!("cannot encode audio: {e}"));
-    let (bits, sample_format) = match format {
-        Format::Pcm16 => (16, hound::SampleFormat::Int),
-        Format::Pcm24 => (24, hound::SampleFormat::Int),
-        Format::Float32 => (32, hound::SampleFormat::Float),
+    const CHANNELS: u16 = 2;
+    let (tag, bits): (u16, u16) = match format {
+        Format::Pcm16 => (1, 16),
+        Format::Pcm24 => (1, 24),
+        Format::Float32 => (3, 32),
     };
-    let spec =
-        hound::WavSpec { channels: 2, sample_rate: audio.rate(), bits_per_sample: bits, sample_format };
-    let mut bytes = std::io::Cursor::new(Vec::new());
-    let mut w = hound::WavWriter::new(&mut bytes, spec).map_err(io)?;
+    let frame = CHANNELS * bits / 8;
+    let size = audio.frames() * frame as usize;
+    let riff_size = u32::try_from(size + 36)
+        .map_err(|_| Error::runtime("file_too_long", "a WAV file can't hold more than 4 GB"))?;
+    let mut bytes = Vec::with_capacity(size + 44);
+    bytes.extend(b"RIFF");
+    bytes.extend(riff_size.to_le_bytes());
+    bytes.extend(b"WAVEfmt ");
+    bytes.extend(16u32.to_le_bytes());
+    bytes.extend(tag.to_le_bytes());
+    bytes.extend(CHANNELS.to_le_bytes());
+    bytes.extend(audio.rate().to_le_bytes());
+    bytes.extend((audio.rate() * frame as u32).to_le_bytes());
+    bytes.extend(frame.to_le_bytes());
+    bytes.extend(bits.to_le_bytes());
+    bytes.extend(b"data");
+    bytes.extend((size as u32).to_le_bytes());
     if format == Format::Float32 {
-        for s in audio.samples() {
-            w.write_sample(*s).map_err(io)?;
-        }
-    } else {
-        let scale = (1i64 << (bits - 1)) as f64;
-        let mut rng = Rng::new(dither_seed);
-        for (i, s) in audio.samples().iter().enumerate() {
-            let v = (*s as f64 * scale + rng.unit() - rng.unit()).round();
-            if v < -scale || v > scale - 1.0 {
-                return Err(Error::runtime(
-                    "pcm_overload",
-                    format!("frame {} is above full scale and does not fit a {bits}-bit file", i / 2),
-                )
-                .hint("Use --format float32, or keep the ceiling on."));
-            }
-            w.write_sample(v as i32).map_err(io)?;
-        }
+        bytes.extend(audio.samples().iter().flat_map(|s| s.to_le_bytes()));
+        return Ok(bytes);
     }
-    w.finalize().map_err(io)?;
-    Ok(bytes.into_inner())
+    let scale = (1i64 << (bits - 1)) as f64;
+    let mut rng = Rng::new(dither_seed);
+    for (i, s) in audio.samples().iter().enumerate() {
+        let v = (*s as f64 * scale + rng.unit() - rng.unit()).round();
+        if v < -scale || v > scale - 1.0 {
+            return Err(Error::runtime(
+                "pcm_overload",
+                format!("frame {} is above full scale and does not fit a {bits}-bit file", i / 2),
+            )
+            .hint("Use --format float32, or keep the ceiling on."));
+        }
+        bytes.extend(&(v as i32).to_le_bytes()[..bits as usize / 8]);
+    }
+    Ok(bytes)
 }

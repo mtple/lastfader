@@ -1,4 +1,4 @@
-use lastfader::audio::{read_wav, write_wav, Audio, Format};
+use lastfader::audio::{encode_wav, read_wav, write_wav, Audio, Format};
 use lastfader::describe::{
     against_hits, describe, findings, stands_out, starting_point_in, Finding, Profile, Reading, Reductions,
     AVERAGE_HIT_DB,
@@ -25,6 +25,19 @@ fn float_wav_round_trip_is_exact() {
     write_wav(&p, &a, Format::Float32, 1).unwrap();
     assert_eq!(read_wav(&p).unwrap().0, a);
     std::fs::remove_file(p).unwrap();
+}
+
+#[test]
+fn files_get_the_plain_header_and_nothing_after_the_audio() {
+    let a = fixtures::tone(44_100, 440.0, -3.0, 0.1);
+    for (format, tag, bits) in [(Format::Pcm16, 1, 16), (Format::Pcm24, 1, 24), (Format::Float32, 3, 32)] {
+        let bytes = encode_wav(&a, format, 1).unwrap();
+        let word = |at: usize| u16::from_le_bytes([bytes[at], bytes[at + 1]]);
+        assert_eq!((word(20), word(22), word(34)), (tag, 2, bits), "{format:?}");
+        assert_eq!(&bytes[36..40], b"data");
+        let size = u32::from_le_bytes(bytes[40..44].try_into().unwrap()) as usize;
+        assert_eq!((size, size + 44), (a.frames() * 2 * bits as usize / 8, bytes.len()), "{format:?}");
+    }
 }
 
 #[test]
