@@ -357,6 +357,7 @@ fn report(
     mut warnings: Vec<String>,
 ) -> Value {
     warnings.extend(made.warnings.iter().cloned());
+    warnings.extend(sound::big_move(&made.recipe.eq));
     let name = &made.version.name;
     let rows: Vec<Value> = song
         .sections

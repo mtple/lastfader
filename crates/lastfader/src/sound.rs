@@ -1,6 +1,7 @@
 //! Turns plain sound words into small setting changes. One step is meant to be
 //! a modest change that's possible to hear. The shapes of the tone words follow what
 //! listeners did with an EQ when given the word (see docs/m0-notes.md). The sizes are ours.
+use crate::describe::{BANDS, EDGES};
 use crate::error::{Error, Result};
 use crate::recipe::{Adapt, Eq, Recipe, Ride};
 use crate::render::Report;
@@ -166,6 +167,38 @@ pub fn eq_gain_db(eq: &Eq, hz: f64) -> f64 {
         + bell(eq.bell_hz, eq.bell_q, eq.bell_gain_db, hz)
         + shelf(eq.low_shelf_hz, eq.low_shelf_gain_db, hz, true)
         + shelf(eq.high_shelf_hz, eq.high_shelf_gain_db, hz, false)
+}
+
+/// Speaks up when the EQ is doing more than mastering usually does. Every version starts from
+/// the original mix, so the recipe's EQ is the whole change. The limits are our judgement:
+/// several mastering engineers treat 3 dB in one place as the point to go back to the mix.
+pub fn big_move(eq: &Eq) -> Option<String> {
+    const ENDS: [f64; 6] = [30.0, EDGES[0], EDGES[1], EDGES[2], EDGES[3], 16_000.0];
+    let bands: Vec<(&str, Vec<f64>)> = (BANDS.iter().zip(ENDS.windows(2)))
+        .map(|(band, e)| {
+            let at = |i: i32| eq_gain_db(eq, e[0] * (e[1] / e[0]).powf(i as f64 / 24.0));
+            (*band, (0..=24).map(at).collect())
+        })
+        .collect();
+    let furthest = |v: &[f64]| v.iter().copied().max_by(|a, b| a.abs().total_cmp(&b.abs())).unwrap_or(0.0);
+    let (band, most) = (bands.iter().map(|b| (b.0, furthest(&b.1))))
+        .max_by(|a, b| a.1.abs().total_cmp(&b.1.abs()))
+        .unwrap_or(("low end", 0.0));
+    let average = |v: &[f64]| v.iter().sum::<f64>() / v.len() as f64;
+    let by_average = |a: &&(&str, Vec<f64>), b: &&(&str, Vec<f64>)| average(&a.1).total_cmp(&average(&b.1));
+    let (up, down) = (bands.iter().max_by(by_average)?, bands.iter().min_by(by_average)?);
+    let apart = average(&up.1) - average(&down.1);
+    let what = if most.abs() > 3.05 {
+        let way = if most > 0.0 { "lifts" } else { "cuts" };
+        format!("The EQ now {way} the {band} by up to {:.1} dB", most.abs())
+    } else if apart >= 4.0 {
+        format!("The EQ moves add up: the {} gained {apart:.1} dB on the {}", up.0, down.0)
+    } else {
+        return None;
+    };
+    Some(format!(
+        "{what}, compared with the original mix. Most mastering moves are 1 to 2 dB, so one this size is usually better made in the mix, if it can still change."
+    ))
 }
 
 /// The size of a second-order filter at `hz`, from its coefficients.

@@ -301,12 +301,15 @@ mod with_effects {
         assert!(real.iter().all(|r| *r > -0.01) && real.iter().any(|r| *r < 0.01), "{real:?}");
 
         // Starting over from the mix drops what earlier versions did.
-        let v4 = ok(d, &["change", "nd", "--from", "original", "--sound", "brighter"]);
+        let big = ["--set", "eq.low_mid_gain_db=-4"];
+        let v4 = ok(d, &["change", "nd", "--from", "original", "--sound", "brighter", big[0], big[1]]);
         assert_eq!(v4["version"]["from"], "original");
         let recipe = std::fs::read_to_string(d.join("nd/v4/recipes/0001.toml")).unwrap();
         let recipe: toml::Value = toml::from_str(&recipe).unwrap();
         assert_eq!(recipe["punch"]["enabled"].as_bool(), Some(false));
         assert_eq!(recipe["eq"]["high_shelf_gain_db"].as_float(), Some(0.8));
+        assert!(texts(&v4["warnings"]).contains("cuts the low-mids by up to 4"), "{}", v4["warnings"]);
+        assert!(!texts(&v2["warnings"]).contains("better made in the mix"), "{}", v2["warnings"]);
 
         // Versions work with the blind test too.
         let c = ok(d, &["compare", "nd/v1", "nd/v3", "--blind", "--duration", "5", "--out", "nd/blind-1"]);

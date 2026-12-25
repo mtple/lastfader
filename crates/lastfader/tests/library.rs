@@ -9,7 +9,7 @@ use lastfader::preview::{level_difference_db, match_passage, spread_lu};
 use lastfader::recipe::{presets, Recipe};
 use lastfader::records::{all, find, sounding, Record};
 use lastfader::relate::{ending, relate};
-use lastfader::sound::{apply, eq_gain_db, parse};
+use lastfader::sound::{apply, big_move, eq_gain_db, parse};
 use lastfader::{fixtures, Error};
 use std::path::PathBuf;
 
@@ -160,6 +160,22 @@ fn tone_words_do_what_people_mean_by_them() {
         let louder = 10.0 * (energy(&|b| moved[b]) / energy(&|_| 0.0)).log10();
         assert!(louder.abs() < 0.7, "{word} changes the level by {louder:.2} dB");
     }
+}
+
+#[test]
+fn says_when_an_eq_move_belongs_in_the_mix() {
+    let note = |set: &[(&str, &str)]| {
+        let mut r = Recipe::from_toml("schema_version = 1").unwrap();
+        r.eq.enabled = true;
+        set.iter().for_each(|(k, v)| drop(r.set(k, v).unwrap()));
+        big_move(&r.eq)
+    };
+    assert_eq!(note(&[]), None);
+    assert_eq!(note(&[("eq.low_mid_gain_db", "2.5"), ("eq.high_shelf_gain_db", "-0.6")]), None);
+    let cut = note(&[("eq.low_mid_gain_db", "-4")]).unwrap();
+    assert!(cut.contains("cuts the low-mids by up to 4.0 dB") && cut.contains("mix"), "{cut}");
+    let adds_up = note(&[("eq.low_shelf_gain_db", "-2.5"), ("eq.high_shelf_gain_db", "2.5")]).unwrap();
+    assert!(adds_up.contains("the highs gained 4") && adds_up.contains("on the low end"), "{adds_up}");
 }
 
 #[test]
