@@ -24,6 +24,7 @@ pub mod resample;
 pub mod sound;
 pub mod styles;
 pub mod tame;
+pub mod vinyl;
 pub mod words;
 
 pub use audio::{read_wav, write_wav, Audio, Format, WavInfo};

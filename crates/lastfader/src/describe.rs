@@ -31,6 +31,15 @@ pub fn clock(seconds: f64) -> String {
     format!("{}:{:02}", s / 60, s % 60)
 }
 
+/// Joins times or places the way people write them: "0:12, 1:03 and 2:20".
+pub fn list(items: impl Iterator<Item = String>) -> String {
+    let all: Vec<String> = items.collect();
+    match all.split_last() {
+        Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
+        _ => all.concat(),
+    }
+}
+
 /// Readings for one stretch of audio. Decibels, rounded to 0.1.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct Reading {

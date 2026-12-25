@@ -224,6 +224,9 @@ pub struct FinishArgs {
     /// How high peaks may go, in dB true peak, from -20 to 0. Default: what each destination suits.
     #[arg(long, value_name = "DBTP", allow_negative_numbers = true)]
     pub ceiling: Option<f64>,
+    /// How long the longest side of the record will be, for vinyl.
+    #[arg(long, value_name = "MINUTES")]
+    pub side_minutes: Option<f64>,
 }
 
 #[derive(Args)]

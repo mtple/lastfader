@@ -225,6 +225,35 @@ fn limited(a: &Audio, drive_db: f64) -> Audio {
 }
 
 #[test]
+fn vinyl_minds_bass_that_cancels_and_not_bass_that_is_wide() {
+    use lastfader::vinyl::{bass_out_of_phase, s_sounds};
+    let bass = |i: usize, hz: f64| (0.3 * (std::f64::consts::TAU * hz * i as f64 / RATE as f64).sin()) as f32;
+    assert_eq!(bass_out_of_phase(&changed(|_, l, r| [l, r])), None);
+    let wide = changed(|i, l, r| [l + bass(i, 60.0), r + 0.3 * bass(i, 60.0)]);
+    assert_eq!(bass_out_of_phase(&wide), None);
+    let flipped = changed(|i, l, r| {
+        let b = if (5 * RATE..9 * RATE).contains(&i) { bass(i, 60.0) } else { 0.0 };
+        [l + b, r - b]
+    });
+    let found = bass_out_of_phase(&flipped).unwrap();
+    let (first, last) = (found.places[0].0, found.places[found.places.len() - 1].1);
+    assert!((first - 5.0).abs() <= 0.5 && (last - 9.0).abs() <= 0.5, "{found:?}");
+    assert_eq!(bass_out_of_phase(&mono_below(&flipped, 200.0)), None, "centering fixes it");
+
+    // Three hisses over the song.
+    let mut rng = lastfader::audio::Rng::new(5);
+    let hiss = changed(|i, l, r| {
+        let on = [3.0, 9.0, 16.0].iter().any(|t| (0.0..0.1).contains(&(i as f64 / RATE as f64 - t)));
+        let h = if on { (rng.unit() - 0.5) as f32 } else { 0.0 };
+        [l + h, r + h]
+    });
+    let times = s_sounds(&hiss);
+    assert_eq!(times.len(), 3, "{times:?}");
+    assert!(times.iter().zip([3.0, 9.0, 16.0]).all(|(a, b)| (a - b).abs() <= 0.1), "{times:?}");
+    assert!(s_sounds(&fixtures::tone(48_000, 300.0, -12.0, 5.0)).is_empty());
+}
+
+#[test]
 fn loud_streaming_files_get_more_room() {
     let down = |key: &str, lufs, peak| lastfader::destination::find(key).unwrap().turn_down(lufs, peak);
     assert_eq!(down("streaming", -9.0, -1.0), 1.0);

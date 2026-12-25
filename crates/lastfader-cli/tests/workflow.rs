@@ -438,6 +438,37 @@ mod with_effects {
     }
 
     #[test]
+    fn vinyl_bass_is_centered_only_when_it_cancels() {
+        let t = tempfile::tempdir().unwrap();
+        let d = t.path();
+        let song = fixtures::song(48_000, 42).slice(14 * 48_000, 12 * 48_000);
+        // Bass that cancels from 4 to 7 seconds, at a level where centering helps and one where
+        // it would take most of the song's bass away.
+        for (name, level, centered, side) in
+            [("plain", 0.0, false, "17"), ("odd", 0.05, true, "24"), ("bad", 0.4, false, "20")]
+        {
+            let mixed = song.samples().chunks_exact(2).enumerate().flat_map(|(i, s)| {
+                let t = i as f64 / 48_000.0;
+                let bass = if (4.0..7.0).contains(&t) { level * (380.0 * t).sin() as f32 } else { 0.0 };
+                [s[0] * 0.5 + bass, s[1] * 0.5 - bass]
+            });
+            let mixed = Audio::new(48_000, mixed.collect()).unwrap();
+            write_wav(&d.join(format!("{name}.wav")), &mixed, Format::Pcm24, 1).unwrap();
+            ok(d, &["start", &format!("{name}.wav"), "--out", name, "--for", "vinyl"]);
+            let f = ok(d, &["finish", name, "--side-minutes", side]);
+            let recipe = std::fs::read_to_string(d.join(name).join("final/recipes/vinyl.toml")).unwrap();
+            let width = lastfader::Recipe::from_toml(&recipe).unwrap().width;
+            assert_eq!((width.enabled, width.mono_below_hz == 200.0), (centered, centered), "{name}: {f}");
+            let phase = texts_of(&f["files"][0], "bass phase");
+            assert_eq!(phase.contains("from 0:04 to 0:07"), level > 0.0, "{phase}");
+            assert_eq!(phase.contains("may be upside down"), name == "bad", "{phase}");
+            assert_eq!(texts_of(&f["files"][0], "side length").contains("long"), name == "odd");
+        }
+        let (_, v) = run(d, &["finish", "plain", "--for", "cd", "--side-minutes", "17"]);
+        assert_eq!(v["error"]["code"], "vinyl_only");
+    }
+
+    #[test]
     fn a_song_they_already_mastered_is_left_alone() {
         let t = song(48_000);
         let d = t.path();

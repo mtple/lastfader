@@ -2,7 +2,7 @@
 //! A false alarm costs a musician more than a miss, so each check looks for a pattern that
 //! music, limiters and effects don't make. Every limit here is a judgement.
 use crate::audio::Audio;
-use crate::describe::{clock, percentile, Finding};
+use crate::describe::{clock, list, percentile, Finding};
 use crate::dsp::Biquad;
 use rustfft::{num_complex::Complex, FftPlanner};
 
@@ -60,13 +60,6 @@ fn first_sound(audio: &Audio) -> Option<f64> {
 fn moment(seconds: f64) -> String {
     let tenths = (seconds * 10.0).floor() as u64;
     format!("{}:{:02}.{}", tenths / 600, tenths / 10 % 60, tenths % 10)
-}
-fn list(times: impl Iterator<Item = String>) -> String {
-    let t: Vec<String> = times.collect();
-    match t.split_last() {
-        Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
-        _ => t.concat(),
-    }
 }
 
 /// A silent side, two identical sides, or one side upside down.

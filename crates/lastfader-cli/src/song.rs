@@ -7,8 +7,8 @@ use crate::{backend, ChangeArgs, FinishArgs, ListenArgs, Outcome, StartArgs, Sta
 use base64::Engine;
 use lastfader::audio::{encode_wav, file_sha256};
 use lastfader::describe::{
-    clock, describe, findings, starting_point, starting_point_in, Description, Profile, Reading, Reductions,
-    Section, BANDS,
+    clock, describe, findings, list, starting_point, starting_point_in, Description, Profile, Reading,
+    Reductions, Section, BANDS,
 };
 use lastfader::destination::{self, Codec, Destination};
 use lastfader::dsp::{folded_to_mono, high_passed};
@@ -17,8 +17,9 @@ use lastfader::meter::{loudest_passage, loudness};
 use lastfader::preview::{match_passage, FORMAT};
 use lastfader::recipe::differences;
 use lastfader::relate::{ending, relate, Relation};
-use lastfader::render::{fit_level, format_name, prepare, render_until, resolve, Rendered};
+use lastfader::render::{fit_level, format_name, prepare, render, render_until, resolve, Rendered};
 use lastfader::styles::{self, Style, ABOUT};
+use lastfader::vinyl::{bass_out_of_phase, s_sounds, OutOfPhase, BASS_HZ};
 use lastfader::{measure, read_wav, sound, Audio, Backend, Error, Recipe, Result, WORK_RATE};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -726,6 +727,74 @@ struct Check {
     detail: String,
 }
 
+/// Looks for bass that's out of phase on a vinyl file, and centers it when that would help.
+/// Returns what was wrong and whether it was centered.
+fn center_bass(
+    b: &dyn Backend,
+    mix: &Audio,
+    r: &mut Recipe,
+    path: &Path,
+) -> Result<Option<(OutOfPhase, bool)>> {
+    let out = render(b, mix, &fit_level(b, mix, r)?.0, path)?;
+    let Some(found) = bass_out_of_phase(&out.audio) else { return Ok(None) };
+    // At 3 dB, half the bass would go. That has to be fixed in the mix.
+    let helps = found.lost_db <= 3.0;
+    if helps {
+        r.width.enabled = true;
+        r.width.mono_below_hz = r.width.mono_below_hz.max(BASS_HZ);
+    }
+    Ok(Some((found, helps)))
+}
+
+fn vinyl_checks(audio: &Audio, phase: Option<(OutOfPhase, bool)>, side: Option<f64>) -> Vec<Check> {
+    let mut c = Vec::new();
+    let mut add = |what, result, detail: String| c.push(Check { what, result, detail });
+    match phase {
+        None => add("bass phase", "ok", "The two sides of the bass pull the same way.".into()),
+        Some((found, centered)) => {
+            let mut longest = found.places.clone();
+            longest.sort_by(|a, b| (b.1 - b.0).total_cmp(&(a.1 - a.0)));
+            longest.truncate(4);
+            longest.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let places = list(longest.iter().map(|p| format!("{} to {}", clock(p.0), clock(p.1))));
+            let more = match found.places.len() - longest.len() {
+                0 => String::new(),
+                n => format!(", plus {n} shorter places"),
+            };
+            let then = if centered {
+                "This file has everything under 200 Hz centered, so the bass gets quieter there. Fixing it in the mix would be better."
+            } else {
+                "Centering would take away at least half the bass, so this file still has the problem. Fix it in the mix: one side of the bass may be upside down."
+            };
+            add(
+                "bass phase",
+                "warning",
+                format!("Below 200 Hz the two sides cancel each other from {places}{more}, which can make a record skip. {then}"),
+            );
+        }
+    }
+    let bursts = s_sounds(audio);
+    if !bursts.is_empty() {
+        let times = list(bursts.iter().map(|t| clock(*t)));
+        add(
+            "S sounds",
+            "note",
+            format!("Listen around {times}. The strongest bursts between 5 and 10 kHz are there, and S sounds or cymbals like that can distort on a record."),
+        );
+    }
+    if let Some(minutes) = side {
+        let (result, detail) = if minutes > 22.0 {
+            ("warning", "is long for a 12-inch at 33 rpm. Past about 22, it has to be cut quieter and the end of the side sounds worse. Aim for 18, or move a song.")
+        } else if minutes > 18.0 {
+            ("note", "fits a 12-inch at 33 rpm, a little quieter than a shorter side. Around 18 is ideal, and 22 is about the limit.")
+        } else {
+            ("note", "is a good length for a side of a 12-inch at 33 rpm.")
+        };
+        add("side length", result, format!("{minutes} minutes {detail}"));
+    }
+    c
+}
+
 /// The highest peak after each lossy format a destination uses.
 fn lossy_peaks(b: &dyn Backend, d: &Destination, audio: &Audio) -> Result<Vec<(Codec, f64)>> {
     let mut peaks = Vec::new();
@@ -741,6 +810,9 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     if a.ceiling.is_some_and(|c| !(-20.0..=0.0).contains(&c)) {
         return Err(Error::invalid("bad_ceiling", "--ceiling must be between -20 and 0 dB"));
     }
+    if a.side_minutes.is_some_and(|m| !(m > 0.0 && m <= 60.0)) {
+        return Err(Error::invalid("bad_side_minutes", "--side-minutes must be between 0 and 60"));
+    }
     let mut song = load(&a.song)?;
     let keys = if a.destinations.is_empty() { &song.destinations } else { &a.destinations };
     let mut dests: Vec<Destination> = Vec::new();
@@ -749,6 +821,9 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
         if !dests.contains(&d) {
             dests.push(d);
         }
+    }
+    if a.side_minutes.is_some() && !dests.iter().any(|d| d.key == "vinyl") {
+        return Err(Error::invalid("vinyl_only", "--side-minutes is for vinyl").hint("Add --for vinyl."));
     }
     let version = song.version(a.version.as_deref())?.name.clone();
     let (_, recipe) = version_recipe(&a.song, &version)?;
@@ -779,6 +854,7 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
             // Dither needs a hair of room under full scale.
             r.delivery.ceiling_dbtp = c.min(-0.01);
         }
+        let phase = if d.key == "vinyl" { center_bass(&*b, &mix.audio, &mut r, &path)? } else { None };
         let (fitted, stopped) = fit_level(&*b, &mix.audio, &r)?;
         let mut lossy = Vec::new();
         let (mut for_level, mut for_codecs) = (0.0, 0.0);
@@ -800,6 +876,9 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
         let level = out.report.output.integrated_lufs.map(|l| l + for_level + for_codecs);
         let note = stopped.map(|t| short_of(t, level));
         let mut checks = checks(d, &song, &recipe, &out, note, (&lossy, a.ceiling), &point.already_mastered)?;
+        if d.key == "vinyl" {
+            checks.extend(vinyl_checks(&out.audio, phase, a.side_minutes));
+        }
         if silence >= 3.0 {
             let detail = if a.trim_silence {
                 format!("Cut {:.0} seconds of silence from the end.", silence - 1.0)
@@ -813,7 +892,7 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
             checks.push(Check { what: "sample rate", result: "note", detail });
         }
         if for_level >= 0.2 {
-            let detail = format!("Turned it down {for_level:.1} dB. Spotify asks for peaks under -2 dB from songs louder than -14 LUFS. The sound is the same. If they'd rather keep the level, use --ceiling -1.");
+            let detail = format!("Turned it down {for_level:.1} dB. Spotify asks for peaks under -2 dB from songs louder than -14 LUFS. The sound is the same. Use --ceiling -1 to keep the level.");
             checks.push(Check { what: "headroom", result: "note", detail });
         }
         if for_codecs > 0.0 {
@@ -940,16 +1019,6 @@ fn checks(
         }
         if version.clipper.enabled {
             add("clipping", "note", "Left out the clipping, which doesn't suit vinyl.".into());
-        }
-        let bass = Profile::new(&out.audio).read(0.0, out.audio.seconds())?.bass_width_db;
-        if bass > -10.0 {
-            add(
-                "bass width",
-                "warning",
-                format!("The bass is wide ({bass:.1} dB side to mid), which can be hard to cut. Ask the cutting engineer, or center it with --set width.enabled=true --set width.mono_below_hz=120."),
-            );
-        } else {
-            add("bass width", "ok", "The bass is close to centered.".into());
         }
     }
     Ok(c)
