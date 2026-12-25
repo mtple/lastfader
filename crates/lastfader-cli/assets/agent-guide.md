@@ -16,7 +16,7 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 
    Use the song's real name for `--title`. Export names like `mix-v7-final` mean nothing on the page.
 4. Give them the page at `page` to listen to. Tell them what you did in a sentence or two, without numbers unless they help.
-   The page starts at matched volume, which is fair for judging the sound but hides what loudness adds. When the question is how loud to go, ask them to switch to **Real volume**. Making it louder can cost smoothness or punch, and whether that's worth it is their call. It can differ by destination.
+   The page starts at matched volume, which is fair for judging the sound but hides what loudness adds. When the question is how loud to go, ask them to switch to **Real volume**. Making it louder can cost smoothness or punch, and whether that's worth it is their call. It can differ by destination: streaming, TikTok and Instagram level songs as they play, so extra loudness mostly helps downloads, clubs and players with leveling off.
 
 ## Talk
 

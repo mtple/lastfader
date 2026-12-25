@@ -49,6 +49,15 @@ It's a place to start, not a target. The paper gives no spread between songs, so
 
 Measuring a few hundred legally owned tracks with Last Fader itself would give real ranges.
 
+## Loudness on social media
+
+TikTok and Instagram level videos as they play, so a louder file doesn't stay louder there.
+
+- **Instagram and Facebook:** Meta's engineers [describe](https://engineering.fb.com/2023/04/11/video-engineering/high-quality-audio-xhe-aac-codec-meta/) bringing Reels and Stories to one loudness on the listener's device, and adjusting the dynamics to suit speakers or headphones.
+- **TikTok:** each video carries a loudness reading, and developers who measured downloads ([one](https://github.com/jonatyum/telegram-downloader-bot/pull/42), [two](https://github.com/andersonrocharsrr-code/Clausclan/pull/296)) found that the app sets its volume from it. Both measured quiet videos being turned up. We haven't seen a measurement of a loud one being turned down.
+
+Neither company publishes the level. Those two developers assume −14 and −11 LUFS. Last Fader aims for −14 on social, and there's no reason to limit harder for it.
+
 ## Same mix or a different one
 
 Mastering changes everything playing at a moment together. Turning up one instrument only moves the frequencies it uses, while it plays. `relate.rs` measures 19 narrow ranges 20 times a second in both files, takes out one EQ for the whole song and one level for each moment, and looks at what's left.
