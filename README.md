@@ -89,7 +89,7 @@ The streaming numbers follow [Spotify's guidance](https://support.spotify.com/ar
 
 ## Is it really better?
 
-Matched volume helps, but names still influence you. For a blind check:
+The page plays versions at matched volume, or at their real volume when you're deciding how loud to go. Matched volume helps you judge the sound, but names still influence you. For a blind check:
 
 ```sh
 lastfader compare mysong/v1 mysong/v2 --blind --out mysong/blind-1

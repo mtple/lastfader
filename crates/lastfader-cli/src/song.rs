@@ -616,7 +616,11 @@ fn write_page(dir: &Path, song: &Song, b: &dyn Backend, versions: Option<&[Strin
         .iter()
         .map(|c| Ok(base64::engine::general_purpose::STANDARD.encode(encode_wav(c, FORMAT, 1)?)))
         .collect::<Result<_>>()?;
-    let data = json!({"mode": "talk", "title": song.title, "songStart": start, "pads": pads, "clips": clips});
+    // How much louder each file really is than its matched clip.
+    let real: Vec<f64> = matched.gains_db.iter().map(|g| (-g * 100.0).round() / 100.0 + 0.0).collect();
+    let data = json!({
+        "mode": "talk", "title": song.title, "songStart": start, "pads": pads, "realDb": real, "clips": clips
+    });
     replace(&dir.join("listen.html"), page_html(&data).as_bytes())
 }
 

@@ -50,6 +50,7 @@ h2 { font-size: 19px; margin: 0; }
 .say strong { font-size: 22px; overflow-wrap: anywhere; }
 .say button { background: transparent; border-color: currentColor; color: inherit; }
 .keys, .small { font-size: 14px; }
+#volume { display: grid; gap: 8px; }
 .pads.words { grid-template-columns: repeat(2, 1fr); }
 .words .pad { min-height: 84px; font-size: 20px; text-align: left; padding: 14px 16px; }
 .break { flex-basis: 100%; height: 0; }
@@ -68,6 +69,13 @@ h2 { font-size: 19px; margin: 0; }
       <button id="play" type="button">Play</button>
       <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in the passage">
       <span id="time">0:00</span>
+    </div>
+    <div id="volume" hidden>
+      <div class="row" role="group" aria-label="Volume">
+        <button type="button" id="matched" aria-pressed="true">Matched volume</button>
+        <button type="button" id="real" aria-pressed="false">Real volume</button>
+      </div>
+      <p class="dim small" id="level"></p>
     </div>
     <p class="dim keys">Keys: numbers switch, space plays or pauses, arrows jump 2 seconds.</p>
   </div>
@@ -96,6 +104,10 @@ const talk = data.mode === "talk";
 const count = test ? 2 : data.clips.length;
 let buffers = [], ctx = null, voices = [], playing = false, offset = 0, startedAt = 0, current = 0;
 let round = 0, picks = "", heard = new Set(), length = 1;
+
+// Matched volume shows how versions sound. Real volume shows what their loudness adds.
+let real = false;
+const full = i => real ? Math.pow(10, data.realDb[i] / 20) : 1;
 
 const clipFor = n => test ? data.rounds[round][n] : n;
 
@@ -141,7 +153,7 @@ async function start() {
     gain.gain.setValueAtTime(0, ctx.currentTime);
     if (i === clipFor(current)) {
       gain.gain.setValueAtTime(0, startedAt);
-      gain.gain.linearRampToValueAtTime(1, startedAt + FADE);
+      gain.gain.linearRampToValueAtTime(full(i), startedAt + FADE);
     }
     src.connect(gain).connect(ctx.destination);
     src.start(startedAt, offset % length);
@@ -159,16 +171,25 @@ function choose(n) {
   const was = clipFor(current);
   current = n;
   const now = clipFor(n);
-  if (playing && was !== now) {
-    const t = ctx.currentTime;
-    voices.forEach((v, i) => {
-      const g = v.gain.gain, to = i === now ? 1 : 0;
-      g.cancelScheduledValues(t);
-      g.setValueAtTime(g.value, t);
-      g.linearRampToValueAtTime(to, t + FADE);
-    });
-  }
+  if (was !== now) fade();
   noteHeard();
+  draw();
+}
+function fade() {
+  if (!playing) return;
+  const t = ctx.currentTime, now = clipFor(current);
+  voices.forEach((v, i) => {
+    const g = v.gain.gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(i === now ? full(i) : 0, t + FADE);
+  });
+}
+function setVolume(on) {
+  real = on;
+  $("matched").setAttribute("aria-pressed", String(!on));
+  $("real").setAttribute("aria-pressed", String(on));
+  fade();
   draw();
 }
 function seek(s) {
@@ -186,6 +207,11 @@ function noteHeard() {
 function draw() {
   $("play").textContent = playing ? "Pause" : "Play";
   $("pads").childNodes.forEach((b, i) => b.setAttribute("aria-pressed", String(i === current)));
+  if (talk) $("level").textContent = !real
+    ? "Best for judging the sound, because louder nearly always seems better."
+    : data.realDb[current] < 0.1
+      ? "This is the quietest file here."
+      : "This file is " + data.realDb[current].toFixed(1) + " dB louder than the quietest one here.";
 }
 function tick() {
   const p = position();
@@ -230,8 +256,11 @@ function setupPick() {
 function setupTalk() {
   document.title = data.title;
   $("title").textContent = data.title;
-  $("intro").textContent = "Same passage, matched in volume. Switch while it plays, then tell your agent what you hear in your own words. The clock shows the time in the song.";
+  $("intro").textContent = "The same passage of each version. Switch while it plays, then tell your agent what you hear in your own words. The clock shows the time in the song.";
   $("pads").classList.add("words");
+  $("volume").hidden = Math.max(...data.realDb) < 0.5;
+  $("matched").onclick = () => setVolume(false);
+  $("real").onclick = () => setVolume(true);
 }
 function setupRound() {
   heard = new Set();

@@ -304,6 +304,13 @@ mod with_effects {
         assert_eq!(s["what_their_words_meant"][1]["said"], "the chorus feels small");
         assert_eq!(s["what_their_words_meant"][1]["meant"], "less limiting");
 
+        // The page knows how loud each file really is.
+        let page = std::fs::read_to_string(d.join("nd/listen.html")).unwrap();
+        let start = page.find("\"realDb\":[").expect("real levels") + 9;
+        let real: Vec<f64> =
+            serde_json::from_str(&page[start..=start + page[start..].find(']').unwrap()]).unwrap();
+        assert!(real.iter().all(|r| *r > -0.01) && real.iter().any(|r| *r < 0.01), "{real:?}");
+
         // Starting over from the mix drops what earlier versions did.
         let v4 = ok(d, &["change", "nd", "--from", "original", "--sound", "brighter"]);
         assert_eq!(v4["version"]["from"], "original");
