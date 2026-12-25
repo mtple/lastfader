@@ -1,0 +1,68 @@
+artist = "Stereolab"
+title = "Metronomic Underground"
+year = 1996
+album = "Emperor Tomato Ketchup"
+versions = "The 2019 reissue was remastered from the original tapes under Tim Gane, aiming for more depth and detail with the same thick midrange."
+sound = "One hypnotic bass groove for almost eight minutes, with buzzing organ, tight drums and cool layered voices that slowly pile up. Most of the energy sits in a thick midrange."
+people = ["Tim Gane, guitar and remaster supervisor", "Bo Kondren, remastering engineer"]
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Bo Kondren of Calyx Mastering remastered this and six other albums from the original half-inch analogue tapes. Tim Gane oversaw the work."
+source = "https://www.analogplanet.com/content/stereolab-announce-deluxe-vinyl-reissues-tour"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Gane wanted the packed midrange left as it was. The improvements he asked for were detail, space and depth."
+source = "https://www.analogplanet.com/content/stereolab-announce-deluxe-vinyl-reissues-tour"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Most of the band's tapes were breaking down. The oldest were shedding and had to be baked before they could be played."
+source = "https://www.analogplanet.com/content/stereolab-announce-deluxe-vinyl-reissues-tour"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "A normal tape machine could have snapped the oldest tapes. Kondren had a special tape block made, with one playback head and almost no tension."
+source = "https://www.analogplanet.com/content/stereolab-announce-deluxe-vinyl-reissues-tour"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Baking did the tapes no harm that Gane can hear."
+source = "https://www.analogplanet.com/content/stereolab-announce-deluxe-vinyl-reissues-tour"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "The master tapes ran at 30 inches per second."
+source = "https://www.analogplanet.com/content/stereolab-announce-deluxe-vinyl-reissues-tour"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Each reissue is a three-LP set: two for the album, one for demos, alternate takes and unreleased mixes."
+source = "https://www.analogplanet.com/content/stereolab-announce-deluxe-vinyl-reissues-tour"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "The announcement calls the remastering digital, so the new vinyl was probably not cut straight from tape. 24-bit and 16-bit files were offered too."
+source = "https://www.analogplanet.com/content/stereolab-announce-deluxe-vinyl-reissues-tour"
+sure = "likely"
+
+[reading]
+mastering = ["fuller", "clearer", "open"]
+mix = ["Let one bass groove carry the whole song", "Build by adding layers, not by changing chords", "Leave the midrange crowded on purpose"]
+why = "The band's own brief for the remaster was to keep the dense midrange and add only detail and depth, so do not scoop the mids to make it sound modern."

@@ -1,0 +1,81 @@
+artist = "The Cure"
+title = "Pictures of You"
+year = 1989
+album = "Disintegration"
+sound = "A long, glistening intro of chorused guitar and low six-string bass over slow synth chords and steady drums. The voice arrives late, sad and set back in the haze."
+people = ["Robert Smith, producer, vocal, guitar, six-string bass and keyboards", "David M. Allen, producer and engineer", "Simon Gallup, bass", "Porl Thompson, guitar", "Roger O'Donnell, keyboards", "Boris Williams, drums", "Richard Sullivan and Roy Spong, engineers"]
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "There are two low voices here. A guitar writer hears Robert Smith's Fender Bass VI working against the bass line that Simon Gallup drives forward."
+source = "https://guitar.com/reviews/album/the-genius-of-disintegration-by-the-cure/"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "bass"
+text = "On the album the Bass VI went through an early-1980s Peavey head and a 4x12 cabinet. Mids were fully off, treble was high and bass was halfway."
+source = "https://guitar.com/reviews/album/the-genius-of-disintegration-by-the-cure/"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "guitar"
+text = "Smith once told Guitar Player that many sounds people take for heavy chorus are really instruments tuned slightly apart."
+source = "https://guitar.com/reviews/album/the-genius-of-disintegration-by-the-cure/"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "guitar"
+text = "A vinyl magazine describes this song's guitar as phased and soaked in chorus, inside a deeply layered texture."
+source = "https://longlivevinyl.net/2019/11/04/classic-album-the-cure-disintegration/"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "The synths move between only two chords, in the account of biographer Jeff Apter, with guitar and bass lines woven around each other."
+source = "https://en.wikipedia.org/wiki/Disintegration_(The_Cure_album)"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Demos came first, at drummer Boris Williams's house. One article counts 32 songs on a 16-track recorder, while another counts 40 ideas."
+source = "https://longlivevinyl.net/2019/11/04/classic-album-the-cure-disintegration/"
+sure = "disputed"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Smith remembers recording as a burst of two or three weeks in late autumn. An article's credits give November 1988 to February 1989 at Hook End."
+source = "https://www.rollingstone.com/music/music-features/cure-robert-smith-disintegration-interview-886034/"
+sure = "disputed"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "One article says the album was mixed at RAK Studios in London. We found no source that names who mixed or mastered it in 1989."
+source = "https://longlivevinyl.net/2019/11/04/classic-album-the-cure-disintegration/"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Smith handled the 2010 remaster himself. He says he hadn't listened to the album since making it."
+source = "https://www.rollingstone.com/music/music-features/cure-robert-smith-disintegration-interview-886034/"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "At over 70 minutes the album was too long for one LP in 1989, so two other songs were dropped. A 2016 double LP restored them."
+source = "https://www.radiox.co.uk/artists/the-cure/making-of-disintegration-album-1989-songs-meaning/"
+sure = "likely"
+
+[reading]
+mastering = ["smoother", "fuller"]
+mix = ["Two bass parts: one drives, one plays melody higher up", "Detune or chorus copies of a simple guitar line", "Hold two slow synth chords underneath", "Set the voice back in the layers"]
+why = "The weight comes from a six-string bass, detuned guitars and slow synths blended together, so a master should keep the low end round and not sharpen single parts."

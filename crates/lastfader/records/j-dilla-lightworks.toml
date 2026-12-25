@@ -1,0 +1,67 @@
+artist = "J Dilla"
+title = "Lightworks"
+year = 2006
+album = "Donuts"
+sound = "An old electronic jingle cut up over heavy, slightly off-center drums. Dusty, dull on top, and the whole track ducks and swells with the beat."
+people = ["J Dilla, producer", "Dave Cooley, mastering engineer"]
+
+[[facts]]
+stage = "mastering"
+about = "dynamics"
+text = "Cooley timed the release of a Crane Song STC-8 compressor to each track's tempo, so that the beats kept their dizzy pumping."
+source = "https://reverb.com/news/engineering-dilla-how-j-dillas-classic-albums-were-mixed-and-mastered"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "A GML equalizer lifted the top end without making it glossy. Cooley disliked shiny treble at the time."
+source = "https://reverb.com/news/engineering-dilla-how-j-dillas-classic-albums-were-mixed-and-mastered"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Cooley treated the album as nearly complete already and changed very little."
+source = "https://reverb.com/news/engineering-dilla-how-j-dillas-classic-albums-were-mixed-and-mastered"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Mastering took one day. Peanut Butter Wolf was in a hurry to release the album."
+source = "https://reverb.com/news/engineering-dilla-how-j-dillas-classic-albums-were-mixed-and-mastered"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "It reached him on a disc, either a CD-ROM or an audio CD. His memories of the job are about 15 years old."
+source = "https://reverb.com/news/engineering-dilla-how-j-dillas-classic-albums-were-mixed-and-mastered"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The running order was already worked out when the album arrived for mastering."
+source = "https://reverb.com/news/engineering-dilla-how-j-dillas-classic-albums-were-mixed-and-mastered"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The sample in this song impressed Cooley more than any other on the album."
+source = "https://reverb.com/news/engineering-dilla-how-j-dillas-classic-albums-were-mixed-and-mastered"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Dilla was in hospital while completing the album. Cooley hears it as a farewell and not mainly as something to sell."
+source = "https://reverb.com/news/engineering-dilla-how-j-dillas-classic-albums-were-mixed-and-mastered"
+sure = "yes"
+
+[reading]
+mastering = ["warmer", "smoother", "looser"]
+mix = ["Let the sample duck when the drums hit", "Keep the drums slightly off the grid", "Leave dust and rough edges in the sample", "Bounce the finished beat as one file"]
+why = "The mastering engineer timed his compressor to protect the pumping and added treble without gloss, so movement and a soft top matter more than polish."

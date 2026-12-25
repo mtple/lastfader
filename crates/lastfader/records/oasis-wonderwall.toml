@@ -1,0 +1,82 @@
+artist = "Oasis"
+title = "Wonderwall"
+year = 1995
+album = "(What's the Story) Morning Glory?"
+versions = "The 1995 CD, 2003 SACD and 2014 remaster are all heavily limited, with the SACD quieter, and Neil Dorfsman made a separate surround mix."
+sound = "Strummed acoustic guitars, a cello-like keyboard and shuffling drums, all pushed right up to the listener. Warm and dense, with hardly any quiet moments."
+people = ["Owen Morris, producer, mixer and mastering", "Noel Gallagher, producer and guitars", "Liam Gallagher, vocal", "Alan White, drums", "Paul 'Bonehead' Arthurs, Mellotron", "Ian Cooper and Andy 'Hippy' Baldwin, 2014 remaster"]
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Drums and bass went down first here, followed by three acoustic guitar parts from Noel. The album's usual routine began with his acoustic and a guide vocal."
+source = "https://www.soundonsound.com/techniques/classic-tracks-oasis-wonderwall"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "The cello part is Bonehead playing single root notes on a Mellotron, picked out by Morris. More synthetic strings were added during the mix."
+source = "https://www.soundonsound.com/techniques/classic-tracks-oasis-wonderwall"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Liam's lead comes from four takes edited together. An Eventide unit nudged the few notes that were slightly off."
+source = "https://www.soundonsound.com/techniques/classic-tracks-oasis-wonderwall"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Morris leaned hard on the soft limit in Apogee converters, repeating his Definitely Maybe method, to get high level without obvious distortion."
+source = "https://www.soundonsound.com/techniques/classic-tracks-oasis-wonderwall"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "On Definitely Maybe, Morris reckoned the soft limit bought him around 6 dB of extra level before it broke up."
+source = "https://www.oasis-recordinginfo.co.uk/owen-morris-how-i-mastered-morning-glory.html"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "The one change from the first album's mastering was EQ. Rented Neve 1081s replaced a TC Electronic unit, set as hot as each song would stand."
+source = "https://www.oasis-recordinginfo.co.uk/owen-morris-how-i-mastered-morning-glory.html"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Who mastered it is contested. A 1997 Oasis book names Abbey Road, but Morris says he did it himself at Orinoco Studios."
+source = "https://www.oasis-recordinginfo.co.uk/owen-morris-how-i-mastered-morning-glory.html"
+sure = "disputed"
+
+[[facts]]
+stage = "mastering"
+about = "dynamics"
+text = "The Dynamic Range Database average quoted for the album is 5, between a low of 3 and a high of 10. The article doesn't say which edition."
+source = "https://darko.audio/2014/10/oasis-whats-the-story-with-the-brickwalling-glory/"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "One reviewer checked Some Might Say and found the 2014 remaster and the 2003 SACD both brickwalled, the SACD being quieter. A 1995 Japanese single had more range."
+source = "https://darko.audio/2014/10/oasis-whats-the-story-with-the-brickwalling-glory/"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "Neil Dorfsman, who mixed the surround version, says the heavy compression was in the stereo mix and not on the tapes. He found the stereo drums small."
+source = "https://www.oasis-recordinginfo.co.uk/neil-dorfsman-on-remixing-morning-glory-in-5-1-for-super-audio-c.html"
+sure = "yes"
+
+[reading]
+mastering = ["louder", "forward", "fuller"]
+mix = ["Stack several acoustic takes", "Use a simple low cello line instead of a pad", "Keep the drums behind the guitars", "Expect density to replace dynamics"]
+why = "Morris treated mastering as a way to add level and thickness, and an average dynamic range of 5 shows how much movement that cost."

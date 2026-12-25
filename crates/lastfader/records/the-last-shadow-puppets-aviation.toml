@@ -1,0 +1,81 @@
+artist = "The Last Shadow Puppets"
+title = "Aviation"
+year = 2016
+album = "Everything You've Come to Expect"
+sound = "Fast, dramatic guitar pop with a driving low end and sweeping strings behind two singers. Loud and dense, but the kick and bass still push."
+people = ["James Ford, producer and drummer", "Tchad Blake, mixer", "Brian Lucey, mastering engineer"]
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Ford says most of the album was tracked live at Shangri-La in Malibu, with him on drums, Zach Dawes on bass, and Alex Turner and Miles Kane on guitars."
+source = "https://www.mixonline.com/?p=17718"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Vocals and keys were added afterward. Strings and horns took a couple of days in Los Angeles, with most arrangements by Owen Pallett."
+source = "https://www.mixonline.com/?p=17718"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Lucey says Blake typically runs mixes through a lot of limiters, for the sound they add and not to raise the level."
+source = "https://sonicscoop.com/?p=61027"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "dynamics"
+text = "Lucey used no compression at all on this song. He says he rarely does, and then only to shape the sound or add punch."
+source = "https://sonicscoop.com/?p=61027"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Lucey asks clients for a single finished stereo mix and declines stems or alternate vocal levels."
+source = "https://sonicscoop.com/?p=61027"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "His chain includes a Fairman equalizer full of tubes and a Focusrite Blue with upgraded chips."
+source = "https://sonicscoop.com/?p=61027"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Clipping is part of his method. It happens in hardware, in the same step that turns the analog signal back into digital."
+source = "https://sonicscoop.com/?p=61027"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "bass"
+text = "Lucey and Blake both go for bass that hits hard. Lucey can shape it with an Elysia Alpha compressor, which he also uses for light mid-side work."
+source = "https://sonicscoop.com/?p=61027"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "He picks a converter filter to suit each record, and finds that minimum-phase ones make hits sound faster and more modern."
+source = "https://sonicscoop.com/?p=61027"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "In Lucey's view, loudness must not come at the cost of physical movement from the speakers."
+source = "https://sonicscoop.com/?p=61027"
+sure = "yes"
+
+[reading]
+mastering = ["louder", "punchier", "fuller"]
+mix = ["Use limiters for their sound, not for level", "Settle the vocal level before mastering", "Track the band together, add strings later"]
+why = "The density was already in the mix, so mastering got its level from clipping and EQ with no compression, which kept the low end moving."

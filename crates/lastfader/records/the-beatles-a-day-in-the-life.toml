@@ -1,0 +1,82 @@
+artist = "The Beatles"
+title = "A Day in the Life"
+year = 1967
+album = "Sgt. Pepper's Lonely Hearts Club Band"
+versions = "Mono and stereo are separate mixes, and the mono had far more time and care."
+sound = "A lonely, echoing voice over piano and deep drums, twice swallowed by an orchestra climbing out of control. It goes from near silence to overwhelming and back."
+people = ["George Martin, producer", "Geoff Emerick, recording engineer and mixer", "Richard Lush, engineer on the stereo mix", "Ken Townsend, engineer who linked the tape machines", "Harry Moss, cutting engineer"]
+
+[[facts]]
+stage = "playing"
+about = "dynamics"
+text = "George Martin scored the climb as a 24-bar slide upwards, and told the half-size orchestra not to listen to one another."
+source = "https://www.muzines.co.uk/articles/assault-on-pepper/11445"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The orchestra needed a second four-track. Ken Townsend made it follow the first by using a recorded 50 Hz tone to drive it."
+source = "https://www.muzines.co.uk/articles/assault-on-pepper/11445"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The two machines never locked perfectly. Emerick says one of the orchestra tracks is slightly out of time."
+source = "https://www.audiotechnology.audiotechnology.com/features/a-day-in-the-life-of-geoff-emerick"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "dynamics"
+text = "Emerick kept pushing the faders up as the last piano chord died away, stretching it to 42 seconds."
+source = "https://www.muzines.co.uk/articles/assault-on-pepper/11445"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "guitar"
+text = "In the second verse a compressor makes the acoustic guitar swell and duck."
+source = "https://www.muzines.co.uk/articles/assault-on-pepper/11445"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "Mixing the album took three weeks in mono, then three days in stereo without the band. Emerick points listeners to the mono."
+source = "https://www.muzines.co.uk/articles/assault-on-pepper/11445"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Emerick wrote on the tape box that the album must be cut flat: no equalization and no compression. EMI told him off for not saying please."
+source = "https://www.muzines.co.uk/articles/assault-on-pepper/11445"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "bass"
+text = "That went against habit. EMI's cutting normally held back deep bass and sharp S sounds, since recalling a hit record cost so much."
+source = "https://www.audiotechnology.audiotechnology.com/features/a-day-in-the-life-of-geoff-emerick"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Harry Moss cut the run-out groove loop blind and needed several tries. A master couldn't be played, so only a test pressing could show whether it worked."
+source = "https://beatlesbible.com/1967/04/21/recording-mixing-only-a-northern-song-sgt-pepper-run-out-groove"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Buyers of the earliest US and Canadian copies got neither the loop nor the 15 kHz tone aimed at dogs."
+source = "https://beatlesbible.com/1967/04/21/recording-mixing-only-a-northern-song-sgt-pepper-run-out-groove"
+sure = "likely"
+
+[reading]
+mastering = ["open", "quieter"]
+mix = ["Leave a lot of room before the loud part", "Let the drums duck the acoustic guitar through a compressor", "Balance it in mono first", "Ride the fader up into the last chord's tail"]
+why = "The band's engineer asked for no processing at the cut, and the song depends on its full climb."

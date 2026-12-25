@@ -1,0 +1,67 @@
+artist = "Kendrick Lamar"
+title = "HUMBLE."
+year = 2017
+album = "DAMN."
+sound = "A blunt piano figure, a huge low kick and a dry vocal right at the front. Very few parts, each one hard-edged and easy to hear."
+people = ["Mike WiLL Made-It, producer", "Mike Bozzi, mastering engineer"]
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "In a filmed session on this song, Mike Bozzi makes small, exact EQ changes, with attention on the vocal."
+source = "https://mixwiththemasters.com/videos/mike-bozzi-kendrick-lamar-humble/part/2"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Across the filmed series, he matches the loudness of his master and the untouched mix before comparing them."
+source = "https://mixwiththemasters.com/videos/mike-bozzi-kendrick-lamar-humble/part/2"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "dynamics"
+text = "His reasons for nearly always leaving compression out of mastering are part of the session."
+source = "https://mixwiththemasters.com/videos/mike-bozzi-kendrick-lamar-humble/part/2"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "stereo"
+text = "Stereo widening is another thing he mostly avoids."
+source = "https://mixwiththemasters.com/videos/mike-bozzi-kendrick-lamar-humble/part/2"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "vocal"
+text = "De-essing, gentle saturation and limiting are also covered in the session. The public page doesn't give his settings."
+source = "https://mixwiththemasters.com/videos/mike-bozzi-kendrick-lamar-humble/part/2"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "The page says he aims for modern loudness that still suits the music. It gives no number."
+source = "https://mixwiththemasters.com/videos/mike-bozzi-kendrick-lamar-humble/part/2"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Mike WiLL made the beat with Gucci Mane in mind, then played it to Kendrick Lamar instead."
+source = "https://www.npr.org/sections/therecord/2017/04/25/525450544/how-mike-will-made-it-and-kendrick-lamar-created-the-years-most-urgent-music-yet"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "tone"
+text = "Mike WiLL hears N.W.A, Dr. Dre and Eminem in the beat, and says it felt urgent."
+source = "https://www.npr.org/sections/therecord/2017/04/25/525450544/how-mike-will-made-it-and-kendrick-lamar-created-the-years-most-urgent-music-yet"
+sure = "yes"
+
+[reading]
+mastering = ["forward", "clearer", "louder"]
+mix = ["Very few parts, each with its own range", "Vocal dry and in front", "Get punch in the mix, not from master compression", "Keep the kick and bass in the center"]
+why = "The mastering engineer relied on small EQ moves around the vocal with little compression or widening, so the impact has to be in the beat and mix already."

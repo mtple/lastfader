@@ -1,0 +1,74 @@
+artist = "Khruangbin"
+title = "Maria También"
+year = 2018
+album = "Con Todo El Mundo"
+sound = "A quick, dry funk groove with a tight unhurried kit, round bass and a reverb-soaked surf guitar playing the tune. Very few parts, a lot of air, and a narrow, old-record feel."
+people = ["Steve Christensen, producer and recording engineer", "Mark Speer, guitar and mixing", "Laura Lee Ochoa, bass", "Donald Johnson, drums"]
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Steve Christensen's early recordings of the band were live in a barn with mics close by. He let the instruments leak into each other."
+source = "https://musictech.net/features/khruangbin-steven-christensen-mordechai-interview/"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "Christensen says he has never used a condenser mic on this band, for instruments or voices. Dynamic mics do everything."
+source = "https://musictech.net/features/khruangbin-steven-christensen-mordechai-interview/"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "His kit setup is a D20 on kick, a 441 and a 421 on snare, SM57s on toms and a single AKG D19 overhead."
+source = "https://musictech.net/features/khruangbin-steven-christensen-mordechai-interview/"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "The drums are captured in mono and stay mono in the finished mix. There is no stereo overhead pair."
+source = "https://tapeop.com/interviews/162/khruangbin"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "bass"
+text = "Laura Lee Ochoa's bass goes in through a DI and a dynamic mic. It is the only thing Christensen compresses, and just lightly."
+source = "https://musictech.net/features/khruangbin-steven-christensen-mordechai-interview/"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "Christensen told MusicTech he prints spring reverb and tape delay while the band plays, then adds touches later. In Tape Op, reverb and delay choices come afterwards."
+source = "https://musictech.net/features/khruangbin-steven-christensen-mordechai-interview/"
+sure = "disputed"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "Speer recorded a clap in the barn and turned it into a reverb, which puts the barn's sound back into mixes."
+source = "https://tapeop.com/interviews/162/khruangbin"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Speer works the desk first and shapes the sound, drawing on dub. Christensen then refines what he has done."
+source = "https://musictech.net/features/khruangbin-steven-christensen-mordechai-interview/"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "For the next album, Mordechai, Christensen brought in his baffles and got a tighter sound. The early sessions had no isolation."
+source = "https://musictech.net/features/khruangbin-steven-christensen-mordechai-interview/"
+sure = "yes"
+
+[reading]
+mastering = ["warmer", "narrower", "open", "quieter"]
+mix = ["Track the trio live in one room", "Keep drums mono, with one overhead", "Use dynamic mics everywhere", "Compress the bass lightly and little else", "Save long spring reverb for the guitar"]
+why = "Mono drums, dynamic mics, room spill and very light compression all point to a narrow, relaxed record, so loud or wide mastering would work against it."

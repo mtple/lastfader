@@ -1,0 +1,75 @@
+artist = "Buddy Holly and the Crickets"
+title = "That'll Be the Day"
+year = 1957
+album = "The Chirping Crickets"
+versions = "Two recordings exist: a reverb-heavy Nashville one from 1956 with an unusually high vocal, and the relaxed 1957 Clovis demo that became the hit."
+sound = "A small band in one small room, in mono, with guitar and voice right at the front. Loose, bright and friendly, with just enough echo to make it feel bigger."
+people = ["Norman Petty, producer and engineer of the Clovis version", "Bob Thiele, who got it released on Brunswick", "Owen Bradley, whose Nashville studio made the 1956 version"]
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "It was the B-side of a demo session. The planned A-side took hours, but the band knew this one and needed only two takes."
+source = "https://www.mixonline.com/recording/classic-tracks-buddy-holly-thatll-be-day-366251"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "Larry Welborn, who wasn't a Cricket, played bass. A couple of years passed before he learned he was on the hit."
+source = "https://www.mixonline.com/recording/classic-tracks-buddy-holly-thatll-be-day-366251"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "Gary and Ramona Tollett sang the backing parts. Credit came only with much later reissues."
+source = "https://www.mixonline.com/recording/classic-tracks-buddy-holly-thatll-be-day-366251"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Everyone played on the main floor of a 20 by 24 foot room that Petty built by hand, with curved walls and no parallel surfaces."
+source = "https://www.mixonline.com/recording/classic-tracks-buddy-holly-thatll-be-day-366251"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Petty's echo chamber was the tiled attic of the service station next door. He altered his five-channel Altec mixer to feed it."
+source = "https://www.mixonline.com/recording/classic-tracks-buddy-holly-thatll-be-day-366251"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The main recorder was a mono Ampex 350. A second one played tape back when overdubs were layered on."
+source = "https://www.mixonline.com/recording/classic-tracks-buddy-holly-thatll-be-day-366251"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Petty worked at night, when street traffic was quieter and the mains supply steadier."
+source = "https://www.mixonline.com/recording/classic-tracks-buddy-holly-thatll-be-day-366251"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The hit is the demo itself. Roulette and Columbia passed on it before Brunswick issued it in May 1957."
+source = "https://www.mixonline.com/recording/classic-tracks-buddy-holly-thatll-be-day-366251"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "The Nashville recording of July 1956 is pitched higher than Holly usually sang, with plenty of reverb on it."
+source = "https://www.mixonline.com/recording/classic-tracks-buddy-holly-thatll-be-day-366251"
+sure = "likely"
+
+[reading]
+mastering = ["narrower", "brighter", "forward"]
+mix = ["Record the band together in one small, lively room", "Guitar and vocal share the front", "Echo from a real tiled space, kept short", "Stop at the second good take"]
+why = "Two takes, one floor and a mono recorder explain why it sounds like a band rather than a production."

@@ -1,0 +1,54 @@
+artist = "Fela Kuti and Afrika 70"
+title = "Zombie"
+year = 1976
+album = "Zombie"
+versions = "The 2010 Knitting Factory reissue adds two tracks, one of them a 1978 concert recording from Berlin, so the disc as a whole doesn't have one sound."
+sound = "A long, fast, clipped march with interlocking guitars, restless drums and blaring horns, played by a full live band. The shouted vocal and the women's replies ride on top."
+people = ["Fela Kuti, writer, producer and mixer", "Tony Allen, drums", "Femi Kuti, son, who joined the band in 1979 and describes how Fela worked"]
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Fela usually played a new song on stage for about two years before taping it, and stopped performing it afterwards, says his son Femi."
+source = "https://tapeop.com/interviews/173/fela-kuti"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "dynamics"
+text = "Femi says songs were taught in layers. Bass, guitars and keyboard took about a week, then came percussion, then horns, then more rehearsal."
+source = "https://tapeop.com/interviews/173/fela-kuti"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "According to Femi, the whole band was recorded playing together. Fela might then redo a solo, the chorus or his own part if it bothered him."
+source = "https://tapeop.com/interviews/173/fela-kuti"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Femi says his father produced every one of his albums and did the mixing too. He joined after this record, so he speaks of Fela's usual method."
+source = "https://tapeop.com/interviews/173/fela-kuti"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Who created the drum patterns is argued over. Tony Allen often gets the credit, but Femi insists Fela gave every player their part."
+source = "https://tapeop.com/interviews/173/fela-kuti"
+sure = "disputed"
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "Critic Chris May hears soldiers marching in the band's rhythm, with Fela giving out orders and a women's chorus replying every time."
+source = "https://www.allaboutjazz.com/part-11-knitting-factory-releases-fela-kuti-zombie-batch-fela-kuti-by-chris-may"
+sure = "likely"
+
+[reading]
+mastering = ["forward", "looser", "punchier"]
+mix = ["Record the full band in one room and keep the bleed", "Rehearse the groove in layers before recording", "Keep guitars thin and interlocking so the drums stay clear", "Lead and answering vocals on top, both dry"]
+why = "The energy is a well-drilled band playing at once, so the master should push the mids forward and leave the looseness in."

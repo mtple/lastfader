@@ -1,0 +1,68 @@
+artist = "Unknown Mortal Orchestra"
+title = "So Good at Being in Trouble"
+year = 2013
+album = "II"
+versions = "Joe Lambert's remaster corrects phase and bass faults that the mix had left behind."
+sound = "A gentle soul ballad that sounds like a worn cassette: small dry drums, warbling clean guitar and a high, close voice. The lows are soft and the top is rolled off."
+people = ["Ruban Nielson, writer, vocal, guitar and mixer", "Kody Nielson, drums", "Joe Lambert, remastering engineer"]
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "For this album, Kody Nielson's beats went straight into a tape machine through its built-in microphone, before the songs were written around them."
+source = "https://www.musicradar.com/news/unknown-mortal-orchestra-interview"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "Early Pro Tools recordings struck Ruban Nielson as thin and lifeless. He came to think tape was the missing part."
+source = "https://www.musicradar.com/news/unknown-mortal-orchestra-interview"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "One of his tricks is to pile up several basic Pro Tools EQs, then print the result to tape."
+source = "https://www.musicradar.com/news/unknown-mortal-orchestra-interview"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "He owned a single 500-series EQ and ran the whole album mix through it, without ever listening to its two channels one at a time."
+source = "https://www.musicradar.com/news/unknown-mortal-orchestra-interview"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "Looking back, he warns that bass panned to one side sounds bad and can throw the needle, and that phase clashes make parts of the sound vanish."
+source = "https://www.musicradar.com/news/unknown-mortal-orchestra-interview"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Joe Lambert had to repair phase and bass faults, left by that mixing method, when he remastered the album."
+source = "https://www.musicradar.com/news/unknown-mortal-orchestra-interview"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Bob Ludwig, who has mastered much of the later work, was not keen on how hard Nielson crushed it with the OTT limiter."
+source = "https://www.musicradar.com/news/unknown-mortal-orchestra-interview"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "guitar"
+text = "Nielson's guitar sound starts from a Fuzz Face and a Uni-Vibe, the same pairing Jimi Hendrix is known for."
+source = "https://www.musicradar.com/news/unknown-mortal-orchestra-interview"
+sure = "yes"
+
+[reading]
+mastering = ["warmer", "darker", "smoother", "quieter"]
+mix = ["Record drums with one cheap mic into tape", "Keep the bass in the centre", "Check the mix in mono for phase loss", "Use slow vibrato on a clean guitar", "Take loudness plugins off before mastering"]
+why = "The worn sound was recorded in with a tape machine's own mic, while the mix's phase and bass faults had to be repaired, so a master should stay soft and check mono first."

@@ -2,8 +2,9 @@ artist = "Pink Floyd"
 title = "Time"
 year = 1973
 album = "The Dark Side of the Moon"
+versions = "On the 2003 hybrid SACD, the CD layer is louder and more limited than the stereo SACD layer."
 sound = "Clocks, a long tuned-drum introduction, then a wide, hard-hitting verse and a soaring guitar solo. Big changes in level from one section to the next."
-people = ["Pink Floyd, producers", "Alan Parsons, recording engineer", "Chris Thomas, mixer with the band"]
+people = ["Pink Floyd, producers", "Alan Parsons, recording engineer", "Chris Thomas, mixer with the band", "James Guthrie and Doug Sax, 1992 remaster"]
 
 [[facts]]
 stage = "recording"
@@ -67,6 +68,20 @@ about = "other"
 text = "The album's mix is credited to the band and Chris Thomas. Parsons is credited as engineer, and usually let the band take the lead at that point."
 source = "https://musictech.com/guides/essential-guide/landmark-productions-pink-floyd-the-dark-side-of-the-moon/"
 sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Stereophile's graphs of the 2003 hybrid disc suggest light limiting on the CD layer. It plays louder and more congested than the stereo SACD layer."
+source = "https://stereophile.com/content/recording-june-2003-dark-side-moon"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "For the 1992 remaster, James Guthrie and Doug Sax used the original tape and checked it against older vinyl and CDs. Guthrie hears it as closer to the UK LP."
+source = "https://www.brain-damage.co.uk/pink-floyd-producers-interviews/james-guthrie-and-doug-sax-1992-ice-mag.html"
+sure = "yes"
 
 [reading]
 mastering = ["open", "wider", "quieter"]

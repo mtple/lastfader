@@ -4,7 +4,7 @@ year = 2010
 album = "My Beautiful Dark Twisted Fantasy"
 versions = "The album version runs 9:07; the 5:39 single is far shorter."
 sound = "One bare piano note opens into heavy drums, rough cello and strings. The long ending buries a wordless voice in distortion."
-people = ["Kanye West, producer", "Emile Haynie, producer", "Jeff Bhasker, producer and keyboards", "Mike Dean, producer"]
+people = ["Kanye West, producer", "Emile Haynie, producer", "Jeff Bhasker, producer and keyboards", "Mike Dean, producer", "Vlado Meller, mastering engineer"]
 
 [[facts]]
 stage = "playing"
@@ -54,6 +54,20 @@ about = "other"
 text = "Recording is credited to 2010 at Avex in Honolulu."
 source = "https://en.wikipedia.org/wiki/Runaway_(Kanye_West_song)"
 sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Vlado Meller's discography includes the mastering of this album."
+source = "https://www.wikiwand.com/en/articles/Vlado_Meller"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Meller says the artist and their team choose how loud a record ends up, not him. He was speaking generally, not about this album."
+source = "https://www.soundonsound.com/people/vlado-meller"
+sure = "yes"
 
 [reading]
 mastering = ["fuller", "warmer", "open"]

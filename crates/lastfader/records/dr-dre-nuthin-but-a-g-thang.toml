@@ -1,0 +1,68 @@
+artist = "Dr. Dre"
+title = "Nuthin' but a 'G' Thang"
+year = 1992
+album = "The Chronic"
+versions = "Several remastered editions exist, and one is described as having enhanced stereo."
+sound = "Slow, smooth and deep: a rolling bass line, a high whining synth and clear, relaxed voices. Polished and uncluttered compared with the sample collages of a few years before."
+people = ["Dr. Dre, producer and mixer", "Snoop Dogg, guest vocal", "Colin Wolfe, bass and keyboards", "Chris 'The Glove' Taylor, credited mixer and drum programmer", "Greg Royal, engineer and mixer", "Bernie Grundman, mastering engineer"]
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The groove starts from a Leon Haywood record. Warren G was the one who brought it in."
+source = "https://reverb.com/news/when-hip-hop-went-hi-fi"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "The bass line and synth are live playing by Colin Wolfe, not samples. Percussion was Dre's part."
+source = "https://reverb.com/news/when-hip-hop-went-hi-fi"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "The kick has an 808 layered into it for extra weight, Wolfe says. That was Dre's addition."
+source = "https://reverb.com/news/when-hip-hop-went-hi-fi"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Samples are sparse on the album, often just one in a song. Live bass, keys, guitar and flute do the rest."
+source = "https://www.wikiwand.com/en/articles/The_Chronic"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "The desk at SOLAR Records' studio was an SSL 4052 E, one of the 4000 E family."
+source = "https://reverb.com/news/when-hip-hop-went-hi-fi"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Mix credit is unclear. Taylor is named on the sleeve, yet says Dre himself sat at the desk and mixed more of the album than he did."
+source = "https://reverb.com/news/when-hip-hop-went-hi-fi"
+sure = "disputed"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Mastering was done at Bernie Grundman's studio in Hollywood, and Grundman himself holds the credit."
+source = "https://www.wikiwand.com/en/articles/The_Chronic"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "stereo"
+text = "The album was reissued three times, and the DualDisc is described as having enhanced stereo. Copies may not all sound alike."
+source = "https://www.wikiwand.com/en/articles/The_Chronic"
+sure = "likely"
+
+[reading]
+mastering = ["smoother", "fuller", "clearer"]
+mix = ["Replay the sample's part with real players", "Put a low 808 under the kick", "One high synth line, plenty of space around it", "Few parts at once, voices clear on top"]
+why = "Played bass, a doubled kick and few samples leave clean space, so a master should aim for smooth weight and clarity over grit."

@@ -3,7 +3,7 @@ title = "Back to Black"
 year = 2006
 album = "Back to Black"
 sound = "A 1960s girl-group sound with modern weight: pounding piano, roomy drums, reverb-soaked tambourine, dark strings and a close, up-front voice."
-people = ["Mark Ronson, producer", "Gabriel Roth, recording engineer at Daptone", "Tom Elmhirst, mixer", "Chris Elliot, string arranger"]
+people = ["Mark Ronson, producer", "Gabriel Roth, recording engineer at Daptone", "Tom Elmhirst, mixer", "Chris Elliot, string arranger", "Stuart Hawkes, mastering engineer"]
 
 [[facts]]
 stage = "playing"
@@ -73,6 +73,20 @@ stage = "recording"
 about = "other"
 text = "Orchestral parts were added in London without telling Winehouse, who disliked strings. She came round after hearing them."
 source = "https://www.musicradar.com/news/the-making-of-amy-winehouses-back-to-black-damn-i-wish-it-did-take-longer-because-i-would-have-more-memories"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Stuart Hawkes mastered the single Rehab first, and the label then gave him the whole album. He considers it his most successful mastering job."
+source = "https://www.redbullmusicacademy.com/lectures/stuart-hawkes-wino-made-me-do-it"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "For the tenth anniversary, Miles Showell at Abbey Road restored and remastered the album and cut the vinyl at half speed."
+source = "https://www.abbeyroad.com/engineer/Miles-Showell"
 sure = "yes"
 
 [reading]

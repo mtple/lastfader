@@ -1,0 +1,82 @@
+artist = "The Jimi Hendrix Experience"
+title = "All Along the Watchtower"
+year = 1968
+album = "Electric Ladyland"
+versions = "Masterings differ: Eddie Kramer disowns the first one and prefers his own from 1997."
+sound = "Driving acoustic strum underneath, with electric guitars that slide, echo and move across the speakers. Wide and dramatic, but the rhythm never blurs."
+people = ["Jimi Hendrix, producer and mixer", "Eddie Kramer, recording engineer, mixer and mastering engineer for the 1997 reissue"]
+
+[[facts]]
+stage = "playing"
+about = "guitar"
+text = "It started acoustic: Hendrix on six-string, Dave Mason on 12-string, Mitch Mitchell on drums. Kramer counts about 27 takes."
+source = "https://www.soundonsound.com/techniques/classic-tracks-jimi-hendrix-experience-all-along-watchtower"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "Noel Redding had walked out, so Hendrix played bass himself. Kramer describes the tone as round, without any top end."
+source = "https://www.soundonsound.com/techniques/classic-tracks-jimi-hendrix-experience-all-along-watchtower"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "Brian Jones joined on piano around take 21. He was out of time and lasted two takes."
+source = "https://www.soundonsound.com/techniques/classic-tracks-jimi-hendrix-experience-all-along-watchtower"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "Kramer's principle for Hendrix's amp was one ribbon and one condenser microphone. He names a Beyer M160 and a Neumann U67, but isn't sure both were used."
+source = "https://www.soundonsound.com/techniques/classic-tracks-jimi-hendrix-experience-all-along-watchtower"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "Kramer credits the near absence of hiss to recording very hot onto tape, which also added compression."
+source = "https://www.soundonsound.com/techniques/classic-tracks-jimi-hendrix-experience-all-along-watchtower"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The song moved through three machines: four-track in London, then 12-track and 16-track in New York."
+source = "https://www.soundonsound.com/techniques/classic-tracks-jimi-hendrix-experience-all-along-watchtower"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "Hendrix and Kramer mixed it together, with plenty of panning and the pop charts in mind."
+source = "https://www.soundonsound.com/techniques/classic-tracks-jimi-hendrix-experience-all-along-watchtower"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "stereo"
+text = "Kramer says Columbia's cutting staff ruined the first mastering, because they did not know how to treat the phase effects in the mix."
+source = "https://www.soundonsound.com/techniques/classic-tracks-jimi-hendrix-experience-all-along-watchtower"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Hendrix was kept out of the mastering session, which annoyed him, according to Kramer."
+source = "https://www.soundonsound.com/techniques/classic-tracks-jimi-hendrix-experience-all-along-watchtower"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Warners later mastered the album again. Kramer did it himself for MCA in 1997, and rates that version above all the others."
+source = "https://www.soundonsound.com/techniques/classic-tracks-jimi-hendrix-experience-all-along-watchtower"
+sure = "yes"
+
+[reading]
+mastering = ["wider", "punchier", "clearer"]
+mix = ["Acoustic strum as the engine, tucked low", "Round bass with the top rolled off", "Pan the lead guitar by hand, section by section", "Compress and add reverb while recording", "Check the phase effects in mono"]
+why = "The width comes from panning and phase tricks, which the first mastering damaged, so protect the sides."

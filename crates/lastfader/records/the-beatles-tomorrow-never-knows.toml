@@ -1,0 +1,82 @@
+artist = "The Beatles"
+title = "Tomorrow Never Knows"
+year = 1966
+album = "Revolver"
+versions = "Mono and stereo differ in the loops and guitar. The very first UK mono pressing also has a different mono mix from all later copies."
+sound = "One droning chord, a thudding drum pattern that never changes, and a voice from somewhere else, with tape sounds swooping past. Heavy, hypnotic and strange."
+people = ["George Martin, producer", "Geoff Emerick, recording engineer"]
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "On his first day in charge, Geoff Emerick put microphones close to the drums. EMI rules required at least 18 inches from the kick."
+source = "https://www.audiotechnology.audiotechnology.com/features/a-day-in-the-life-of-geoff-emerick"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Lennon's vocal runs through a Leslie, the rotating speaker made for organs, plus echo. Emerick says nobody there had tried it."
+source = "https://www.audiotechnology.audiotechnology.com/features/a-day-in-the-life-of-geoff-emerick"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The whole thing fits on four tracks, begun on April 6, 1966 and added to on April 7 and 22."
+source = "https://www.columbia.edu/~brennan/beatles/var-1966.html"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "It was mixed to mono twelve times: nine attempts in late April and three more in early June."
+source = "https://www.the-paulmccartney-project.com/album/revolver-uk-mono-2/"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "In mono the tape loops switch in and out almost at once. The stereo version fades in on them."
+source = "https://www.columbia.edu/~brennan/beatles/var-1966.html"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "guitar"
+text = "The mono break has a fuller, more treated guitar. A feedback whistle at the second vocal section is only in stereo."
+source = "https://www.columbia.edu/~brennan/beatles/var-1966.html"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "The earliest UK mono pressing, matrix XEX 606-1, has a different mix, remix 11. Copies marked 606-2 or 606-3 have the usual one."
+source = "https://www.columbia.edu/~brennan/beatles/var-1966.html"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "George Martin had second thoughts and switched to remix 8. Every later mono release follows that choice."
+source = "https://www.the-paulmccartney-project.com/album/revolver-uk-mono-2/"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "vocal"
+text = "On remix 11 the effects sit further behind the voice, and more piano is heard because the ending runs on a little."
+source = "https://www.columbia.edu/~brennan/beatles/var-1966.html"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "For quick drum sounds around Revolver, Emerick ran the kit in mono through a Fairchild limiter. The interview doesn't tie this to a particular song."
+source = "https://moderndrummer.com/?p=121807"
+sure = "yes"
+
+[reading]
+mastering = ["darker", "fuller", "tighter"]
+mix = ["Close microphones on the drums, then a limiter across the kit", "Rotating-speaker effect on the vocal", "Bring loops in and out abruptly", "Hold one chord and let texture do the changing"]
+why = "Close microphones and a limiter give the drums their weight, so keep the low end dense and steady."

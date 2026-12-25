@@ -5,6 +5,7 @@ album = "Currents"
 sound = "A long psychedelic disco groove with thick synths, dreamy vocals and compressed drums. Halfway through it sticks like a scratched CD, then slams back in."
 people = [
   "Kevin Parker, writer, performer, producer and mixer",
+  "Greg Calbi, mastering engineer",
 ]
 
 [[facts]]
@@ -75,6 +76,20 @@ stage = "mixing"
 about = "dynamics"
 text = "He makes some of the album's intros and verses sound small and lo-fi so that the full-range chorus feels bigger."
 source = "https://audiotechnology.com/?p=32047"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Greg Calbi mastered the album in New York. Parker's session with him came one day after this song was released as the first single."
+source = "https://en.wikipedia.org/wiki/Currents_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "bass"
+text = "Calbi tends to bring out the bass, above all when it carries a melody. He was speaking generally, not about this song."
+source = "https://www.rollingstone.com/music/music-features/greg-calbi-mastering-engineer-interview-1241594/"
 sure = "yes"
 
 [reading]

@@ -1,0 +1,74 @@
+artist = "Mac DeMarco"
+title = "Chamber of Reflection"
+year = 2014
+album = "Salad Days"
+sound = "A slow, wobbling synth melody over a plain bass and small, dry drums, with a sleepy vocal in the haze. Lonely and soft, with no sharp edges."
+people = ["Mac DeMarco, producer, recording engineer and mixer", "Josh Bonati, mastering engineer"]
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "The song is built on The Word 2, a piece by the Japanese musician Shigeo Sekito."
+source = "https://stereogum.com/2256847/mac-demarco-salad-days-turns-10/reviews/the-anniversary"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The album has no backing band: DeMarco is the only player."
+source = "https://stereogum.com/2256847/mac-demarco-salad-days-turns-10/reviews/the-anniversary"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "The album was made in a tiny room without windows in his Brooklyn apartment. One reviewer finds that some of its songs sound much bigger than that."
+source = "https://stereogum.com/2256847/mac-demarco-salad-days-turns-10/reviews/the-anniversary"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "The album was made on a Fostex A-8, an eight-channel tape machine. Only six channels still worked by the end."
+source = "https://happymag.tv/engineering-the-sound-mac-demarcos-salad-days/"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "His chain-smoking near the reels warped the tape, according to two articles."
+source = "https://stereogum.com/2256847/mac-demarco-salad-days-turns-10/reviews/the-anniversary"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "The album's synth was a vintage Roland Juno-60. A Focusrite ISA One served as preamp."
+source = "https://happymag.tv/engineering-the-sound-mac-demarcos-salad-days/"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "Chorus, flanging and delay on the album came from an Alesis Microverb 4, a basic effects unit."
+source = "https://happymag.tv/engineering-the-sound-mac-demarcos-salad-days/"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "With so few tape channels, the drums were grouped together, so they sound narrow in the mix."
+source = "https://happymag.tv/engineering-the-sound-mac-demarcos-salad-days/"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "DeMarco mixed the album himself, and Josh Bonati mastered it in Brooklyn. We found no account of Bonati's settings."
+source = "https://happymag.tv/engineering-the-sound-mac-demarcos-salad-days/"
+sure = "likely"
+
+[reading]
+mastering = ["warmer", "smoother", "darker"]
+mix = ["One synth melody in charge", "Chorus and slight pitch wobble", "Drums grouped, narrow and small", "Commit to a few tracks"]
+why = "Worn tape, a basic effects unit and narrow drums make the softness, so a master should keep the top rounded and not try to widen or sharpen it."

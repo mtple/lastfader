@@ -1,0 +1,67 @@
+artist = "Joy Division"
+title = "She's Lost Control"
+year = 1979
+album = "Unknown Pleasures"
+sound = "Cold and spacious, with clipped drums that hiss and snap, a high melodic bass and a distant, echoing voice. Each sound seems to be in its own separate room."
+people = ["Martin Hannett, producer", "Stephen Morris, drums", "Peter Hook, bass", "Bernard Sumner, guitar", "Ian Curtis, vocal"]
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Stephen Morris had to play his kit one drum at a time, so that Hannett could shape every sound on its own."
+source = "https://vintageking.com/blogs/making-of/joy-divisions-unknown-pleasures"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "What sounds like a synthetic hi-hat on this song is a spray can."
+source = "https://vintageking.com/blogs/making-of/joy-divisions-unknown-pleasures"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "Ian Curtis's voice on this song goes through an AMS DMX 15-80 digital delay, a unit whose development Hannett had influenced."
+source = "https://vintageking.com/blogs/making-of/joy-divisions-unknown-pleasures"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "On other songs, Hannett widened the snare with a tiny digital delay panned away from the dry hit."
+source = "https://vintageking.com/blogs/making-of/joy-divisions-unknown-pleasures"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Extreme settings on the studio's Helios equalizers often bent the drums far out of shape."
+source = "https://vintageking.com/blogs/making-of/joy-divisions-unknown-pleasures"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "Two EMT plate reverbs were on hand. Guitars often went in so deep that they work as background color, not riffs."
+source = "https://vintageking.com/blogs/making-of/joy-divisions-unknown-pleasures"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Vintage King puts recording at about two days and mixing at about three weeks, so far more time went into shaping than playing."
+source = "https://vintageking.com/blogs/making-of/joy-divisions-unknown-pleasures"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The result surprised the band. Peter Hook thought it came out like Pink Floyd."
+source = "https://vintageking.com/blogs/making-of/joy-divisions-unknown-pleasures"
+sure = "yes"
+
+[reading]
+mastering = ["leaner", "open", "clearer"]
+mix = ["Record each drum separately, or gate the kit hard", "Swap the hi-hat for a spray or noise burst", "Very short delay on one side of the snare for width", "Put the voice in a digital delay, away from the band", "Leave empty space around every sound"]
+why = "Separation and artificial space were built in the mix, so the master should keep the gaps empty and avoid filling in the low mids."

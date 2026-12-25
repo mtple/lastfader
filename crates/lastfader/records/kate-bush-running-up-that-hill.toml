@@ -3,7 +3,7 @@ title = "Running Up That Hill (A Deal with God)"
 year = 1985
 album = "Hounds of Love"
 sound = "A galloping tom pattern under a steady, misty drone, with a strange sampled hook and stacked voices. Dense and dreamlike, but the beat never lets up."
-people = ["Kate Bush, producer, vocal and Fairlight", "Del Palmer, recording engineer, drum programming and bass", "Brian Tench, mixer", "Stuart Elliott, drums", "Alan Murphy, guitar", "Paddy Bush, balalaika"]
+people = ["Kate Bush, producer, vocal and Fairlight", "Del Palmer, recording engineer, drum programming and bass", "Brian Tench, mixer", "Stuart Elliott, drums", "Alan Murphy, guitar", "Paddy Bush, balalaika", "James Guthrie, 2018 remaster with Kate Bush"]
 
 [[facts]]
 stage = "playing"
@@ -67,6 +67,13 @@ about = "tone"
 text = "Brian Tench was the engineer for the album's mixing. Extra equalisers were rented because those on Bush's Soundcraft desk, bought to a budget, were limited."
 source = "https://www.muzines.co.uk/articles/what-katy-did/12683"
 sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Kate Bush and James Guthrie remastered her studio albums for the 2018 reissues, this one included. The announcement names no source tape or method."
+source = "https://www.katebushnews.com/?p=18105"
+sure = "likely"
 
 [reading]
 mastering = ["fuller", "smoother"]

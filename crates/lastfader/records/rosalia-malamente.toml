@@ -1,0 +1,60 @@
+artist = "Rosalía"
+title = "Malamente"
+year = 2018
+album = "El mal querer"
+sound = "Handclaps, deep sub bass and a few soft synth chords around a close, ornamented flamenco vocal. There is a lot of silence, so every clap and ad-lib feels near."
+people = ["Rosalía, writer, vocal and producer", "El Guincho (Pablo Díaz-Reixa), writer and producer", "Antón Álvarez, writer"]
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "El Guincho's Barcelona flat was the studio for nearly the whole album. The gear was a computer, a microphone and an audio interface."
+source = "https://en.wikipedia.org/wiki/El_mal_querer"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "This song is credited to a different place, Casa Arte on El Hierro in the Canary Islands, in 2017."
+source = "https://en.wikipedia.org/wiki/Malamente"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Rosalía made the album as an independent artist and nearly went broke paying for it."
+source = "https://en.wikipedia.org/wiki/El_mal_querer"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "She and El Guincho wrote the song with Antón Álvarez and shared the production."
+source = "https://en.wikipedia.org/wiki/Malamente"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "Billboard described flamenco singing fused with rapping over a looped beat."
+source = "https://en.wikipedia.org/wiki/Malamente"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Pitchfork noted a smooth, soft voice against drums and gentle synths."
+source = "https://en.wikipedia.org/wiki/Malamente"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "bass"
+text = "Jaycen Joshua teaches a class that builds the song's mix entirely inside the computer. Sub-bass EQ, clap treatment and perceived loudness are among its topics."
+source = "https://mixwiththemasters.com/videos/jaycen-joshua-rosalia-malamente"
+sure = "likely"
+
+[reading]
+mastering = ["clearer", "forward", "punchier", "open"]
+mix = ["Few parts: claps, sub, one synth, voice", "Keep the vocal close and mostly dry", "Leave real gaps between hits", "One good mic is enough"]
+why = "A tiny setup and very few parts put the voice and claps right in front, so a master should protect the gaps and transients and not fill them in."

@@ -1,0 +1,81 @@
+artist = "Tame Impala"
+title = "The Less I Know the Better"
+year = 2015
+album = "Currents"
+sound = "A strutting disco-funk groove led by a thick, round, slightly synthetic bass riff. The intro sounds small and filtered, then the full band opens up under a soft falsetto."
+people = ["Kevin Parker, writer, performer, producer, recording engineer and mixer", "Rob Grant, additional recording and mix advice", "Greg Calbi, mastering engineer"]
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "Parker built roughly the first two minutes from a guitar with a MIDI pickup, a Roland GR-55 guitar synth and a laptop."
+source = "https://en.wikipedia.org/wiki/Currents_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "bass"
+text = "A video by David Hartley says the famous bass is a guitar dropped an octave. That fits the guitar-synth story but contradicts Parker's usual habit."
+source = "https://rosetta.to/u/davidhartley94/how-tame-impala-s-biggest-song-was-recorded-in-just-15-minutes"
+sure = "disputed"
+
+[[facts]]
+stage = "recording"
+about = "bass"
+text = "Talking about his records as a whole, Parker says a 1960s Hofner violin bass played nearly every bass note."
+source = "https://www.soundonsound.com/node/4921408?page=2"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The opening parts reportedly took about 15 minutes and stayed on the record. The rest of the song was written later."
+source = "https://rosetta.to/u/davidhartley94/how-tame-impala-s-biggest-song-was-recorded-in-just-15-minutes"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "A band-pass filter shrinks the opening drums and guitar, so the full-range entry feels bigger."
+source = "https://audiotechnology.com/?p=32047"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Album mixes passed through passive summing boxes, Neve 1073DPA preamps, an SPL Vitalizer and finally a Manley Vari-Mu compressor."
+source = "https://audiotechnology.com/?p=32047"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "Parker mixed this album alone but kept Fridmann in mind, chasing drums that were crisp, overcooked and still punchy."
+source = "https://audiotechnology.com/?p=32047"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Parker arrived for mastering at Sterling Sound with the album unfinished. Calbi suggested starting on the completed songs and coming back to the last two."
+source = "https://stereogum.com/1812044/yes-im-changing-the-bold-metamorphosis-of-tame-impalas-currents/interviews"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Parker sits in on mastering, Calbi says, and answers suggestions by changing the mix himself on headphones, then handing over a new file."
+source = "https://www.rollingstone.com/music/music-features/greg-calbi-mastering-engineer-interview-1241594/"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "bass"
+text = "Calbi says he tends to bring bass out, and wants it very clear when it carries a melody. He was not speaking about this song."
+source = "https://www.rollingstone.com/music/music-features/greg-calbi-mastering-engineer-interview-1241594/"
+sure = "yes"
+
+[reading]
+mastering = ["fuller", "warmer", "smoother", "clearer"]
+mix = ["Play the bass riff on guitar and drop it an octave", "Filter the intro so the full band feels large", "Glue the mix with gentle tube-style bus compression", "Fix problems in the mix during mastering, not after", "Keep quick first ideas if they already feel right"]
+why = "A thick bass line, possibly played on a guitar, leads the song, the mix is already glued by analogue gear, and the mastering partnership sends problems back to the mix, so the master only needs weight and clarity."

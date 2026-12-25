@@ -1,0 +1,74 @@
+artist = "The Flaming Lips"
+title = "Race for the Prize"
+year = 1999
+album = "The Soft Bulletin"
+sound = "Huge, crackling, overdriven drums under a soaring fake-orchestra string line and a fragile voice. It is grand and broken at the same time."
+people = ["Dave Fridmann, producer, engineer, mixer and mastering engineer", "Steven Drozd, drums", "Wayne Coyne, vocal"]
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "The famous drum sound comes mostly from driving one input of the mixing desk too hard."
+source = "https://www.soundonsound.com/people/dave-fridmann-producing-flaming-lips-mercury-rev"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "This song had several drum mics because it was recorded early. Many others on the album had only two."
+source = "https://www.soundonsound.com/people/dave-fridmann-producing-flaming-lips-mercury-rev"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "loudness"
+text = "In 2000 a Sound On Sound writer suggested no CD might ever have carried a louder, dirtier drum sound."
+source = "https://www.soundonsound.com/people/dave-fridmann-producing-flaming-lips-mercury-rev"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The orchestra is sampled and played by hand. Fridmann avoids quantizing it, since a swell has to start early to peak on the beat."
+source = "https://www.soundonsound.com/people/dave-fridmann-producing-flaming-lips-mercury-rev"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "Fridmann picks the recorder by job: analogue 24-track where he wants overload, digital for quiet parts that tape hiss would spoil."
+source = "https://www.soundonsound.com/people/dave-fridmann-producing-flaming-lips-mercury-rev"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Album songs usually grew from a demo with piano, a sung melody and a click. Parts came and went until the arrangement held."
+source = "https://www.soundonsound.com/people/dave-fridmann-producing-flaming-lips-mercury-rev"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "The album started out as roughly a stereo version of Zaireeka, the band's set of four CDs played at once, then became its own record."
+source = "https://www.soundonsound.com/people/dave-fridmann-producing-flaming-lips-mercury-rev"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Mercury Rev's Deserter's Songs, a close relative, went onto 35mm magnetic film as a kind of mastering step. Fridmann liked its odd sound. This album isn't described that way."
+source = "https://www.soundonsound.com/people/dave-fridmann-producing-flaming-lips-mercury-rev"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Fridmann mastered this album himself, as well as co-producing and mixing it."
+source = "https://www.soundonsound.com/people/dave-fridmann-producing-flaming-lips-mercury-rev"
+sure = "likely"
+
+[reading]
+mastering = ["louder", "forward", "fuller"]
+mix = ["Overdrive a preamp or desk input on the drums", "Play string samples by hand, slightly early", "Keep the vocal clean and small against the drums", "Put quiet parts on a clean recorder"]
+why = "The clipping belongs to the drum recording and not to the master, so keep the drums forward but leave room for the strings and voice."

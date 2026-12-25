@@ -1,0 +1,68 @@
+artist = "Prince"
+title = "When Doves Cry"
+year = 1984
+album = "Purple Rain"
+versions = "The 1984 LP, the 1984 maxi-single, the 2015 remaster and the 2025 LP all differ, and one reviewer hears the original album cut as much harsher."
+sound = "Bare, dry and tense: hard drum machine hits, a small synth hook and a pleading voice, with no bass line underneath. The top end is bright and the middle feels empty on purpose."
+people = ["Prince, producer, vocals and all instruments", "Peggy McCreary, engineer", "Bernie Grundman, original mastering engineer", "Joshua Welton, 2015 remaster with Prince"]
+
+[[facts]]
+stage = "mixing"
+about = "bass"
+text = "Peggy McCreary remembers Prince stripping parts away on the final mix night, after the arrangement had grown too busy for her. Muting the bass was his last big move."
+source = "https://www.musicradar.com/news/prince-when-doves-cry-no-bass"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "A studio version with the bass line still in place exists but has not been released."
+source = "https://princevault.com/index.php/When_Doves_Cry"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "One article points out that the missing bass puts Prince's Linn LM-1 programming on show."
+source = "https://www.musicradar.com/news/prince-when-doves-cry-no-bass"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "The short hook comes from a koto preset on a Yamaha DX7."
+source = "https://www.musicradar.com/news/prince-when-doves-cry-no-bass"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Prince did every part himself at Sunset Sound in March 1984: one day of tracking, one of overdubs, one of mixing, then two days of editing."
+source = "https://princevault.com/index.php/When_Doves_Cry"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Reviewer Michael Fremer finds the 1984 album LP painfully bright and hard in the mids. He rates the 45 rpm maxi-single of this song as its best-sounding version."
+source = "https://trackingangle.com/music/prince-and-the-revolutions-purple-rain-gets-a-one-step-single-lp-this-one-cut-from-19224-file-transferred-from-original-eqd-analog-master-tape"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Grundman is credited with mastering both the 1984 LP and a 2025 one, but Levi Seitz cut the new lacquers. Their source was a 192 kHz tape transfer."
+source = "https://trackingangle.com/music/prince-and-the-revolutions-purple-rain-gets-a-one-step-single-lp-this-one-cut-from-19224-file-transferred-from-original-eqd-analog-master-tape"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "The album has had more than one official remaster. Prince and Joshua Welton made the 2015 one, while a 2017 single edit is credited to Grundman."
+source = "https://princevault.com/index.php/When_Doves_Cry"
+sure = "likely"
+
+[reading]
+mastering = ["leaner", "clearer", "open"]
+mix = ["Try muting the bass completely", "Leave the drum machine loud and mostly dry", "One small hook instead of a pad", "Keep the voice well in front"]
+why = "The record's shape comes from taking the bass away, so a master should not put low end back, and extra treble risks the hardness heard on the 1984 LP."

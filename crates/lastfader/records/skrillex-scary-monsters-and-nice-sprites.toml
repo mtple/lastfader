@@ -1,0 +1,74 @@
+artist = "Skrillex"
+title = "Scary Monsters and Nice Sprites"
+year = 2010
+album = "Scary Monsters and Nice Sprites (EP)"
+sound = "Sweet, chopped-up melody, then a sudden drop into snarling, talking bass and brutal drums. Extremely loud and bright, with the contrast between sections as the main event."
+people = ["Skrillex, producer"]
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Very little headroom is left anywhere in the waveform, according to Bruce Aisher's analysis. He puts that down to heavy limiting."
+source = "https://www.attackmagazine.com/technique/tutorials/how-to-mix-dance-music-five-case-studies/2/"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "dynamics"
+text = "Peaks touch the maximum even in the calm parts. Only their average level is lower."
+source = "https://www.attackmagazine.com/technique/tutorials/how-to-mix-dance-music-five-case-studies/2/"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "Aisher argues that the drops hit hard because the passages before them are quieter and use different frequencies."
+source = "https://www.attackmagazine.com/technique/tutorials/how-to-mix-dance-music-five-case-studies/2/"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "bass"
+text = "In the loud section, a dip around 500 Hz separates the heavy low end from everything above it."
+source = "https://www.attackmagazine.com/technique/tutorials/how-to-mix-dance-music-five-case-studies/2/"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "In a 2011 interview, Skrillex says his best growling basses come from FM8, and that people often credit Massive for them by mistake."
+source = "https://musicradar.com/news/tech/interview-skrillex-on-ableton-live-plug-ins-production-and-more-510973"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "For distortion he named iZotope Trash and Ohmicide, which works on separate frequency bands. He wasn't discussing this track."
+source = "https://musicradar.com/news/tech/interview-skrillex-on-ableton-live-plug-ins-production-and-more-510973"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "As a general method, he wants a drum sample to show a peak at 200 Hz, and lets each one briefly dominate the mix."
+source = "https://musicradar.com/news/tech/interview-skrillex-on-ableton-live-plug-ins-production-and-more-510973"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "For vocals in general, he changes formants and pitch in Melodyne, prints the result, then slices and transposes it in Ableton Live."
+source = "https://musicradar.com/news/tech/interview-skrillex-on-ableton-live-plug-ins-production-and-more-510973"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "In 2011 he kept his own mastering simple: iZotope's Maximizer, and sometimes small touches of EQ or exciter. He thinks the mix matters more."
+source = "https://musicradar.com/news/tech/interview-skrillex-on-ableton-live-plug-ins-production-and-more-510973"
+sure = "yes"
+
+[reading]
+mastering = ["louder", "brighter", "punchier"]
+mix = ["Thin out the section before the drop", "Cut around 500 Hz under the bass", "Pick drum hits with a peak near 200 Hz", "Distort bass in separate bands", "Print sounds, then chop them"]
+why = "Peaks sit at full scale all the way through, so the drama comes from arrangement and tone, and a limiter is the last small step after a mix built for it."

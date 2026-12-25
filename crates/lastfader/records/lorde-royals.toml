@@ -1,0 +1,67 @@
+artist = "Lorde"
+title = "Royals"
+year = 2013
+album = "Pure Heroine"
+sound = "Finger snaps, a deep soft kick and a dark, close voice, with almost nothing else. The chorus grows by stacking voices, not by adding instruments."
+people = ["Joel Little, producer", "Lorde, vocals and co-writer"]
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Joel Little says the main vocals on the first EP, where this song appeared, are first takes, recorded as soon as a part was written."
+source = "https://nzmusician.co.nz/features/joel-little-rings-of-the-lorde/"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "The EP's stacked harmonies remind Little of 1950s Disney princess films. Stacking is slow work, and neither of them was keen to repeat it on the album."
+source = "https://nzmusician.co.nz/features/joel-little-rings-of-the-lorde/"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "There is no second singer on the album. The low voices are Lorde's own, shifted down in pitch."
+source = "https://nzmusician.co.nz/features/joel-little-rings-of-the-lorde/"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "For the album's beats, Little drew on a personal library of drum samples."
+source = "https://nzmusician.co.nz/features/joel-little-rings-of-the-lorde/"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "With music this sparse, Little says, nothing goes in unless it belongs there."
+source = "https://nzmusician.co.nz/features/joel-little-rings-of-the-lorde/"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The beat and the start of the chorus came on the first day they worked with the lyrics. They finished it the next day."
+source = "https://nzmusician.co.nz/features/joel-little-rings-of-the-lorde/"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The two of them recorded it in a week, during a school break, at Golden Age Studios in Auckland."
+source = "https://en.wikipedia.org/wiki/Royals_(song)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The parts are finger snaps, bass, percussion and synths, at 85 beats per minute."
+source = "https://en.wikipedia.org/wiki/Royals_(song)"
+sure = "likely"
+
+[reading]
+mastering = ["darker", "open", "quieter"]
+mix = ["Snaps, kick, bass and voice only", "Make the chorus bigger with stacked voices", "Keep the first take if the feeling is right", "Leave the gaps empty"]
+why = "With so few sounds, the empty space is the main effect, so a master should protect the silence and the weight of the kick instead of filling it in."

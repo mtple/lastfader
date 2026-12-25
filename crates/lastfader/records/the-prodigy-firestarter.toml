@@ -1,0 +1,67 @@
+artist = "The Prodigy"
+title = "Firestarter"
+year = 1996
+album = "The Fat of the Land"
+sound = "A snarling guitar loop, a broken-up breakbeat and a sneering voice, all distorted and in your face. It feels like punk made on samplers."
+people = ["Liam Howlett, producer, programmer and mixer", "Keith Flint, vocal", "Neil McLellan, engineer and mix partner"]
+
+[[facts]]
+stage = "playing"
+about = "guitar"
+text = "The wah-wah guitar riff is a sample from S.O.S. by The Breeders."
+source = "https://www.musictech.com/guides/essential-guide/landmarks-prodigy-fat-of-the-land/"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "The breakbeat was put together on an E-mu SP-1200 sampler."
+source = "https://www.musictech.com/guides/essential-guide/landmarks-prodigy-fat-of-the-land/"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "tone"
+text = "Howlett finds his Akai samplers a little too clean. He still uses an old Roland W-30 for its rougher sound."
+source = "https://www.soundonsound.com/people/liam-howlett-prodigy-firestarter"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "He avoids neat techno drums with a pure kick and hi-hat, and wants the beat to sound a bit damaged."
+source = "https://www.soundonsound.com/people/liam-howlett-prodigy-firestarter"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "A favourite distortion source was a multi-effects box, the Boss SE-70. He owned four and had sold several other units."
+source = "https://www.soundonsound.com/people/liam-howlett-prodigy-firestarter"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "Howlett mixed the instrumental at home, since he could not get a good vocal there. Voice and reversed effects were added at Strongroom in London."
+source = "https://www.soundonsound.com/people/liam-howlett-prodigy-firestarter"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "MusicTech describes the album as mixed with Cubase on an Apple Power Mac. It doesn't mention this song's finishing session at Strongroom."
+source = "https://www.musictech.com/guides/essential-guide/landmarks-prodigy-fat-of-the-land/"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "The backing came in as a home mix on DAT and needed only light EQ at Strongroom. A little more was added in the cutting room."
+source = "https://www.soundonsound.com/people/liam-howlett-prodigy-firestarter"
+sure = "likely"
+
+[reading]
+mastering = ["forward", "punchier", "louder"]
+mix = ["Distort samples before mixing, not after", "Chop and dirty the breakbeat", "Bring the voice in as another noise source", "Finish the balance early so later EQ stays small"]
+why = "The aggression was built into the samples and a finished DAT, and later stages only nudged the EQ, so a master should push it forward and leave the tone alone."

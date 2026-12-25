@@ -1,0 +1,67 @@
+artist = "Public Enemy"
+title = "Fight the Power"
+year = 1989
+album = "Fear of a Black Planet"
+sound = "A crowded, gritty wall of short samples with a hard kick and a commanding voice in front. Rough in the mids, dry, and always moving."
+people = ["Hank Shocklee, producer", "Keith Shocklee, producer", "Eric Sadler, producer and programmer", "Rod Hui, recording engineer and mixer", "Chuck D, vocal"]
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "The kick is usually a stack of samples, each supplying its own frequency range. Reverb on a sample was a problem, because it pushed the drum backwards."
+source = "https://www.mixonline.com/recording/classic-tracks-public-enemys-fight-power-365733"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The SP-1200 held about ten seconds of audio in all. Sampling records sped up at 45 rpm, then pitching them down, made that go further."
+source = "https://www.mixonline.com/recording/classic-tracks-public-enemys-fight-power-365733"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "tone"
+text = "Hank Shocklee valued 12-bit samplers because they blur instruments together. You hear one texture and not a list of sources."
+source = "https://www.mixonline.com/recording/classic-tracks-public-enemys-fight-power-365733"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "dynamics"
+text = "The SP-1200 chops the ends of samples abruptly, and Keith Shocklee hears that as part of the track's rough edge."
+source = "https://www.mixonline.com/recording/classic-tracks-public-enemys-fight-power-365733"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Chuck D's chain was a Neumann U87, an API preamp, then an 1176 and an LA-2A in a row."
+source = "https://www.mixonline.com/recording/classic-tracks-public-enemys-fight-power-365733"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "When Chuck D slipped he usually did the whole vocal again, so what you hear has the energy of a full pass."
+source = "https://www.mixonline.com/recording/classic-tracks-public-enemys-fight-power-365733"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Automation was one reason the song was mixed on Greene Street's Amek desk. The group usually moved between that and the studio's other console."
+source = "https://www.mixonline.com/recording/classic-tracks-public-enemys-fight-power-365733"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Rod Hui printed the mix to half-inch analogue tape running at 30 inches per second."
+source = "https://www.mixonline.com/recording/classic-tracks-public-enemys-fight-power-365733"
+sure = "yes"
+
+[reading]
+mastering = ["forward", "punchier", "louder"]
+mix = ["Stack two or three kicks, each filtered to its own range", "Use dry, short samples with hard endings", "Two compressors in series on the voice", "Ride mutes so the wall keeps changing"]
+why = "The grit is already in the samples and the kick is built from layers, so mastering should bring the middle and the hit forward without cleaning up the noise."

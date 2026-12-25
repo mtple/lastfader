@@ -1,0 +1,53 @@
+artist = "Björk"
+title = "Jóga"
+year = 1997
+album = "Homogenic"
+sound = "Sweeping, dark strings against rough, crumbling electronic beats and a voice left big and exposed. Beautiful on top, violent underneath."
+people = ["Björk, producer, vocal and string arranger", "Mark Bell, producer and programmer", "Markus Dravs, programmer", "Mark 'Spike' Stent, mixer", "Eumir Deodato, string conductor and arranger", "Icelandic String Octet, strings", "Nilesh Patel, mastering engineer"]
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Strings came before beats on most of the album. Björk worked them out on a Casio keyboard to suit her melodies, and programmers added rhythm afterwards."
+source = "https://en.wikipedia.org/wiki/Homogenic"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "Mark Bell, who produced most of the album, is credited with the bass line on this song."
+source = "https://en.wikipedia.org/wiki/Homogenic"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The strings were a late addition, played by the Icelandic String Octet. Eumir Deodato conducted, transcribed, and arranged the songs that Björk hadn't."
+source = "https://en.wikipedia.org/wiki/Homogenic"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The album was made in Spain, at the studio of her tour drummer Trevor Morais. A short visit turned into the whole project."
+source = "https://en.wikipedia.org/wiki/Homogenic"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "The sleeve credits Spike Stent with mixing. Howie B also has a mixing credit, and made an alternative mix of this song for a Japanese edition."
+source = "https://en.wikipedia.org/wiki/Homogenic"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Nilesh Patel has the mastering credit in the liner notes."
+source = "https://en.wikipedia.org/wiki/Homogenic"
+sure = "likely"
+
+[reading]
+mastering = ["darker", "open"]
+mix = ["Only two worlds: strings and beats, little between", "Let the beats be rough while the strings stay clean", "Small string group, not an orchestra", "Leave the voice loud and natural"]
+why = "Few elements with strong contrast carry the song, so a master should keep the gap between smooth strings and rough beats."

@@ -1,0 +1,67 @@
+artist = "Nine Inch Nails"
+title = "Closer"
+year = 1994
+album = "The Downward Spiral"
+sound = "A mechanical, breathing kick and a dirty snare under a close, whispered voice, with layers of synth piling up to a broken piano. Dark, dry and claustrophobic."
+people = ["Trent Reznor, producer and performer", "Flood, producer", "Sean Beavan, engineer and mixer", "Alan Moulder, mixer"]
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "The kick comes from Iggy Pop's Nightclubbing. Beavan cleaned up the noise around it without losing its roughness."
+source = "https://www.soundonsound.com/techniques/classic-tracks-nine-inch-nails-closer"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "Flood overdrove the snare sample through an SSL channel and added a touch of ring modulation from a Zoom 9030."
+source = "https://www.soundonsound.com/techniques/classic-tracks-nine-inch-nails-closer"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "The bass came ready-made, from an Akai sample in Flood's collection."
+source = "https://www.soundonsound.com/techniques/classic-tracks-nine-inch-nails-closer"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Reznor mostly sang into a hand-held Shure 58 stage mic, usually in one complete take for each part."
+source = "https://www.soundonsound.com/techniques/classic-tracks-nine-inch-nails-closer"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Vocal distortion came from a Neve preamp driving two to four Urei LA-3 compressors, with a gate between. Only the distorted version was saved."
+source = "https://www.soundonsound.com/techniques/classic-tracks-nine-inch-nails-closer"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "The synth hooks are Prophet VS and Akai sounds stacked on one another."
+source = "https://www.soundonsound.com/techniques/classic-tracks-nine-inch-nails-closer"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "Most guitars never met a microphone. They went direct through a Zoom 9030 or a Marshall preamp's speaker simulator."
+source = "https://www.soundonsound.com/techniques/classic-tracks-nine-inch-nails-closer"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Beavan and Moulder gave each mix at least five days. Reznor added the warped piano ending and backwards music at that stage."
+source = "https://www.soundonsound.com/techniques/classic-tracks-nine-inch-nails-closer"
+sure = "yes"
+
+[reading]
+mastering = ["darker", "forward", "tighter"]
+mix = ["Commit to distorted vocals while recording", "Use a sampled kick with its own dirt", "Leave the kick and voice almost alone at first", "Add one layer at a time until the end"]
+why = "The distortion was printed on purpose at every step, so the master should keep the dirt and the tight low end and not try to polish it."

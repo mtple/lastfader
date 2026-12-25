@@ -1,0 +1,81 @@
+artist = "OutKast"
+title = "Hey Ya!"
+year = 2003
+album = "Speakerboxxx/The Love Below"
+sound = "Bright strummed guitar, a hard snare and a rubbery synth bass, with a crowd of voices around a loose, happy lead. Busy on the surface, but with very few parts underneath."
+people = ["André 3000, producer", "John Frye, recording engineer", "Pete Novak, recording engineer", "Neal Pogue, mixer", "Bernie Grundman, mastering engineer"]
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The intro, first verse and hook came from an early session of several dozen takes. Months later, in Los Angeles, each vocal line took 30 to 40."
+source = "https://en.wikipedia.org/wiki/Hey_Ya!"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "Kevin Kendricks added the bass line on a synthesizer at a separate session several evenings after the first one."
+source = "https://en.wikipedia.org/wiki/Hey_Ya!"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "The drums reached the mix as one kick track and one snare track. Pogue points out that a hi-hat is missing."
+source = "https://www.nealhpogue.com/?p=206"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "guitar"
+text = "Pogue treated the guitar as the main part. He took about 12 dB out of its lows at 300 Hz instead of boosting treble, which he finds brittle."
+source = "https://www.nealhpogue.com/?p=206"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "bass"
+text = "A synth bass with an odd, resonant character plays alongside a live bass that follows the track. Pogue left some muddiness in the bass because it worked."
+source = "https://www.nealhpogue.com/?p=206"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "Backing vocals ran to about eight per section. They got very little compression, a cut in the lows and roughly 2 dB more at 8 kHz."
+source = "https://www.nealhpogue.com/?p=206"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "Pogue accepted the lead vocal for what it was, since André isn't a trained singer, and only made sure it sat properly in the track."
+source = "https://www.nealhpogue.com/?p=206"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "loudness"
+text = "As a general rule, Frye keeps low end moderate so it won't trigger radio limiters or spoil the mix. He wasn't discussing this song."
+source = "https://www.soundonsound.com/people/john-frye-recording-outkast"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Frye says the album went to Bernie Grundman for mastering straight from the studio, a day later than planned."
+source = "https://www.soundonsound.com/people/john-frye-recording-outkast"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Pogue mixed the song twice in one night. He worked until about eight or nine in the morning, and mastering came straight after."
+source = "https://www.nealhpogue.com/?p=206"
+sure = "yes"
+
+[reading]
+mastering = ["brighter", "leaner", "forward"]
+mix = ["Kick and snare only, no hi-hat", "Cut guitar lows around 300 Hz before adding any treble", "Many backing voices, barely compressed", "Let one bass have character and keep the other plain"]
+why = "The brightness comes from removing low mids and leaving parts out, so a master should stay lean and keep the bass from taking over."

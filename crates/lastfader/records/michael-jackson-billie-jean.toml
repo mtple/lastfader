@@ -2,8 +2,9 @@ artist = "Michael Jackson"
 title = "Billie Jean"
 year = 1982
 album = "Thriller"
+versions = "Mobile Fidelity's 40th anniversary LP is quieter and more separated than the original Epic pressing, but its drums hit less hard."
 sound = "A dry, close drum groove with a hard snap, a round bass line glued to it, and lots of empty space around a nervous, upfront vocal. Clean and punchy rather than loud."
-people = ["Quincy Jones, producer", "Bruce Swedien, recording engineer and mixer", "Leon Ndugu Chancler, drums"]
+people = ["Quincy Jones, producer", "Bruce Swedien, recording engineer and mixer", "Leon Ndugu Chancler, drums", "Bernie Grundman, mastering engineer"]
 
 [[facts]]
 stage = "playing"
@@ -60,6 +61,27 @@ about = "other"
 text = "Swedien counted 91 mixes of the song. The one released was his second, which Quincy Jones asked to hear again."
 source = "https://www.soundonsound.com/people/bruce-swedien-recording-michael-jackson"
 sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Bernie Grundman mastered the original LP. The Absolute Sound's reviewer finds it cut much louder than Mobile Fidelity's 40th anniversary edition."
+source = "https://www.theabsolutesound.com/articles/mobile-fidelitys-40th-anniversary-thriller/"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "drums"
+text = "On this song the same reviewer gets more drum impact from the 1982 LP, and more separation and deep bass from Mobile Fidelity's."
+source = "https://www.theabsolutesound.com/articles/mobile-fidelitys-40th-anniversary-thriller/"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Mobile Fidelity's LP was cut from a DSD256 copy of the half-inch master. The reviewer thinks its different EQ explains most of the change."
+source = "https://www.theabsolutesound.com/articles/mobile-fidelitys-40th-anniversary-thriller/"
+sure = "likely"
 
 [reading]
 mastering = ["punchier", "clearer", "open"]

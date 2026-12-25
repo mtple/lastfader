@@ -3,7 +3,7 @@ title = "Superstition"
 year = 1972
 album = "Talking Book"
 sound = "Dry, funky and up front. Loose drums, several clavinets chattering against each other across the speakers, and a round synth bass underneath."
-people = ["Stevie Wonder, artist, played drums, clavinet and synth bass", "Robert Margouleff, production team and synth programmer", "Malcolm Cecil, production team"]
+people = ["Stevie Wonder, artist, played drums, clavinet and synth bass", "Robert Margouleff, production team and synth programmer", "Malcolm Cecil, production team", "George Marino, probable original mastering engineer"]
 
 [[facts]]
 stage = "playing"
@@ -66,6 +66,20 @@ stage = "mixing"
 about = "stereo"
 text = "The team made a four-channel mix as well as the stereo one."
 source = "https://www.musicradar.com/artists/he-played-it-to-motown-and-they-said-no-way-is-beck-getting-this-song-its-too-good-dissecting-the-musical-magic-of-superstition-the-song-stevie-wonder-just-couldnt-let-go"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Run-out initials suggest George Marino cut the original LP. Paul Stubblebine's Mobile Fidelity reissue used a flat copy, because Stevie Wonder keeps the master tape."
+source = "https://www.analogplanet.com/node/90229"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "drums"
+text = "Analog Planet's reviewer finds the drums here dark and short of snap on every pressing he owns, so he puts it down to the recording."
+source = "https://www.analogplanet.com/node/90229"
 sure = "likely"
 
 [reading]

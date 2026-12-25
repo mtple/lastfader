@@ -3,7 +3,7 @@ title = "Paranoid Android"
 year = 1997
 album = "OK Computer"
 sound = "Three songs in one: hushed acoustic guitar and shakers, a snarling electric section, then a slow, mournful choir. Natural room sound and big swings in level."
-people = ["Radiohead, producer", "Nigel Godrich, co-producer, recording engineer and mixer"]
+people = ["Radiohead, producer", "Nigel Godrich, co-producer, recording engineer and mixer", "Chris Blair, mastering engineer"]
 
 [[facts]]
 stage = "recording"
@@ -60,6 +60,20 @@ about = "other"
 text = "The album was mixed on Neve consoles at Mayfair and Air in London. Godrich says a mix normally takes him around half a day."
 source = "https://citizeninsane.eu/media/uk/etc/03/pt_1997-08_themix.html"
 sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Abbey Road's Chris Blair was the album's mastering engineer. The record was complete by 6 March 1997."
+source = "https://en.wikipedia.org/wiki/OK_Computer"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "The 2009 Collector's Edition kept the old master. The 2017 OKNOTOK reissue is a remaster, though the page names no engineer for it."
+source = "https://en.wikipedia.org/wiki/OK_Computer"
+sure = "likely"
 
 [reading]
 mastering = ["open", "warmer"]

@@ -1,0 +1,75 @@
+artist = "The White Stripes"
+title = "Seven Nation Army"
+year = 2003
+album = "Elephant"
+versions = "A mono mix of the album came out in 2023 through Third Man as Elephant XX. The usual version is the 2003 stereo mix."
+sound = "A bare, dry stomp: a thick guitar pretending to be a bass, a plain kick drum and a pinched, shouting voice. The jump from quiet verse to loud riff does the work of a chorus."
+people = ["Jack White, producer", "Liam Watson, recording engineer and mixer"]
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "There is no bass guitar. Jack White played the riff on a 1950s semi-acoustic Kay through a DigiTech Whammy pedal set an octave down."
+source = "https://happymag.tv/engineering-the-sound-the-white-stripes-elephant/"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Watson has used this song to explain filling eight tracks. After the drums came a live guide vocal and two guitar amps, then a second guitar."
+source = "https://en.wikipedia.org/wiki/Elephant_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "The desk was Toe Rag's Calrec M Series, which once belonged to the BBC. It was not an old Abbey Road desk."
+source = "https://en.wikipedia.org/wiki/Elephant_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Jack White's main vocal microphone on the album was a Neumann U 67."
+source = "https://en.wikipedia.org/wiki/Elephant_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "One account says a UREI 1176 was the album's only outboard processor, and that just one vocal went through it."
+source = "https://en.wikipedia.org/wiki/Elephant_(album)"
+sure = "disputed"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "Another account says the bass drum often had its own compressed track, pushed forward in the mix. That conflicts with the single-compressor story."
+source = "https://happymag.tv/engineering-the-sound-the-white-stripes-elephant/"
+sure = "disputed"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "The whole album was mixed at Toe Rag in a day, along with its B-sides."
+source = "https://en.wikipedia.org/wiki/Elephant_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "The sleeve claims the whole job was free of computers, mastering included. We found no trustworthy source on who mastered it or how."
+source = "https://happymag.tv/engineering-the-sound-the-white-stripes-elephant/"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The story that nothing at Toe Rag was newer than 1963 is false. Sound On Sound calls it an exaggeration and lists a DAT machine and CD recorder."
+source = "https://www.soundonsound.com/people/liam-watson-toe-rag-studios"
+sure = "yes"
+
+[reading]
+mastering = ["forward", "punchier"]
+mix = ["Octave-down guitar in place of bass", "Eight tracks or fewer", "Kick loud and plain", "Hold parts back in the verse so the riff lands"]
+why = "Eight tracks, almost no processing and a one-day mix leave a few big sounds up front, so a master should add push without smoothing them."

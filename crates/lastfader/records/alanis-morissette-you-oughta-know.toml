@@ -1,0 +1,81 @@
+artist = "Alanis Morissette"
+title = "You Oughta Know"
+year = 1995
+album = "Jagged Little Pill"
+sound = "A tense, whispery verse over a loop that explodes into a crowded, angry chorus. The voice is raw and very close, and the drums are gritty more than big."
+people = ["Glen Ballard, producer", "Alanis Morissette, vocal", "Christopher Fogel, engineer and mixer", "Chris Bellman, mastering engineer"]
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Live snare hits were played over this song's loop. The team did little triggering from samples."
+source = "https://www.soundonsound.com/people/christopher-fogel-alanis-morissettes-jagged-little-pill"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Her voice went through an AKG C12, a Demeter preamp and an old LA-2A. No other mic was tried."
+source = "https://www.soundonsound.com/people/christopher-fogel-alanis-morissettes-jagged-little-pill"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "On about a quarter of the songs, the vocals are Glen Ballard's demo recordings. Most of the doubling is electronic, from Yamaha and AMS effects."
+source = "https://www.soundonsound.com/people/christopher-fogel-alanis-morissettes-jagged-little-pill"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "Drums on ADAT came out slightly harsh and brittle to Fogel's ears. He decided that suited the record."
+source = "https://www.soundonsound.com/people/christopher-fogel-alanis-morissettes-jagged-little-pill"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "The loops already contained snares. To leave them room, Fogel kept his own snare sounds small."
+source = "https://www.soundonsound.com/people/christopher-fogel-alanis-morissettes-jagged-little-pill"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "One stereo compressor, a C1 credited to Tony Larking, sat across every mix. Each mix took about four hours."
+source = "https://www.soundonsound.com/people/christopher-fogel-alanis-morissettes-jagged-little-pill"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Two kinds of mix master were made: 48 kHz DAT, and half-inch Ampex 499 tape at 15 inches per second."
+source = "https://www.soundonsound.com/people/christopher-fogel-alanis-morissettes-jagged-little-pill"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "The tape version won for nearly all of the album. DAT was used only for All I Really Want and the You Learn loop."
+source = "https://www.soundonsound.com/people/christopher-fogel-alanis-morissettes-jagged-little-pill"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "loudness"
+text = "The DAT copies went through a 16-bit Apogee 500 with its soft limiter. Fogel liked its crunch better than the higher-resolution 1000."
+source = "https://www.soundonsound.com/people/christopher-fogel-alanis-morissettes-jagged-little-pill"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Chris Bellman mastered the album at Bernie Grundman's. All songs were recalled on the desk over two days shortly before that."
+source = "https://www.soundonsound.com/people/christopher-fogel-alanis-morissettes-jagged-little-pill"
+sure = "yes"
+
+[reading]
+mastering = ["warmer", "forward", "punchier"]
+mix = ["Play real snare over a loop", "Choose a small snare that fits around the loop", "One vocal chain for everything, with an LA-2A in it", "Keep one stereo compressor across the mix"]
+why = "Fogel kept some digital brittleness on purpose but chose slow half-inch tape for nearly every song, so add a little warmth and level without sanding off the edge."

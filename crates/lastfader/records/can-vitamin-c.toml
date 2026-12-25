@@ -1,0 +1,67 @@
+artist = "Can"
+title = "Vitamin C"
+year = 1972
+album = "Ege Bamyasi"
+sound = "A tight, dry, stuttering drum beat right up front, with a rubbery bass line and very little else. Murmured vocals sit apart from the band, and an organ drifts in at the end."
+people = ["Can, producer", "Holger Czukay, bass, recording engineer and editor", "Jaki Liebezeit, drums", "Michael Karoli, guitar and co-editor", "Irmin Schmidt, keyboards", "Damo Suzuki, vocal"]
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Can's studio was an old cinema. About 1,500 army mattresses stuffed with seagrass lined the walls, and Irmin Schmidt compares the result to being inside an elephant."
+source = "https://www.soundonsound.com/people/finding-lost-can-tapes-jono-padmore-irmin-schmidt-daniel-miller"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "The studio's early equipment was four mics, a simple mixer and two Revox stereo tape machines."
+source = "https://www.soundonsound.com/people/finding-lost-can-tapes-jono-padmore-irmin-schmidt-daniel-miller"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Rather than multitrack, the group improvised straight to stereo tape and later cut the strongest stretches together, says archivist Jono Podmore."
+source = "https://www.soundonsound.com/people/finding-lost-can-tapes-jono-padmore-irmin-schmidt-daniel-miller"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Overdubs meant playing along while one stereo machine copied to the other, Podmore explains. The band's first try at 16-track was Landed, in 1975."
+source = "https://www.soundonsound.com/people/finding-lost-can-tapes-jono-padmore-irmin-schmidt-daniel-miller"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "In Czukay's view, moving to this room took some edge off the drums, while voice and instruments became easier to tell apart."
+source = "https://en.wikipedia.org/wiki/Ege_Bamyasi"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Can's biography, via Wikipedia, builds the song on tense, march-like drums. The guitar has two chords, and organ closes it."
+source = "https://en.wikipedia.org/wiki/Ege_Bamyasi"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "Czukay did the razor-blade edits, but Liebezeit could refuse any that hurt the groove, according to Schmidt."
+source = "https://www.soundonsound.com/people/finding-lost-can-tapes-jono-padmore-irmin-schmidt-daniel-miller"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "The band's own label, Spoon, put out a remastered hybrid SACD in 2004."
+source = "https://en.wikipedia.org/wiki/Ege_Bamyasi"
+sure = "likely"
+
+[reading]
+mastering = ["tighter", "forward", "leaner"]
+mix = ["Deaden the room before touching any EQ", "Few mics, few parts, drums loudest", "Keep the vocal low-key and separate from the band", "Let the drummer veto edits", "Print straight to stereo and commit"]
+why = "A heavily damped room, few mics and live stereo recording give the dry, close drums, so the master should stay lean and tight."

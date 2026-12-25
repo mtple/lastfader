@@ -2,6 +2,7 @@ artist = "David Bowie"
 title = "Heroes"
 year = 1977
 album = "Heroes"
+versions = "The first 2017 remaster dips audibly near 2:50. A corrected version later replaced it on streaming, downloads and new discs."
 sound = "A dense, droning wall of guitar and synth with a vocal that starts near and ends up shouting across a hall. The bass drives it, and the kick is almost missing."
 people = ["Tony Visconti, producer and engineer", "Brian Eno, synthesizer", "Robert Fripp, lead guitar"]
 
@@ -73,6 +74,20 @@ stage = "mixing"
 about = "other"
 text = "The Eventide Harmonizer appears elsewhere on the album, but Visconti says not on this song."
 source = "https://www.soundonsound.com/techniques/classic-tracks-david-bowie-heroes"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Fans heard the 2017 remaster sag near 2:50 in this song. Parlophone said the original tape loses energy there and its engineers had adjusted the treble to compensate."
+source = "https://newsite.superdeluxeedition.com/?p=134908"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Parlophone first defended that master, then replaced it. Streaming and download versions were updated, and box set owners could claim new discs."
+source = "https://superdeluxeedition.com/?p=136595"
 sure = "yes"
 
 [reading]

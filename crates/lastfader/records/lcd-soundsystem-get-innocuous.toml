@@ -6,6 +6,8 @@ sound = "A hypnotic dance groove that keeps adding layers: machine beat, buzzing
 people = [
   "James Murphy, producer and engineer",
   "Eric Broucek, assistant",
+  "Dave Sardy, mixer with Murphy",
+  "Geoff Pesche, mastering engineer",
 ]
 
 [[facts]]
@@ -63,6 +65,13 @@ about = "vocal"
 text = "Murphy is uneasy recording his own vocals and usually sends everyone out of the room first."
 source = "https://xlr8r.com/?p=112158"
 sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Geoff Pesche mastered the album. The page gives no studio, level or method."
+source = "https://en.wikipedia.org/wiki/Sound_of_Silver"
+sure = "likely"
 
 [reading]
 mastering = ["punchier", "tighter", "forward"]

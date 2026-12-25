@@ -1,0 +1,82 @@
+artist = "Dire Straits"
+title = "Money for Nothing"
+year = 1985
+album = "Brothers in Arms"
+versions = "The first LP trimmed several songs while the CD ran longer, and Miles Showell's later half-speed LP went back to the digital tapes and full lengths."
+sound = "A long synth and tom build-up, then a honking, half-open guitar tone over a tight, clean rhythm section. Bright, wide and very 1980s, with a lot of level change between intro and riff."
+people = ["Neil Dorfsman, co-producer, engineer and mixer", "Mark Knopfler, co-producer, guitar and vocal", "Omar Hakim, drums", "Terry Williams, intro drums", "Sting, guest vocal", "Bob Ludwig, mastering engineer", "Miles Showell, half-speed vinyl cut"]
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "The famous guitar tone was an accident. Dorfsman found one mic aimed at the floor and another off the speaker, and Knopfler's guitar tech told him to leave them."
+source = "https://www.soundonsound.com/techniques/classic-tracks-dire-straits-money-nothing"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "Dorfsman mapped the setup and tried it again in New York with the same amp and mics. He could not get the sound back."
+source = "https://www.soundonsound.com/techniques/classic-tracks-dire-straits-money-nothing"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "guitar"
+text = "Knopfler played a Les Paul Junior into a Laney amp with bare fingers. ZZ Top was the reference."
+source = "https://www.soundonsound.com/techniques/classic-tracks-dire-straits-money-nothing"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Omar Hakim recut the album's drums in under three days. The wild opening on this song is still Terry Williams, the drummer he replaced."
+source = "https://www.soundonsound.com/techniques/classic-tracks-dire-straits-money-nothing"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "It was an early project on Sony's 24-track digital recorder. Dorfsman liked that tape no longer softened the sound or altered the lows."
+source = "https://www.soundonsound.com/techniques/classic-tracks-dire-straits-money-nothing"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "Dorfsman put reverb on the intro and kept the main song fairly dry. He doubled Knopfler's voice and left the guitar without extra processing."
+source = "https://www.soundonsound.com/techniques/classic-tracks-dire-straits-money-nothing"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Bob Ludwig says he made separate masters for LP and CD. In those years, clients often refused to pay for a second one."
+source = "https://stereophile.com/content/bob-ludwig151the-mastering-master-bids-farewell-part-2-page-2"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Although it was recorded digitally, Ludwig mastered it through analogue equipment in 1985. He had never before mastered a CD purely with that format in mind."
+source = "https://tapeop.com/interviews/105/bob-ludwig"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "American and European originals credit different mastering engineers, Ludwig on one side and John Dent on the other. At least two masterings exist."
+source = "https://stereophile.com/content/bob-ludwig151the-mastering-master-bids-farewell-part-2-page-2"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "For his half-speed LP, Miles Showell worked from the Sony digital tapes and kept the bright period sound. It restores the full lengths that the first LP trimmed."
+source = "https://www.udiscovermusic.com/stories/miles-showell-abbey-road-dire-straits-mark-knopfler-remasters-interview/"
+sure = "yes"
+
+[reading]
+mastering = ["brighter", "clearer"]
+mix = ["Move the guitar mics to odd spots before reaching for EQ", "Keep the band drier than the intro", "Double the lead vocal", "Let the intro be much quieter than the riff"]
+why = "Digital tape, a mostly dry mix and a master made just for CD all favour a bright, clean result, and the guitar character was fixed at the microphones."

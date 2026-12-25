@@ -1,0 +1,81 @@
+artist = "Arctic Monkeys"
+title = "Do I Wanna Know?"
+year = 2013
+album = "AM"
+sound = "A slow stomp with a thick, growling guitar riff and a close, low vocal answered by falsetto. Heavy at the bottom and very dry."
+people = ["James Ford, producer", "Tchad Blake, mixer", "Brian Lucey, mastering engineer"]
+
+[[facts]]
+stage = "playing"
+about = "guitar"
+text = "Alex Turner wrote the riff on a 12-string Vox guitar."
+source = "https://happymag.tv/engineering-the-sound-arctic-monkeys-am/"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "On the album, kick, snare and toms were often recorded separately through a SansAmp Classic, a small distortion preamp."
+source = "https://happymag.tv/engineering-the-sound-arctic-monkeys-am/"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "Tchad Blake then blended in a heavily compressed copy of those drums for extra punch."
+source = "https://happymag.tv/engineering-the-sound-arctic-monkeys-am/"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Old Thomas Bandmaster and Selmer drum machines were part of the album's sound. Matt Helders liked the warmth of their poor electronics."
+source = "https://happymag.tv/engineering-the-sound-arctic-monkeys-am/"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Album vocals are stacked in octaves: Turner doubles himself an octave up, Helders adds falsetto, and Nick O'Malley sings an octave below."
+source = "https://happymag.tv/engineering-the-sound-arctic-monkeys-am/"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "The main vocal microphone was a Neumann U67. An 1176, a Distressor and a Neve-style preamp were also in use."
+source = "https://happymag.tv/engineering-the-sound-arctic-monkeys-am/"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Songs began as demos on a 1970s four-track cassette machine. James Ford later worked with their loops in Ableton Live."
+source = "https://happymag.tv/engineering-the-sound-arctic-monkeys-am/"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Brian Lucey lists the album among his mastering credits and says he and Blake worked on it together. He doesn't describe this song."
+source = "https://sonicscoop.com/?p=61027"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "bass"
+text = "Lucey says his taste and Blake's overlap when it comes to bass that hits hard."
+source = "https://sonicscoop.com/?p=61027"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "dynamics"
+text = "On a later Blake mix, Aviation by The Last Shadow Puppets, Lucey used no compression and did his clipping in hardware. That doesn't prove he did the same here."
+source = "https://sonicscoop.com/?p=61027"
+sure = "likely"
+
+[reading]
+mastering = ["louder", "punchier", "fuller"]
+mix = ["Distort kick, snare and toms on the way in", "Blend in a crushed copy of the drums", "Stack vocals in octaves", "Keep the riff alone in its range"]
+why = "Weight comes from distorted, parallel-compressed drums in the mix, and this mix and mastering pair favor a punchy low end over compression at the last step."

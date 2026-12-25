@@ -1,0 +1,74 @@
+artist = "Junior Murvin"
+title = "Police and Thieves"
+year = 1976
+album = "Police and Thieves"
+sound = "A soft, swirling haze with a sweet falsetto floating on top. Drums tick and splash, bass is round and deep, and everything seems to breathe through the same fog."
+people = ["Lee Scratch Perry, producer and engineer", "Boris Gardiner, bass", "Daniel Boyle, engineer who later rebuilt Perry's setup"]
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "Perry's Black Ark studio ran on a TEAC four-track recorder and a Soundcraft desk. The article doesn't say which effects this song used."
+source = "https://www.soundonsound.com/people/lee-scratch-perry-daniel-boyle-recording-back-controls"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "Daniel Boyle, who recreated the setup with Perry, puts the layered haze down to repeated bouncing: tracks were combined again and again to free up space."
+source = "https://www.soundonsound.com/people/lee-scratch-perry-daniel-boyle-recording-back-controls"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "Perry's metallic drum splash came from a Grampian spring reverb, Boyle says. It mostly went on all the drums together."
+source = "https://www.soundonsound.com/people/lee-scratch-perry-daniel-boyle-recording-back-controls"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "Boyle treats the Mu-Tron Bi-Phase, a phaser, as the signature of Perry's records."
+source = "https://www.soundonsound.com/people/lee-scratch-perry-daniel-boyle-recording-back-controls"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "Sources differ on the echo unit. Sound On Sound names a Roland Space Echo, while MusicRadar lists an Echoplex."
+source = "https://www.musicradar.com/news/pioneers-lee-scratch-perry"
+sure = "disputed"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Boyle says Perry's kick mic was an AKG D12, and can't explain how he got such deep low end from that mic alone."
+source = "https://www.soundonsound.com/people/lee-scratch-perry-daniel-boyle-recording-back-controls"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "Murvin made up words as the players held a groove, during the album sessions. The band included Boris Gardiner on bass."
+source = "https://www.udiscovermusic.com/stories/police-and-thieves-junior-murvin"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "In dub, the mix itself is performed live: muting parts, moving faders and sending parts out to echo."
+source = "https://www.musicradar.com/news/pioneers-lee-scratch-perry"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Tales of Perry blowing smoke over his master tapes, or spraying them with odd fluids, are repeated as legend. They aren't confirmed."
+source = "https://www.soundonsound.com/people/lee-scratch-perry-daniel-boyle-recording-back-controls"
+sure = "disputed"
+
+[reading]
+mastering = ["darker", "warmer", "smoother"]
+mix = ["Bounce tracks together a few times and keep the haze", "Spring reverb on the whole drum group", "Slow phaser on guitar or hi-hat", "Falsetto on top, soft", "Perform the mix: mute, throw echoes, commit"]
+why = "The fog comes from bounced four-track tape, spring reverb and phasing, so a master should keep the top soft and not try to clean it."

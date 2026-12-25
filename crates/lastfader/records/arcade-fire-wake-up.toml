@@ -1,0 +1,67 @@
+artist = "Arcade Fire"
+title = "Wake Up"
+year = 2004
+album = "Funeral"
+sound = "A fuzzy guitar riff and a wordless crowd chant over pounding drums, all in a rough, live-sounding room. It feels large because many people play at once, not because it is polished."
+people = ["Howard Bilerman, recording engineer and drummer", "Arlen Thompson, drummer on this song"]
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Arlen Thompson of Wolf Parade played the original drums. Bilerman later doubled them, after the band had been playing the song live."
+source = "https://redbullmusicacademy.com/lectures/howard-bilerman-lecture"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Microphone setups changed with nearly every song on the album. Some drum sounds used about ten microphones, others three or just one."
+source = "https://redbullmusicacademy.com/lectures/howard-bilerman-lecture"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Vocal microphones changed from song to song as well. Bass sometimes had a direct signal and sometimes didn't."
+source = "https://redbullmusicacademy.com/lectures/howard-bilerman-lecture"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The album was made in spare weekends and odd days around other studio bookings. Bilerman says that made it sound like a good mixtape."
+source = "https://redbullmusicacademy.com/lectures/howard-bilerman-lecture"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "Bilerman made around 300 records on tape alone before he first used Pro Tools in 2008. That suggests tape here, though he doesn't say so."
+source = "https://redbullmusicacademy.com/lectures/howard-bilerman-lecture"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "Hotel2Tango's setup, as he described it to Tape Op, was a 24-track two-inch machine, a Neotek desk and quarter-inch tape for mixes. No album is named."
+source = "https://tapeop.com/interviews/47/hotel2tango"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "Bilerman warns against heavy compression, because contrast between loud and quiet is what thrills him in a record. This is his general view."
+source = "https://tapeop.com/interviews/47/hotel2tango"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "Bilerman finds that tape at 30 inches per second changes drum hits so they need less EQ later, but loses some low end. A general view."
+source = "https://tapeop.com/interviews/47/hotel2tango"
+sure = "yes"
+
+[reading]
+mastering = ["open", "warmer"]
+mix = ["Double the drum performance", "Crowd vocals, not one stacked singer", "Change the microphones for each song", "Go easy on drum compression"]
+why = "The size comes from doubled drums and many players, recorded by someone wary of compression, so a master should let the chorus rise instead of flattening it."

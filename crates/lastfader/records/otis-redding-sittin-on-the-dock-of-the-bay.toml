@@ -1,0 +1,74 @@
+artist = "Otis Redding"
+title = "(Sittin' On) The Dock of the Bay"
+year = 1968
+album = "The Dock of the Bay"
+sound = "Gentle, warm and half empty: a close voice, a rolling bass, small guitar answers and the sea behind them. It never pushes."
+people = ["Steve Cropper, producer, guitarist and mixer", "Ronnie Capone, engineer"]
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Isaac Hayes joins Booker T. and the M.G.'s as an extra keyboard player."
+source = "https://www.loudersound.com/music/tracks-singles/otis-redding-sittin-on-the-dock-of-the-bay"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "Where Redding would usually ad-lib, he whistled. Cropper says he wasn't much of a whistler, and that engineer Ronnie Capone told him so."
+source = "https://www.loudersound.com/music/tracks-singles/otis-redding-sittin-on-the-dock-of-the-bay"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Steve Cropper remembers having Redding in the studio for a week or longer, once he flew in to record."
+source = "https://www.loudersound.com/music/tracks-singles/otis-redding-sittin-on-the-dock-of-the-bay"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "Backing vocals were planned but never recorded. Cropper had the Staple Singers in mind, but Redding died first."
+source = "https://www.loudersound.com/music/tracks-singles/otis-redding-sittin-on-the-dock-of-the-bay"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "Cropper did the mix after Redding's death, and put in the gulls and waves that Redding had asked for."
+source = "https://www.loudersound.com/music/tracks-singles/otis-redding-sittin-on-the-dock-of-the-bay"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "guitar"
+text = "Cropper also overdubbed short electric guitar phrases that call like a gull."
+source = "https://www.loudersound.com/music/tracks-singles/otis-redding-sittin-on-the-dock-of-the-bay"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Stax microphones stayed in the same places for years. Cropper never saw drum overheads until he went to Los Angeles."
+source = "https://www.mixonline.com/?p=99210"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "Cropper says equalization at Stax came down to where the microphone stood."
+source = "https://www.mixonline.com/?p=99210"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "In the early Stax setup, one mixer input was reserved for echo from a microphone in the bathroom."
+source = "https://www.mixonline.com/?p=99210"
+sure = "yes"
+
+[reading]
+mastering = ["warmer", "smoother", "quieter", "open"]
+mix = ["Leave the space where backing vocals would go", "Sound effects low, as a bed", "Guitar fills answer the voice", "No overheads: kick and snare microphones only", "Get tone by moving the microphone"]
+why = "The empty space was never filled, so mastering should keep it open and not raise the background."

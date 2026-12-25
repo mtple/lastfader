@@ -68,9 +68,10 @@ Add `--reference song.wav` to compare with a song you like.
 
 ```sh
 lastfader like "come together"
+lastfader like --sounds "dry, warm"
 ```
 
-This looks up how a famous record sounds and how it was made, with sources. It also separates what mastering can do from what has to happen in the mix or the recording. It knows 32 records so far. [Add more](crates/lastfader/records/README.md).
+The first looks up how a famous record sounds and how it was made, with sources. It also separates what mastering can do from what has to happen in the mix or the recording. Any part of the title, artist, album or year will find it. The second finds records described a certain way. It knows 112 records so far. [Add more](crates/lastfader/records/README.md).
 
 It helps your agent understand what you mean. It can't turn a song into that record, because most of a record's sound comes from the playing, the recording and the mix.
 

@@ -1,0 +1,75 @@
+artist = "Ray Charles"
+title = "What'd I Say"
+year = 1959
+album = "What'd I Say"
+versions = "The hit single is a shortened edit, split into Part One and Part Two."
+sound = "A gritty electric piano riff over a dancing band, with call-and-response voices that keep building. Everyone is in the room together and you can feel it."
+people = ["Ahmet Ertegun, Atlantic", "Jerry Wexler, Atlantic", "Tom Dowd, recording engineer"]
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Tom Dowd remembers three or four takes, with Charles, the Raelettes and the band all playing at once and nothing added later."
+source = "https://www.mixonline.com/recording/classic-tracks-ray-charles-whatd-i-say-365458"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "The main riff is on electric piano. Charles thought the sound of that small instrument was what caught people's ears."
+source = "https://www.mixonline.com/recording/classic-tracks-ray-charles-whatd-i-say-365458"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "bass"
+text = "By then Atlantic had an eight-track Ampex. Dowd gave bassist Edgar Willis a track to himself, which astonished Charles."
+source = "https://www.mixonline.com/recording/classic-tracks-ray-charles-whatd-i-say-365458"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The recorder arrived in January 1958. Dowd had to rework the studio's custom console before the two would work together."
+source = "https://www.mixonline.com/recording/classic-tracks-ray-charles-whatd-i-say-365458"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "loudness"
+text = "In general Dowd avoided limiters, apart from trimming vocal peaks. He learned the song, then rode the faders by hand."
+source = "https://www.muzines.co.uk/articles/eight-track-mind/12200"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Atlantic's echo chamber was lopsided on purpose and lined with leftover broken tiles. Dowd kept only the floor level."
+source = "https://www.muzines.co.uk/articles/eight-track-mind/12200"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "bass"
+text = "For Dowd the point of multitrack was a second chance: a day later he could still lift the bass or guitar."
+source = "https://www.muzines.co.uk/articles/eight-track-mind/12200"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "Mono was still the format that mattered. Dowd describes mono playback and balances made on the fly."
+source = "https://www.mixonline.com/recording/classic-tracks-ray-charles-whatd-i-say-365458"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "The recording lasted about seven and a half minutes. For the single, Dowd shortened it and spread it over two three-minute sides."
+source = "https://www.mixonline.com/recording/classic-tracks-ray-charles-whatd-i-say-365458"
+sure = "likely"
+
+[reading]
+mastering = ["punchier", "warmer", "forward"]
+mix = ["Cut it live, with the singers in the room", "Electric piano riff right up front", "Bass on its own track, so it can come up later", "Ride the vocal by hand before reaching for a limiter"]
+why = "Live takes and hand-ridden levels point to energy from performance, with only light peak control."

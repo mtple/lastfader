@@ -80,6 +80,13 @@ text = "A Drawmer LX20 compressor was pushed until parts of the album audibly pu
 source = "https://reverb.com/news/making-portishead-dummy-production-experiments-trip-hop-classic"
 sure = "likely"
 
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Abbey Road mastering engineer Miles Showell has the album among his listed highlights. His page does not say which version he worked on."
+source = "https://www.abbeyroad.com/engineer/Miles-Showell"
+sure = "likely"
+
 [reading]
 mastering = ["darker", "warmer", "narrower"]
 mix = [

@@ -1,0 +1,75 @@
+artist = "Eagles"
+title = "Hotel California"
+year = 1976
+album = "Hotel California"
+versions = "The remaster on the 40th anniversary CD is only slightly clearer and brighter, according to Stereophile."
+sound = "Warm, roomy and unhurried, with layered acoustic guitars, dry steady drums and two lead guitars trading lines at the end. Smooth on top, never harsh."
+people = ["Bill Szymczyk, producer and engineer", "Don Felder, guitarist, wrote the 12-string part", "Joe Walsh, guitarist", "Don Henley, drums and vocal"]
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "This is the third recording. Szymczyk says the first was in the wrong key and the second was too fast."
+source = "https://www.soundonsound.com/techniques/classic-tracks-eagles-hotel-california"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "dynamics"
+text = "The backing track is a patchwork of the best five or six takes. Szymczyk counted 33 cuts in the two-inch tape."
+source = "https://www.soundonsound.com/techniques/classic-tracks-eagles-hotel-california"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Henley's kit had no booth, because Szymczyk wanted the drums to sound open. He used eight or nine mics on it."
+source = "https://www.soundonsound.com/techniques/classic-tracks-eagles-hotel-california"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "bass"
+text = "Randy Meisner's bass was recorded two ways at once: a direct line, and a small Ampeg amp behind screens."
+source = "https://www.soundonsound.com/techniques/classic-tracks-eagles-hotel-california"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "Acoustic guitars were tracked in isolation booths with a pair of Neumann KM84 mics."
+source = "https://www.soundonsound.com/techniques/classic-tracks-eagles-hotel-california"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "guitar"
+text = "Walsh and Felder overdubbed the closing guitar duel from the control room, largely by improvising. It took around two days."
+source = "https://www.soundonsound.com/techniques/classic-tracks-eagles-hotel-california"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "Mixing was at Criteria in Miami. Szymczyk remembers modest outboard gear in the studios: some Urei 1176 and LA-3A compressors and a few equalizers."
+source = "https://www.soundonsound.com/techniques/classic-tracks-eagles-hotel-california"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Robert Baird of Stereophile hears the anniversary remaster as a small step, a little clearer and brighter. It had been sold as a download years earlier."
+source = "https://stereophile.com/content/hotel-california-turns-forty"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "A 24-bit/192 kHz stereo version came out on DVD-Audio in 2001. Baird says it never impressed him much."
+source = "https://stereophile.com/content/hotel-california-turns-forty"
+sure = "likely"
+
+[reading]
+mastering = ["warmer", "smoother", "open"]
+mix = ["Settle key and tempo before chasing tone", "Drums in an open room with some air around them", "Blend a direct bass with a small amp", "Double and layer acoustic guitars", "Edit the best moments of several full-band takes together"]
+why = "The richness was built in the playing, room and edits, and the later remaster changed little, so only gentle moves make sense."

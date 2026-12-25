@@ -1,0 +1,75 @@
+artist = "Metallica"
+title = "Enter Sandman"
+year = 1991
+album = "Metallica"
+versions = "The figures below are for Bob Ludwig's 2021 remaster, not the 1991 master."
+sound = "A clean, creeping intro that opens into thick, scooped guitars and huge, slow drums. Heavy but tidy, with bass you can actually follow."
+people = ["Bob Rock, producer", "Randy Staub, engineer", "James Hetfield, vocal and rhythm guitar", "Lars Ulrich, drums", "Kirk Hammett, lead guitar", "Jason Newsted, bass", "Bob Ludwig, mastering engineer for the 2021 remaster", "Greg Fidelman, executive producer of the 2021 remaster"]
+
+[[facts]]
+stage = "playing"
+about = "guitar"
+text = "Hammett's original riff was rearranged with Ulrich, so its opening part comes round three times before the chords."
+source = "https://www.musicradar.com/news/metallica-enter-sandman-james-hetfield-bob-rock"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The band tracked as a unit, all in the same room. That was Bob Rock's demand."
+source = "https://www.musicradar.com/news/metallica-enter-sandman-james-hetfield-bob-rock"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "guitar"
+text = "On earlier albums Hetfield built a wall by playing nearly every guitar except the solos. Tracking the band together ended that approach here."
+source = "https://www.musicradar.com/news/metallica-enter-sandman-james-hetfield-bob-rock"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "Randy Staub recalls a Mesa/Boogie head as Hetfield's main amp, with other amps filling in. Nine or eleven cabinets were used, for a scooped tone."
+source = "https://www.musicradar.com/news/metallica-enter-sandman-james-hetfield-bob-rock"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "At Rock's request, Jason Newsted gave this song a real bass part and stopped approaching it the way a guitarist would."
+source = "https://www.musicradar.com/news/metallica-enter-sandman-james-hetfield-bob-rock"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Rock wanted every instrument stretched as large as it would go, with weight in guitars, bass and drums alike."
+source = "https://www.musicradar.com/news/metallica-enter-sandman-james-hetfield-bob-rock"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Bob Ludwig remastered the album at Gateway for 2021, with Greg Fidelman overseeing the release."
+source = "https://www.prostudiomasters.com/album/page/103527"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "A store analysis puts this song at -11.1 LUFS on the 2021 remaster, with a dynamic range score of 10 and peaks at -0.1 dB."
+source = "https://www.prostudiomasters.com/album/page/103527"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "dynamics"
+text = "On the same remaster Nothing Else Matters averages -13.0 LUFS. The ballad was left about 2 dB below this song."
+source = "https://www.prostudiomasters.com/album/page/103527"
+sure = "yes"
+
+[reading]
+mastering = ["fuller", "punchier", "tighter"]
+mix = ["Track the band together in one room", "Scoop the guitars only as far as the bass can fill the gap", "Give the bass its own line", "Start small so the full riff feels bigger"]
+why = "Its size comes from a band tracked together, many speaker cabinets and a separate bass part, and even the 2021 master sits near -11 LUFS, so heavy does not require crushing."

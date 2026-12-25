@@ -1,0 +1,75 @@
+artist = "The Zombies"
+title = "Time of the Season"
+year = 1968
+album = "Odessey and Oracle"
+versions = "The band made the album in mono. The stereo mix was a later request from CBS, and a mono remaster came out in 2025."
+sound = "A cool, sparse groove: bass, a clap and a breath, with a soft close vocal. The organ solos open it up without making it louder."
+people = ["Rod Argent, organ, songwriter and co-producer", "Chris White, bass and co-producer", "Peter Vince, recording engineer", "Geoff Emerick, recording engineer", "Ken Townsend, engineer who linked the tape machines"]
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "The clap and the breath came late. Rod Argent thought of them during playback, then overdubbed them through Abbey Road's plate reverb."
+source = "https://www.soundonsound.com/techniques/classic-tracks-zombies-time-season"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "Argent wrote the bass line along with the song and accepts that it resembles Stand By Me."
+source = "https://www.soundonsound.com/techniques/classic-tracks-zombies-time-season"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "Argent was so particular about the phrasing that he and singer Colin Blunstone clashed over it."
+source = "https://www.soundonsound.com/techniques/classic-tracks-zombies-time-season"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Only three microphones covered the drum kit: a kick, one above the snare and one to the side."
+source = "https://www.soundonsound.com/techniques/classic-tracks-zombies-time-season"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "keys"
+text = "The organ is a Hammond L100. Spare tracks let Argent lay a second solo over the first."
+source = "https://www.soundonsound.com/techniques/classic-tracks-zombies-time-season"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Extra tracks for the album came from joining two four-track machines, the method Abbey Road had used for the Beatles' A Day in the Life."
+source = "https://www.soundonsound.com/techniques/classic-tracks-zombies-time-season"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Money was short. A three-hour session gave them one finished backing track, and the next gave them mixes of a couple of songs."
+source = "https://www.soundonsound.com/techniques/classic-tracks-zombies-time-season"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "Mono was the only mix until CBS asked for stereo. The band paid about 200 pounds for it, and Argent still prefers mono."
+source = "https://www.soundonsound.com/techniques/classic-tracks-zombies-time-season"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "stereo"
+text = "The 2025 remaster goes back to the mono mix and original tapes. The band's own label released it."
+source = "https://musictap.com/?p=26432"
+sure = "likely"
+
+[reading]
+mastering = ["warmer", "open", "smoother"]
+mix = ["Clap and breath with a short plate, high in the mix", "Three microphones on the drums", "Close, soft vocal", "Overlap two organ solos rather than comping one"]
+why = "The hook is air and reverb between few parts, so keep the quiet detail and the space around it."

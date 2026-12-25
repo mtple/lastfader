@@ -79,6 +79,13 @@ text = "Kinelski's mix bus has tape emulation with its hiss switched off, a trac
 source = "https://www.soundonsound.com/techniques/inside-track-billie-eilish-bad-guy"
 sure = "yes"
 
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Kinelski gives mastering engineer John Greenham two prints of a mix, identical except that one has less limiting, so Greenham has room to work."
+source = "https://www.audiotechnology.com/features/mix-masters-how-to-bury-a-friend"
+sure = "yes"
+
 [reading]
 mastering = ["tighter", "fuller", "forward"]
 mix = [

@@ -1,0 +1,75 @@
+artist = "Donna Summer"
+title = "I Feel Love"
+year = 1977
+album = "I Remember Yesterday"
+versions = "The album version runs just under six minutes, the 12-inch over eight, and the 7-inch is cut down with a quicker fade-in. Patrick Cowley's mix was built from a vinyl copy."
+sound = "A machine pulse that never stops, bouncing from ear to ear, with a soft, high voice floating over it. Cool, hypnotic and almost empty apart from the bass."
+people = ["Giorgio Moroder, producer", "Pete Bellotte, producer", "Robbie Wedel, Moog programmer", "Patrick Cowley, remixer"]
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "The backing came from a large Moog modular synth run by a sequencer. Bellotte says making the entire song on it was the plan from the start."
+source = "https://www.soundonsound.com/techniques/classic-tracks-donna-summer-feel-love"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Robbie Wedel put a timing pulse on track 16 of the tape, so every new Moog pass stayed locked to the earlier ones."
+source = "https://www.soundonsound.com/techniques/classic-tracks-donna-summer-feel-love"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "bass"
+text = "The Moog drifted out of tune so fast that they could tape half a minute at most before tuning it again."
+source = "https://en.wikipedia.org/wiki/I_Feel_Love"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Bellotte told Sound On Sound the Moog supplied the kick. Mixmag's account, via Wikipedia, says its kick was too weak, so Keith Forsey played a real one."
+source = "https://en.wikipedia.org/wiki/I_Feel_Love"
+sure = "disputed"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "The hi-hat is white noise from the Moog, shaped with an envelope."
+source = "https://en.wikipedia.org/wiki/I_Feel_Love"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "The ear-to-ear flicker is credited to a delay answering each bass note on the opposite side. Bellotte, in Sound On Sound, lists only compression and Lexicon reverb."
+source = "https://en.wikipedia.org/wiki/I_Feel_Love"
+sure = "disputed"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Summer reportedly needed only one take. She used head voice, where most disco singers used chest voice."
+source = "https://en.wikipedia.org/wiki/I_Feel_Love"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Neil Bogart asked for three edits to make a single. They were cut into the quarter-inch master, and Bellotte says those edited tapes are gone."
+source = "https://www.soundonsound.com/techniques/classic-tracks-donna-summer-feel-love"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Cowley worked from a pressed record, not Moroder's tapes, looping sections and adding his own synths. DJs passed it around before it was officially released."
+source = "https://en.wikipedia.org/wiki/I_Feel_Love"
+sure = "likely"
+
+[reading]
+mastering = ["punchier", "tighter", "wider", "clearer"]
+mix = ["Lock everything to one clock", "Send a short delay of the bass to the other side for the flicker", "Keep the kick in the middle and simple", "Few effects: light reverb on the voice, little else"]
+why = "One dry, clocked synth line does nearly all the work, so the master should keep its attack sharp and its side-to-side movement intact."

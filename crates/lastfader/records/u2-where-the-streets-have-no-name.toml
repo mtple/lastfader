@@ -1,0 +1,68 @@
+artist = "U2"
+title = "Where the Streets Have No Name"
+year = 1987
+album = "The Joshua Tree"
+versions = "The single is about 50 seconds shorter than the album version and adds backing vocals by The Edge, and the album was remastered from analogue tape in 2007."
+sound = "An organ-like glow slowly gives way to a chiming echo guitar, then the whole band arrives at a gallop. Wide, hazy and rising, with a thick low middle."
+people = ["Brian Eno, producer", "Daniel Lanois, producer", "Steve Lillywhite, mixer", "Mark Wallis, mix engineer", "Flood, recording engineer", "Pat McCarthy, engineer", "The Edge, guitar"]
+
+[[facts]]
+stage = "playing"
+about = "guitar"
+text = "The Edge's picking runs through a dotted-eighth delay, so every note answers itself. The guitar only fades in after around 40 seconds."
+source = "https://en.wikipedia.org/wiki/Where_the_Streets_Have_No_Name"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "guitar"
+text = "The idea began as The Edge's four-track home demo, made the night before sessions restarted."
+source = "https://en.wikipedia.org/wiki/Where_the_Streets_Have_No_Name"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Eno reckons this one song used up about half of the album's session time."
+source = "https://en.wikipedia.org/wiki/Where_the_Streets_Have_No_Name"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Eno really did plan to wipe the tape and start over, but it never happened. Flood says Pat McCarthy physically stopped him."
+source = "https://en.wikipedia.org/wiki/Where_the_Streets_Have_No_Name"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The finished track is a composite. By the end, the band had replaced every part of the first performance."
+source = "https://en.wikipedia.org/wiki/Where_the_Streets_Have_No_Name"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Lanois ties much of the album's sound to a loud room with plenty of low middle. A glass panel divided it from a temporary control room."
+source = "https://hifinews.com/node/131786"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "The final mixes were divided between two desks, an Amek at The Edge's house and an SSL at Windmill in Dublin."
+source = "https://hifinews.com/node/131786"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "The 2007 reissue went back to the original analogue tapes. Manager Paul McGuinness said fans had long asked for a proper remaster."
+source = "https://www.u2.com/news/title/the_joshua_tree_remastered_4410/"
+sure = "yes"
+
+[reading]
+mastering = ["open", "fuller"]
+mix = ["Dotted-eighth delay, set to the tempo", "Let the intro build for a long time", "Keep some low-middle room tone", "Bring the drums in late and all at once"]
+why = "The lift depends on a slow build and a roomy low middle, so a master should protect the quiet opening and not thin out the haze."

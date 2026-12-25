@@ -1,0 +1,74 @@
+artist = "Aretha Franklin"
+title = "Respect"
+year = 1967
+album = "I Never Loved a Man the Way I Love You"
+sound = "Tight, dry and confident, with horns and backing vocals snapping at a commanding lead. The groove stops and restarts like a conversation."
+people = ["Jerry Wexler, producer", "Arif Mardin, producer and arranger", "Tom Dowd, recording engineer"]
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "Franklin is on piano as well as lead vocal. Spooner Oldham is on organ."
+source = "https://en.wikipedia.org/wiki/Respect_(Aretha_Franklin_recording)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "The stuttering stops were already part of the arrangement Franklin brought in. She showed the rhythm section how to play them."
+source = "https://en.wikipedia.org/wiki/Respect_(Aretha_Franklin_recording)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "King Curtis's sax solo borrows its chords from Sam and Dave's When Something Is Wrong with My Baby."
+source = "https://en.wikipedia.org/wiki/Respect_(Aretha_Franklin_recording)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "Her sisters Carolyn and Erma sing behind her. Tom Dowd credits Carolyn with the idea of spelling the title out."
+source = "https://en.wikipedia.org/wiki/Respect_(Aretha_Franklin_recording)"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Dowd recorded it at Atlantic in New York with players from Muscle Shoals and Memphis. He remembers it going quickly."
+source = "https://www.mixonline.com/recording/tom-dowd-part-2-recording-otis-aretha-clapton-allmans-and-rod-stewart-374674"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Dowd heard Franklin's timing and phrasing change depending on whether she sang at the piano or standing."
+source = "https://www.mixonline.com/recording/tom-dowd-part-2-recording-otis-aretha-clapton-allmans-and-rod-stewart-374674"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "For the album's Muscle Shoals session, Dowd brought in a rented four-track. Those tapes were later copied to eight-track in New York."
+source = "https://www.mixonline.com/recording/tom-dowd-part-2-recording-otis-aretha-clapton-allmans-and-rod-stewart-374674"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "loudness"
+text = "Dowd's general habit was to ride levels by hand. He limited little beyond vocal peaks."
+source = "https://www.muzines.co.uk/articles/eight-track-mind/12200"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "Dowd recalls a mid-1960s fault: bounced parts could sound fine in stereo and then drop out in mono."
+source = "https://www.muzines.co.uk/articles/eight-track-mind/12200"
+sure = "yes"
+
+[reading]
+mastering = ["punchier", "forward", "tighter", "clearer"]
+mix = ["Singer plays the piano while tracking", "Backing vocals nearly as loud as the lead", "Short, dry horns", "Check every bounce in mono"]
+why = "Stops and call-and-response only work if transients and gaps survive, so favour punch over level."

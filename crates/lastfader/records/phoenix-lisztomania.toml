@@ -1,0 +1,60 @@
+artist = "Phoenix"
+title = "Lisztomania"
+year = 2009
+album = "Wolfgang Amadeus Phoenix"
+sound = "Tight, bouncing pop-rock with clipped guitars, bright synths and very compact drums. It is solid in the low end but has a lot of width and air around the vocal."
+people = ["Philippe Zdar, producer and mixer", "Phoenix, writers and performers"]
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "Zdar pushed the band to stop writing only on guitar and to use synths, piano and samplers too."
+source = "https://www.musicradar.com/news/tech/in-the-studio-with-philippe-zdar-574195"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Zdar likes Pro Tools for editing with a band, trying out ideas by joining different verses and choruses."
+source = "https://www.musicradar.com/news/tech/in-the-studio-with-philippe-zdar-574195"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Zdar mixes on an analogue desk. He describes the album's sound as 1980s console, 1990s Massenburg and 1960s Neve combined."
+source = "https://www.musicradar.com/news/tech/in-the-studio-with-philippe-zdar-574195"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Tape came in only at the end, on the two-track for the final mix. They had no 24-track machine then."
+source = "https://www.musicradar.com/news/tech/in-the-studio-with-philippe-zdar-574195"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Mixing was hard work, Zdar says, because the band came to every session and noticed every detail."
+source = "https://www.musicradar.com/news/tech/in-the-studio-with-philippe-zdar-574195"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "Adam Yauch of the Beastie Boys admired the album for being solid yet wide and airy. Zdar says bass, width and air are his targets."
+source = "https://www.soundonsound.com/node/4905122"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Zdar recalls Adam Yauch telling him that heavy limiting has made many records since 1995 tiring to hear. The complaint was general, not about this album."
+source = "https://www.soundonsound.com/node/4905122"
+sure = "likely"
+
+[reading]
+mastering = ["wider", "open", "fuller", "punchier"]
+mix = ["Solid low end first, then width and air", "Print the final mix to two-track tape", "Short, clipped guitar parts with space between", "Edit sections until nothing is filler"]
+why = "The mixer names bass, width and air as his goals, and he passes on a complaint about over-limited records, so match the size and openness before chasing level."

@@ -1,0 +1,82 @@
+artist = "Red Hot Chili Peppers"
+title = "Californication"
+year = 1999
+album = "Californication"
+versions = "The 1999 CD is loud and distorted. The 2012 vinyl by Chris Bellman is cleaner and brings the organ in earlier, and the 2003 Greatest Hits uses a longer edit."
+sound = "A clean, lonely guitar figure and a melodic bass under a soft vocal. On the 1999 CD the loud parts are flat and crackle, most obviously in the slide guitar solo."
+people = ["Rick Rubin, producer", "Jim Scott, recording engineer and mixer", "Vlado Meller, mastering engineer", "Chris Bellman, mastering engineer for the 2012 vinyl"]
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Chad Smith says the aim was to be the loudest record on the radio. Rubin used Vlado Meller for that, and pushing the EQ brought distortion."
+source = "https://exclaim.ca/music/article/rhcp-s-chad-smith-comes-clean-about-the-terrible-mastering-of-californication-a-little-too-hot"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "dynamics"
+text = "On the dynamic range meter, the CD of Around the World scores 5. A leaked set of rough mixes of the same song scores 10."
+source = "https://www.rhcpsessions.com/californication-variants"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "loudness"
+text = "Mastering wasn't the only cause. In a 1999 interview, Jim Scott described his own job as balancing the songs and making them very loud."
+source = "https://buttondown.com/rhcpsessions/archive/me-and-my-friends-67-cali"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "A leaked CD-R from late in the mixing, before mastering, already sounds heavily compressed, according to a site that compares the versions."
+source = "https://www.rhcpsessions.com/californication-variants"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Buying the 1999 vinyl doesn't avoid the problem, because it was pressed from the same loud version as the CD."
+source = "https://www.yoursoundmatters.com/different-mastering-same-record-californication-mastering-comparison"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Chris Bellman's 2012 vinyl clears the distortion from the title track's slide solo, so that damage was probably added in mastering. The drums still sound heavily compressed."
+source = "https://www.yoursoundmatters.com/different-mastering-same-record-californication-mastering-comparison"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "dynamics"
+text = "Bellman remastered from the original tapes in 2012. A band historian prefers that vinyl to every other version, but still hears compression in the mixes."
+source = "https://buttondown.com/rhcpsessions/archive/me-and-my-friends-67-cali"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Five songs on the 2003 Greatest Hits, this one included, measured two to three dynamic range points above the 1999 CD on average."
+source = "https://www.rhcpsessions.com/californication-variants"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Anthony Kiedis's notes asked for the first chorus to be cut in half. The writer who studied them thinks the edit was made at the final mastering."
+source = "https://buttondown.com/rhcpsessions/archive/me-and-my-friends-67-cali"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "The 2014 high-resolution remaster reportedly has passages spliced in from the old CD version, so it isn't a completely fresh master."
+source = "https://buttondown.com/rhcpsessions/archive/me-and-my-friends-67-cali"
+sure = "likely"
+
+[reading]
+mastering = ["quieter", "open", "punchier"]
+mix = ["Keep the mix bus light so mastering has room", "Clean guitar and bass with space between them", "Check loud solos for crackle before export"]
+why = "Quieter versions of the same recording lose the crackle and keep more punch, so the quality to copy is the song and playing, not the 1999 level."

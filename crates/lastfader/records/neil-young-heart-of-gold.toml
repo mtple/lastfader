@@ -1,0 +1,82 @@
+artist = "Neil Young"
+title = "Heart of Gold"
+year = 1972
+album = "Harvest"
+versions = "Lee Hulko mastered the 1972 original and Chris Bellman the 2022 anniversary box."
+sound = "Plain, warm and close, with strummed acoustic guitar, harmonica and a lazy, bare drum beat. It sounds like people in a room, not a production."
+people = ["Elliot Mazer, producer, engineer and mixer", "Kenny Buttrey, drums", "Tim Drummond, bass", "Lee Hulko, mastering engineer in 1972", "Chris Bellman, mastering engineer in 2022"]
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Young sang and played live with the band. Elliot Mazer remembers one or two takes and less than two hours for the whole basic track."
+source = "https://www.mixonline.com/recording/classic-tracks-neil-youngs-heart-gold-372802"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Kenny Buttrey's bare drumming was by instruction: Young told him which parts not to play."
+source = "https://www.mixonline.com/recording/classic-tracks-neil-youngs-heart-gold-372802"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "dynamics"
+text = "Mazer says he used no compressors at all on this recording."
+source = "https://www.mixonline.com/recording/classic-tracks-neil-youngs-heart-gold-372802"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Mazer controlled Young's vocal level by hand. He learned the song well enough to move the fader before each change came."
+source = "https://www.mixonline.com/recording/classic-tracks-neil-youngs-heart-gold-372802"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "The short echo on the voice is tape delay at 15 inches per second, recorded onto the multitrack instead of added later."
+source = "https://www.mixonline.com/recording/classic-tracks-neil-youngs-heart-gold-372802"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "It was tracked on 16-track two-inch tape running at 30 inches per second, without noise reduction."
+source = "https://www.mixonline.com/recording/classic-tracks-neil-youngs-heart-gold-372802"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Linda Ronstadt and James Taylor sang their harmonies in the control room, sharing one mic in front of the speakers. They did two passes."
+source = "https://www.mixonline.com/recording/classic-tracks-neil-youngs-heart-gold-372802"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Mono and stereo mixes were both made at 15 inches per second without noise reduction. Mazer can't recall in which studio."
+source = "https://www.mixonline.com/recording/classic-tracks-neil-youngs-heart-gold-372802"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Lee Hulko of Sterling Sound in New York mastered the 1972 album."
+source = "https://www.analogplanet.com/node/125049"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "The 2022 anniversary box was mastered by Chris Bellman at Bernie Grundman Mastering in Los Angeles."
+source = "https://www.analogplanet.com/node/125049"
+sure = "likely"
+
+[reading]
+mastering = ["warmer", "open", "quieter"]
+mix = ["Track voice, guitar and rhythm section together", "Ride the vocal by hand instead of compressing it", "One short tape slap on the voice", "Ask the drummer to leave things out", "Harmonies around a single mic"]
+why = "There were no compressors on the recording and the levels were ridden by hand, so the master should keep the natural swells and not chase loudness."

@@ -1,0 +1,54 @@
+artist = "Serge Gainsbourg and Jane Birkin"
+title = "Je t'aime... moi non plus"
+year = 1969
+album = "Jane Birkin/Serge Gainsbourg"
+versions = "Two recordings exist: the shelved 1967 one with Bardot and the 1969 hit with Birkin, sung an octave higher."
+sound = "A slow, churchy organ tune with two voices close to your ear, one low and spoken, one high and breathy. Soft, warm and very near."
+people = ["Jack Baverstock, producer", "Arthur Greenslade, arranger", "William Flageollet, engineer on the 1967 Bardot version", "Michel Colombier, arranger of the 1967 Bardot version"]
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "Gainsbourg had Birkin sing an octave above the Bardot version, wanting a boyish sound."
+source = "https://en.wikipedia.org/wiki/Je_t%27aime..._moi_non_plus"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Birkin says she was told to tone down the heavy breathing. She overdid the correction, and a moment with no breath is still audible."
+source = "https://en.wikipedia.org/wiki/Je_t%27aime..._moi_non_plus"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The hit was made in 1968 at Marble Arch, London, with an arrangement by Arthur Greenslade."
+source = "https://en.wikipedia.org/wiki/Je_t%27aime..._moi_non_plus"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "The first version, with Brigitte Bardot, took two hours at a Paris studio in late 1967. It was sung in a small glass booth."
+source = "https://en.wikipedia.org/wiki/Je_t%27aime..._moi_non_plus"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Bardot asked for her version to be held back, and it stayed unreleased until 1986."
+source = "https://en.wikipedia.org/wiki/Je_t%27aime..._moi_non_plus"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "guitar"
+text = "London session guitarist Alan Parker remembers playing on the Bardot original."
+source = "https://uncut.co.uk/?p=143215"
+sure = "yes"
+
+[reading]
+mastering = ["warmer", "smoother", "quieter"]
+mix = ["Both voices very close to the microphone", "Leave breaths in and don't gate them", "Put the voices an octave or more apart", "Organ and strings behind, never over"]
+why = "Two close voices and audible breaths carry it, so keep level changes gentle and the top soft."

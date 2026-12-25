@@ -1,0 +1,75 @@
+artist = "Pink Floyd"
+title = "See Emily Play"
+year = 1967
+album = "Non-album single"
+versions = "The real version is mono. The stereo on the 1971 compilation Relics is reported to be simulated. In the US the song also opened the band's first album."
+sound = "Bright, swirling mono pop, with sliding guitar noises, a frantic burst of piano and lots of echo. Playful on top and slightly unsettling underneath."
+people = ["Norman Smith, producer", "Jeff Jarrett, engineer", "Syd Barrett, vocal and guitar"]
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "Richard Wright covers four keyboards: Farfisa organ, piano, tack piano and an electric harpsichord."
+source = "https://en.wikipedia.org/wiki/See_Emily_Play"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "guitar"
+text = "Nobody agrees what Syd Barrett used as a slide. One account says a cigarette lighter, another a plastic ruler."
+source = "https://en.wikipedia.org/wiki/See_Emily_Play"
+sure = "disputed"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Norman Smith says he used Sound Techniques because Abbey Road's Studio Three wasn't free. He rejects the theory that he was copying Arnold Layne."
+source = "https://guitarworld.com/magazine/producer-norm-smith-discusses-pink-floyds-first-rock-milestone-piper-gates-dawn"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Glenn Povey's book gives a different reason: Smith had failed to get the Arnold Layne sound at Abbey Road, so he went back for it."
+source = "https://en.wikipedia.org/wiki/See_Emily_Play"
+sure = "disputed"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "Smith says he dressed the song up with an effect or two after recording it."
+source = "https://guitarworld.com/magazine/producer-norm-smith-discusses-pink-floyds-first-rock-milestone-piper-gates-dawn"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Engineer Jeff Jarrett remembers a far longer recording that was cut down for the single."
+source = "https://en.wikipedia.org/wiki/See_Emily_Play"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "Wikipedia says a true stereo mix was never made. The stereo versions on YouTube are later remixes by other people."
+source = "https://en.wikipedia.org/wiki/See_Emily_Play"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "stereo"
+text = "The 1971 compilation Relics is reported to use Duophonic, a simulated stereo effect. Wikipedia marks this as needing a source."
+source = "https://en.wikipedia.org/wiki/See_Emily_Play"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Playing times differ. The single is listed at 2:55, the version on the 2001 compilation Echoes at 2:47."
+source = "https://en.wikipedia.org/wiki/See_Emily_Play"
+sure = "likely"
+
+[reading]
+mastering = ["narrower", "brighter", "forward"]
+mix = ["Mix in mono first", "Slide used for noises, not melody", "Different keyboard for each section", "Echo as an event, not a constant"]
+why = "With no official stereo mix, mono is the reference, so any width added later is invention."

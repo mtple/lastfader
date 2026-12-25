@@ -1,0 +1,74 @@
+artist = "Cocteau Twins"
+title = "Heaven or Las Vegas"
+year = 1990
+album = "Heaven or Las Vegas"
+sound = "Shimmering layered guitars, a deep melodic bass and a crisp drum machine under Elizabeth Fraser's swooping, stacked vocals. It is bright and glossy but still has a warm bottom end."
+people = ["Robin Guthrie, guitar and drum programming", "Simon Raymonde, bass and keyboards", "Elizabeth Fraser, vocal"]
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Robin Guthrie programmed the drum machine. Simon Raymonde calls him excellent at it, and a drummer at heart who never got to be one."
+source = "https://www.theskinny.co.uk/music/interviews/divine-rapture-simon-raymonde-revisits-cocteau-twins-purple-patch?amp"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Songs began with a loop Guthrie made in a couple of minutes. Guitar or piano came next, played along to it."
+source = "https://www.theskinny.co.uk/music/interviews/divine-rapture-simon-raymonde-revisits-cocteau-twins-purple-patch?amp"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Raymonde hears hip-hop in many of Guthrie's rhythms, including some on this album."
+source = "https://www.theskinny.co.uk/music/interviews/divine-rapture-simon-raymonde-revisits-cocteau-twins-purple-patch?amp"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The band had its own studio in North Acton, first used throughout on Blue Bell Knoll. Raymonde says having a door they could shut mattered a lot."
+source = "https://www.theskinny.co.uk/music/interviews/divine-rapture-simon-raymonde-revisits-cocteau-twins-purple-patch?amp"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "On the album before this, Blue Bell Knoll, they filled about twenty tracks and then found no space for Fraser. Raymonde says that shaped how it sounds."
+source = "https://www.theskinny.co.uk/music/interviews/divine-rapture-simon-raymonde-revisits-cocteau-twins-purple-patch?amp"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Raymonde hears this album and Blue Bell Knoll as bright, rounded and deep in the bass, with every part audible."
+source = "https://www.theskinny.co.uk/music/interviews/divine-rapture-simon-raymonde-revisits-cocteau-twins-purple-patch?amp"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "He feels the two albums that followed bury their best parts."
+source = "https://www.theskinny.co.uk/music/interviews/divine-rapture-simon-raymonde-revisits-cocteau-twins-purple-patch?amp"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "4AD later sold a remastered deluxe vinyl edition. The interview promoting it does not say who mastered it or from what."
+source = "https://www.theskinny.co.uk/music/interviews/divine-rapture-simon-raymonde-revisits-cocteau-twins-purple-patch?amp"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "For the band's 2015 vinyl reissues of other titles, the analogue tapes became high-resolution files, and the records were cut from those. This album was not covered."
+source = "https://www.theartsdesk.com/new-music/reissue-cds-weekly-cocteau-twins"
+sure = "likely"
+
+[reading]
+mastering = ["brighter", "clearer", "fuller", "wider"]
+mix = ["Start from a simple programmed loop", "Save tracks for stacked vocals before layering guitars", "Keep the bass deep and melodic under the shimmer", "Make sure each layer can be heard alone"]
+why = "The bass player praises brightness, depth and the fact that every part is audible, so a master should lift the top without thinning the bass or blurring the layers."

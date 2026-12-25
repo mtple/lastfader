@@ -1,0 +1,67 @@
+artist = "Talking Heads"
+title = "Once in a Lifetime"
+year = 1980
+album = "Remain in Light"
+sound = "A bubbling, circular groove with one bass figure that hardly changes, watery synths and a preacher-like voice. Busy but light, as if everything is underwater."
+people = ["Brian Eno, producer", "Dave Jerden, engineer and mixer", "David Byrne, vocal, at the mix with Jerden", "Greg Calbi, mastering engineer"]
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Sessions were at Compass Point in the Bahamas. Engineer Dave Jerden sees the album as growing out of Byrne and Eno's My Life in the Bush of Ghosts."
+source = "https://tapeop.com/interviews/86/dave-jerden-Talking-Heads-Stones-Herbie-Hancock"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "The watery vocal effect is a Lexicon Prime Time delay. Eno was playing with its knobs while Byrne sang, and it happened by luck."
+source = "https://tapeop.com/interviews/86/dave-jerden-Talking-Heads-Stones-Herbie-Hancock"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "Jerden also had an Eventide H910 Harmonizer at the time. He ties only the Prime Time delay to this song."
+source = "https://tapeop.com/interviews/86/dave-jerden-Talking-Heads-Stones-Herbie-Hancock"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Eno had his own name for unplanned mistakes, treating each as a small event worth noticing."
+source = "https://tapeop.com/interviews/86/dave-jerden-Talking-Heads-Stones-Herbie-Hancock"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "About half the album was taken to Los Angeles for mixing. Jerden mixed this song there with Byrne."
+source = "https://tapeop.com/interviews/86/dave-jerden-Talking-Heads-Stones-Herbie-Hancock"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "There was more than one mix to choose from. Byrne reportedly left the choice to mastering engineer Greg Calbi at Sterling Sound."
+source = "https://tapeop.com/interviews/86/dave-jerden-Talking-Heads-Stones-Herbie-Hancock"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Jerden says the version on the album sounds like the mix he made."
+source = "https://tapeop.com/interviews/86/dave-jerden-Talking-Heads-Stones-Herbie-Hancock"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Jerden's stories of tape loops and razor edits are about Bush of Ghosts. This interview doesn't say the same was done here."
+source = "https://tapeop.com/interviews/86/dave-jerden-Talking-Heads-Stones-Herbie-Hancock"
+sure = "yes"
+
+[reading]
+mastering = ["clearer", "wider", "open"]
+mix = ["Hold one bass figure almost unchanged", "Turn delay knobs by hand while the singer performs", "Layer small repeating parts, then mute to make sections", "Print two mixes and let fresh ears choose"]
+why = "The movement comes from delays and many light layers, so the master should keep them distinct, with the bass figure steady underneath."

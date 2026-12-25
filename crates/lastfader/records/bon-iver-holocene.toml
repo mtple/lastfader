@@ -5,6 +5,8 @@ album = "Bon Iver, Bon Iver"
 sound = "Rippling fingerpicked guitars and stacked falsetto in a wide, soft space. Gentle percussion and shimmer swell slowly without ever getting hard."
 people = [
   "Justin Vernon, producer",
+  "Brian Joseph, engineer",
+  "Greg Calbi, mastering engineer",
 ]
 
 [[facts]]
@@ -62,6 +64,20 @@ about = "other"
 text = "Vernon invited outside players to loosen his grip as sole author, but he still assembled the record himself."
 source = "https://en.wikipedia.org/wiki/Bon_Iver_(album)"
 sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Greg Calbi mastered the album, which Vernon and Brian Joseph engineered."
+source = "https://stereophile.com/content/recording-august-2011-bon-iver"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "dynamics"
+text = "Stereophile's reviewer notices some compression but finds the recording's sense of space intact."
+source = "https://stereophile.com/content/recording-august-2011-bon-iver"
+sure = "likely"
 
 [reading]
 mastering = ["open", "warmer", "smoother", "quieter"]

@@ -1,0 +1,61 @@
+artist = "Bob Marley and the Wailers"
+title = "Concrete Jungle"
+year = 1973
+album = "Catch a Fire"
+versions = "Two versions exist: the 1973 London mix, with lighter bass, more treble and rock overdubs, and the rawer, bass-heavy Jamaican version released in 2001."
+sound = "A dark, skipping groove with a crying rock guitar solo over it. The famous version is brighter and thinner in the bass than the Jamaican one, which is heavy and bare."
+people = ["Chris Blackwell, producer of the London version", "Bob Marley, lead vocal", "Peter Tosh, vocal", "Bunny Wailer, harmony vocal and percussion", "Wayne Perkins, lead guitar overdub", "John Rabbit Bundrick, keyboards"]
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "The album was tracked at Dynamic Sounds in Kingston in October 1972. Every vocal was done in one day."
+source = "https://thenationalnews.com/arts-culture/music/how-a-great-reggae-album-is-born-1.368137"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "bass"
+text = "Blackwell thought the Jamaican bass too heavy for listeners abroad. In London the bass was lowered and the treble brought up."
+source = "https://thenationalnews.com/arts-culture/music/how-a-great-reggae-album-is-born-1.368137"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "Blackwell asked Wayne Perkins, a Muscle Shoals session guitarist he ran into at Island, to play on this song. The rhythm felt reversed to Perkins at first."
+source = "https://www.rollingstone.com/music/music-features/chris-blackwell-remembers-making-bob-marleys-catch-a-fire-1358985/"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "keys"
+text = "John Bundrick, known as Rabbit, was brought into Island's Basing Street studio to add keyboards for the international version."
+source = "https://thenationalnews.com/arts-culture/music/how-a-great-reggae-album-is-born-1.368137"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Blackwell counts this as the most overdubbed of his Marley records. He saw his job as translating the music for a new audience, not producing it."
+source = "https://thenationalnews.com/arts-culture/music/how-a-great-reggae-album-is-born-1.368137"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Years later Blackwell said the unpolished version was the one he liked better. Island put both on a double CD in 2001."
+source = "https://thenationalnews.com/arts-culture/music/how-a-great-reggae-album-is-born-1.368137"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "bass"
+text = "Blackwell had the engineer turn the bass down until Perkins found his place. He calls the guitar the biggest change to the original."
+source = "https://www.rollingstone.com/music/music-features/chris-blackwell-remembers-making-bob-marleys-catch-a-fire-1358985/"
+sure = "yes"
+
+[reading]
+mastering = ["brighter", "leaner", "clearer"]
+mix = ["Decide which version you mean: rock overdubs, or bare and bass-heavy", "For the Jamaican feel, let the bass lead and leave treble low", "For the London feel, add one singing lead guitar and light keys", "Vocals quick, few takes"]
+why = "The famous 1973 mix took bass down and brought treble up. For the Jamaican version Blackwell came to prefer, go the other way: darker, fuller, warmer."

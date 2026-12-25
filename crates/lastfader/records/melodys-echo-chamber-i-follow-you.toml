@@ -1,0 +1,53 @@
+artist = "Melody's Echo Chamber"
+title = "I Follow You"
+year = 2012
+album = "Melody's Echo Chamber"
+sound = "Sweet, airy French-accented vocals over a fuzzy guitar hook and crunchy, driving drums. The voice is clean and light while everything around it is overloaded."
+people = ["Melody Prochet, writer, vocal and instruments", "Kevin Parker, producer, mixer and instruments", "Rob Grant, mastering engineer"]
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Tired of her own pretty chords, Prochet had Kevin Parker, who produced and mixed, break the songs apart and rebuild them. The damage is on purpose."
+source = "https://en.wikipedia.org/wiki/Melody%27s_Echo_Chamber_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Prochet finds that drums and guitar suit her voice better than synths, which she came to think lacked dynamics."
+source = "https://www.soundonsound.com/people/talkback-melodys-echo-chamber?amp"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Two places are credited for the album: Jetlag Studio in Perth and Jardin des Abeilles at Cavalaire-sur-Mer in France."
+source = "https://en.wikipedia.org/wiki/Melody%27s_Echo_Chamber_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Echo is a basic part of Prochet's voice. The Roland Space Echo is the effect she names first."
+source = "https://www.soundonsound.com/people/talkback-melodys-echo-chamber?amp"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "The New York Times review heard loops and old drum samples mixed in with live playing."
+source = "https://en.wikipedia.org/wiki/Melody%27s_Echo_Chamber_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Rob Grant mastered the album. The page gives no levels or method."
+source = "https://en.wikipedia.org/wiki/Melody%27s_Echo_Chamber_(album)"
+sure = "likely"
+
+[reading]
+mastering = ["warmer", "fuller", "brighter"]
+mix = ["Overload the drums and guitar, keep the voice clean", "Tape echo on the vocal", "Use live drums when the vocal is soft", "Blend loops with real playing"]
+why = "The contrast between a clean, echoing voice and deliberately broken instruments is made in the mix, so a master should protect the vocal's air and leave the distortion alone."

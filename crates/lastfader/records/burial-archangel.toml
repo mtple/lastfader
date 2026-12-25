@@ -1,0 +1,74 @@
+artist = "Burial"
+title = "Archangel"
+year = 2007
+album = "Untrue"
+sound = "A pitched, ghostly voice in pieces over skipping, woody drums and a low swell of bass. Everything sits behind crackle and reverb, like music heard from another room."
+people = ["Burial, producer"]
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Burial says the song took about 20 minutes. His dog had died, and his mother had urged him to make some music."
+source = "https://www.musicradar.com/artists/burial-repub"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "He built his tracks in Sound Forge, a simple waveform editor, as one long piece of audio. He used no sequencer."
+source = "https://www.musicradar.com/artists/burial-repub"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Burial lined up added sounds by ear, with no grid or click, according to this article."
+source = "https://www.musicradar.com/artists/burial-repub"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Drum sounds came from things he recorded at home. His wider collection of samples included Metal Gear Solid effects such as falling bullet casings."
+source = "https://www.musicradar.com/artists/burial-repub"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "He kept the drums light on purpose. Their job was to link the voices and sounds, not to hit hard."
+source = "https://www.musicradar.com/artists/burial-repub"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "His usual effect was the reverb built into Sound Forge, applied heavily."
+source = "https://www.musicradar.com/artists/burial-repub"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Where other records leave silence, his have vinyl and tape crackle. He has said how much he likes the tape kind."
+source = "https://www.musicradar.com/artists/burial-repub"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "He wanted vocals in fragments, and compares the voices he likes to an animal calling at night. Sound Forge could stretch and repitch samples."
+source = "https://www.musicradar.com/artists/burial-repub"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Most edits were permanent, so he had to commit to them. He says no tune on the album took more than a few days."
+source = "https://www.musicradar.com/artists/burial-repub"
+sure = "yes"
+
+[reading]
+mastering = ["darker", "looser", "quieter"]
+mix = ["Place sounds by ear, off the grid", "Small, woody hits in place of a big snare", "Crackle under the silences", "One reverb across most sounds", "Commit to edits"]
+why = "Soft drums, crackle and one shared reverb put everything at a distance, so a master should stay dark and restrained and leave the noise alone."

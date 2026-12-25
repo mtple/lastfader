@@ -69,6 +69,20 @@ text = "Eli Fountain's alto sax opening was not planned. Gaye heard it and kept 
 source = "https://www.soundonsound.com/techniques/classic-tracks-marvin-gaye-whats-going"
 sure = "likely"
 
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Kevin Gray mastered the 50th anniversary double LP straight from the original analogue reels. It also carries the six mono single mixes."
+source = "https://www.udiscovermusic.com/news/marvin-gaye-whats-going-on-vinyl-edition"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Miles Showell at Abbey Road counts a remaster and half-speed vinyl cut of the album among his work."
+source = "https://www.abbeyroad.com/engineer/Miles-Showell"
+sure = "yes"
+
 [reading]
 mastering = ["warmer", "smoother", "open"]
 mix = ["Two lead takes, each kept as its own voice", "Bass recorded direct, loud enough to follow as a melody", "Light percussion on top of a gentle kit", "Real-room or chamber echo, filtered", "Background talk and voices low in the picture"]

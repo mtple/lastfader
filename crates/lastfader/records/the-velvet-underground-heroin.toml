@@ -1,0 +1,75 @@
+artist = "The Velvet Underground"
+title = "Heroin"
+year = 1967
+album = "The Velvet Underground & Nico"
+versions = "The April 1966 acetate and the album have different recordings of the song. The album also exists in separate mono and stereo versions."
+sound = "Two chords that speed up and slow down like a pulse, with a screeching viola over thudding drums. It swings from a murmur to a wall of noise."
+people = ["Andy Warhol, producer", "Tom Wilson, producer of the album version", "Norman Dolph, producer of the April 1966 sessions", "John Licata, engineer at Scepter", "Ami Hadani, engineer at TTG"]
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The album has a remake, done with Tom Wilson and Ami Hadani at TTG in May 1966, a few weeks after the first version."
+source = "https://www.soundonsound.com/techniques/classic-tracks-velvet-underground-heroin"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Moe Tucker could no longer hear the others partway through the remake, so she stopped playing. The take was used anyway."
+source = "https://www.soundonsound.com/techniques/classic-tracks-velvet-underground-heroin"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "John Cale's viola was an overdub on the first version. Norman Dolph thinks he may have played two full passes."
+source = "https://www.soundonsound.com/techniques/classic-tracks-velvet-underground-heroin"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The first version was made at Scepter in New York, on a half-inch four-track Ampex."
+source = "https://www.soundonsound.com/techniques/classic-tracks-velvet-underground-heroin"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Dolph remembers almost no repairs at Scepter. Songs were a single take, or two halves joined together."
+source = "https://www.soundonsound.com/techniques/classic-tracks-velvet-underground-heroin"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Columbia cut a one-off disc of the first sessions on April 25, 1966, from a quarter-inch mix tape. It then turned the band down."
+source = "https://www.soundonsound.com/techniques/classic-tracks-velvet-underground-heroin"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "That disc was out of sight for decades, until Warren Hill came across it in 2002."
+source = "https://www.soundonsound.com/techniques/classic-tracks-velvet-underground-heroin"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "stereo"
+text = "A six-CD set from 2012 has new remasters of both the mono and stereo album, plus the recordings from the 1966 disc."
+source = "https://www.uncut.co.uk/?p=2212"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "Uncut's reviewer finds stereo wider and mono more violent. On the mono Heroin the viola takes over and pushes the drums down to a dull thud."
+source = "https://www.uncut.co.uk/?p=2212"
+sure = "likely"
+
+[reading]
+mastering = ["looser", "darker", "open"]
+mix = ["Let the tempo drift with the singer", "Viola loud enough to hurt at the peaks", "Drums low and simple, a pulse more than a beat", "Keep the mistakes"]
+why = "Tempo and level swings are the song, and a take with missing drums was kept, so don't even it out."

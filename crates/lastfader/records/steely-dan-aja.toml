@@ -1,0 +1,68 @@
+artist = "Steely Dan"
+title = "Aja"
+year = 1977
+album = "Aja"
+versions = "Reviewers hear real differences: the 1980 Mobile Fidelity has more bass and treble, the 2007 Cisco is softer, and AnalogPlanet scores the 2023 45 rpm set well above the 2023 single LP."
+sound = "Polished, airy and exact, with every instrument easy to point at. It moves from hush to a storm of drums and saxophone without ever sounding crowded."
+people = ["Gary Katz, producer", "Elliot Scheiner, engineer", "Bernie Grundman, mastering engineer in 1977 and 2023", "Alex Abrash, cutting engineer for the 2023 single LP", "Steve Gadd, drums", "Wayne Shorter, tenor saxophone"]
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Wayne Shorter's saxophone solo was already on tape when Steve Gadd drummed to it. Gadd said in 2018 that the two did not play together."
+source = "https://analogplanet.com/node/125284"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "Grundman, who mastered the album twice, hears its instruments as powerful and close to the front while the mix still has room in it."
+source = "https://expandingdan.substack.com/p/steely-dan-aja-bernie-grundman-interview-uhqr"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The multitrack reels for this song went missing. Becker and Fagen said so in the 1999 CD notes and offered a $600 reward."
+source = "https://analogplanet.com/node/125284"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Grundman mastered the 1977 release and was brought back for the 2023 45 rpm set. With no original master to be found, he used a tape copy."
+source = "https://expandingdan.substack.com/p/steely-dan-aja-bernie-grundman-interview-uhqr"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Universal has no evidence it ever received the flat mix reels and presumes they are gone. The 2007 Cisco LP is credited to the original tape, which Scheiner couldn't confirm."
+source = "https://analogplanet.com/node/125284"
+sure = "disputed"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Grundman says the signal for the 2023 45 rpm cut went into a Scully lathe by the simplest route he could use."
+source = "https://stereophile.com/content/revinylization-49-steely-dans-aja"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "bass"
+text = "Alex Abrash cut the cheaper 2023 LP from Grundman's 192 kHz/24-bit file. Michael Fremer found its bass thick, yet liked that same file when streamed."
+source = "https://trackingangle.com/music/what-about-the-usd29-95-aja-cut-at-aa-mastering-by-alex-abrash-using-bg-s-digital-master"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Two reviewers fault the 1980 Mobile Fidelity cut. Stereophile hears exaggerated lows and highs, and AnalogPlanet hears bass that sticks out."
+source = "https://stereophile.com/content/revinylization-49-steely-dans-aja"
+sure = "likely"
+
+[reading]
+mastering = ["clearer", "open", "tighter"]
+mix = ["Give each part its own place before adding anything", "Record the solo first, then let the drummer answer it", "Keep bass even and in the pocket, not featured", "Leave real quiet in the verses"]
+why = "Reviewers marked versions down for swollen bass or hyped extremes, so the master should stay even, tight and out of the way."

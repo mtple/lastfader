@@ -1,0 +1,46 @@
+artist = "Beach House"
+title = "Space Song"
+year = 2015
+album = "Depression Cherry"
+sound = "A slow drum-machine pulse under warm organ, a repeating toy-like keyboard pattern and a crying slide guitar. The low, breathy vocal floats in a soft haze that never gets harsh."
+people = ["Beach House, producers", "Chris Coady, producer"]
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Worn out by live drums, the duo wrote this album without them and went back to the simpler setup of their first records."
+source = "https://en.wikipedia.org/wiki/Depression_Cherry"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "Organ opens the song. An 8-bit style keyboard figure and slide guitar then carry on through the rest of it."
+source = "https://en.wikipedia.org/wiki/Depression_Cherry"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Album sessions ran from November 2014 to January 2015 at Studio in the Country in Bogalusa, Louisiana."
+source = "https://en.wikipedia.org/wiki/Depression_Cherry"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Chris Coady co-produced, as on their two previous albums. Before the sessions he had heard some of the unfinished songs as phone recordings."
+source = "https://en.wikipedia.org/wiki/Depression_Cherry"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Sunset Sound in Hollywood was the mixing studio for this and all but one of the album's songs."
+source = "https://en.wikipedia.org/wiki/Depression_Cherry"
+sure = "likely"
+
+[reading]
+mastering = ["warmer", "smoother", "darker"]
+mix = ["Use a simple drum machine, not a live kit", "Let one small keyboard pattern run through the whole song", "Keep slide guitar as the only lead voice", "Leave the vocal soft and inside the reverb"]
+why = "The band chose programmed drums and a few long-held parts, so the record needs softness and warmth and gains nothing from extra punch."

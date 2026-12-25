@@ -62,6 +62,20 @@ text = "The choir's origin is argued over. MusicRadar traces it to Kraftwerk's U
 source = "https://www.musicradar.com/artists/he-spent-all-day-programming-a-backing-track-then-ripped-the-power-cable-out-with-his-bloody-foot-and-lost-all-the-drum-programming-the-new-order-classic-stolen-from-a-donna-summer-b-side"
 sure = "disputed"
 
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "The 2020 twelve-inch was remastered at Abbey Road from the original tapes, according to the band's shop, which does not name the engineer."
+source = "https://store.neworder.com/gb/new-order/blue-monday-12%22-single/0190295665913.html"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Frank Arkwright remastered the 1983 album Power, Corruption & Lies at Abbey Road from analogue tape. The notice does not credit him with this single."
+source = "https://www.abbeyroad.com/news/new-order-release-power-corruption-lies-boxset-remastered-by-frank-arkwright-2835"
+sure = "yes"
+
 [reading]
 mastering = ["punchier", "tighter", "leaner"]
 mix = ["Play the drum machine through speakers in a room and record that", "Put the kick's weight near 100Hz, not in the sub", "Let the synth bass own the lowest notes", "Leave one part slightly out of step"]

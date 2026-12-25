@@ -69,6 +69,13 @@ text = "Carl Wilson sings the opening lead, with Brian doubling some lines. Mike
 source = "https://en.wikipedia.org/wiki/Good_Vibrations"
 sure = "likely"
 
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Mark Linett remastered the band's 2012 album reissues, Smiley Smile among them. One write-up says the goal was more midrange detail and livelier highs and lows."
+source = "https://www.allaboutjazz.com/news/beach-boys-mono-stereo"
+sure = "likely"
+
 [reading]
 mastering = ["narrower", "warmer"]
 mix = ["Record sections separately and let them sound different", "Use reverb tails to hide edits", "Double the bass line with a bowed or organ part", "Check the whole mix in mono", "Save the stacked voices for the chorus and ending"]

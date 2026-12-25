@@ -1,0 +1,81 @@
+artist = "The Ronettes"
+title = "Be My Baby"
+year = 1963
+album = "Presenting the Fabulous Ronettes Featuring Veronica"
+sound = "A huge mono wash of drums, guitars, pianos and strings, with one tough, tender voice on top. You hear a crowd, not separate instruments."
+people = ["Phil Spector, producer", "Larry Levine, recording engineer and mixer", "Stan Ross, co-owner of Gold Star"]
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Two drummers played. One was Hal Blaine; Larry Levine's guess for the other is Earl Palmer."
+source = "https://www.soundonsound.com/techniques/classic-tracks-ronettes-be-my-baby"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The wall is doubled players: four guitarists, three keyboard players and probably two bassists on one backing track."
+source = "https://www.soundonsound.com/techniques/classic-tracks-ronettes-be-my-baby"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The tale of 42 rehearsals before tape rolled is legend. Levine confirms only that Spector's sessions rarely began recording before overtime."
+source = "https://www.soundonsound.com/techniques/classic-tracks-ronettes-be-my-baby"
+sure = "disputed"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Backing tracks went down in mono, on a three-track Ampex. At times Levine doubled them onto a second track, then wiped it to make room for vocals."
+source = "https://www.soundonsound.com/techniques/classic-tracks-ronettes-be-my-baby"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Gold Star had two echo chambers behind the control room. Levine recalls fitting them out with a small eight-inch speaker and a ribbon microphone."
+source = "https://www.soundonsound.com/techniques/classic-tracks-ronettes-be-my-baby"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Ronnie rehearsed for weeks and then, by her own account, spent about three days on the lead vocal."
+source = "https://www.soundonsound.com/techniques/classic-tracks-ronettes-be-my-baby"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Spector stayed out while Levine mixed, came back to criticize, and left again while Levine redid it."
+source = "https://www.soundonsound.com/techniques/classic-tracks-ronettes-be-my-baby"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "Stan Ross's secret of the wall of sound: parts could sit on separate tracks, but Spector only wanted to hear them blended in mono."
+source = "https://analogplanet.com/node/90412"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Ross tested mixes by broadcasting them to his car's AM radio from a one-tube transmitter. FM was not a concern. This was house practice, not specific to this song."
+source = "https://analogplanet.com/node/90412"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Gold Star had its own lathes, and Ross cut lacquers there from mono mixes. He is speaking of other records and doesn't mention this one."
+source = "https://www.analogplanet.com/node/90413"
+sure = "yes"
+
+[reading]
+mastering = ["narrower", "fuller", "forward"]
+mix = ["Double and triple parts, live if you can", "Send the whole band to one chamber", "Judge it in mono on a small speaker", "Vocal is the only thing in front of the wall"]
+why = "Doubled players, one shared echo and an AM radio check all favour a dense, central midrange over width."

@@ -4,7 +4,7 @@ year = 1991
 album = "Nevermind"
 versions = "Butch Vig's own earlier mix, known as the Devonshire mix, is on the 20th anniversary Super Deluxe edition and can be compared with Andy Wallace's released mix."
 sound = "Quiet, watery verses that slam into a wall of doubled guitars and big, hard drums. Raw playing with a polished, radio-ready finish."
-people = ["Butch Vig, producer and recording engineer", "Andy Wallace, mixer", "Dave Grohl, drums", "Krist Novoselic, bass", "Kurt Cobain, guitar and vocal"]
+people = ["Butch Vig, producer and recording engineer", "Andy Wallace, mixer", "Dave Grohl, drums", "Krist Novoselic, bass", "Kurt Cobain, guitar and vocal", "Howie Weinberg, mastering engineer", "Bob Ludwig, 20th anniversary remaster"]
 
 [[facts]]
 stage = "recording"
@@ -68,6 +68,20 @@ about = "drums"
 text = "Whether samples reinforce these drums is unsettled. Wallace has not said yes or no, but reportedly allows that some may have boosted the room mics."
 source = "https://www.musicradar.com/artists/weve-got-a-new-drummer-his-name-is-dave-hes-the-best-drummer-in-the-world-how-dave-grohl-delivered-the-smells-like-teen-spirit-drum-track"
 sure = "disputed"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Howie Weinberg mastered the album. Wikipedia places the session at the Mastering Lab in Hollywood on 2 August, almost over before the band arrived."
+source = "https://en.wikipedia.org/wiki/Nevermind"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Bob Ludwig remastered it at Gateway for the 20th anniversary. A Portland newspaper writer heard crisper vocals and a heavier rhythm section."
+source = "https://www.pressherald.com/?p=353522"
+sure = "likely"
 
 [reading]
 mastering = ["punchier", "forward", "fuller"]

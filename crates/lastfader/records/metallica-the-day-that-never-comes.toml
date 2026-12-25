@@ -1,0 +1,68 @@
+artist = "Metallica"
+title = "The Day That Never Comes"
+year = 2008
+album = "Death Magnetic"
+versions = "The CD is heavily limited and clipped. The version in Guitar Hero, released at about the same time, was limited far less."
+sound = "Clean, sad guitar at the start, then a fast, dry metal attack. On the CD the loud part is one solid block with crackling drums; the game version still has hits you can feel."
+people = ["Rick Rubin, producer", "Ted Jensen, mastering engineer"]
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Matthew McGlynn had to turn the CD version down by 10.7 dB before it matched the Guitar Hero version for loudness."
+source = "https://recordinghacks.com/2008/12/20/metallica-wins-the-loudness-wars/"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "dynamics"
+text = "On the CD, most of the song is jammed against full scale, starting when the drums enter. The game version still rises and falls."
+source = "https://recordinghacks.com/2008/12/20/metallica-wins-the-loudness-wars/"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "loudness"
+text = "A message attributed to mastering engineer Ted Jensen blames the mixes he was sent. It was private and was posted without his permission."
+source = "https://recordinghacks.com/2008/12/20/metallica-wins-the-loudness-wars/"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "A colleague of mastering engineer Ian Shepherd noted that distortion on the snare alone must date from recording or mixing. Other distortion could come from mastering."
+source = "https://mastering-media.blogspot.com/2008/09/metallica-death-magnetic-clipping.html"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Another engineer measured most of the album between -7 and -5 dB RMS. Shepherd put good-sounding albums at roughly -16 to -12."
+source = "https://mastering-media.blogspot.com/2008/09/metallica-death-magnetic-clipping.html"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Waveforms of a copy that leaked early looked quieter than the finished release, but the comparison was challenged."
+source = "https://mastering-media.blogspot.com/2008/09/metallica-death-magnetic-clipping.html"
+sure = "disputed"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Lars Ulrich stood by the sound. He put it down to Rubin's taste for energy and volume, and was happy with it in his car."
+source = "https://recordinghacks.com/2008/12/20/metallica-wins-the-loudness-wars/"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Shepherd's view shifted. He called the distortion intentional, later suspected a mistake, and guessed that the band had pushed Jensen. All of this is opinion."
+source = "https://mastering-media.blogspot.com/2008/09/metallica-death-magnetic-clipping.html"
+sure = "likely"
+
+[reading]
+mastering = ["quieter", "punchier", "open"]
+mix = ["No limiter on the mix you send to mastering", "Check the snare on its own for clipping", "Leave the clean opening well below the heavy section"]
+why = "The game version shows the same performance hitting harder with about 10 dB less level, so copy that one and treat the CD as a warning."

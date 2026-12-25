@@ -1,0 +1,82 @@
+artist = "Nick Drake"
+title = "Pink Moon"
+year = 1972
+album = "Pink Moon"
+versions = "CDs from 1986 were cut from a tape already equalized for vinyl. John Wood's later remaster went back to the studio tapes, with the original LP as its target."
+sound = "One voice and one acoustic guitar, close and unadorned, with a short piano line. Very quiet, with nothing to hide behind."
+people = ["John Wood, producer, recording engineer and remastering engineer", "Nick Drake, vocal, guitar and piano", "Cally Callomon, coordinator of the remasters"]
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "John Wood says the entire album needed just two evenings in the studio."
+source = "https://www.inkl.com/news/i-knew-this-was-different-nick-drake-s-producer-on-misunderstood-classic-pink-moon"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "Wood says Drake always sang and played guitar together, and never needed more than five takes. He means their sessions in general, not this album."
+source = "https://audiophilestyle.com/ca/the-interview-series/the-interview-series-john-wood-r1077/"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "The 1986 CDs of Drake's three albums used tapes equalized for vinyl. Cally Callomon says range and level had been held back for that format."
+source = "https://www.robinfrederick.com/cally.html"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Callomon heard tape hiss on those CDs and rated them far below the LPs."
+source = "https://www.robinfrederick.com/cally.html"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "For the remasters of all three albums, Wood returned to the tapes as they left Sound Techniques and ignored the vinyl production copies."
+source = "https://www.robinfrederick.com/cally.html"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Callomon's own LPs were on hand in the mastering room, since Wood wanted CDs that could stand beside them."
+source = "https://www.robinfrederick.com/cally.html"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Wood dislikes today's loud mastering style, which he finds pushy."
+source = "https://audiophilestyle.com/ca/the-interview-series/the-interview-series-john-wood-r1077/"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Wood sat in on the mastering of almost all his albums. To him it's the last checkpoint before release."
+source = "https://audiophilestyle.com/ca/the-interview-series/the-interview-series-john-wood-r1077/"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "When remastering in general, Wood leaves digital for his equalizing and uses analogue gear. He picks converters by listening to them."
+source = "https://audiophilestyle.com/ca/the-interview-series/the-interview-series-john-wood-r1077/"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "keys"
+text = "The piano on this song is the only overdub on the album. Everything else is Drake's voice and acoustic guitar."
+source = "https://en.wikipedia.org/wiki/Pink_Moon"
+sure = "likely"
+
+[reading]
+mastering = ["quieter", "open", "clearer"]
+mix = ["One singer and one guitar, performed together", "Capture the performance and stop there", "No loudness chasing", "One tiny extra part is enough: here, a few bars of piano"]
+why = "The remaster that worked went back to the plainest tape and used the LP as its guide, so the right master does very little and stays quiet."

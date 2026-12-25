@@ -1,0 +1,74 @@
+artist = "Beyoncé"
+title = "Crazy in Love"
+year = 2003
+album = "Dangerously in Love"
+sound = "Blaring old-soul horns over big, rolling drums, with a strong, close lead vocal. The verses are mostly drums and voice, so the horns feel huge each time they return."
+people = ["Rich Harrison, producer", "Beyoncé, producer", "Tony Maserati, mixer", "Pat Thrall, recording engineer for Jay-Z's verse"]
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The horns are a sample from the Chi-Lites' 1970 song Are You My Woman? (Tell Me So)."
+source = "https://en.wikipedia.org/wiki/Crazy_in_Love"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The beat existed before Harrison and Beyoncé met. Apart from the sample, he played all of the backing track himself."
+source = "https://en.wikipedia.org/wiki/Crazy_in_Love"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Beyoncé wasn't sure about such an old-fashioned horn sound at first. Once convinced, she gave Harrison two hours to write the song."
+source = "https://en.wikipedia.org/wiki/Crazy_in_Love"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Jay-Z's verse took about ten minutes. He improvised it at around three in the morning."
+source = "https://en.wikipedia.org/wiki/Crazy_in_Love"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The song rests on two major chords, B flat and G, at about 100 beats per minute."
+source = "https://en.wikipedia.org/wiki/Crazy_in_Love"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Maserati mixed it on a console in Studio 3 at the Hit Factory, early in the Pro Tools years."
+source = "https://daily.redbullmusicacademy.com/2015/01/tony-maserati-interview"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "His mix was already laid out when Jay-Z joined. Pat Thrall recorded the verse and sent it over, and Maserati had to cut room for it."
+source = "https://daily.redbullmusicacademy.com/2015/01/tony-maserati-interview"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Making that room meant splicing the SSL desk's automation, with inaccurate timing. It took three days, and helped put him off mixing on consoles."
+source = "https://daily.redbullmusicacademy.com/2015/01/tony-maserati-interview"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "loudness"
+text = "In 2007 Maserati said he disliked maximized mixes and wanted distortion kept out before mastering, though clients had got used to it. He wasn't discussing this song."
+source = "https://www.soundonsound.com/techniques/secrets-mix-engineers-tony-maserati"
+sure = "yes"
+
+[reading]
+mastering = ["brighter", "forward", "punchier"]
+mix = ["Drop to drums and voice in the verses", "One loud, bright hook sample", "Keep the mix free of limiter distortion", "Cut real space for a guest verse"]
+why = "A bright sampled horn part against mostly empty verses makes the contrast, so a master should keep the hook sharp and not lift the verses to match it."

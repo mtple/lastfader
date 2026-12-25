@@ -2,6 +2,7 @@
 //!
 //! One TOML file per record in `records/`. See `records/README.md` for the format.
 use crate::error::{Error, Result};
+use crate::words::{respell, same, words};
 use include_dir::{include_dir, Dir};
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -49,6 +50,7 @@ pub struct Reading {
 }
 
 impl Record {
+    /// One line naming it.
     pub fn line(&self) -> String {
         format!("{}, \"{}\" ({})", self.artist, self.title, self.year)
     }
@@ -86,21 +88,120 @@ pub fn all() -> Result<Vec<Record>> {
     Ok(out)
 }
 
-/// Records whose title, artist or album has every word of `name`. No name means all of them.
+/// Words that say nothing about which record or sound is meant.
+const FILLER: [&str; 14] =
+    ["a", "an", "and", "but", "by", "from", "it", "like", "more", "n", "of", "the", "very", "with"];
+
+/// The words worth matching, or all of them when there's nothing else, as in "The The".
+fn telling(text: &str) -> Vec<String> {
+    let all = words(text);
+    let some: Vec<_> = all.iter().filter(|w| !FILLER.contains(&w.as_str())).cloned().collect();
+    if some.is_empty() {
+        all
+    } else {
+        some
+    }
+}
+
+/// Records that match every word of `name`, by title, artist, album or year ("1977", "70s").
+/// No name means all of them.
 pub fn find(name: &str) -> Result<Vec<Record>> {
-    let plain = |s: &str| -> String {
-        let keep = |c: char| if c.is_alphanumeric() || c.is_whitespace() { Some(c) } else { None };
-        s.to_lowercase().replace('-', " ").chars().filter_map(keep).collect()
-    };
-    let wanted = plain(name);
     let mut found = all()?;
+    let about = |r: &Record| {
+        let decade = r.year / 10 * 10;
+        let years = format!("{} {decade}s {}s", r.year, decade % 100);
+        words(&format!("{} {} {} {years}", r.title, r.artist, r.album.as_deref().unwrap_or("")))
+    };
+    let known: Vec<String> = found.iter().flat_map(&about).collect();
+    let part = |a: &str, w: &str| a.starts_with(w) || same(a, w);
+    let wanted: Vec<String> = telling(name)
+        .iter()
+        .map(|w| match known.iter().any(|k| part(k, w)) {
+            true => w.clone(),
+            false => respell(w, known.iter().map(String::as_str)),
+        })
+        .collect();
     found.retain(|r| {
-        let about = plain(&format!("{} {} {}", r.title, r.artist, r.album.as_deref().unwrap_or("")));
-        wanted.split_whitespace().all(|w| about.split_whitespace().any(|a| a.starts_with(w)))
+        let about = about(r);
+        wanted.iter().all(|w| about.iter().any(|a| part(a, w)))
     });
+    // "Zombie" is a song first, and a band called the Zombies second.
+    if found.iter().any(|r| telling(&r.title) == wanted) {
+        found.retain(|r| telling(&r.title) == wanted);
+    }
     if found.is_empty() {
         return Err(Error::no_result("record_not_found", format!("no record here matches '{name}'"))
             .hint("Look up how it was made, or ask what they like about it. `lastfader like` lists the records here."));
     }
     Ok(found)
+}
+
+/// Words that describe much the same sound.
+const NEAR: [&[&str]; 13] = [
+    &["big", "huge", "massive", "large"],
+    &["bright", "crisp", "glossy", "glistening", "shimmering"],
+    &["close", "intimate", "near", "upfront"],
+    &["cold", "cool", "tense"],
+    &["dark", "dull", "murky", "smoky"],
+    &["dense", "crowded", "wall"],
+    &["dreamy", "hazy", "haze", "misty", "blurred", "floating"],
+    &["dusty", "lofi", "crackle", "cassette"],
+    &["empty", "sparse", "bare"],
+    &["gritty", "crunchy", "dirty", "distorted", "overdriven", "raw", "rough", "fuzzy"],
+    &["roomy", "spacious", "airy", "open", "wide"],
+    &["soft", "gentle", "smooth", "calm", "quiet"],
+    &["thick", "fat", "full", "heavy", "deep", "round"],
+];
+
+/// How well a description fits one word: 3 for the word, 2 for a near one, 0 for neither.
+/// "Never harsh" is not harsh.
+fn describes(text: &[String], asked: &str) -> usize {
+    let near = NEAR.iter().find(|g| g.iter().any(|w| same(w, asked))).copied().unwrap_or(&[]);
+    let denied = |i: usize| {
+        let before = &text[i.saturating_sub(3)..i];
+        before
+            .iter()
+            .any(|w| ["no", "not", "never", "nothing", "without", "than", "isnt"].contains(&w.as_str()))
+    };
+    let here = (0..text.len()).filter(|i| !denied(*i)).map(|i| &text[i]);
+    here.map(|w| if same(w, asked) { 3 } else { 2 * near.iter().any(|n| same(n, w)) as usize })
+        .max()
+        .unwrap_or(0)
+}
+
+/// The records whose sound is described that way, closest first. `wanted` is words such as
+/// "dry, warm". The description counts for more than what the mix or master did.
+pub fn sounding(records: Vec<Record>, wanted: &str) -> Result<Vec<Record>> {
+    let known: Vec<String> = (records.iter().flat_map(|r| words(&r.sound)))
+        .chain(NEAR.concat().iter().map(|w| w.to_string()))
+        .chain(crate::sound::WORDS.iter().map(|w| w.0.to_string()))
+        .collect();
+    let asked: Vec<String> =
+        telling(wanted).iter().map(|w| respell(w, known.iter().map(String::as_str))).collect();
+    let mut scored: Vec<(usize, usize, Record)> = records
+        .into_iter()
+        .map(|r| {
+            let (sound, mix) = (words(&r.sound), words(&r.reading.mix.join(" ")));
+            let fits: Vec<usize> = asked
+                .iter()
+                .map(|w| {
+                    let toward = r.reading.mastering.iter().any(|m| same(m, w)) as usize;
+                    2 * describes(&sound, w) + 2 * toward + describes(&mix, w)
+                })
+                .collect();
+            (fits.iter().filter(|f| **f > 0).count(), fits.iter().sum(), r)
+        })
+        .collect();
+    let most = scored.iter().map(|s| s.0).max().unwrap_or(0);
+    if most == 0 {
+        return Err(Error::no_result(
+            "record_not_found",
+            format!("no record here is described as '{wanted}'"),
+        )
+        .hint("Try plainer words, such as dry, warm, dark, huge, dense, sparse, gritty or hazy."));
+    }
+    scored.retain(|s| s.0 == most);
+    scored.sort_by_key(|s| std::cmp::Reverse(s.1));
+    scored.truncate(8);
+    Ok(scored.into_iter().map(|s| s.2).collect())
 }

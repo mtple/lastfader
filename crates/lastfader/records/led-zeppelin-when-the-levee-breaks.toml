@@ -3,7 +3,7 @@ title = "When the Levee Breaks"
 year = 1971
 album = "Led Zeppelin IV"
 sound = "Huge, slow drums heard from up a stairwell, with an echo that answers every kick. Everything else is murky and heavy around them."
-people = ["Andy Johns, recording engineer and mixer", "Jimmy Page, guitarist, set up the stairwell mics with Johns"]
+people = ["Andy Johns, recording engineer and mixer", "Jimmy Page, guitarist, set up the stairwell mics with Johns", "John Davis, engineer for the 2014 series of remasters"]
 
 [[facts]]
 stage = "recording"
@@ -67,6 +67,13 @@ about = "other"
 text = "This is the only mix kept from Johns's sessions at Sunset Sound in Los Angeles. The rest of the album was mixed again at Island."
 source = "https://www.musicradar.com/news/recording-week-2023-engineer-andy-johns-on-the-recording-of-led-zep-IV-john-bonham"
 sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "John Davis at Metropolis remastered the catalogue for the 2014 series. On the first three albums, Tape Op heard smoother cymbals than on George Marino's 1990s versions."
+source = "https://tapeop.com/reviews/music/102/i-ii-iii-2014-remasters-by-led-zeppelin"
+sure = "likely"
 
 [reading]
 mastering = ["fuller", "darker", "looser"]

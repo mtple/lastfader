@@ -1,0 +1,75 @@
+artist = "MGMT"
+title = "Time to Pretend"
+year = 2007
+album = "Oracular Spectacular"
+versions = "An earlier version appeared on an EP. The album version has live drums and is slightly faster."
+sound = "A squelching synth hook over crunchy live drums and a thick synth bass, with doubled, slightly buried vocals. Everything is squashed and a bit distorted on purpose."
+people = ["Dave Fridmann, producer and mixer", "Ben Goldwasser, synths and production", "Andrew VanWyngarden, vocals and production"]
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "For the album, the song was recorded again with live drums and a slightly higher tempo. The faster tempo was Fridmann's idea."
+source = "https://happymag.tv/engineering-sound-mgmts-oracular-spectacular/"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "The album version keeps the synth sounds of the earlier EP version, but Fridmann made them crunchier."
+source = "https://happymag.tv/engineering-sound-mgmts-oracular-spectacular/"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "A low synth with long sustain, resonance and distortion does the job of a bass guitar."
+source = "https://happymag.tv/engineering-sound-mgmts-oracular-spectacular/"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "The kick is brought out in its upper frequencies, which leaves the lowest range to the synth bass."
+source = "https://happymag.tv/engineering-sound-mgmts-oracular-spectacular/"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "Fridmann reportedly used poor 1990s compressors, which left the mixes heavily squashed. VanWyngarden accepted how loud they came out."
+source = "https://happymag.tv/engineering-sound-mgmts-oracular-spectacular/"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "When album songs came out too polished, the band redid them and ran them through a device that crushed the sound, Goldwasser told Rolling Stone."
+source = "https://happymag.tv/engineering-sound-mgmts-oracular-spectacular/"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "When demoing the first album, the band put a Radio Shack microphone on the kick and an SM57 on the snare."
+source = "https://www.soundonsound.com/people/mgmt"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "VanWyngarden says they slipped into doubling the vocals through entire songs on this album."
+source = "https://www.soundonsound.com/people/mgmt"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "One article says mastering brought out the album's top end. It names no engineer and gives no figures."
+source = "https://happymag.tv/engineering-sound-mgmts-oracular-spectacular/"
+sure = "likely"
+
+[reading]
+mastering = ["louder", "forward", "brighter"]
+mix = ["Double the lead vocal all the way through", "Crush synths and drums before the mix bus", "Give the synth bass the lowest range, the kick the click", "Keep rough demo sounds that work"]
+why = "The squash and distortion were put in on purpose during the mix, so a loud, forward master suits it, but limiting alone won't create that texture."

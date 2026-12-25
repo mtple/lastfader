@@ -1,0 +1,60 @@
+artist = "Os Mutantes"
+title = "A Minha Menina"
+year = 1968
+album = "Os Mutantes"
+sound = "A cheerful strummed samba-rock tune torn open by a rasping fuzz guitar. Handclaps, shouts and laughter make it feel like a party in a small room."
+people = ["Manoel Barenbein, producer", "Rogério Duprat, arranger", "Jorge Ben, writer, guest vocal and acoustic guitar", "Sérgio Dias, guitar and vocal", "Rita Lee, vocal and percussion", "Arnaldo Baptista, bass, keyboards and vocal", "Cláudio Baptista, electronics"]
+
+[[facts]]
+stage = "playing"
+about = "guitar"
+text = "Jorge Ben wrote the song and is on the recording himself, singing and playing acoustic guitar."
+source = "https://en.wikipedia.org/wiki/Os_Mutantes_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "The credits give drums to a guest named Dirceu, not to any of the three band members."
+source = "https://en.wikipedia.org/wiki/Os_Mutantes_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The album was recorded over December 1967 and January 1968 at the Philips studio in Brazil."
+source = "https://en.wikipedia.org/wiki/Os_Mutantes_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "Cláudio Baptista has a credit for electronics on the album, separate from the playing credits."
+source = "https://en.wikipedia.org/wiki/Os_Mutantes_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "guitar"
+text = "AllMusic's reviewer hears guitars on the album distorted past the point where a proper engineer would normally have stepped in."
+source = "https://en.wikipedia.org/wiki/Os_Mutantes_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "On another song from the album, Rita Lee adds the hiss of a bug-spray can."
+source = "https://en.wikipedia.org/wiki/Os_Mutantes_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Manoel Barenbein produced, with arrangements by Rogério Duprat."
+source = "https://en.wikipedia.org/wiki/Os_Mutantes_(album)"
+sure = "likely"
+
+[reading]
+mastering = ["brighter", "forward", "leaner"]
+mix = ["Clean acoustic strum with a very harsh fuzz on top", "Leave the fuzz louder than feels polite", "Record group claps and shouts together", "Use household objects for percussion"]
+why = "The song works through the clash of a sunny acoustic part and a fuzz guitar left rude, so a master should keep that edge forward and not smooth it."

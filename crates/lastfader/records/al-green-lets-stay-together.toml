@@ -1,0 +1,60 @@
+artist = "Al Green"
+title = "Let's Stay Together"
+year = 1971
+album = "Let's Stay Together"
+sound = "Soft, dry and intimate. The voice is nearly a whisper right by your ear, over padded drums, a warm bass and gentle horns that never push."
+people = ["Willie Mitchell, producer, recording engineer and mixer", "Terry Manning, mixer", "Al Jackson Jr., drums and co-writer", "Howard Grimes, drums at Royal Studios"]
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "Green first belted it like the big soul shouters he admired. Mitchell wanted Green's own voice and kept coaxing him to relax and sing softly."
+source = "https://ultimateclassicrock.com/al-green-lets-stay-together/"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Mitchell told NPR that getting the song onto tape took more than a hundred hours, going over it again and again."
+source = "https://ultimateclassicrock.com/al-green-lets-stay-together/"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Mitchell tested many mics on Green before settling on one marked number 9. He liked that it caught even the breaths."
+source = "https://ultimateclassicrock.com/al-green-lets-stay-together/"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Royal Studios had a settled house band, at a time when many soul singers recorded with changing session players."
+source = "https://ultimateclassicrock.com/al-green-lets-stay-together/"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Working by ear, Reverb's two presenters concluded that the drums were tuned to fit the song's key."
+source = "https://api.reverb.com/news/video-al-greens-super-dry-soul-drums-whats-that-sound"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "In Reverb's recreation, a padded kick, a wallet on the snare and one distant overhead got the dry sound. It's their recipe, not Royal's own notes."
+source = "https://api.reverb.com/news/video-al-greens-super-dry-soul-drums-whats-that-sound"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "The mix is credited to Mitchell together with Terry Manning."
+source = "https://en.wikipedia.org/wiki/Let%27s_Stay_Together_(Al_Green_song)"
+sure = "likely"
+
+[reading]
+mastering = ["warmer", "smoother", "darker"]
+mix = ["Sing it quietly and close to the mic, breaths left in", "Padded kick, muffled snare, one overhead", "Tune the drums to the key", "Almost no reverb on anything", "Keep horns and strings behind the voice"]
+why = "The softness was coaxed out in the singing and kept by a sensitive mic, so the master should stay smooth and never make the voice sound pushed."

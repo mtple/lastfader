@@ -1,0 +1,67 @@
+artist = "Slowdive"
+title = "Star Roving"
+year = 2017
+album = "Slowdive"
+sound = "A fast, bright wall of ringing guitars with steady driving drums and two soft voices blended deep inside. It is loud and dense but smooth, with no harsh edge."
+people = ["Neil Halstead, writer, producer, vocal and guitar", "Ian Davenport, engineer", "Chris Coady, mixer", "Heba Kadry, mastering engineer", "Josh Bonati, vinyl cutting engineer"]
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The credits spread the album over five studios, among them Courtyard in Sutton Courtenay."
+source = "https://en.wikipedia.org/wiki/Slowdive_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Neil Halstead produced the album and edited it too. Ian Davenport was the main engineer."
+source = "https://en.wikipedia.org/wiki/Slowdive_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Vocals had an extra engineer of their own, Steve Clarke."
+source = "https://en.wikipedia.org/wiki/Slowdive_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Mixing went to Chris Coady, with Sarah Tudzin assisting."
+source = "https://en.wikipedia.org/wiki/Slowdive_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Heba Kadry lists this album among the highlights of her mastering work. Her page gives no settings or levels."
+source = "https://www.hebakadry.com/discography-highlights/slowdive-slowdive-heba-kadry-mastering"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Cutting the vinyl was a separate job, credited to Josh Bonati."
+source = "https://en.wikipedia.org/wiki/Slowdive_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Kadry passes on a comparison she credits to Miho Hatori of Cibo Matto: a mastering engineer works like an art curator."
+source = "https://tapeop.com/interviews/139/building-community"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "loudness"
+text = "Pitchfork's reviewer thought the album handled full-volume shoegaze better than anything the band had done before."
+source = "https://en.wikipedia.org/wiki/Slowdive_(album)"
+sure = "likely"
+
+[reading]
+mastering = ["fuller", "smoother", "wider", "louder"]
+mix = ["Blend two soft voices and tuck them into the guitars", "Keep the drums steady and simple under the wall", "Give vocals their own session", "Approve the vinyl cut separately from the digital master"]
+why = "Credits show separate people for mix, master and vinyl cut, and listeners hear it as loud but controlled, so aim for density and smoothness rather than edge."

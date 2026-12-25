@@ -1,0 +1,82 @@
+artist = "Queen"
+title = "Bohemian Rhapsody"
+year = 1975
+album = "A Night at the Opera"
+versions = "Bob Ludwig's remasters for the Studio Collection vinyl use little or no compression on most albums and warm up many songs. Miles Showell cut them at half speed."
+sound = "A quiet piano ballad, a stacked choir that sounds slightly frayed at the edges, then a hard rock section that kicks the door in. The jumps in level and tone are the drama."
+people = ["Roy Thomas Baker, co-producer", "Mike Stone, engineer", "Gary Langan, engineer at SARM", "Bob Ludwig, mastering engineer for the Studio Collection", "Miles Showell, half-speed cutting engineer for the Studio Collection"]
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The opening ballad was tracked with piano, bass and drums only. Baker left about half a minute of blank tape for the opera, then kept splicing in more."
+source = "https://www.soundonsound.com/people/roy-thomas-baker-gary-langan-making-queens-bohemian-rhapsody"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Every harmony part was sung three times, bounced to one track and bounced again. Baker puts the oldest vocals at up to eight tape generations."
+source = "https://www.soundonsound.com/people/roy-thomas-baker-gary-langan-making-queens-bohemian-rhapsody"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "The multitrack wore out and had to be copied to fresh 24-track tape. Baker describes heavy distortion on the stacked vocals as a result."
+source = "https://www.soundonsound.com/people/roy-thomas-baker-gary-langan-making-queens-bohemian-rhapsody"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Repeated tape copying also roughened Roger Taylor's drums. Baker came to regard that distortion as part of the band's signature."
+source = "https://www.soundonsound.com/people/roy-thomas-baker-gary-langan-making-queens-bohemian-rhapsody"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "Brian May's open-backed Vox AC30s were also miked from behind. Some mics went down metal or concrete pipes for a nasal, honking tone."
+source = "https://www.soundonsound.com/people/roy-thomas-baker-gary-langan-making-queens-bohemian-rhapsody"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "SARM's new mix computer couldn't cope with levels this hot, so it was switched off. Several people mixed the rock section by hand, sharing the faders."
+source = "https://www.soundonsound.com/people/roy-thomas-baker-gary-langan-making-queens-bohemian-rhapsody"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "The sound changes at a snare hit going into the rock section. Baker calls that a mistake, though the article's introduction says the edit point was planned."
+source = "https://www.soundonsound.com/people/roy-thomas-baker-gary-langan-making-queens-bohemian-rhapsody"
+sure = "disputed"
+
+[[facts]]
+stage = "mastering"
+about = "dynamics"
+text = "For the Studio Collection, Ludwig used little or no compression on most albums and gave many songs a warmer low end. He doesn't single out this one."
+source = "https://theaudiophileman.com/queen-studio-collection-pt-2-engineers/"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Ludwig worked mainly from quarter-inch tapes, at 24-bit/96 kHz. He says their ticks, pops and rough edits could only be repaired digitally."
+source = "https://theaudiophileman.com/queen-studio-collection-pt-2-engineers/"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "vocal"
+text = "Showell cut the Studio Collection at half speed. He tamed harsh S sounds one at a time in Ludwig's files, so nothing else lost top end."
+source = "https://theaudiophileman.com/queen-studio-collection-pt-2-engineers/"
+sure = "yes"
+
+[reading]
+mastering = ["warmer", "fuller", "open"]
+mix = ["Stack harmonies in threes and bounce them, letting a little grit build up", "Keep the ballad truly quiet so the rock section can jump", "Let the tone change at the section edit instead of smoothing it over", "Fix sharp S sounds one by one, not with a dull top end"]
+why = "The grit comes from tape copying and the drama from level jumps, so the master should add warmth and leave both the distortion and the dynamics alone."

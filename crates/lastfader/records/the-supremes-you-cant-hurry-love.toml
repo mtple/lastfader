@@ -1,0 +1,81 @@
+artist = "The Supremes"
+title = "You Can't Hurry Love"
+year = 1966
+album = "The Supremes A' Go-Go"
+sound = "Bouncing bass and tambourine lead, the vocal floats light and clear on top. It is bright, quick and made to jump out of a small radio."
+people = ["Brian Holland, producer", "Lamont Dozier, producer", "Mike McLean, Motown chief engineer", "Bob Olhsson, Motown mastering engineer from 1965"]
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "James Jamerson is on bass, with Benny Benjamin on drums, Earl Van Dyke on piano, Robert White on guitar and Jack Ashford on tambourine."
+source = "https://en.wikipedia.org/wiki/You_Can%27t_Hurry_Love"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "The backing vocals are credited to Mary Wilson and Marlene Barrow, behind Diana Ross."
+source = "https://en.wikipedia.org/wiki/You_Can%27t_Hurry_Love"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Motown's usual lead vocal path at this time was a Fairchild 660 limiter and a valve Altec mixer."
+source = "https://www.soundonsound.com/techniques/classic-tracks-four-tops-reach-out-ill-be-there"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Motown had an eight-track recorder, built by chief engineer Mike McLean in 1964. It lasted until a 16-track replaced it around 1968."
+source = "https://www.soundonsound.com/techniques/classic-tracks-four-tops-reach-out-ill-be-there"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "An attic served as echo chamber. Its parallel plasterboard walls gave a fluttering echo, and there was an EMT plate as well."
+source = "https://www.soundonsound.com/techniques/classic-tracks-four-tops-reach-out-ill-be-there"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Lamont Dozier remembers quality control meetings where, in the early days, ordinary people from the street were asked in to judge new songs."
+source = "https://www.soundonsound.com/techniques/classic-tracks-four-tops-reach-out-ill-be-there"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Bob Olhsson, a Motown mastering trainee from 1965, says his early work was mostly very hot cuts with no added equalization."
+source = "https://tapeop.com/interviews/30/bob-olhsson"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Motown would sooner remix a song than repair it in mastering, says Olhsson. Any equalized alternative was sent along labelled with what had been done."
+source = "https://tapeop.com/interviews/30/bob-olhsson"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "A timer in Motown's mix room kept fades inside three minutes. Past that point, Olhsson says, a 45 lost level fast."
+source = "https://tapeop.com/interviews/30/bob-olhsson"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Motown could cut its own reference discs, so Berry Gordy judged songs in his office from an actual record."
+source = "https://www.soundonsound.com/techniques/classic-tracks-four-tops-reach-out-ill-be-there"
+sure = "likely"
+
+[reading]
+mastering = ["brighter", "forward", "louder", "punchier"]
+mix = ["Bass line loud enough to be the second melody", "Tambourine on top, steady", "Limit the lead vocal while recording", "Fix problems in the mix, not after it", "Keep it under three minutes"]
+why = "A hot cut with no added equalization means the brightness and drive were already in the mix."

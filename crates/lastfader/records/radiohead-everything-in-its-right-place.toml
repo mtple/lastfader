@@ -1,0 +1,67 @@
+artist = "Radiohead"
+title = "Everything in Its Right Place"
+year = 2000
+album = "Kid A"
+sound = "A warm, slightly blurred electric keyboard loop with a soft pulse and no drum kit. Broken pieces of the singer's voice flicker around the steady main vocal."
+people = ["Radiohead, producer", "Nigel Godrich, producer", "Gerard Navarro, additional engineering", "Graeme Stewart, additional engineering", "Chris Blair, mastering engineer"]
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "A full-band version was attempted in Paris and Copenhagen, but Ed O'Brien says it fell flat."
+source = "https://citizeninsane.eu/music/kida/eiirp.html"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "Thom Yorke wrote it on a piano. In Gloucestershire, he and Godrich moved it to a Prophet-5 synthesizer."
+source = "https://en.wikipedia.org/wiki/Everything_in_Its_Right_Place"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "keys"
+text = "Yorke's own account differs from the usual Prophet-5 story. He talks of entering his piano part into a laptop."
+source = "https://citizeninsane.eu/music/kida/eiirp.html"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Colin Greenwood says Godrich scratched at the recorded sound with the scrubbing tool in Pro Tools. Wikipedia, citing him, says it was the vocal."
+source = "https://citizeninsane.eu/music/kida/eiirp.html"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "Stems shown in the Kid A exhibition include keys, two tracks of scrubbed sound and a reverb effect. The untreated vocals were left out."
+source = "https://citizeninsane.eu/music/kida/eiirp.html"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "On stage, Jonny Greenwood alters Yorke's voice live with a Kaoss Pad, while Yorke plays a Rhodes piano."
+source = "https://en.wikipedia.org/wiki/Everything_in_Its_Right_Place"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "It was the first song finished, and Jonny Greenwood says they knew it had to open the album. The rest of the running order followed from it."
+source = "https://citizeninsane.eu/music/kida/eiirp.html"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "The album's sleeve credits Chris Blair with mastering. We found no account of how he treated it."
+source = "https://en.wikipedia.org/wiki/Everything_in_Its_Right_Place"
+sure = "likely"
+
+[reading]
+mastering = ["warmer", "smoother", "darker"]
+mix = ["One keyboard part carries everything", "Scrub or chop copies of the vocal around a steady lead", "No drum kit: let a soft pulse keep time", "Reverb as its own part"]
+why = "One soft keyboard and a chopped voice fill the whole song, so a master should keep it round and calm and not add edge."

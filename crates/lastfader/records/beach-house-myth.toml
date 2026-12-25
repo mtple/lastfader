@@ -1,0 +1,60 @@
+artist = "Beach House"
+title = "Myth"
+year = 2012
+album = "Bloom"
+sound = "A chiming keyboard and guitar pattern opens into a huge, slow chorus. Real drums, big rooms and long reverb give it more size than most dream pop, with a smoky vocal in the middle."
+people = ["Beach House, producers", "Chris Coady, producer and engineer", "Joe LaPorta, mastering engineer"]
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "Chris Coady tracked the album to 24-track analogue tape at Sonic Ranch in Texas, something he only did about once a year."
+source = "https://sonicscoop.com/?p=28515"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "This time the drum kit shared the main room with the other instruments. On the album before, Teen Dream, it did not."
+source = "https://sonicscoop.com/?p=28515"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "For the guitar's sense of space, Coady relied on mics placed well away in the room."
+source = "https://sonicscoop.com/?p=28515"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "The singing was done in the same large tracking room, and no baffles went up to keep the room's sound out of the mic."
+source = "https://sonicscoop.com/?p=28515"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "keys"
+text = "Every instrument belonged to the band, home organs included. The studio's own gear stayed unused."
+source = "https://sonicscoop.com/?p=28515"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "space"
+text = "Coady will not name the reverbs or vocal effects, because the band wants them kept private."
+source = "https://sonicscoop.com/?p=28515"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Joe LaPorta mastered the album at The Lodge in New York."
+source = "https://sonicscoop.com/?p=28515"
+sure = "likely"
+
+[reading]
+mastering = ["warmer", "fuller", "open", "smoother"]
+mix = ["Record the kit in the same large room as the rest", "Put mics far from the guitar amp", "Sing in an open room without screens", "Use old home organs before reaching for plugins"]
+why = "Tape, distant mics and one large room create the size before mixing starts, so a master should keep that depth open and avoid flattening it."

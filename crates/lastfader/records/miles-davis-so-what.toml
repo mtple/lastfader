@@ -1,0 +1,82 @@
+artist = "Miles Davis"
+title = "So What"
+year = 1959
+album = "Kind of Blue"
+versions = "Copies before 1992 play this song slightly sharp. Wilder's 1992 reissue fixed the pitch, and a 2006 article says releases since then have used the same tapes."
+sound = "Calm, roomy and unhurried, with the horns spread left and right and a clear, woody bass in the middle. Soft passages stay soft."
+people = ["Irving Townsend, producer", "Mark Wilder, mastering engineer for the 1992 reissue and the SACDs", "Bernie Grundman, mastering engineer for the 2025 Analogue Productions reissue"]
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "No splices inside the music: every piece on the album is a complete take."
+source = "https://www.stereophile.com/content/fifth-element-34"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "stereo"
+text = "The three tracks are close to three mono signals: left, centre and right. On this song Coltrane is on the left and Adderley on the right."
+source = "https://www.stereophile.com/content/fifth-element-34"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Only the trumpet and Paul Chambers's bass were fed to the concrete echo chamber in the basement. Everyone else got there through leakage."
+source = "https://www.stereophile.com/content/fifth-element-34"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Four recorders ran at once: two mono and two three-track, a main and a spare of each. The mono reels have gone missing."
+source = "https://www.stereophile.com/content/fifth-element-34"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "dynamics"
+text = "For the first stereo LP, a two-track mix fed the cutting lathe, and the fades were done by hand as the lacquer was cut."
+source = "https://www.stereophile.com/content/fifth-element-34"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "In 1992 Wilder found that the main three-track had run slow at the first session. Side one, this song included, had always played back sharp."
+source = "https://www.stereophile.com/content/fifth-element-34"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Tape Op's reviewer puts the speed error at about 1.25 percent, which works out to roughly a fifth of a semitone."
+source = "https://tapeop.com/blog/2025/12/12/miles-davis-kind-of-blue-corrected-speed-reissue-from-analogue-productions"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Wilder's fix was the spare three-track reels, never played before 1992 and at the right pitch. In 2006 Stereophile said every release since had used them."
+source = "https://www.stereophile.com/content/fifth-element-34"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Wilder's SACD went from analogue tape straight to DSD, with no PCM step in between."
+source = "https://www.stereophile.com/content/fifth-element-34"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "The Analogue Productions double LP, mastered by Bernie Grundman, offers both: speed-corrected on side one, the first three songs at their original release pitch on side three."
+source = "https://tapeop.com/blog/2025/12/12/miles-davis-kind-of-blue-corrected-speed-reissue-from-analogue-productions"
+sure = "likely"
+
+[reading]
+mastering = ["open", "wider", "smoother", "quieter"]
+mix = ["Pan by position: one horn left, one right, bass and trumpet centre", "One reverb, sent from trumpet and bass only", "Let the leakage glue the rest", "No edits inside a take"]
+why = "Three-way panning, a single chamber and untouched takes give it space that limiting would only shrink."

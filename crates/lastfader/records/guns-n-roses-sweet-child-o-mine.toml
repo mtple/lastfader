@@ -1,0 +1,75 @@
+artist = "Guns N' Roses"
+title = "Sweet Child o' Mine"
+year = 1987
+album = "Appetite for Destruction"
+versions = "Besides the remaster of the original mix, the 2018 box set holds separate stereo and surround mixes by Elliot Scheiner and Frank Filipetti."
+sound = "A singing, mid-heavy lead guitar over two loose rhythm parts, with a bright vocal on top. Raw and live-sounding, held together by one shared reverb."
+people = ["Mike Clink, producer and engineer", "Slash, lead guitar", "Izzy Stradlin, rhythm guitar", "Duff McKagan, bass", "Steven Adler, drums", "Axl Rose, vocal"]
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "Clink remembers no overdrive pedal in Slash's setup. The tone was a Les Paul into a modified Marshall, picked up with ordinary SM57s."
+source = "https://www.guitarworld.com/features/mike-clink-slash-and-guns-n-roses-appetite-for-destruction-producer"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "guitar"
+text = "The Les Paul was a copy with Seymour Duncan Alnico II pickups. With Clink's help, Slash cut his long solos down to a planned shape."
+source = "https://en.wikipedia.org/wiki/Appetite_for_Destruction"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Clink ran guitars, vocals and everything else through a digital reverb, the Roland SRV-2000, and credits it with much of the album's character."
+source = "https://www.guitarworld.com/features/mike-clink-slash-and-guns-n-roses-appetite-for-destruction-producer"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "After the basic tracks, Slash's overdubs and the vocals took about another month, with Clink working eighteen-hour days."
+source = "https://en.wikipedia.org/wiki/Appetite_for_Destruction"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Axl Rose built his vocals line by line, so they dragged on long after the drums, which Steven Adler says needed six days."
+source = "https://en.wikipedia.org/wiki/Appetite_for_Destruction"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "This song and Nightrain were first cut with another producer, Spencer Proffer, as a trial before Clink made the album."
+source = "https://en.wikipedia.org/wiki/Appetite_for_Destruction"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "The album was mastered at Sterling Sound in New York after mixing at Mediasound."
+source = "https://en.wikipedia.org/wiki/Appetite_for_Destruction"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "A download store measures this song on the 2018 deluxe edition at -10.2 LUFS, with a dynamic range score of 8. The whole set averages 9."
+source = "https://www.prostudiomasters.com/album/page/21460"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "The 2018 deluxe download is sold as a high-resolution transfer from an analogue master. The page names no mastering engineer."
+source = "https://www.prostudiomasters.com/album/page/21460"
+sure = "likely"
+
+[reading]
+mastering = ["forward", "warmer", "punchier"]
+mix = ["Get the lead tone from the amp, not a pedal", "Send most parts to the same reverb", "Keep two different rhythm guitars apart", "Record the vocal in short pieces if it needs heat"]
+why = "A plain amp and one shared reverb give the mids their character, so a master should push the middle forward and avoid scooping it."

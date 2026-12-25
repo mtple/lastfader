@@ -1,0 +1,75 @@
+artist = "Bee Gees"
+title = "Stayin' Alive"
+year = 1977
+album = "Saturday Night Fever"
+versions = "The 2017 mix by Serban Ghenea measured about 7 dB louder than the 1977 one, with deeper, more central bass and less punch."
+sound = "A strutting, dead-steady drum loop with a tight guitar riff and stacked falsetto on top. The 1977 mix is crisp and bouncy, not loud."
+people = ["Karl Richardson, producer and engineer", "Albhy Galuten, producer", "Dennis Byron, drums", "Serban Ghenea, mixer of the 2017 version", "Tom Coyne, mastering engineer of the 2017 version"]
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "No drummer plays the basic beat through the song. Karl Richardson looped two bars of the drums from Night Fever."
+source = "https://www.soundonsound.com/techniques/classic-tracks-bee-gees-stayin-alive"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "The loop needed over 20 feet of tape, propped on mic stands around the room. Richardson set the tempo with the four-track's varispeed."
+source = "https://www.soundonsound.com/techniques/classic-tracks-bee-gees-stayin-alive"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Dennis Byron later played toms, a crash cymbal and hi-hat over the loop, so it doesn't sound entirely mechanical."
+source = "https://www.soundonsound.com/techniques/classic-tracks-bee-gees-stayin-alive"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "To make up for badly worn tape heads at the Chateau d'Herouville, Richardson added treble on the API console."
+source = "https://www.soundonsound.com/techniques/classic-tracks-bee-gees-stayin-alive"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Richardson mixed at Criteria in Miami, his first mix with automation. Some tape tracks held different instruments at different moments, and automation handled the changeovers."
+source = "https://www.soundonsound.com/techniques/classic-tracks-bee-gees-stayin-alive"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "bass"
+text = "Measured against 1977, the 2017 mix has 2.3 dB more below 100 Hz, and its kick and bass sit closer to mono."
+source = "https://www.avid.com/resource-center/how-first-class-mixes-have-changed-over-40-years"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Tom Frampton had to turn the 2017 release down 6.8 dB to match the original's loudness. Tom Coyne of Sterling Sound mastered it."
+source = "https://www.avid.com/resource-center/how-first-class-mixes-have-changed-over-40-years"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "dynamics"
+text = "Frampton measured 4.8 fewer points of dynamic range in 2017. He finds it clearly less punchy and hears slight pumping."
+source = "https://www.avid.com/resource-center/how-first-class-mixes-have-changed-over-40-years"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "The 2017 master's true peaks go past digital full scale several times. Frampton would have set its limiter about 0.4 dB lower."
+source = "https://www.avid.com/resource-center/how-first-class-mixes-have-changed-over-40-years"
+sure = "yes"
+
+[reading]
+mastering = ["punchier", "quieter", "tighter"]
+mix = ["Loop two great bars and keep them perfectly steady", "Add live hi-hat, toms and crash over the loop", "Stack falsetto harmonies around one mic", "For the 2017 feel, more bass below 100 Hz and in the center"]
+why = "The original's bounce survives because it was never pushed hard, and measurements show the louder 2017 version paid for its level in punch."

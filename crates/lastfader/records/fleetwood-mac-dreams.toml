@@ -2,6 +2,7 @@ artist = "Fleetwood Mac"
 title = "Dreams"
 year = 1977
 album = "Rumours"
+versions = "One reviewer finds the Hoffman and Gray 45 rpm reissue more dynamic than the original LP, with stronger bass on this song."
 sound = "Steady, dry and hypnotic. The kick and bass barely change, the vocal is close, and everything else drifts in and out around them."
 people = ["Ken Caillat, producer and engineer", "Richard Dashut, producer and engineer"]
 
@@ -74,6 +75,20 @@ about = "other"
 text = "The album's main mix was done at Producers Workshop in Hollywood on a custom desk without transformers."
 source = "https://www.soundonsound.com/techniques/classic-tracks-fleetwood-mac-go-your-own-way"
 sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Kevin Gray and Steve Hoffman mastered a 45 rpm vinyl reissue at AcousTech. Analog Planet says it was cut from the master tape."
+source = "https://www.analogplanet.com/content/watch-out-suspect-edition-fleetwood-macs-rumours"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "dynamics"
+text = "Hoffman reportedly credits the reissue's bigger dynamics to better mastering gear, and says 1970s cuts were held back for ordinary turntables. The reviewer hears stronger bass on this song."
+source = "https://positive-feedback.com/Issue56/rumours.htm"
+sure = "likely"
 
 [reading]
 mastering = ["tighter", "clearer"]

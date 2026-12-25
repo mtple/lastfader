@@ -1,0 +1,82 @@
+artist = "Elvis Presley"
+title = "Heartbreak Hotel"
+year = 1956
+album = "Non-album single"
+versions = "Reissues differ: ELV1S 30 #1 Hits has a fresh mono mastering by Ted Jensen."
+sound = "A nearly empty mono record: a voice in a long hallway echo, a walking bass, and hard stops where nothing plays. The gaps carry as much weight as the notes."
+people = ["Steve Sholes, RCA", "Chet Atkins, session leader", "Bob Farris, recording engineer", "David Bendeth, producer of the ELV1S 30 #1 Hits reissue", "Ted Jensen, mastering engineer for the mono songs on that reissue"]
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Steve Sholes put Chet Atkins in charge. When the band asked him what to play, Atkins simply told them to carry on as usual."
+source = "https://scottymoore.net/studio_mcgavock.html"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "D.J. Fontana had not recorded with the band before this January 1956 session. Floyd Cramer was on piano."
+source = "https://scottymoore.net/studio_mcgavock.html"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "The echo is a real hallway. Atkins and engineer Bob Farris played the sound down it from a loudspeaker and picked it up at the far end."
+source = "https://scottymoore.net/studio_mcgavock.html"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Echo went onto the tape during the performance. Sam Phillips, by comparison, had added his afterwards."
+source = "https://scottymoore.net/studio_mcgavock.html"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "stereo"
+text = "RCA's Nashville room taped to a single mono track."
+source = "https://scottymoore.net/studio_mcgavock.html"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "bass"
+text = "The room's curved ceiling made low notes boomy. Bassist Bob Moore says he tried his bass all over the floor, since players were always hunting for a dead spot."
+source = "https://scottymoore.net/studio_mcgavock.html"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "ELV1S 30 #1 Hits had two mastering engineers. George Marino took the newly mixed songs. Ted Jensen took the mono ones, then the compilation as a whole."
+source = "https://www.elvis.com.au/presley/interview-davidbendeth-raybardani.shtml"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "For mono songs on that set, Jensen used only one side of the transfer, the cleaner one, and dropped the noisier or more distorted side."
+source = "https://www.elvis.com.au/presley/interview-davidbendeth-raybardani.shtml"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Reissue producer David Bendeth believes the early mono records had already been re-equalized and remastered before his team got to them."
+source = "https://www.elvis.com.au/presley/interview-davidbendeth-raybardani.shtml"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Bendeth's view of the originals is that they were recorded well, but not all of them were mixed or mastered well."
+source = "https://www.elvis.com.au/presley/interview-davidbendeth-raybardani.shtml"
+sure = "likely"
+
+[reading]
+mastering = ["narrower", "darker", "open"]
+mix = ["One echo for the whole performance, printed early", "Keep it mono or very close to it", "Short, damped upright bass", "Leave the stops truly empty"]
+why = "A single mono track with live hallway echo means depth, not width or level, does the work."

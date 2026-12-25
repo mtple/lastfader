@@ -1,0 +1,53 @@
+artist = "Beck"
+title = "Loser"
+year = 1993
+album = "Mellow Gold"
+sound = "A lazy slide guitar loop over a dusty sampled beat, with buzzing sitar and a half-asleep rap. Lo-fi, warm and a bit crooked."
+people = ["Beck, vocal, guitar and co-producer", "Carl Stephenson, co-producer, sitar and programming", "Tom Rothrock, co-producer"]
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "The guitar loop is a short piece of Beck's own playing. Carl Stephenson caught it on an eight-track and repeated it."
+source = "https://en.wikipedia.org/wiki/Loser_(Beck_song)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "The beat is sampled from Johnny Jenkins's cover of I Walk on Guilded Splinters, found on his 1970 album."
+source = "https://en.wikipedia.org/wiki/Loser_(Beck_song)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Stephenson played the sitar himself and added the other samples, including film dialogue in the break."
+source = "https://en.wikipedia.org/wiki/Loser_(Beck_song)"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Beck says all the singing and rapping is first takes. He was imitating Chuck D and wrote much of it on the spot."
+source = "https://en.wikipedia.org/wiki/Loser_(Beck_song)"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Rothrock says it took about six and a half hours to nearly finish. Two small overdubs followed months later."
+source = "https://en.wikipedia.org/wiki/Loser_(Beck_song)"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "vocal"
+text = "Beck disliked his rapping when Stephenson played it back. His insult to himself turned into the chorus."
+source = "https://en.wikipedia.org/wiki/Loser_(Beck_song)"
+sure = "yes"
+
+[reading]
+mastering = ["warmer", "darker", "looser"]
+mix = ["Loop a few seconds of real slide guitar", "Use an old drum break with its own room", "Keep the first vocal take", "Leave noise and rough edges in"]
+why = "It was made in a few hours from loops and first takes, so a master should keep it dusty and relaxed."

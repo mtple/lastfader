@@ -1,0 +1,60 @@
+artist = "Air"
+title = "La femme d'argent"
+year = 1998
+album = "Moon Safari"
+sound = "A round, wandering bass line under soft electric piano and drifting synths. Slow, warm and roomy, with nothing sharp anywhere."
+people = ["Nicolas Godin, bass, synths and producer", "Jean-Benoît Dunckel, keyboards and producer", "Stéphane Briat, mixer"]
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The album was recorded on a home eight-track digital machine, a Fostex D80, locked to an Akai sampler and Cubase."
+source = "https://reverb.com/news/nicolas-godin-from-air-on-the-gear-used-in-moon-safari"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Mixing was done on a large SSL desk, but the whole album needed just eight of its channels."
+source = "https://reverb.com/news/nicolas-godin-from-air-on-the-gear-used-in-moon-safari"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "For the album's sixties-style bass, Godin borrowed a Höfner violin bass with flatwound strings. He damped it with his palm and used a heavy pick."
+source = "https://reverb.com/news/nicolas-godin-from-air-on-the-gear-used-in-moon-safari"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Godin says a single microphone model, the AKG C414, did every miked part on the album."
+source = "https://reverb.com/news/nicolas-godin-from-air-on-the-gear-used-in-moon-safari"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "A writer hears Rhodes and bass wrapped together from start to end. He calls the bass acoustic, while Reverb's interviewer hears an electric one."
+source = "https://www.musicradar.com/news/airs-Moon-safari-is-25-years-old-the-story-of-the-greatest-chillout-album-ever-made"
+sure = "disputed"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Where it was mixed is unclear. One interview has Briat at Studio Plus XXX, while another article describes 15 days of SSL mixing at Gang."
+source = "https://www.musicradar.com/news/airs-Moon-safari-is-25-years-old-the-story-of-the-greatest-chillout-album-ever-made"
+sure = "disputed"
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "Godin felt the track could only sit first or last on the album. He thought it too strong for last."
+source = "https://reverb.com/news/nicolas-godin-from-air-on-the-gear-used-in-moon-safari"
+sure = "yes"
+
+[reading]
+mastering = ["warmer", "smoother", "fuller"]
+mix = ["Limit yourself to eight tracks", "Flatwound strings, palm muting and a pick on the bass", "Let the bass be the melody", "Soft electric piano, no bright synths"]
+why = "Very few tracks and a muted vintage bass already give warmth and space, so a master should stay gentle and keep the lows round."

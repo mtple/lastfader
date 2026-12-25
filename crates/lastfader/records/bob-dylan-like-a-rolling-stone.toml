@@ -1,0 +1,75 @@
+artist = "Bob Dylan"
+title = "Like a Rolling Stone"
+year = 1965
+album = "Highway 61 Revisited"
+versions = "The mono single and mono album share one mix. Some 1965 promo singles split the song in two."
+sound = "Ragged, bright and crowded, with organ and guitar washing around a sneering vocal. It surges like a live band that has only just found the song."
+people = ["Tom Wilson, producer", "Al Kooper, organ", "Mike Bloomfield, guitar"]
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "On the first day it was a waltz, with Dylan at the piano. By the next day it had moved to 4/4 and he was on electric guitar."
+source = "https://en.wikipedia.org/wiki/Like_a_Rolling_Stone"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "Al Kooper was there only as Tom Wilson's guest and wasn't meant to play. He slipped in on organ when Wilson stepped out."
+source = "https://en.wikipedia.org/wiki/Like_a_Rolling_Stone"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "keys"
+text = "Hearing the playback, Dylan wanted the organ louder. Wilson objected that Kooper was no organist and lost the argument."
+source = "https://en.wikipedia.org/wiki/Like_a_Rolling_Stone"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The released version is the fourth take from June 16, 1965. The band carried on for eleven more without beating it."
+source = "https://en.wikipedia.org/wiki/Like_a_Rolling_Stone"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "It was a four-track recording. All the takes and the separate tracks came out in 2015 on The Bootleg Series Vol. 12."
+source = "https://en.wikipedia.org/wiki/Like_a_Rolling_Stone"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "stereo"
+text = "Single and mono album use the same mono mix, by Roger Ford's account. Only the printed timing differs, by one second."
+source = "https://electricdylan.net/Singles/SinglesDetail.htm"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Columbia's Shaun Considine says the song was shelved until he took a discarded acetate to a club, where the crowd kept it playing until it wore out."
+source = "https://en.wikipedia.org/wiki/Like_a_Rolling_Stone"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Some radio copies were cut with the song divided over two sides. Shop copies had all six minutes on one side."
+source = "https://electricdylan.net/Singles/SinglesDetail.htm"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Ford says singles were cut as loud as possible, but a six-minute side like this couldn't match a short one. The 2015 replicas are more even."
+source = "https://electricdylan.net/Singles/SinglesDetail.htm"
+sure = "likely"
+
+[reading]
+mastering = ["brighter", "forward", "looser"]
+mix = ["Turn the organ up further than feels polite", "Keep the early take, rough edges included", "Vocal dry and in front", "Let guitar, piano and organ overlap"]
+why = "An accidental organ part pushed up in a fourth take says to protect the looseness, not tidy it."

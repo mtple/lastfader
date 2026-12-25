@@ -76,6 +76,20 @@ text = "The ending never resolves. The song stops dead partway through a word, d
 source = "https://en.wikipedia.org/wiki/Untitled_(How_Does_It_Feel)"
 sure = "likely"
 
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Voodoo is listed among mastering engineer Tom Coyne's credits."
+source = "https://en.wikipedia.org/wiki/Tom_Coyne_(music_engineer)"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "As a rule, Elevado mixes to half-inch tape without chasing CD level, then leaves the final volume to mastering."
+source = "https://www.redbullmusicacademy.com/lectures/russell-elevado-elevate-your-mind"
+sure = "yes"
+
 [reading]
 mastering = ["warmer", "fuller", "smoother", "quieter"]
 mix = ["Leave the first verse almost empty so the ending has somewhere to go", "Real stacked vocal takes, whispered and close", "Bass louder than feels polite, drums soft and even", "Light EQ, some tape or saturation", "Hold the overdrive back for the final chorus"]

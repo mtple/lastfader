@@ -7,6 +7,7 @@ mod takes;
 
 use clap::{Args, Parser, Subcommand};
 use lastfader::error::Kind;
+use lastfader::records::Record;
 use lastfader::{Backend, Result};
 use serde_json::{json, Value};
 use std::path::PathBuf;
@@ -45,11 +46,14 @@ enum Cmd {
     },
     /// Look up how a famous record sounds and how it was made.
     #[command(
-        after_help = "Examples:\n  lastfader like \"come together\" --json\n  lastfader like\n\nWithout a name, it lists every record it knows."
+        after_help = "Examples:\n  lastfader like \"come together\" --json\n  lastfader like --sounds \"dry, warm\" --json\n  lastfader like 70s --sounds hazy\n  lastfader like\n\nWithout a name, it lists every record it knows."
     )]
     Like {
-        /// Any part of the title, artist or album.
+        /// Any part of the title, artist, album or year.
         name: Vec<String>,
+        /// Find records described this way, such as "dry, warm".
+        #[arg(long, value_name = "WORDS")]
+        sounds: Option<String>,
     },
     /// Start a song folder and make the first version.
     #[command(
@@ -296,13 +300,24 @@ pub fn backend() -> Result<Box<dyn Backend>> {
     Ok(Box::new(ffmpeg::Effects::new()))
 }
 
-fn like(name: &str) -> Result<Outcome> {
-    let found = lastfader::records::find(name)?;
-    let text = match found.as_slice() {
-        [one] if !name.is_empty() => one.to_string(),
-        many => many.iter().map(|r| r.line()).collect::<Vec<_>>().join("\n"),
-    };
-    Ok(Outcome { body: json!({ "records": found }), text, partial: false })
+fn like(name: &str, sounds: Option<&str>) -> Result<Outcome> {
+    let mut found = lastfader::records::find(name)?;
+    if let Some(s) = sounds {
+        found = lastfader::records::sounding(found, s)?;
+    }
+    if let [one] = found.as_slice() {
+        return Ok(Outcome { text: one.to_string(), body: json!({ "records": found }), partial: false });
+    }
+    // A long list of full records would bury the reader.
+    let few = found.len() <= 8;
+    let line = |r: &Record| if few { format!("{}\n  {}", r.line(), r.sound) } else { r.line() };
+    let text = found.iter().map(line).collect::<Vec<_>>().join("\n");
+    let brief = |r: &Record| json!({"artist": r.artist, "title": r.title, "year": r.year, "album": r.album, "sound": few.then_some(&r.sound)});
+    let body = json!({
+        "records": found.iter().map(brief).collect::<Vec<_>>(),
+        "next": "Name one record to see how it was made, with sources.",
+    });
+    Ok(Outcome { text, body, partial: false })
 }
 
 fn envelope(command: &str, status: &str, body: Value) -> Value {
@@ -350,7 +365,7 @@ fn main() {
         Cmd::Analyze { input, reference, against } => {
             ("analyze", takes::analyze(input, reference.as_deref(), against.as_deref()))
         }
-        Cmd::Like { name } => ("like", like(&name.join(" "))),
+        Cmd::Like { name, sounds } => ("like", like(&name.join(" "), sounds.as_deref())),
         Cmd::Start(a) => ("start", song::start(a)),
         Cmd::Change(a) => ("change", song::change(a)),
         Cmd::Status { song } => ("status", song::status(song)),

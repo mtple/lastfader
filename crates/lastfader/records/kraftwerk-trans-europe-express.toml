@@ -1,0 +1,61 @@
+artist = "Kraftwerk"
+title = "Trans-Europe Express"
+year = 1977
+album = "Trans-Europe Express"
+versions = "Full English and German versions were mixed separately. A remaster followed in 2009."
+sound = "Clanking electronic drums that move like a train, a grand string-like melody and flat, chanted voices. Cold, stately and very steady."
+people = ["Ralf Hütter, writer, producer and mixer", "Florian Schneider, writer, producer and mixer", "Karl Bartos, electronic percussion", "Wolfgang Flür, electronic percussion"]
+
+[[facts]]
+stage = "recording"
+about = "keys"
+text = "A custom Synthanorma sequencer, with 32 steps and 16 channels, played repeating synth lines so that no one had to do it by hand."
+source = "https://en.wikipedia.org/wiki/Trans-Europe_Express_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "The group went to railway bridges to hear how trains really sound. The true rhythm didn't suit dancing, so they changed it a little."
+source = "https://en.wikipedia.org/wiki/Trans-Europe_Express_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Bartos and Flür provided the electronic percussion, but Hütter and Schneider kept firm control of the overall music."
+source = "https://en.wikipedia.org/wiki/Trans-Europe_Express_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "After recording at Kling Klang in Düsseldorf, Hütter and Schneider went to Los Angeles to mix at the Record Plant."
+source = "https://en.wikipedia.org/wiki/Trans-Europe_Express_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "Some of the Los Angeles mixes were rejected, including ones with louder vocals. Mixing continued back in Düsseldorf and Hamburg."
+source = "https://en.wikipedia.org/wiki/Trans-Europe_Express_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "English and German listeners got different records: each language has its own complete mix of the album."
+source = "https://en.wikipedia.org/wiki/Trans-Europe_Express_(album)"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Original pressings listed Abzug, the end of Metal on Metal, separately. Some later issues folded it in, and the 2009 remaster splits it out again."
+source = "https://en.wikipedia.org/wiki/Trans-Europe_Express_(album)"
+sure = "likely"
+
+[reading]
+mastering = ["tighter", "clearer", "open"]
+mix = ["Program the beat from a real-world rhythm, then straighten it", "Keep vocals flat and set back in the mix", "Let one wide synth-string line carry the emotion", "Few changes, long build"]
+why = "The band turned down mixes with louder voices, which points to a steady, even picture where machine rhythm and melody stay clear."

@@ -1,0 +1,75 @@
+artist = "Led Zeppelin"
+title = "Whole Lotta Love"
+year = 1969
+album = "Led Zeppelin II"
+versions = "Early US copies cut by Bob Ludwig, marked RL, have more level and bass than the Atlantic recut that replaced them. The mix is the same."
+sound = "A thick, grinding riff right in your face, a wild echoing break in the middle, then drums that crash back in. Raw, loud and heavy in the low end."
+people = ["Jimmy Page, producer and guitarist", "Eddie Kramer, mixer", "Bob Ludwig, mastering engineer of the first US cut"]
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Eddie Kramer asked Bob Ludwig for a record louder than anything else out. Ludwig cut it that way at Sterling Sound, and the test pressings were approved."
+source = "https://stereophile.com/content/bob-ludwig151the-mastering-master-bids-farewell-part-2"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "A copy skipped on a teenager's portable player. Stereophile suggests Jerry Wexler's or Nesuhi Ertegun's daughter, while Michael Fremer has heard Ahmet Ertegun's niece."
+source = "https://stereophile.com/content/bob-ludwig151the-mastering-master-bids-farewell-part-2"
+sure = "disputed"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Atlantic had its own studio make a tamer cut. Ludwig says nobody rang him, and he would gladly have lowered his by a couple of dB."
+source = "https://stereophile.com/content/bob-ludwig151the-mastering-master-bids-farewell-part-2"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "bass"
+text = "Michael Fremer describes the replacement as having less bass and somewhat squeezed dynamics. It remained the usual version for decades."
+source = "https://trackingangle.com/features/bob-ludwigs-led-zeppelin-ii-test-pressing-goes-to-heritage-auction"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Sellers sometimes call the first pressing a hot mix. Fremer says that's wrong: both share one mix, and only the disc cutting differs."
+source = "https://trackingangle.com/features/bob-ludwigs-led-zeppelin-ii-test-pressing-goes-to-heritage-auction"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Film director Bernard MacMahon guesses that the first 200,000 or so copies had the louder cut. Michael Fremer, in Tracking Angle, says the number isn't known."
+source = "https://www.soundonsound.com/techniques/restoring-led-zeppelin?amp"
+sure = "disputed"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Kramer and Page did the final mixing in one long push at A&R Studios in New York, on 29 and 30 August 1969."
+source = "https://www.loudersound.com/bands-artists/led-zeppelins-whole-lotta-love"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "The ghost voice is an older vocal take leaking from another track. Kramer and Page couldn't remove it, so they turned up its reverb instead."
+source = "https://www.loudersound.com/bands-artists/led-zeppelins-whole-lotta-love"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "guitar"
+text = "The chords that slide downward behind the riff carry a reversed echo, a trick Page had tried earlier on a Mickie Most session."
+source = "https://www.loudersound.com/bands-artists/led-zeppelins-whole-lotta-love"
+sure = "likely"
+
+[reading]
+mastering = ["louder", "fuller", "punchier", "forward"]
+mix = ["Riff first and loudest, everything else around it", "Use reversed echo on answering chords", "Keep happy accidents and hide them in reverb", "Leave drum hits unsquashed so level can come later without mush"]
+why = "Ludwig's prized cut kept the level, bass and punch of the mix, and the version judged weaker lost bass and dynamics."

@@ -1,0 +1,82 @@
+artist = "Peter Gabriel"
+title = "Sledgehammer"
+year = 1986
+album = "So"
+versions = "The 1986 master is Ian Cooper's, and the download measured below is labelled as a 2012 remaster."
+sound = "A strutting soul groove with a rubbery octave bass, big horns and a close, airy voice. Dense but springy, with the drums and bass leading."
+people = ["Daniel Lanois, producer", "Peter Gabriel, producer, vocal and Fairlight", "Kevin Killen, engineer and mixer", "David Bascombe, engineer on the basic tracks", "Manu Katché, drums", "Tony Levin, bass", "Ian Cooper, mastering engineer"]
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "Manu Katché's take became the master drum track. Killen credits the feel to him and Tony Levin leaning ahead of and behind the beat."
+source = "https://www.soundonsound.com/node/4908881"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "bass"
+text = "Tony Levin recorded direct through a Boss octave pedal, and redid his part during the summer of 1985."
+source = "https://www.soundonsound.com/node/4908881"
+sure = "yes"
+
+[[facts]]
+stage = "playing"
+about = "keys"
+text = "The breathy flute is a synthetic shakuhachi. Sound On Sound has Gabriel playing it on a Fairlight, while Wikipedia says an E-mu made the sound."
+source = "https://www.soundonsound.com/node/4908881"
+sure = "disputed"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Gabriel chose his microphone blind from about six and landed on a Neumann U47. The lead was assembled from three to five passes."
+source = "https://www.soundonsound.com/node/4908881"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "vocal"
+text = "A shorting cable was changing the vocal's tone. Using a modified cord to get both sounds, the team blended a fuller and an airier version on two faders."
+source = "https://www.soundonsound.com/node/4908881"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "The snare has an AMS effect and a small amount of echo plate on it."
+source = "https://www.soundonsound.com/node/4908881"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "The team rented a 32-track Mitsubishi and copied the analogue reels to digital, so that repeated passes would not wear them out."
+source = "https://www.soundonsound.com/node/4908881"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Ian Cooper mastered the album at Townhouse in London in the middle of February 1986."
+source = "https://www.soundonsound.com/node/4908881"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "A download store's analysis of the 2012 remaster lists this song at about -11.1 LUFS, with a dynamic range score of 10."
+source = "https://prostudiomasters.com/album/page/48633"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "dynamics"
+text = "On that remaster, average track levels run from about -17 to -10.5 LUFS. This song sits near the loud end, so the album keeps its quiet songs quiet."
+source = "https://prostudiomasters.com/album/page/48633"
+sure = "likely"
+
+[reading]
+mastering = ["punchier", "fuller", "forward"]
+mix = ["Octave pedal on the bass", "Blend a dark and an airy version of the vocal", "A short effect and a little plate on the snare", "Let the drummer and bassist move around the beat"]
+why = "The weight comes from the bass and drum performance, and even the remaster leaves room for peaks, so punch matters more than sheer level."

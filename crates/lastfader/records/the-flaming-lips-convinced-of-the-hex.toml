@@ -1,0 +1,74 @@
+artist = "The Flaming Lips"
+title = "Convinced of the Hex"
+year = 2009
+album = "Embryonic"
+sound = "A raw, blown-out jam with a stubborn bass riff, trashy drums and a flat, radio-like vocal. It sounds like a brilliant rehearsal recorded too hot."
+people = ["Dave Fridmann, producer, engineer and mixer", "Steven Drozd, drums and jam recording", "Wayne Coyne, bass on the jam and vocal"]
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "It began as a jam in an empty Oklahoma City house in 2008. Steven Drozd kept 30 seconds and brought that piece to Fridmann."
+source = "https://www.soundonsound.com/people/flaming-lips"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "One Shure KSM44, run into a Universal Audio 6176, picked up the whole jam. It came out wildly distorted."
+source = "https://www.soundonsound.com/people/flaming-lips"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "Few mics were often the rule on the album. One photo caption lists just two DPA 4006TL mics for the whole kit."
+source = "https://www.soundonsound.com/people/flaming-lips"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Most of the album's vocals were sung into an old Motorola radio mic rebuilt with its own preamp and compressor."
+source = "https://www.soundonsound.com/people/flaming-lips"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Fridmann gets distortion from an old 31-band Ashly graphic EQ with every band pushed up 15 dB."
+source = "https://www.soundonsound.com/people/flaming-lips"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "dynamics"
+text = "For other jams on the album, Fridmann split the recording across the desk, then equalized and compressed each part of the sound separately."
+source = "https://www.soundonsound.com/people/flaming-lips"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "The mix was finished in the first three days and never touched again. The rest of the album was measured against it."
+source = "https://www.soundonsound.com/people/flaming-lips"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "tone"
+text = "The album went straight into Pro Tools. Fridmann still likes tape for some bands but finds good tape hard to get."
+source = "https://www.soundonsound.com/people/flaming-lips"
+sure = "yes"
+
+[[facts]]
+stage = "mastering"
+about = "tone"
+text = "Fridmann says his mastering experiments now stop at switching between two converters, a Lavry AD122 and a Prism Sound ADA8XR, by ear for each song."
+source = "https://www.soundonsound.com/people/flaming-lips"
+sure = "yes"
+
+[reading]
+mastering = ["forward", "fuller", "louder"]
+mix = ["Record the jam with one mic and let it distort", "Split one rough recording into bands and treat each part", "Sing through a cheap radio-style mic", "Lock the first mix that feels right and match the rest to it"]
+why = "The distortion sits in the original one-mic recording and the first mix was kept, so a master should accept the damage and not try to clean it."

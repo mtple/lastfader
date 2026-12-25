@@ -4,7 +4,7 @@ year = 2012
 album = "Channel Orange"
 versions = "The 2011 demo posted online has no strings; the album version adds them and was remastered."
 sound = "Soft, hazy synths and muffled drums under a clear, intimate voice that lifts into falsetto. Gentle, with plenty of air around the singer."
-people = ["Frank Ocean, writer and producer", "Shea Taylor, producer"]
+people = ["Frank Ocean, writer and producer", "Shea Taylor, producer", "Malay, mixer with Ocean", "Vlado Meller, mastering engineer"]
 
 [[facts]]
 stage = "playing"
@@ -61,6 +61,20 @@ about = "keys"
 text = "Malay says the album's keyboards were mostly software, with Arturia's collection of modeled vintage synths among them."
 source = "https://reverb.com/news/the-gear-of-channel-orange"
 sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "The album's mastering was done by Vlado Meller at Masterdisk in New York."
+source = "https://en.wikipedia.org/wiki/Channel_Orange"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "loudness"
+text = "Meller uses Frank Ocean as an example of an artist with his own wishes about bass and loudness. He says such choices belong to the artist's side."
+source = "https://www.soundonsound.com/people/vlado-meller"
+sure = "yes"
 
 [reading]
 mastering = ["smoother", "warmer", "quieter"]

@@ -7,6 +7,7 @@ use lastfader::dsp::{mono_below, punch};
 use lastfader::meter::{loudest_passage, measure, GainTrace};
 use lastfader::preview::{level_difference_db, match_passage, spread_lu};
 use lastfader::recipe::{presets, Recipe};
+use lastfader::records::{all, find, sounding, Record};
 use lastfader::relate::{ending, relate};
 use lastfader::{fixtures, Error};
 use std::path::PathBuf;
@@ -251,8 +252,8 @@ fn says_what_stands_out_in_one_mix() {
 
 #[test]
 fn every_record_is_complete() {
-    let all = lastfader::records::all().unwrap();
-    assert!(all.len() >= 30);
+    let all = all().unwrap();
+    assert_eq!(all.len(), 112);
     for r in &all {
         assert!(!r.people.is_empty() && !r.reading.mix.is_empty(), "{}", r.line());
         for word in &r.reading.mastering {
@@ -267,14 +268,33 @@ fn every_record_is_complete() {
     }
 }
 
+fn titles(found: lastfader::Result<Vec<Record>>) -> Vec<String> {
+    found.unwrap().into_iter().map(|r| r.title).collect()
+}
+
 #[test]
 fn finds_records_by_any_part_of_the_name() {
-    let find =
-        |n: &str| lastfader::records::find(n).map(|r| r.iter().map(|r| r.title.clone()).collect::<Vec<_>>());
-    for name in ["come together", "Beatles", "abbey road", "beatles come"] {
-        assert_eq!(find(name).unwrap(), ["Come Together"], "{name}");
+    for name in ["come together", "abbey road", "beatles come", "Come Togehter", "the beatles 1969"] {
+        assert_eq!(titles(find(name)), ["Come Together"], "{name}");
     }
+    assert_eq!(titles(find("Beatles")).len(), 3);
+    assert_eq!(titles(find("bjork")), ["Jóga"]);
+    assert_eq!(titles(find("zombie")), ["Zombie"]);
+    assert_eq!(titles(find("1977")).len(), all().unwrap().iter().filter(|r| r.year == 1977).count());
+    assert_eq!(titles(find("80s")).len(), all().unwrap().iter().filter(|r| r.year / 10 == 198).count());
+    assert_eq!(titles(find("")).len(), all().unwrap().len());
     assert_eq!(find("no such song").unwrap_err().code, "record_not_found");
+}
+
+#[test]
+fn finds_records_by_how_they_sound() {
+    let search = |s: &str| sounding(all().unwrap(), s);
+    let first = search("dry, warm").unwrap().remove(0).sound.to_lowercase();
+    assert!(first.contains("dry") && first.contains("warm"), "{first}");
+    assert!(titles(search("cold and murky")).contains(&"Shook Ones, Pt. II".into()));
+    // "Smooth on top, never harsh" is not a harsh record.
+    assert!(!titles(search("harsh").or(Ok(vec![]))).contains(&"Hotel California".into()));
+    assert_eq!(search("zzz").unwrap_err().code, "record_not_found");
 }
 
 #[test]

@@ -21,6 +21,7 @@ pub mod render;
 pub mod resample;
 pub mod sound;
 pub mod tame;
+pub mod words;
 
 pub use audio::{read_wav, write_wav, Audio, Format, WavInfo};
 pub use error::{Error, Result};

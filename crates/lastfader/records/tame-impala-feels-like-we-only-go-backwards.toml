@@ -1,0 +1,81 @@
+artist = "Tame Impala"
+title = "Feels Like We Only Go Backwards"
+year = 2012
+album = "Lonerism"
+sound = "A slow, swooning psych-pop tune with a busy melodic bass, crunchy compressed drums and a high, echoing vocal. Everything is a little blurred and saturated, but the drums still hit hard."
+people = ["Kevin Parker, writer, performer, producer and recording engineer", "Dave Fridmann, mixer", "Greg Calbi, mastering engineer"]
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "The album's drums needed only three mics: an SM57 each for kick and snare, plus one Rode K2 valve condenser overhead, on a 1960s Ludwig kit."
+source = "https://www.soundonsound.com/people/tame-impala"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "drums"
+text = "The snare mic is argued over. Written interviews say SM57, but a Sennheiser MD421 can be seen above the snare in the making-of video."
+source = "https://producerhive.com/blueprints/tame-impala-lonerism-drum-sound/"
+sure = "disputed"
+
+[[facts]]
+stage = "recording"
+about = "dynamics"
+text = "Parker gives a dbx 165 compressor most of the credit for his heavy, Bonham-like drums, and has said it was used on this album."
+source = "https://producerhive.com/blueprints/tame-impala-lonerism-drum-sound/"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "space"
+text = "Nothing was done to treat the acoustics of the room where Parker made the album."
+source = "https://producerhive.com/blueprints/tame-impala-lonerism-drum-sound/"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "vocal"
+text = "Parker's usual vocal mic for the album was a dynamic one, the Sennheiser MD421."
+source = "https://www.soundonsound.com/node/4921408?page=2"
+sure = "yes"
+
+[[facts]]
+stage = "recording"
+about = "keys"
+text = "Two synths did most of the album's keyboard work: a Roland Juno-106 and a Sequential Circuits Pro One."
+source = "https://www.soundonsound.com/people/tame-impala"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "tone"
+text = "Moving to Ableton Live let Parker try things like running an entire mix through a flanger."
+source = "https://www.soundonsound.com/people/tame-impala"
+sure = "yes"
+
+[[facts]]
+stage = "mixing"
+about = "drums"
+text = "Parker usually hands Fridmann his own drum mix as a guide. What comes back, he says, keeps the idea and gains a lot of dynamics."
+source = "https://producerhive.com/blueprints/tame-impala-lonerism-drum-sound/"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Greg Calbi mastered the album after a mixing stage that ran from December 2011 to March 2012."
+source = "https://en.wikipedia.org/wiki/Lonerism"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "bass"
+text = "In general, Calbi finds himself lifting the gripping parts of a mix, bass above all. A melodic bass line has to be easy to follow."
+source = "https://www.rollingstone.com/music/music-features/greg-calbi-mastering-engineer-interview-1241594/"
+sure = "yes"
+
+[reading]
+mastering = ["warmer", "fuller", "smoother"]
+mix = ["One overhead and two close mics on the drums, then heavy compression", "Let the bass play a tune and keep it easy to hear", "Dynamic mic on the vocal, then echo", "Try a slow flanger across the whole mix", "Send the mixer your rough drum mix as the target"]
+why = "The crunch comes from three mics, a hard-working compressor and Fridmann's mix, and the mastering engineer favours clear melodic bass, so a master should add warmth without dulling that line."

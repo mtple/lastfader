@@ -1,0 +1,53 @@
+artist = "King Gizzard & the Lizard Wizard"
+title = "Crumbling Castle"
+year = 2017
+album = "Polygondwanaland"
+sound = "Nearly eleven minutes of circling guitar riffs in shifting odd meters, with chanting vocals and quick dry drums. It is dense and driving, then collapses into heavy sludge."
+people = ["Stu Mackenzie, writer and producer", "Ryan K. Brennan, recording engineer on this track", "Sam Joseph, mixer", "Joe Carra, mastering engineer"]
+
+[[facts]]
+stage = "playing"
+about = "other"
+text = "The song was on stage by September 2016 in a much shorter form. It had grown to almost 11 minutes by its release a year later."
+source = "https://en.wikipedia.org/wiki/Polygondwanaland"
+sure = "likely"
+
+[[facts]]
+stage = "playing"
+about = "drums"
+text = "The album is full of odd meters layered against each other, and no song on it stays in 4/4 from start to end."
+source = "https://en.wikipedia.org/wiki/Polygondwanaland"
+sure = "likely"
+
+[[facts]]
+stage = "recording"
+about = "other"
+text = "Ryan K. Brennan recorded this one at Tender Trap Studios in Melbourne. Other people recorded most of the album."
+source = "https://en.wikipedia.org/wiki/Polygondwanaland"
+sure = "likely"
+
+[[facts]]
+stage = "mixing"
+about = "other"
+text = "Sam Joseph mixed the album, which had several recording engineers."
+source = "https://en.wikipedia.org/wiki/Polygondwanaland"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "Joe Carra mastered the album, and the band then gave those masters and the artwork away for anyone to press."
+source = "https://en.wikipedia.org/wiki/Polygondwanaland"
+sure = "likely"
+
+[[facts]]
+stage = "mastering"
+about = "other"
+text = "A 2018 count found 88 labels had put it out in 188 variants. The band also announced an official Flightless pressing."
+source = "https://en.wikipedia.org/wiki/Polygondwanaland"
+sure = "likely"
+
+[reading]
+mastering = ["punchier", "tighter", "forward"]
+mix = ["Keep drums dry so odd meters stay readable", "Pan interlocking guitar riffs apart", "Let the heavy ending be bigger than the verses"]
+why = "Overlapping meters only work when every hit is easy to hear, so a master should favour tight, clear attacks over thickness."
