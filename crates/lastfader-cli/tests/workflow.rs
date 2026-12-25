@@ -49,6 +49,32 @@ fn analyze_needs_no_effects() {
     save_mix(&t.path().join("mix.wav"), 48_000);
     let v = ok(t.path(), &["analyze", "mix.wav"]);
     assert!(v["measured"]["integrated_lufs"].as_f64().unwrap() < 0.0);
+    assert!(v["against_style"].is_null());
+    let v = ok(t.path(), &["analyze", "mix.wav", "--style", "psych"]);
+    let style = &v["against_style"];
+    assert_eq!(style["style"], "psychedelic rock");
+    assert!(style["findings"][0]["text"].as_str().unwrap().contains("psychedelic rock records"), "{style}");
+    assert!(style["about"].as_str().unwrap().contains("isn't a target"));
+    assert!(style["note"].as_str().unwrap().contains("hasn't been mastered"), "{style}");
+}
+
+#[test]
+fn styles_and_records_can_be_looked_up() {
+    let t = tempfile::tempdir().unwrap();
+    let list = ok(t.path(), &["styles"]);
+    assert!(list["styles"].as_array().unwrap().len() > 50);
+    let v = ok(t.path(), &["styles", "hip", "hop"]);
+    assert_eq!(v["style"]["name"], "hip-hop");
+    assert!(v["style"]["sources"][0].as_str().unwrap().starts_with("http"));
+    let (code, v) = run(t.path(), &["styles", "sandwiches"]);
+    assert_eq!((code, v["error"]["code"].as_str()), (3, Some("style_not_found")));
+
+    // One match has everything. A list stays short.
+    let one = ok(t.path(), &["like", "come", "together"]);
+    assert!(one["records"][0]["facts"].is_array());
+    let some = ok(t.path(), &["like", "--sounds", "dry, warm"]);
+    assert!(some["records"][0]["sound"].is_string() && some["records"][0]["facts"].is_null());
+    assert_eq!(ok(t.path(), &["like"])["records"].as_array().unwrap().len(), 112);
 }
 
 #[test]
@@ -402,14 +428,25 @@ mod with_effects {
     fn mistakes_in_a_conversation_leave_the_song_as_it_was() {
         let t = song(48_000);
         let d = t.path();
-        ok(d, &["start", "Night Drive.wav", "--out", "named", "--title", "Song: One/Two"]);
-        assert_eq!(ok(d, &["status", "named"])["title"], "Song: One/Two");
+        let (_, v) = run(d, &["start", "Night Drive.wav", "--out", "named", "--style", "sandwiches"]);
+        assert_eq!(v["error"]["code"], "style_not_found");
+        let title = ["--title", "Song: One/Two"];
+        let v = ok(d, &["start", "Night Drive.wav", "--out", "named", title[0], title[1], "--style", "dnb"]);
+        assert_eq!(v["against_style"]["style"], "drum and bass");
+        assert_eq!(v["against_style"]["findings"].as_array().unwrap().len(), 2);
+        let s = ok(d, &["status", "named"]);
+        assert_eq!(
+            (s["title"].as_str(), s["style"].as_str()),
+            (Some("Song: One/Two"), Some("drum and bass"))
+        );
         assert!(std::fs::read_to_string(d.join("named/listen.html"))
             .unwrap()
             .contains("\"title\":\"Song: One/Two\""));
         let f = ok(d, &["finish", "named"]);
         assert!(d.join("named/final").join(f["files"][0]["file"].as_str().unwrap()).is_file(), "{f}");
-        ok(d, &["start", "Night Drive.wav", "--out", "nd", "--for", "vinyl"]);
+        let v = ok(d, &["start", "Night Drive.wav", "--out", "nd", "--for", "vinyl"]);
+        assert!(v["against_style"].is_null());
+        assert!(!std::fs::read_to_string(d.join("nd/song.json")).unwrap().contains("\"style\""));
         let before = std::fs::read(d.join("nd/song.json")).unwrap();
         for (args, code) in [
             (vec!["change", "nd", "--sound", "sparklier"], "unknown_sound"),

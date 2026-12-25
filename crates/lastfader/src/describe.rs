@@ -4,6 +4,7 @@ use crate::audio::Audio;
 use crate::dsp::Biquad;
 use crate::error::Result;
 use crate::meter::loudness;
+use crate::styles::Style;
 use serde::{Deserialize, Serialize};
 
 /// Band edges in Hz: low, low-mids, mids, upper-mids and highs.
@@ -595,25 +596,47 @@ pub struct StartingPoint {
     /// "likely", "possibly" or "no".
     pub already_mastered: String,
     pub evidence: Vec<String>,
+    /// What to do about it, when the peaks are already flatter than on most records.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub advice: Option<String>,
     pub cannot_tell: String,
 }
 
 /// Looks for signs that a file has already been through a limiter.
 pub fn starting_point(audio: &Audio, lufs: Option<f64>, true_peak: Option<f64>) -> StartingPoint {
+    starting_point_in(&Style::any(), audio, lufs, true_peak)
+}
+
+/// The same, judging its density against one style's records.
+pub fn starting_point_in(
+    style: &Style,
+    audio: &Audio,
+    lufs: Option<f64>,
+    true_peak: Option<f64>,
+) -> StartingPoint {
     let mut evidence = Vec::new();
+    let mut advice = None;
     let mut score = 0;
+    let top = audio.samples().iter().fold(0f32, |m, s| m.max(s.abs()));
     if let (Some(l), Some(p)) = (lufs, true_peak) {
         let room = p - l;
         if l > -13.0 {
             score += 1;
             evidence.push(format!("It's already loud, at {l:.1} LUFS."));
         }
-        if room < 10.5 {
+        // The records were measured by their highest sample, so compare that way too.
+        let too_dense = style.too_dense(20.0 * (top.max(1e-9) as f64).log10() - l);
+        if room < 10.5 || too_dense.is_some() {
             score += 1;
-            evidence.push(format!("Its peaks sit only {room:.1} dB above its loudness."));
+            if too_dense.is_some() {
+                advice = Some(
+                    "Don't add level. Ask for a version without the limiter, because flattened peaks can't be put back.".into(),
+                );
+            }
+            evidence
+                .push(too_dense.unwrap_or(format!("Its peaks sit only {room:.1} dB above its loudness.")));
         }
     }
-    let top = audio.samples().iter().fold(0f32, |m, s| m.max(s.abs()));
     let near = audio.samples().iter().filter(|s| s.abs() >= top * 0.966).count() as f64;
     let share = near / audio.samples().len().max(1) as f64;
     if top > 0.0 && share > 0.0005 {
@@ -623,6 +646,7 @@ pub fn starting_point(audio: &Audio, lufs: Option<f64>, true_peak: Option<f64>) 
     StartingPoint {
         already_mastered: ["no", "possibly", "likely", "likely"][score].into(),
         evidence,
+        advice,
         cannot_tell: "Measurements can't tell a rough mix from a finished one. Ask, or go by what they said."
             .into(),
     }

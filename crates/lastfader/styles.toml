@@ -1,0 +1,694 @@
+# What released records measure, by style and by year, and what to look after in each style.
+#
+# The numbers come only from AcousticBrainz, which is public domain (CC0): the genre and year tags in
+# people's own lossless files, and the loudness tags beside them. Studio releases only, in editions no more
+# than three years newer than the song. Styles cover 2000 to 2017. They describe records. They aren't targets.
+#
+# loudness  integrated loudness in LUFS, estimated from ReplayGain
+# density   how far the highest sample rises above the loudness, in dB. Lower is denser
+# p10..p90  one record in ten is below p10, half are between p25 and p75, one in ten is above p90
+# like      where a style with too little of its own borrows from
+#
+# The advice is ours, drawn from the sources listed. "Our guess" marks what no source says directly.
+
+[[style]]
+name = "all styles"
+also = ["any", "everything", "music", "all"]
+loudness = { p10 = -14.3, p25 = -11.7, p50 = -9.8, p75 = -8.4, p90 = -7.4, tracks = 44335, artists = 4196 }
+density = { p10 = 6.9, p25 = 7.8, p50 = 9.0, p75 = 10.6, p90 = 12.5, tracks = 6766 }
+
+[[style]]
+name = "rock"
+also = ["rock and roll", "rock n roll"]
+loudness = { p10 = -13.0, p25 = -10.8, p50 = -9.3, p75 = -8.1, p90 = -7.2, tracks = 2460, artists = 353 }
+density = { p10 = 6.5, p25 = 7.1, p50 = 8.4, p75 = 9.9, p90 = 11.2, tracks = 173 }
+protect = "Guitars and voice from about 200 Hz to 4 kHz, and the start of each drum hit."
+avoid = "Piling on below 50 Hz. Calling the voice too low when it simply sits inside the band."
+vocals = "Level with the rest of the band, on average."
+width = "Fairly wide."
+sources = [
+  "https://www.geidai.ac.jp/~marui/course_enshu_2024/gerdes_siedenburg_202304.pdf",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+  "https://www.diva-portal.org/smash/get/diva2:1557981/FULLTEXT01.pdf",
+]
+
+[[style]]
+name = "alternative rock"
+also = ["alternative", "alt rock", "alt", "grunge", "post punk"]
+loudness = { p10 = -12.6, p25 = -10.6, p50 = -9.1, p75 = -7.9, p90 = -7.0, tracks = 3169, artists = 344 }
+density = { p10 = 6.7, p25 = 7.4, p50 = 8.3, p75 = 9.5, p90 = 10.9, tracks = 637 }
+protect = "The step up from verse to chorus."
+avoid = "Limiting that evens out that step."
+width = "Fairly wide."
+sources = [
+  "https://www.sfxmachine.com/docs/loudnesswar/loudness_war.pdf",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+]
+
+[[style]]
+name = "classic rock"
+also = ["vintage rock", "sixties rock", "seventies rock", "60s rock", "70s rock"]
+loudness = { p10 = -15.1, p25 = -12.5, p50 = -9.7, p75 = -8.1, p90 = -6.7, tracks = 242, artists = 45 }
+density = { p10 = 5.7, p25 = 6.2, p50 = 8.4, p75 = 9.9, p90 = 11.8, tracks = 94 }
+protect = "The song's own ups and downs, the original balance, and the sounds of people playing."
+avoid = "Steady limiting, broad EQ, and noise reduction without a strong reason."
+note = "These are records made since 2000 that people tagged classic rock. Records from the 1960s and 70s aren't measured here."
+sources = [
+  "https://www.mixonline.com/news/beatles-re-mastered-2009-420833",
+  "https://recordcollectormag.com/articles/why-dont-we-do-abbey-road",
+  "https://tapeop.com/interviews/105/bob-ludwig",
+]
+
+[[style]]
+name = "hard rock"
+like = "rock"
+loudness = { p10 = -12.7, p25 = -10.3, p50 = -9.0, p75 = -7.9, p90 = -7.1, tracks = 349, artists = 57 }
+density = { p10 = 7.3, p25 = 8.1, p50 = 9.0, p75 = 10.2, p90 = 11.6, tracks = 124 }
+
+[[style]]
+name = "indie"
+also = ["indie music"]
+loudness = { p10 = -12.9, p25 = -11.2, p50 = -9.7, p75 = -8.5, p90 = -7.4, tracks = 808, artists = 117 }
+density = { p10 = 7.8, p25 = 8.6, p50 = 10.2, p75 = 11.5, p90 = 12.7, tracks = 101 }
+protect = "Whatever is odd or personal about the mix."
+avoid = "Brightening it toward pop. Offer a less limited version too."
+width = "Fairly wide."
+sources = [
+  "https://www.musicconnection.com/mastering-roundtable-2020-mastering-on-lockdown/",
+  "https://www.hebakadry.com/press/reverb",
+  "https://www.magix.com/us/magazine/music/heba-kadry/",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+]
+
+[[style]]
+name = "indie rock"
+also = ["garage rock"]
+like = "indie"
+loudness = { p10 = -13.1, p25 = -11.0, p50 = -9.2, p75 = -8.1, p90 = -7.1, tracks = 784, artists = 116 }
+density = { p10 = 6.1, p25 = 7.3, p50 = 8.4, p75 = 10.8, p90 = 12.3, tracks = 103 }
+
+[[style]]
+name = "indie pop"
+also = ["twee"]
+like = "indie"
+loudness = { p10 = -12.0, p25 = -10.5, p50 = -9.5, p75 = -8.5, p90 = -8.0, tracks = 176, artists = 36 }
+
+[[style]]
+name = "dream pop"
+also = ["dreampop"]
+like = "indie"
+protect = "Long reverb and a soft top (our guess)."
+avoid = "Pushing the voice forward by habit (our guess), from shoegaze."
+sources = [
+  "https://thequietus.com/interviews/kevin-shields-interview-mbv-my-bloody-valentine/",
+]
+
+[[style]]
+name = "shoegaze"
+also = ["shoe gaze", "nu gaze"]
+like = "indie rock"
+protect = "The blurred wall of guitars, and voices set low inside it."
+avoid = "Raising the voice or drums, adding top, or chasing loudness."
+vocals = "Low in the mix on purpose."
+note = "Rests mostly on one artist, Kevin Shields. Newer shoegaze is usually louder."
+sources = [
+  "https://thequietus.com/interviews/kevin-shields-interview-mbv-my-bloody-valentine/",
+  "https://www.metal-fi.com/interview-colin-marston-of-menegroth/",
+]
+
+[[style]]
+name = "psychedelic rock"
+also = ["psych", "psych rock", "psychedelic", "psychedelia", "psychedelic pop", "psych pop", "neo psychedelia", "neo psych", "acid rock"]
+loudness = { p10 = -15.4, p25 = -12.3, p50 = -9.9, p75 = -8.4, p90 = -7.4, tracks = 333, artists = 49 }
+protect = "Space, effects, and distortion that's there on purpose. That's our guess, from how the Beatles reissues were handled."
+avoid = "Limiting that lifts echoes and noise up to the level of the band."
+note = "Old and modern psych differ a lot in density. Ask which they mean, or offer both."
+sources = [
+  "https://www.theatreofnoise.com/2017/06/sgt-pepper.html",
+  "https://www.mixonline.com/news/beatles-re-mastered-2009-420833",
+  "https://recordcollectormag.com/articles/why-dont-we-do-abbey-road",
+  "https://www.soundonsound.com/techniques/inside-track-sgt-peppers-lonely-hearts-club-band",
+]
+
+[[style]]
+name = "progressive rock"
+also = ["prog", "prog rock", "progressive"]
+like = "classic rock"
+loudness = { p10 = -13.7, p25 = -11.9, p50 = -10.5, p75 = -8.9, p90 = -8.0, tracks = 648, artists = 142 }
+density = { p10 = 6.9, p25 = 8.2, p50 = 9.5, p75 = 11.0, p90 = 13.5, tracks = 227 }
+
+[[style]]
+name = "post-rock"
+also = ["post rock"]
+like = "alternative rock"
+loudness = { p10 = -15.0, p25 = -12.2, p50 = -10.0, p75 = -8.8, p90 = -7.6, tracks = 227, artists = 35 }
+
+[[style]]
+name = "punk"
+also = ["punk rock", "pop punk"]
+loudness = { p10 = -11.4, p25 = -9.3, p50 = -8.0, p75 = -7.2, p90 = -6.3, tracks = 445, artists = 51 }
+protect = "Rawness, and how the original felt."
+avoid = "Cleaning up roughness that's meant. Rumble building up under the kick and bass."
+width = "Fairly wide."
+sources = [
+  "https://www.invisibleoranges.com/interview-dan-randall-the-mastering-engineer-of-iron-reagan-as-well-as-house-of-cards-and-adventure-time",
+  "https://tapeop.com/interviews/121/looking-back-50-years-music-and-family-john-golden",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+]
+
+[[style]]
+name = "hardcore"
+also = ["hardcore punk", "metalcore", "post hardcore"]
+like = "punk"
+loudness = { p10 = -10.8, p25 = -9.5, p50 = -8.4, p75 = -7.6, p90 = -7.1, tracks = 288, artists = 28 }
+
+[[style]]
+name = "metal"
+also = ["heavy metal", "thrash", "thrash metal", "black metal", "nu metal", "progressive metal"]
+loudness = { p10 = -11.4, p25 = -9.8, p50 = -8.7, p75 = -7.8, p90 = -7.1, tracks = 2719, artists = 195 }
+density = { p10 = 6.8, p25 = 7.6, p50 = 8.4, p75 = 9.3, p90 = 10.8, tracks = 762 }
+protect = "The start of each kick and snare, and guitar detail from about 4 to 7.5 kHz."
+avoid = "Limiting that pushes the drums behind the guitars. Bass that turns to mush. Turning the voice up."
+vocals = "About 3 dB under the rest of the band on average, so a low voice is normal."
+width = "Wide."
+sources = [
+  "https://www.geidai.ac.jp/~marui/course_enshu_2024/gerdes_siedenburg_202304.pdf",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+  "https://www.metal-fi.com/interview-colin-marston-of-menegroth/",
+  "https://www.invisibleoranges.com/interview-dan-randall-the-mastering-engineer-of-iron-reagan-as-well-as-house-of-cards-and-adventure-time",
+  "https://www.metal-fi.com/interview-digby-dig-pearson-of-earache-records/",
+  "https://daily.redbullmusicacademy.com/2018/06/josh-bonati-interview/",
+  "https://www.researchgate.net/publication/394006487_Mixing_and_Mastering",
+]
+
+[[style]]
+name = "death metal"
+also = ["deathcore", "grindcore"]
+like = "metal"
+loudness = { p10 = -10.7, p25 = -9.2, p50 = -8.5, p75 = -7.8, p90 = -6.6, tracks = 333, artists = 30 }
+density = { p10 = 6.4, p25 = 7.6, p50 = 8.3, p75 = 9.0, p90 = 10.1, tracks = 281 }
+
+[[style]]
+name = "doom and stoner metal"
+also = ["doom", "doom metal", "stoner", "stoner metal", "stoner rock", "sludge", "sludge metal"]
+like = "metal"
+loudness = { p10 = -11.7, p25 = -10.2, p50 = -9.1, p75 = -7.9, p90 = -7.0, tracks = 233, artists = 28 }
+density = { p10 = 7.7, p25 = 8.4, p50 = 9.3, p75 = 10.0, p90 = 11.3, tracks = 145 }
+
+[[style]]
+name = "power metal"
+also = ["symphonic metal"]
+like = "metal"
+loudness = { p10 = -12.5, p25 = -10.0, p50 = -8.8, p75 = -7.9, p90 = -7.4, tracks = 417, artists = 35 }
+density = { p10 = 6.7, p25 = 7.6, p50 = 8.6, p75 = 9.6, p90 = 11.3, tracks = 87 }
+
+[[style]]
+name = "industrial"
+also = ["industrial rock", "industrial metal", "ebm"]
+like = "techno"
+loudness = { p10 = -14.4, p25 = -11.6, p50 = -10.0, p75 = -8.5, p90 = -7.6, tracks = 378, artists = 51 }
+density = { p10 = 7.0, p25 = 8.0, p50 = 8.9, p75 = 10.2, p90 = 11.3, tracks = 178 }
+
+[[style]]
+name = "pop"
+also = ["pop music", "pop rock", "dance pop", "teen pop", "top 40", "chart pop", "mainstream"]
+loudness = { p10 = -12.5, p25 = -10.6, p50 = -9.3, p75 = -8.1, p90 = -7.3, tracks = 1764, artists = 249 }
+density = { p10 = 6.9, p25 = 7.8, p50 = 9.1, p75 = 10.4, p90 = 11.9, tracks = 213 }
+protect = "The voice first, then the punch of the kick."
+avoid = "Losing the lift into the chorus."
+vocals = "Nearly 3 dB over the rest of the mix, on average. Solo singers sit higher than singers in bands."
+width = "Moderate."
+sources = [
+  "https://www.geidai.ac.jp/~marui/course_enshu_2024/gerdes_siedenburg_202304.pdf",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+  "https://www.soundonsound.com/people/chris-gehringer-sterling-sound",
+  "https://community.mwtm.com/t/questions-about-loudness-and-low-end/5762",
+]
+
+[[style]]
+name = "k-pop"
+also = ["kpop", "k pop", "korean pop"]
+like = "pop"
+protect = "Clear voices (our guess), from pop."
+avoid = "Trusting any number here too far. We found no published loudness, tone or width for K-pop."
+vocals = "As in pop, nearly 3 dB over the rest (our guess)."
+sources = [
+  "https://www.geidai.ac.jp/~marui/course_enshu_2024/gerdes_siedenburg_202304.pdf",
+  "https://www.cambridge.org/core/journals/popular-music/article/whats-behind-the-k-common-audio-features-of-korean-popular-music-before-and-after-the-rise-of-kpop/E0A20BDA5FD01DD9FB6F65BC7A6EE172",
+]
+
+[[style]]
+name = "synth-pop"
+also = ["synthpop", "synth pop", "electropop", "electro pop", "new wave", "electronic pop"]
+loudness = { p10 = -13.0, p25 = -11.2, p50 = -9.7, p75 = -8.5, p90 = -7.5, tracks = 401, artists = 80 }
+protect = "The balance of kick and deep bass, and the voice."
+avoid = "Filling in the mids just because they measure low."
+width = "Narrow in the loudest parts."
+sources = [
+  "https://www.diva-portal.org/smash/get/diva2:1557981/FULLTEXT01.pdf",
+  "https://www.magix.com/us/magazine/music/heba-kadry/",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+]
+
+[[style]]
+name = "synthwave"
+also = ["synth wave", "retrowave", "outrun"]
+like = "synth-pop"
+protect = "The drum machine's attack and the reverb tails (our guess)."
+avoid = "Giving a 1980s sound a modern deep bass."
+note = "For an 1980s feel, look at that era too: lastfader styles 1985."
+sources = [
+  "https://magicvinyldigital.net/2024/02/11/tears-for-tears-the-hurting-review-test-vinyl-records-1983-2019-abbey-road-studios-2023-cd-1983-1999-amazon-music-tidal-dolby-atmos-bluray-stereo-5-1-and-dolby-digital-truehd-atmos/",
+]
+
+[[style]]
+name = "soul"
+also = ["motown"]
+loudness = { p10 = -14.0, p25 = -12.0, p50 = -10.4, p75 = -8.5, p90 = -7.4, tracks = 247, artists = 54 }
+protect = "The voice, the size of the bass, and enough top."
+avoid = "Trying to fix a low voice with EQ. Ask for a mix with it turned up."
+width = "On the narrow side."
+sources = [
+  "https://www.soundonsound.com/people/chris-gehringer-sterling-sound",
+  "https://www.redbullmusicacademy.com/lectures/tony-dawsey-icing-the-cake/",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+]
+
+[[style]]
+name = "R&B"
+also = ["rnb", "r n b", "r and b", "rhythm and blues", "contemporary rnb"]
+like = "soul"
+
+[[style]]
+name = "neo-soul"
+also = ["neo soul"]
+like = "soul"
+protect = "Rawness, and the character that tape gave it."
+avoid = "Cleaning up murk that's part of the sound."
+sources = [
+  "https://www.redbullmusicacademy.com/lectures/russell-elevado-elevate-your-mind/",
+]
+
+[[style]]
+name = "gospel"
+also = ["christian", "worship", "ccm", "christian and gospel"]
+like = "soul"
+protect = "The lead voice over the choir, and the build (our guess)."
+avoid = "Brightening that pulls the choir up to the lead."
+width = "Wider than pop."
+sources = [
+  "https://majormixing.com/mixing-gospel-music/",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+]
+
+[[style]]
+name = "funk"
+also = ["p funk", "funk soul"]
+like = "soul"
+protect = "Horn stabs, the voice, and the attack of the groove."
+avoid = "Mids that cover the voice. Losing the horn stab when the bass and top go up."
+note = "Ask if they want the 1970s or now. Pressings from the 1970s are heavy in the mids, with little deep bass."
+sources = [
+  "https://www.redbullmusicacademy.com/lectures/herb-powers/?template=RBMA_Lecture%2Ftranscript",
+  "https://www.goldminemag.com/columns/the-tone-of-soul/what-the-funk-is-going-on-at-mofi/",
+]
+
+[[style]]
+name = "disco"
+also = ["nu disco"]
+like = "house"
+protect = "Bass and top brought up together, with the voice still in front."
+avoid = "Adding highs by habit. Disco hits are already among the brightest."
+sources = [
+  "https://joshreiss.github.io/documents/2013/Pestana%20Ma%20Reiss%20-%20AES135.pdf",
+  "https://www.redbullmusicacademy.com/lectures/herb-powers/?template=RBMA_Lecture%2Ftranscript",
+  "https://magazine.waxpoetics.com/article/tom-moulton-beat-doctor/",
+]
+
+[[style]]
+name = "blues"
+also = ["blues rock", "delta blues"]
+like = "classic rock"
+loudness = { p10 = -14.5, p25 = -12.1, p50 = -10.4, p75 = -8.9, p90 = -7.8, tracks = 433, artists = 56 }
+
+[[style]]
+name = "country"
+also = ["country music", "bluegrass", "country pop", "alt country"]
+loudness = { p10 = -13.3, p25 = -12.1, p50 = -10.4, p75 = -8.8, p90 = -7.7, tracks = 270, artists = 35 }
+density = { p10 = 8.4, p25 = 9.4, p50 = 10.5, p75 = 11.9, p90 = 12.8, tracks = 86 }
+protect = "The lead voice, which sits further forward than in the other four styles measured."
+avoid = "De-essing that dulls the song. Treating a loudness number as the goal."
+vocals = "About 4 dB over the rest of the mix on average, and higher for solo singers."
+width = "Moderate."
+sources = [
+  "https://www.geidai.ac.jp/~marui/course_enshu_2024/gerdes_siedenburg_202304.pdf",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+  "https://www.musicconnection.com/mastering-roundtable-2020-mastering-on-lockdown/",
+  "https://thetrichordist.com/2012/06/28/recording-tips-for-the-loudness-wars-an-interview-with-bob-ludwig-of-gateway-mastering/",
+]
+
+[[style]]
+name = "folk"
+also = ["singer songwriter", "acoustic", "folk rock", "indie folk"]
+loudness = { p10 = -14.6, p25 = -12.7, p50 = -11.0, p75 = -9.7, p90 = -8.6, tracks = 1304, artists = 134 }
+density = { p10 = 7.3, p25 = 9.3, p50 = 10.5, p75 = 12.1, p90 = 13.6, tracks = 114 }
+protect = "The space and depth of the recording."
+avoid = "Limiting that lifts room noise and reverb. Brightening it because a reading looks dark."
+vocals = "Solo singers sit louder than singers in bands."
+width = "Moderate."
+sources = [
+  "https://www.geidai.ac.jp/~marui/course_enshu_2024/gerdes_siedenburg_202304.pdf",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+  "https://www.youdontknowjersey.com/2016/03/knack-mastering-an-interview-with-engineer-kim-rosen/",
+  "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics",
+  "https://www.sfxmachine.com/docs/loudnesswar/loudness_war.pdf",
+  "https://bobbyowsinskiblog.com/david-glasser/",
+]
+
+[[style]]
+name = "americana"
+also = ["roots", "roots rock"]
+like = "folk"
+protect = "Live feel, the room, and raw voices."
+avoid = "Processing by habit."
+sources = [
+  "https://headlinerhub.com/pete-lyman-mastering-misinformation-chris-stapleton-i-like-real-raw-records.html",
+  "https://bobbyowsinskiblog.com/david-glasser/",
+]
+
+[[style]]
+name = "hip-hop"
+also = ["hip hop", "hiphop", "rap", "gangsta rap", "conscious rap"]
+loudness = { p10 = -13.0, p25 = -10.8, p50 = -9.2, p75 = -8.0, p90 = -7.1, tracks = 450, artists = 73 }
+protect = "The kick and bass hitting hard first, then the voice."
+avoid = "A limiter that chokes the kick. Widening by habit. Fixing a low voice with EQ: ask for a mix with it turned up."
+vocals = "About 3 dB over the rest of the mix, on average."
+width = "Narrow. The middle does the work."
+sources = [
+  "https://www.geidai.ac.jp/~marui/course_enshu_2024/gerdes_siedenburg_202304.pdf",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+  "https://www.redbullmusicacademy.com/lectures/tony-dawsey-icing-the-cake/",
+  "https://en.audiofanzine.com/mastering/editorial/articles/exclusive-interview-with-chris-athens.html",
+  "https://www.soundonsound.com/people/chris-gehringer-sterling-sound",
+]
+
+[[style]]
+name = "trap"
+also = ["drill", "trap music"]
+like = "hip-hop"
+protect = "The long 808 notes and the hit of the kick."
+avoid = "Cutting lows into the 808. Boosting bass that small speakers can't play. Check that the mix isn't clipped already."
+vocals = "As in hip-hop, about 3 dB over the rest."
+width = "Narrow, as in hip-hop."
+sources = [
+  "https://www.geidai.ac.jp/~marui/course_enshu_2024/gerdes_siedenburg_202304.pdf",
+  "https://arxiv.org/pdf/2412.03373",
+  "https://arxiv.org/pdf/2502.07524",
+  "https://www.dangerousmusic.com/news-press/storming-the-charts-luca-pretolesi",
+]
+
+[[style]]
+name = "boom bap"
+also = ["boombap", "old school hip hop", "golden age hip hop"]
+like = "hip-hop"
+protect = "The attack of the kick and bass, and the texture of the samples (our guess)."
+avoid = "Tubby bass. Cleaning up grit without asking."
+note = "For a 1990s feel, look at that era too: lastfader styles 1994."
+sources = [
+  "https://www.redbullmusicacademy.com/lectures/tony-dawsey-icing-the-cake/",
+]
+
+[[style]]
+name = "lo-fi"
+also = ["lofi", "lo fi", "lofi hip hop", "chillhop", "bedroom pop"]
+like = "downtempo"
+protect = "Hiss, crackle, the dull top and the pumping. They're the style."
+avoid = "Noise reduction, brightening, and smoothing out the pumping."
+sources = [
+  "https://www.academia.edu/62750155/Beats_to_Relax_Study_To_Contradiction_and_Paradox_in_Lo_Fi_Hip_Hop",
+]
+
+[[style]]
+name = "trip-hop"
+also = ["trip hop", "triphop"]
+like = "boom bap"
+loudness = { p10 = -13.2, p25 = -11.7, p50 = -10.5, p75 = -9.0, p90 = -7.6, tracks = 186, artists = 27 }
+
+[[style]]
+name = "electronic"
+also = ["electronica", "edm", "electronic dance music", "dance", "dance music", "club", "electro", "idm", "glitch"]
+loudness = { p10 = -14.6, p25 = -12.3, p50 = -10.3, p75 = -8.9, p90 = -7.7, tracks = 1536, artists = 266 }
+density = { p10 = 6.5, p25 = 7.5, p50 = 9.7, p75 = 11.6, p90 = 13.2, tracks = 122 }
+protect = "The step from the breakdown to the drop."
+avoid = "Stacking limiters and calling it an upgrade. Distortion that shows when only the kick and bass play."
+width = "Narrow in the loudest parts, with the lows in the middle."
+sources = [
+  "https://modernmixing.com/blog/2015/04/06/psychology-of-a-mix-engineer-luca-pretolesi/",
+  "https://www.dangerousmusic.com/news-press/storming-the-charts-luca-pretolesi",
+  "https://www.hispasonic.com/reportajes/mastering-hibrido-comparativa-clippers-automatizacion-ia-charla-slatin/49083",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+]
+
+[[style]]
+name = "house"
+also = ["deep house", "tech house", "progressive house"]
+loudness = { p10 = -13.0, p25 = -11.5, p50 = -10.1, p75 = -8.8, p90 = -7.9, tracks = 263, artists = 88 }
+protect = "The groove between kick and bass."
+avoid = "Modern loudness on a 1990s-style track. Phase trouble, since many clubs play in mono."
+width = "Narrow in the loudest parts."
+sources = [
+  "https://www.academia.edu/37228422/Below_100_Hz_Toward_a_Musicology_of_Bass_Culture",
+  "https://www.redbullmusicacademy.com/lectures/mike-grinser/",
+  "https://www.hispasonic.com/reportajes/mastering-hibrido-comparativa-clippers-automatizacion-ia-charla-slatin/49083",
+  "https://arxiv.org/pdf/2412.03373",
+  "https://modernmixing.com/blog/2015/04/06/psychology-of-a-mix-engineer-luca-pretolesi/",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+]
+
+[[style]]
+name = "techno"
+also = ["minimal", "minimal techno", "hard techno", "detroit techno"]
+loudness = { p10 = -17.0, p25 = -13.8, p50 = -11.4, p75 = -9.9, p90 = -8.3, tracks = 221, artists = 50 }
+protect = "The start of each hit, and a sound people can dance to for hours."
+avoid = "Filling the mids just because they measure low. Chasing extreme loudness."
+width = "Narrow. Check it in mono."
+note = "Engineers split here. Hard techno takes a lot of distortion, and others refuse maximisers. Ask which kind it is."
+sources = [
+  "https://roberthenke.com/interviews/mastering.html",
+  "https://www.redbullmusicacademy.com/lectures/mike-grinser/",
+  "https://www.attackmagazine.com/features/long-read/surviving-the-loudness-wars-ambivalent-on-mastering/",
+  "https://www.hispasonic.com/reportajes/mastering-hibrido-comparativa-clippers-automatizacion-ia-charla-slatin/49083",
+  "https://producciononline.com/blog/ruslan-slatin-mastering-musica-electronica/",
+  "https://daily.redbullmusicacademy.com/2018/06/josh-bonati-interview/",
+  "https://www.academia.edu/37228422/Below_100_Hz_Toward_a_Musicology_of_Bass_Culture",
+]
+
+[[style]]
+name = "trance"
+also = ["psytrance", "goa"]
+like = "electronic"
+loudness = { p10 = -13.7, p25 = -12.5, p50 = -11.2, p75 = -10.0, p90 = -8.8, tracks = 392, artists = 134 }
+
+[[style]]
+name = "drum and bass"
+also = ["dnb", "drum n bass", "drum bass", "d and b", "d n b", "jungle", "liquid"]
+like = "electronic"
+protect = "The punch of the kick under the bass. The weight sits around 60 Hz."
+avoid = "Cutting all the deep bass by habit."
+sources = [
+  "https://www.redbullmusicacademy.com/lectures/stuart-hawkes-wino-made-me-do-it/",
+  "https://arxiv.org/pdf/2412.03373",
+]
+
+[[style]]
+name = "dubstep"
+also = ["brostep", "riddim", "bass music"]
+like = "electronic"
+protect = "A bass line that surrounds the listener."
+avoid = "Cutting deep bass above 30 Hz. Judging it by average loudness alone."
+note = "The loud modern style and the older, dub-rooted one are very different. Ask which it is."
+sources = [
+  "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics",
+  "https://www.academia.edu/37228422/Below_100_Hz_Toward_a_Musicology_of_Bass_Culture",
+  "https://composer.spitfireaudio.com/en/articles/frequencies-sonic-concentration-and-chasing-ghosts-with-mastering-engineer-jason-goz",
+  "https://www.redbullmusicacademy.com/lectures/stuart-hawkes-wino-made-me-do-it/",
+]
+
+[[style]]
+name = "ambient"
+also = ["drone", "ambient music", "new age"]
+loudness = { p10 = -20.5, p25 = -16.9, p50 = -13.5, p75 = -11.5, p90 = -9.8, tracks = 635, artists = 87 }
+protect = "Quiet and loud, depth, and a large sense of space."
+avoid = "Making it as loud as it'll go, brightening it, or forcing the bass to mono."
+width = "Varies a lot."
+sources = [
+  "https://www.fluid-radio.co.uk/2011/02/12k-live-in-tokyo-taylor-deupree-part-two-%E2%80%93-the-arms-race-primum-non-nocere/",
+  "https://roberthenke.com/interviews/mastering.html",
+  "https://daily.redbullmusicacademy.com/2018/06/josh-bonati-interview/",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+]
+
+[[style]]
+name = "downtempo"
+also = ["chill", "chillout", "chill out", "lounge"]
+like = "electronic"
+loudness = { p10 = -15.3, p25 = -13.0, p50 = -11.4, p75 = -10.1, p90 = -8.9, tracks = 230, artists = 60 }
+
+[[style]]
+name = "jazz"
+also = ["bebop", "swing", "jazz fusion", "big band"]
+loudness = { p10 = -18.1, p25 = -15.0, p50 = -12.4, p75 = -10.5, p90 = -9.2, tracks = 1035, artists = 176 }
+density = { p10 = 8.8, p25 = 9.4, p50 = 10.9, p75 = 12.5, p90 = 13.7, tracks = 176 }
+protect = "The sound of the cymbals and bass, and players placed where you'd believe them."
+avoid = "Hip-hop loudness, widening, or more than a couple of EQ moves."
+width = "Narrow to moderate."
+note = "Big loudness gaps between songs are normal."
+sources = [
+  "https://www.sfxmachine.com/docs/loudnesswar/loudness_war.pdf",
+  "https://www.redbullmusicacademy.com/lectures/tony-dawsey-icing-the-cake/",
+  "https://www.stereophile.com/content/kevin-gray-vinyl-mastering-master",
+  "https://www.stereophile.com/content/kevin-gray-vinyl-mastering-master-page-2",
+  "https://hometheaterhifi.com/features/factory-tours-interviews/a-talk-with-bernie-grundman-the-secrets-interview/",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+]
+
+[[style]]
+name = "classical"
+also = ["classical music", "orchestral", "orchestra", "chamber music", "baroque", "opera", "choir", "choral"]
+loudness = { p10 = -23.5, p25 = -17.0, p50 = -13.5, p75 = -11.3, p90 = -8.8, tracks = 253, artists = 43 }
+protect = "All of the quiet and loud, and the balance between movements."
+avoid = "Levelling it automatically, limiting for loudness, or raising it to a streaming number."
+vocals = "In opera and choir, leave 500 Hz to 2 kHz uncompressed. That's where singers change most."
+width = "The widest of all."
+sources = [
+  "https://aes.org/resources/audio-topics/loudness-project/audio-loudness-in-production-mastering-and-distribution-insights-from-professionals/",
+  "https://aes.org/wp-content/uploads/2026/10/20210924_TD1008_v3.13.pdf",
+  "https://tech.ebu.ch/files/live/sites/tech/files/shared/tech/tech3401.pdf",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC4753356/",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+]
+
+[[style]]
+name = "soundtrack"
+also = ["score", "film score", "film music", "movie score", "cinematic", "ost", "game music"]
+loudness = { p10 = -22.6, p25 = -19.0, p50 = -15.1, p75 = -12.3, p90 = -10.0, tracks = 488, artists = 59 }
+protect = "The distance between quiet and loud cues, and clean percussion."
+avoid = "One level for both trailer music and underscore. Distortion you can hear on the big hits."
+width = "Wide."
+sources = [
+  "https://vi-control.net/community/threads/standard-lufs-levels-for-orchestral-cinematic-music.146619/",
+  "https://vi-control.net/community/threads/loudness-war-even-in-film-soundtracks-2019.86782/",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+]
+
+[[style]]
+name = "reggae and dub"
+also = ["reggae", "dub", "roots reggae", "dancehall", "ska", "rocksteady"]
+loudness = { p10 = -14.7, p25 = -12.5, p50 = -10.9, p75 = -9.3, p90 = -8.5, tracks = 395, artists = 55 }
+protect = "Bass tone and drum attack, and in dub, the space and drop-outs (our guess)."
+avoid = "Assuming it should be dark. Filtering out the lowest bass. Limiting that lifts echoes and fills the gaps."
+sources = [
+  "https://www.academia.edu/37228422/Below_100_Hz_Toward_a_Musicology_of_Bass_Culture",
+  "https://15questions.net/interview/pole-scape-mastering-and-secrets-eq/page-1/",
+  "https://freshlybakedstudios.com/blog/tonal-balance-by-genre",
+]
+
+[[style]]
+name = "Latin"
+also = ["latin music", "latin pop", "salsa", "samba", "mpb", "flamenco", "corridos", "cumbia", "bachata"]
+loudness = { p10 = -13.7, p25 = -11.4, p50 = -9.7, p75 = -8.7, p90 = -7.5, tracks = 215, artists = 37 }
+protect = "The attack of the percussion (our guess)."
+avoid = "Treating reggaeton, salsa and corridos as one sound."
+width = "Narrow in the loudest parts."
+sources = [
+  "https://aes.org/resources/audio-topics/loudness-project/audio-loudness-in-production-mastering-and-distribution-insights-from-professionals/",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+]
+
+[[style]]
+name = "reggaeton"
+also = ["reggaeton pop", "dembow", "latin trap", "urbano"]
+like = "Latin"
+protect = "How the kick and bass lock together."
+avoid = "Heavy ducking that hollows out the lows. Distortion that shows when the beat is filtered."
+sources = [
+  "https://www.hispasonic.com/reportajes/mastering-hibrido-comparativa-clippers-automatizacion-ia-charla-slatin/49083",
+  "https://www.academia.edu/37228422/Below_100_Hz_Toward_a_Musicology_of_Bass_Culture",
+]
+
+[[style]]
+name = "bossa nova"
+also = ["bossa"]
+like = "Latin"
+protect = "Clear mids, and the balance between voice and guitar."
+avoid = "Adding echo or reverb, or moving the voice."
+note = "Rests on João Gilberto's court case against EMI over a remaster."
+sources = [
+  "https://jus.com.br/artigos/24882/judiciario-desafinado",
+  "https://exame.com/casual/joao-gilberto-ganha-processo-contra-a-emi/",
+]
+
+[[style]]
+name = "Brazilian funk"
+also = ["funk carioca", "baile funk", "funk brasileiro", "brazilian bass"]
+like = "hip-hop"
+protect = "The start of each kick."
+avoid = "Cleaning up distortion that's meant. Harshness from limiting."
+note = "Rests on one producer's article."
+sources = [
+  "https://vanmilli.com/journal/brazilian-funk-bass-production",
+]
+
+[[style]]
+name = "world"
+also = ["world music", "celtic", "afrobeat", "african", "global"]
+like = "folk"
+loudness = { p10 = -14.7, p25 = -12.7, p50 = -11.1, p75 = -9.8, p90 = -8.8, tracks = 184, artists = 36 }
+
+[[style]]
+name = "afrobeats"
+also = ["afropop", "afro pop", "amapiano", "afro fusion"]
+like = "hip-hop"
+protect = "The small percussion parts."
+avoid = "Widening by habit."
+width = "Narrow in the loudest parts."
+sources = [
+  "https://djbooth.net/features/2020-11-18-how-leandro-hidalgo-mixed-wizkid-made-in-lagos-audiomack/",
+  "https://freshlybakedstudios.com/blog/stereo-width-by-genre",
+]
+
+[[era]]
+from = 1983
+to = 1990
+loudness = { p10 = -19.4, p25 = -17.4, p50 = -15.6, p75 = -13.9, p90 = -12.3, tracks = 5015, artists = 635 }
+density = { p10 = 12.0, p25 = 13.5, p50 = 14.8, p75 = 16.0, p90 = 17.3, tracks = 969 }
+
+[[era]]
+from = 1991
+to = 1994
+loudness = { p10 = -18.2, p25 = -16.0, p50 = -13.8, p75 = -11.8, p90 = -10.3, tracks = 6877, artists = 897 }
+density = { p10 = 9.9, p25 = 11.5, p50 = 13.2, p75 = 14.8, p90 = 16.1, tracks = 972 }
+
+[[era]]
+from = 1995
+to = 1998
+loudness = { p10 = -16.6, p25 = -13.9, p50 = -11.6, p75 = -9.9, p90 = -8.6, tracks = 9143, artists = 1168 }
+density = { p10 = 8.4, p25 = 9.4, p50 = 10.8, p75 = 12.8, p90 = 14.4, tracks = 1374 }
+
+[[era]]
+from = 1999
+to = 2003
+loudness = { p10 = -15.0, p25 = -12.4, p50 = -10.3, p75 = -8.8, p90 = -7.6, tracks = 15260, artists = 1839 }
+density = { p10 = 7.2, p25 = 8.3, p50 = 9.6, p75 = 11.1, p90 = 13.1, tracks = 2334 }
+
+[[era]]
+from = 2004
+to = 2009
+loudness = { p10 = -14.3, p25 = -11.6, p50 = -9.7, p75 = -8.2, p90 = -7.2, tracks = 20906, artists = 2356 }
+density = { p10 = 6.7, p25 = 7.6, p50 = 8.9, p75 = 10.3, p90 = 12.1, tracks = 3166 }
+
+[[era]]
+from = 2010
+to = 2017
+loudness = { p10 = -13.5, p25 = -11.2, p50 = -9.4, p75 = -8.3, p90 = -7.4, tracks = 10825, artists = 1706 }
+density = { p10 = 6.9, p25 = 7.7, p50 = 8.6, p75 = 10.3, p90 = 12.1, tracks = 1682 }

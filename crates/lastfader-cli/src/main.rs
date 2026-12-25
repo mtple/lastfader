@@ -8,6 +8,7 @@ mod takes;
 use clap::{Args, Parser, Subcommand};
 use lastfader::error::Kind;
 use lastfader::records::Record;
+use lastfader::styles::{Range, ABOUT};
 use lastfader::{Backend, Result};
 use serde_json::{json, Value};
 use std::path::PathBuf;
@@ -33,7 +34,7 @@ enum Cmd {
     Guide,
     /// Describe a song section by section, and spot one that's already mastered.
     #[command(
-        after_help = "Examples:\n  lastfader analyze mix.wav --json\n  lastfader analyze mix.wav --against master.wav --json\n\n--against also says whether both files come from the same mix."
+        after_help = "Examples:\n  lastfader analyze mix.wav --json\n  lastfader analyze mix.wav --style \"psychedelic rock\" --json\n  lastfader analyze mix.wav --against master.wav --json\n\n--against also says whether both files come from the same mix."
     )]
     Analyze {
         input: PathBuf,
@@ -43,6 +44,9 @@ enum Cmd {
         /// Another mix or master of the same song, to compare section by section.
         #[arg(long)]
         against: Option<PathBuf>,
+        /// Compare it with released records in a style, such as "psychedelic rock".
+        #[arg(long)]
+        style: Option<String>,
     },
     /// Look up how a famous record sounds and how it was made.
     #[command(
@@ -54,6 +58,14 @@ enum Cmd {
         /// Find records described this way, such as "dry, warm".
         #[arg(long, value_name = "WORDS")]
         sounds: Option<String>,
+    },
+    /// What's normal for a style or a year: loudness, density, and what to look after.
+    #[command(
+        after_help = "Examples:\n  lastfader styles \"psychedelic rock\" --json\n  lastfader styles dnb\n  lastfader styles 1994\n  lastfader styles\n\nNear names and small typos are fine. Without a name, it lists every style."
+    )]
+    Styles {
+        /// A style, or a year from 1983 to 2017.
+        name: Vec<String>,
     },
     /// Start a song folder and make the first version.
     #[command(
@@ -132,6 +144,9 @@ pub struct StartArgs {
     /// Another song whose sound they like.
     #[arg(long)]
     pub reference: Option<PathBuf>,
+    /// The style of music, such as "psychedelic rock", to compare with released records.
+    #[arg(long)]
+    pub style: Option<String>,
     /// The musician's own words.
     #[arg(long)]
     pub said: Option<String>,
@@ -320,6 +335,33 @@ fn like(name: &str, sounds: Option<&str>) -> Result<Outcome> {
     Ok(Outcome { text, body, partial: false })
 }
 
+fn all_styles() -> Outcome {
+    let all = lastfader::styles::all();
+    let mut text = format!("{:<24} {:<18} Density, middle half\n", "", "Loudness, middle half");
+    let mut rows = Vec::new();
+    for s in &all {
+        let half = |r: &Option<Range>, unit: &str| {
+            r.as_ref().map_or("-".into(), |r| format!("{:.1} to {:.1} {unit}", r.p25, r.p75))
+        };
+        let like = s.like.as_ref().filter(|_| s.loudness.is_none());
+        text.push_str(&match like {
+            Some(l) => format!("{:<24} uses {l}\n", s.name),
+            None => format!("{:<24} {:<21} {}\n", s.name, half(&s.loudness, "LUFS"), half(&s.density, "dB")),
+        });
+        rows.push(json!({"name": s.name, "also": s.also, "like": s.like, "loudness": s.loudness, "density": s.density}));
+    }
+    text.push_str(&format!("\n{ABOUT}\nName one for more, such as: lastfader styles \"psychedelic rock\""));
+    Outcome { text, body: json!({"styles": rows, "about": ABOUT}), partial: false }
+}
+
+fn styles(name: &str) -> Result<Outcome> {
+    if name.trim().is_empty() {
+        return Ok(all_styles());
+    }
+    let s = lastfader::styles::find(name)?;
+    Ok(Outcome { text: s.to_string(), body: json!({"style": s, "about": ABOUT}), partial: false })
+}
+
 fn envelope(command: &str, status: &str, body: Value) -> Value {
     let mut v = json!({
         "schema_version": lastfader::SCHEMA_VERSION,
@@ -362,9 +404,10 @@ fn main() {
                 Ok(Outcome { body: json!({ "guide": text }), text: text.trim_end().into(), partial: false }),
             )
         }
-        Cmd::Analyze { input, reference, against } => {
-            ("analyze", takes::analyze(input, reference.as_deref(), against.as_deref()))
+        Cmd::Analyze { input, reference, against, style } => {
+            ("analyze", takes::analyze(input, reference.as_deref(), against.as_deref(), style.as_deref()))
         }
+        Cmd::Styles { name } => ("styles", styles(&name.join(" "))),
         Cmd::Like { name, sounds } => ("like", like(&name.join(" "), sounds.as_deref())),
         Cmd::Start(a) => ("start", song::start(a)),
         Cmd::Change(a) => ("change", song::change(a)),

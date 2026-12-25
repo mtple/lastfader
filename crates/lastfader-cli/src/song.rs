@@ -2,12 +2,13 @@
 //! Every version is a normal run folder, so compare and reveal work on them too.
 use crate::compare::page_html;
 use crate::session::{self, Run, Staging};
-use crate::takes::{open_mix, save_run, save_take, source_warnings, unit, Job, Mix};
+use crate::takes::{against_style, open_mix, save_run, save_take, source_warnings, unit, Job, Mix};
 use crate::{backend, ChangeArgs, FinishArgs, ListenArgs, Outcome, StartArgs, StartingPoint};
 use base64::Engine;
 use lastfader::audio::{encode_wav, file_sha256};
 use lastfader::describe::{
-    describe, findings, starting_point, Description, Profile, Reading, Reductions, Section, BANDS,
+    describe, findings, starting_point, starting_point_in, Description, Profile, Reading, Reductions,
+    Section, BANDS,
 };
 use lastfader::destination::{self, Destination};
 use lastfader::dsp::{folded_to_mono, high_passed};
@@ -16,6 +17,7 @@ use lastfader::preview::{match_passage, FORMAT};
 use lastfader::recipe::differences;
 use lastfader::relate::{ending, relate, Relation};
 use lastfader::render::{fit_level, format_name, prepare, render, resolve, Rendered};
+use lastfader::styles::{self, Style, ABOUT};
 use lastfader::{measure, read_wav, sound, Audio, Backend, Error, Recipe, Result, WORK_RATE};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -35,6 +37,9 @@ struct Song {
     #[serde(default)]
     my_master_relation: Option<Relation>,
     reference: Option<Reading>,
+    /// The style's name, for comparing with released records.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    style: Option<String>,
     sections: Vec<Section>,
     /// The passage on the listening page, in seconds.
     passage: (f64, f64),
@@ -145,6 +150,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     let dests: Vec<Destination> =
         a.destinations.iter().map(|d| destination::find(d)).collect::<Result<_>>()?;
     let words: Vec<_> = a.sound.iter().map(|w| sound::parse(w)).collect::<Result<_>>()?;
+    let style = a.style.as_deref().map(styles::find).transpose()?;
     read_wav(&a.input)?;
     let st = Staging::new(&a.out)?;
     let b = backend()?;
@@ -177,6 +183,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         my_master_heard,
         my_master_relation: relation,
         reference,
+        style: style.as_ref().map(|s| s.name.clone()),
         passage: default_passage(&mix.audio, &sections, &original)?,
         sections,
         versions: vec![],
@@ -190,8 +197,14 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
             r.meaning
         ));
     }
-    let point =
-        starting_point(&mix.audio, mix.source.measured.integrated_lufs, mix.source.measured.true_peak_dbtp);
+    let (m, usual) = (&mix.source.measured, style.unwrap_or_else(Style::any));
+    let point = starting_point_in(&usual, &mix.audio, m.integrated_lufs, m.true_peak_dbtp);
+    if let Some(advice) = &point.advice {
+        warnings.push(format!(
+            "{} {advice}",
+            point.evidence.iter().rfind(|e| e.contains("denser")).map_or("", |e| e)
+        ));
+    }
     if point.already_mastered == "likely" && !song.hands_off() {
         warnings.push(
             "This file looks mastered already. Ask if this is the sound they want. If so, start again with --starting-point mastered.".to_string(),
@@ -396,6 +409,7 @@ fn report(
                 findings(&song.sections, ("your master", m), (name, &made.heard))
             }),
         },
+        "against_style": in_style(song).map(|s| against_style(&s, &made.heard.overall)),
         "readings": rows,
         "tone_order": BANDS,
         "reference": song.reference,
@@ -410,12 +424,25 @@ fn report(
     })
 }
 
+/// The song's style, unless it started without one.
+fn in_style(song: &Song) -> Option<Style> {
+    song.style.as_deref().and_then(|s| styles::find(s).ok())
+}
+
 fn done(dir: &Path, mut body: Value, made: &Made) -> Outcome {
     let mut text = format!("{} ({})\n", made.version.name, unit(made.loudness, "LUFS"));
     let key =
         if body["findings"]["since_previous"].is_array() { "since_previous" } else { "against_original" };
     for f in body["findings"][key].as_array().into_iter().flatten() {
         text.push_str(&format!("  {}\n", f["text"].as_str().unwrap_or("")));
+    }
+    let style = &body["against_style"];
+    if let Some(name) = style["style"].as_str() {
+        text.push_str(&format!("Against released records ({name}):\n"));
+        for f in style["findings"].as_array().into_iter().flatten() {
+            text.push_str(&format!("  {}\n", f["text"].as_str().unwrap_or("")));
+        }
+        text.push_str(&format!("  {ABOUT}\n"));
     }
     for n in made
         .level_note
@@ -548,6 +575,7 @@ pub fn status(dir: &Path) -> Result<Outcome> {
             "title": song.title,
             "starting_point": song.starting_point,
             "destinations": song.destinations,
+            "style": song.style,
             "original_found": found,
             "my_master_relation": song.my_master_relation,
             "versions": song.versions,

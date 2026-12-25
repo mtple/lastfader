@@ -1,6 +1,6 @@
 use lastfader::audio::{read_wav, write_wav, Audio, Format};
 use lastfader::describe::{
-    against_hits, describe, findings, stands_out, starting_point, Finding, Profile, Reductions,
+    against_hits, describe, findings, stands_out, starting_point_in, Finding, Profile, Reading, Reductions,
     AVERAGE_HIT_DB,
 };
 use lastfader::dsp::{mono_below, punch};
@@ -10,7 +10,7 @@ use lastfader::recipe::{presets, Recipe};
 use lastfader::records::{all, find, sounding, Record};
 use lastfader::relate::{ending, relate};
 use lastfader::sound::{apply, big_move, eq_gain_db, parse};
-use lastfader::{fixtures, Error};
+use lastfader::{fixtures, styles, Error};
 use std::path::PathBuf;
 
 fn temp(name: &str) -> PathBuf {
@@ -229,13 +229,23 @@ fn mono_below_centers_only_the_bass() {
 #[test]
 fn spots_a_file_that_was_already_limited() {
     let song = fixtures::song(48_000, 42);
-    let check = |a: &Audio| {
+    let look = |style: &str, a: &Audio| {
         let m = measure(a).unwrap();
-        starting_point(a, m.integrated_lufs, m.true_peak_dbtp).already_mastered
+        starting_point_in(&styles::find(style).unwrap(), a, m.integrated_lufs, m.true_peak_dbtp)
     };
+    let check = |a: &Audio| look("all styles", a).already_mastered;
+    let advice = |a: &Audio| look("all styles", a).advice;
     assert_eq!(check(&song), "no");
     let squashed = song.gained(16.0).samples().iter().map(|s| s.clamp(-0.9, 0.9)).collect();
     assert_eq!(check(&Audio::new(48_000, squashed).unwrap()), "likely");
+    assert_eq!(advice(&song), None);
+
+    // Flatter than nine in ten records, so more level would only cost more.
+    let crushed = song.gained(40.0).samples().iter().map(|s| s.clamp(-0.9, 0.9)).collect();
+    let crushed = Audio::new(48_000, crushed).unwrap();
+    let point = look("rock", &crushed);
+    assert!(point.evidence.iter().any(|e| e.contains("denser than nine in ten rock records")), "{point:?}");
+    assert!(advice(&crushed).unwrap().contains("without the limiter"));
 }
 
 /// The test song with a sustained part added between two times.
@@ -314,6 +324,68 @@ fn says_what_stands_out_in_one_mix() {
         .find(|f| f.range == ["highs"] && f.change_db > 2.0)
         .unwrap_or_else(|| panic!("{bright:?}"));
     assert!((highs.start_seconds.unwrap() - 80.0).abs() <= 2.0, "{bright:?}");
+}
+
+#[test]
+fn styles_forgive_how_they_are_named() {
+    for (asked, name) in [
+        ("psychedelic rock", "psychedelic rock"),
+        ("Psych", "psychedelic rock"),
+        ("psycadelic rock", "psychedelic rock"),
+        ("hip hop", "hip-hop"),
+        ("HipHop", "hip-hop"),
+        ("dnb", "drum and bass"),
+        ("Drum & Bass", "drum and bass"),
+        ("raggae", "reggae and dub"),
+        ("melodic deep house", "house"),
+        ("90s hip hop", "hip-hop"),
+        ("70s rock", "classic rock"),
+        ("r&b", "R&B"),
+        ("1994", "1991 to 1994"),
+        ("80s", "1983 to 1990"),
+        ("1983 to 1990", "1983 to 1990"),
+    ] {
+        assert_eq!(styles::find(asked).unwrap().name, name, "{asked}");
+    }
+    for asked in ["", "sandwiches", "1969"] {
+        assert_eq!(styles::find(asked).unwrap_err().code, "style_not_found", "{asked}");
+    }
+}
+
+#[test]
+fn every_style_has_numbers_and_advice() {
+    let listed = styles::all();
+    let names: Vec<&str> = listed.iter().map(|s| s.name.as_str()).collect();
+    assert!(names.len() > 50);
+    for s in &listed {
+        assert!(s.like.iter().all(|l| names.contains(&l.as_str())), "{} is like nothing here", s.name);
+        assert!(s.sources.iter().all(|u| u.starts_with("http")));
+        assert!(s.protect.is_none() || !s.sources.is_empty(), "{} needs a source", s.name);
+        let full = styles::find(&s.name).unwrap();
+        assert_eq!(full.name, s.name);
+        for r in [full.loudness.as_ref().unwrap(), full.density.as_ref().unwrap()] {
+            let order = [r.p10, r.p25, r.p50, r.p75, r.p90];
+            assert!(order.is_sorted() && r.tracks >= 80, "{} {r:?}", s.name);
+        }
+        let years = s.name.starts_with(char::is_numeric) || s.name == "all styles";
+        assert!(years || (full.protect.is_some() && full.avoid.is_some()), "{} has no advice", s.name);
+    }
+}
+
+#[test]
+fn compares_a_song_with_its_style() {
+    let metal = styles::find("metal").unwrap();
+    let mut song =
+        Reading { loudness_lufs: Some(-8.5), peaks_over_loudness_db: Some(8.4), ..Reading::default() };
+    let inside = metal.compare(&song);
+    assert!(inside.iter().all(|f| f.change_db == 0.0 && f.text.contains("in the middle half")), "{inside:?}");
+    (song.loudness_lufs, song.peaks_over_loudness_db) = (Some(-14.0), Some(5.0));
+    let outside = metal.compare(&song);
+    assert!(outside[0].text.contains("quieter than nine in ten metal records"), "{outside:?}");
+    assert!(outside[1].text.contains("denser than nine in ten metal records"), "{outside:?}");
+    // A style with too few tracks of its own says whose numbers it uses.
+    let shoegaze = styles::find("shoegaze").unwrap().compare(&song);
+    assert!(shoegaze[0].text.contains("indie rock records"), "{shoegaze:?}");
 }
 
 #[test]

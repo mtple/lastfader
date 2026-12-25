@@ -3,25 +3,38 @@ use crate::session::{self, Candidate, Run, Source, Staging};
 use crate::{backend, Outcome, RenderArgs, ReviseArgs};
 use lastfader::audio::file_sha256;
 use lastfader::describe::{
-    against_hits, describe, findings, stands_out, starting_point, Profile, Reductions, BANDS,
+    against_hits, describe, findings, stands_out, starting_point_in, Profile, Reading, Reductions, BANDS,
 };
 use lastfader::meter::{loudest_passage, GainTrace, METER};
 use lastfader::recipe::{presets, Adapted, Provenance};
 use lastfader::relate::{ending, relate};
 use lastfader::render::{prepare, render as render_file, resolve, Rendered};
+use lastfader::styles::{self, Style, ABOUT};
 use lastfader::{
     fixtures as fx, measure, read_wav, write_wav, Audio, Backend, Error, Format, Recipe, Result,
 };
 use serde_json::{json, Value};
 use std::path::Path;
 
-pub fn analyze(input: &Path, reference: Option<&Path>, against: Option<&Path>) -> Result<Outcome> {
+/// How a song compares with released records in a style.
+pub fn against_style(style: &Style, heard: &Reading) -> Value {
+    json!({"style": style.name, "findings": style.compare(heard), "about": ABOUT})
+}
+
+pub fn analyze(
+    input: &Path,
+    reference: Option<&Path>,
+    against: Option<&Path>,
+    style: Option<&str>,
+) -> Result<Outcome> {
+    let style = style.map(styles::find).transpose()?;
     let (audio, info) = read_wav(input)?;
     let m = measure(&audio)?;
     let (start, len) = loudest_passage(&audio, 30.0)?;
     let rate = audio.rate() as f64;
     let warnings = source_warnings(&audio);
-    let point = starting_point(&audio, m.integrated_lufs, m.true_peak_dbtp);
+    let usual = style.clone().unwrap_or_else(Style::any);
+    let point = starting_point_in(&usual, &audio, m.integrated_lufs, m.true_peak_dbtp);
     let sections = Profile::new(&audio).sections();
     let d = describe(&audio, &sections, &Reductions::default())?;
     let reference = match reference {
@@ -37,7 +50,7 @@ pub fn analyze(input: &Path, reference: Option<&Path>, against: Option<&Path>) -
         unit(m.true_peak_dbtp, "dBTP"),
         point.already_mastered
     );
-    for e in &point.evidence {
+    for e in point.evidence.iter().chain(&point.advice) {
         text.push_str(&format!("  {e}\n"));
     }
     for (s, r) in sections.iter().zip(&d.sections) {
@@ -64,6 +77,21 @@ pub fn analyze(input: &Path, reference: Option<&Path>, against: Option<&Path>) -
     if hits.is_empty() {
         text.push_str("  Within the usual spread of genres and decades.\n");
     }
+    let in_style = style.as_ref().map(|s| {
+        let mut body = against_style(s, &d.overall);
+        text.push_str(&format!("\nAgainst released records ({}):\n", s.name));
+        for f in s.compare(&d.overall) {
+            text.push_str(&format!("  {}\n", f.text));
+        }
+        if point.already_mastered == "no" {
+            let note = "It hasn't been mastered yet, so expect it to be quieter and less dense than these.";
+            text.push_str(&format!("  {note}\n"));
+            body["note"] = json!(note);
+        }
+        text.push_str(&format!("  {ABOUT}\n"));
+        body["usual"] = json!(s);
+        body
+    });
     let against = match against {
         Some(p) => {
             let mut other = read_wav(p)?.0;
@@ -100,6 +128,7 @@ pub fn analyze(input: &Path, reference: Option<&Path>, against: Option<&Path>) -
             "starting_point": point,
             "stands_out": stands_out,
             "against_hits": hits,
+            "against_style": in_style,
             "overall": d.overall,
             "sections": rows,
             "tone_order": BANDS,
