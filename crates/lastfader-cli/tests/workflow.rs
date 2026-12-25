@@ -218,6 +218,31 @@ mod with_effects {
     }
 
     #[test]
+    fn the_eq_curve_matches_what_gets_rendered() {
+        // The note about big EQ moves works from the curve, so it has to be the real one.
+        let t = tempfile::tempdir().unwrap();
+        let recipe = "schema_version = 1\n[eq]\nenabled = true\nlow_shelf_gain_db = -3.0\nlow_mid_gain_db = 2.0\nbell_gain_db = 4.0\nhigh_shelf_gain_db = -5.0\n[delivery]\nceiling = false\nformat = \"float32\"\n";
+        std::fs::write(t.path().join("eq.toml"), recipe).unwrap();
+        let eq = lastfader::Recipe::from_toml(recipe).unwrap().eq;
+        for hz in [60.0, 300.0, 12_000.0] {
+            let file = format!("{hz}.wav");
+            let tone = fixtures::tone(48_000, hz, -20.0, 1.0);
+            write_wav(&t.path().join(&file), &tone, Format::Float32, 1).unwrap();
+            let out = format!("out-{hz}");
+            ok(t.path(), &["render", &file, "--recipe", "eq.toml", "--out", &out]);
+            let made = read_wav(&t.path().join(&out).join("audio/0001.wav")).unwrap().0;
+            // Average level, because the highest sample of a 12 kHz tone depends on its phase.
+            let level = |a: &Audio| {
+                let half = a.slice(24_000, 24_000);
+                10.0 * half.samples().iter().map(|s| (*s as f64).powi(2)).sum::<f64>().log10()
+            };
+            let gain = level(&made) - level(&tone);
+            let curve = lastfader::sound::eq_gain_db(&eq, hz);
+            assert!((gain - curve).abs() < 0.05, "{hz} Hz: rendered {gain:.2} dB, expected {curve:.2}");
+        }
+    }
+
+    #[test]
     fn an_empty_recipe_changes_nothing() {
         let t = tempfile::tempdir().unwrap();
         save_mix(&t.path().join("mix.wav"), 48_000);

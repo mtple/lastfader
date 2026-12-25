@@ -5,7 +5,7 @@ use crate::describe::{BANDS, EDGES};
 use crate::error::{Error, Result};
 use crate::recipe::{Adapt, Eq, Recipe, Ride};
 use crate::render::Report;
-use std::f64::consts::{FRAC_1_SQRT_2, TAU};
+use std::f64::consts::TAU;
 
 pub const WORDS: [(&str, &str); 18] = [
     ("warmer", "more low-mids and a softer top, with the deep bass left alone"),
@@ -222,7 +222,8 @@ fn shelf(corner: f64, gain_db: f64, hz: f64, low: bool) -> f64 {
     let (g, k) = (10f64.powf(gain_db / 40.0), if low { 1.0 } else { -1.0 });
     // A high shelf is a low shelf mirrored, so one set of formulas does both.
     c *= k;
-    let (up, down, slope) = (g + 1.0, g - 1.0, g.sqrt() * s / FRAC_1_SQRT_2);
+    // FFmpeg's shelves are a little steeper than the usual formula, so this is too.
+    let (up, down, slope) = (g + 1.0, g - 1.0, g.sqrt() * s);
     let b = [g * (up - down * c + slope), k * 2.0 * g * (down - up * c), g * (up - down * c - slope)];
     let a = [up + down * c + slope, k * -2.0 * (down + up * c), up + down * c - slope];
     size_db(b, a, hz)
