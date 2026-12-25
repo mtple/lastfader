@@ -35,6 +35,7 @@ pub const ADAPT_RULE_VERSION: u32 = 1;
 const PASSAGE_SECONDS: f64 = 30.0;
 const LIMIT_MARGIN_DB: f64 = 0.05;
 const MAX_CEILING_TRIES: usize = 6;
+const MAX_TURNS_DOWN: usize = 4;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Report {
@@ -349,6 +350,18 @@ const HIDDEN: f64 = 0.004;
 /// Renders a resolved recipe to `path` and checks the finished file.
 /// `mix` must already be at the working rate.
 pub fn render(backend: &dyn Backend, mix: &Audio, recipe: &Recipe, path: &Path) -> Result<Rendered> {
+    render_until(backend, mix, recipe, path, &mut |_, _| Ok(0.0))
+}
+
+/// The same, but `check` looks at the finished file and says how many dB to turn it down.
+/// The limiter keeps working as it was, so only the level changes.
+pub fn render_until(
+    backend: &dyn Backend,
+    mix: &Audio,
+    recipe: &Recipe,
+    path: &Path,
+    check: &mut dyn FnMut(&Audio, &Measurement) -> Result<f64>,
+) -> Result<Rendered> {
     recipe.validate()?;
     if recipe.adapt.is_some() {
         return Err(Error::invalid(
@@ -362,13 +375,19 @@ pub fn render(backend: &dyn Backend, mix: &Audio, recipe: &Recipe, path: &Path) 
     let ceiling = recipe.delivery.ceiling.then_some(recipe.delivery.ceiling_dbtp);
     let mut limit = recipe.limiter.internal_limit_db.or(ceiling.map(|c| c - LIMIT_MARGIN_DB));
     let incoming_peak = measure(&sig)?.true_peak_dbtp.unwrap_or(f64::NEG_INFINITY);
-    let mut tries = 0;
+    let (mut tries, mut turned_down) = (0, 0);
+    // The limiter's output, and the limit it was made with.
+    let mut limited: Option<(f64, Audio, Vec<f32>)> = None;
     loop {
         tries += 1;
         let (mut out, drops) = match limit {
             Some(l) if recipe.limiter.enabled => {
-                let (out, d) = run_limiter(backend, &sig, incoming_peak, &recipe.limiter, l, false)?;
-                (out, Some(d))
+                if limited.as_ref().is_none_or(|x| x.0 != l) {
+                    let (out, d) = run_limiter(backend, &sig, incoming_peak, &recipe.limiter, l, false)?;
+                    limited = Some((l, out, d));
+                }
+                let (_, out, d) = limited.as_ref().expect("just made");
+                (out.clone(), Some(d.clone()))
             }
             _ => (sig.clone(), None),
         };
@@ -404,6 +423,13 @@ pub fn render(backend: &dyn Backend, mix: &Audio, recipe: &Recipe, path: &Path) 
         let over = over_by(output.true_peak_dbtp);
         if over > 0.0 && adjustable {
             lower(over);
+            continue;
+        }
+        let down = check(&decoded, &output)?;
+        if down > 0.0 && turned_down < MAX_TURNS_DOWN {
+            turned_down += 1;
+            recipe.output.enabled = true;
+            recipe.output.gain_db = ((recipe.output.gain_db - down) * 100.0).floor() / 100.0;
             continue;
         }
         if over > 0.0 {

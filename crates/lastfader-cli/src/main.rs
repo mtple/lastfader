@@ -96,7 +96,7 @@ enum Cmd {
     Listen(ListenArgs),
     /// Make and check the finished files for each destination.
     #[command(
-        after_help = "Examples:\n  lastfader finish mysong --json\n  lastfader finish mysong --version v2 --for streaming,social,cd,vinyl,club,download --json"
+        after_help = "Examples:\n  lastfader finish mysong --json\n  lastfader finish mysong --version v2 --for streaming,social,cd,vinyl,club,download --json\n  lastfader finish mysong --ceiling -0.5 --json"
     )]
     Finish(FinishArgs),
     /// Render takes of a mix: the five starting sounds, or one recipe.
@@ -221,6 +221,9 @@ pub struct FinishArgs {
     /// Cut long silence at the end down to one second.
     #[arg(long)]
     pub trim_silence: bool,
+    /// How high peaks may go, in dB true peak, from -20 to 0. Default: what each destination suits.
+    #[arg(long, value_name = "DBTP", allow_negative_numbers = true)]
+    pub ceiling: Option<f64>,
 }
 
 #[derive(Args)]

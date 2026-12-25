@@ -69,17 +69,18 @@ impl Ffmpeg {
     /// Encodes and decodes. `None` when this FFmpeg can't write the format.
     fn there_and_back(&self, audio: &Audio, codec: Codec) -> Result<Option<Audio>> {
         let (encoder, rate, container) = match codec {
-            Codec::Vorbis => ("libvorbis", "160k", "ogg"),
-            Codec::Aac => ("aac", "256k", "adts"),
-            Codec::Mp3 => ("libmp3lame", "320k", "mp3"),
+            Codec::Vorbis(rate) => ("libvorbis", rate, "ogg"),
+            Codec::Aac(rate) => ("aac", rate, "adts"),
+            Codec::Mp3(rate) => ("libmp3lame", rate, "mp3"),
         };
+        let rate = format!("{rate}k");
         if !self.encoders.iter().any(|e| e == encoder) {
             return Ok(None);
         }
         let r = audio.rate().to_string();
         let raw = ["-f", "f32le", "-ar", &r, "-ac", "2"];
         let mut args = raw.to_vec();
-        args.extend(["-i", "pipe:0", "-c:a", encoder, "-b:a", rate, "-f", container]);
+        args.extend(["-i", "pipe:0", "-c:a", encoder, "-b:a", &rate, "-f", container]);
         let packed = self.pipe(&args, to_bytes(audio))?;
         let mut args = vec!["-f", if container == "adts" { "aac" } else { container }, "-i", "pipe:0"];
         args.extend(raw);

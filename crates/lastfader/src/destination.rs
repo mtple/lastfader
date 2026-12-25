@@ -4,22 +4,26 @@ use crate::audio::Format;
 use crate::error::{Error, Result};
 use crate::recipe::Recipe;
 
+/// A lossy format and its bit rate in kbps.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Codec {
-    Vorbis,
-    Aac,
-    Mp3,
+    Vorbis(u32),
+    Aac(u32),
+    Mp3(u32),
 }
 
 impl Codec {
-    pub fn name(self) -> &'static str {
+    pub fn name(self) -> String {
         match self {
-            Codec::Vorbis => "Ogg Vorbis",
-            Codec::Aac => "AAC",
-            Codec::Mp3 => "MP3",
+            Codec::Vorbis(rate) => format!("Ogg Vorbis {rate}"),
+            Codec::Aac(rate) => format!("AAC {rate}"),
+            Codec::Mp3(rate) => format!("MP3 {rate}"),
         }
     }
 }
+
+/// Where Spotify, YouTube and Tidal play songs, in LUFS.
+pub const PLAYBACK_LUFS: f64 = -14.0;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Destination {
@@ -48,7 +52,7 @@ pub const ALL: [Destination; 6] = [
         format: Format::Pcm24,
         sample_rate_hz: None,
         limiter: true,
-        codecs: &[Codec::Vorbis, Codec::Aac],
+        codecs: &[Codec::Vorbis(160), Codec::Aac(256), Codec::Aac(128)],
         listen_for: "Check it next to a song you like on the same service.",
     },
     Destination {
@@ -60,7 +64,7 @@ pub const ALL: [Destination; 6] = [
         format: Format::Pcm24,
         sample_rate_hz: Some(48_000),
         limiter: true,
-        codecs: &[Codec::Aac],
+        codecs: &[Codec::Aac(128)],
         listen_for: "Play it on a phone speaker, held the way people hold one.",
     },
     Destination {
@@ -108,7 +112,7 @@ pub const ALL: [Destination; 6] = [
         format: Format::Pcm24,
         sample_rate_hz: None,
         limiter: true,
-        codecs: &[Codec::Mp3],
+        codecs: &[Codec::Mp3(320), Codec::Mp3(128)],
         listen_for: "Downloads usually play at full level, so compare it with other files in your library.",
     },
 ];
@@ -125,6 +129,15 @@ impl Destination {
     /// The rate to write for a mix made at `source_hz`.
     pub fn rate_for(&self, source_hz: u32) -> u32 {
         self.sample_rate_hz.unwrap_or(source_hz.min(crate::WORK_RATE))
+    }
+
+    /// How far to turn a finished file down for its level. Spotify and SoundCloud ask for peaks
+    /// under -2 dBTP from anything louder than they play it.
+    pub fn turn_down(&self, lufs: f64, peak_dbtp: f64) -> f64 {
+        if self.key != "streaming" {
+            return 0.0;
+        }
+        (lufs - PLAYBACK_LUFS).min(peak_dbtp + 2.0).max(0.0)
     }
 
     /// Keeps the sound of a version and replaces only what the destination decides.
@@ -149,10 +162,6 @@ impl Destination {
         d.sample_rate_hz = self.rate_for(source_hz);
         d.ceiling = true;
         d.ceiling_dbtp = self.ceiling_dbtp;
-        // Spotify asks for more headroom from masters louder than its own level.
-        if self.key == "streaming" && d.loudness_offset_lu > 0.0 {
-            d.ceiling_dbtp = -2.0;
-        }
         r.limiter.enabled = self.limiter && !hands_off;
         r.limiter.drive_db = 0.0;
         r.limiter.internal_limit_db = None;

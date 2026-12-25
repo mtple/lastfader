@@ -290,6 +290,16 @@ mod with_effects {
         })
     }
 
+    /// What one of a finished file's checks said.
+    fn texts_of(file: &Value, what: &str) -> String {
+        let checks = file["checks"].as_array().unwrap().iter();
+        checks
+            .filter(|c| c["what"] == what)
+            .map(|c| c["detail"].as_str().unwrap())
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
     #[test]
     fn a_conversation_from_first_words_to_finished_files() {
         let t = song(44_100);
@@ -457,6 +467,16 @@ mod with_effects {
         assert_eq!(v["effects"].as_array().unwrap().len(), 0);
         assert_eq!(texts(&v["findings"]["against_original"]), "", "nothing about the sound should change");
         let f = ok(d, &["finish", "mine"]);
+        let number = |v: &Value, k: &str| v["files"][0]["measured"][k].as_f64().unwrap();
+        // A loud master gets the room services ask for, by turning it down.
+        assert!(number(&f, "integrated_lufs") > -14.0 && number(&f, "true_peak_dbtp") <= -2.0, "{f}");
+        assert!(texts_of(&f["files"][0], "headroom").contains("Turned it down"), "{f}");
+        assert!(!texts_of(&f["files"][0], "lossy copy").contains("distort"), "{f}");
+        // They can have their peaks where they want them.
+        let hot = ok(d, &["finish", "mine", "--for", "streaming", "--ceiling", "0"]);
+        assert!((-0.2..=0.0).contains(&number(&hot, "true_peak_dbtp")), "{hot}");
+        assert!(!hot["files"][0]["checks"].to_string().contains("warning"), "{hot}");
+        assert_eq!(run(d, &["finish", "mine", "--ceiling", "1"]).1["error"]["code"], "bad_ceiling");
         let vinyl = f["files"][1]["checks"].to_string();
         assert!(vinyl.contains("version without a limiter"), "{vinyl}");
 

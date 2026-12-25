@@ -10,14 +10,14 @@ use lastfader::describe::{
     clock, describe, findings, starting_point, starting_point_in, Description, Profile, Reading, Reductions,
     Section, BANDS,
 };
-use lastfader::destination::{self, Destination};
+use lastfader::destination::{self, Codec, Destination};
 use lastfader::dsp::{folded_to_mono, high_passed};
 use lastfader::faults::faults;
 use lastfader::meter::{loudest_passage, loudness};
 use lastfader::preview::{match_passage, FORMAT};
 use lastfader::recipe::differences;
 use lastfader::relate::{ending, relate, Relation};
-use lastfader::render::{fit_level, format_name, prepare, render, resolve, Rendered};
+use lastfader::render::{fit_level, format_name, prepare, render_until, resolve, Rendered};
 use lastfader::styles::{self, Style, ABOUT};
 use lastfader::{measure, read_wav, sound, Audio, Backend, Error, Recipe, Result, WORK_RATE};
 use serde::{Deserialize, Serialize};
@@ -341,7 +341,7 @@ fn make_version(
         recipe: out.recipe.clone(),
         heard,
         loudness: c.report.output.integrated_lufs,
-        level_note: stopped.map(|t| short_of(t, &out)),
+        level_note: stopped.map(|t| short_of(t, out.report.output.integrated_lufs)),
         limiter: limiter_heard(&out),
         warnings: c.report.warnings.clone(),
     };
@@ -368,10 +368,10 @@ fn limiter_heard(out: &Rendered) -> Value {
 }
 
 /// Explains a master that stopped before its loudness target.
-fn short_of(target: f64, out: &Rendered) -> String {
+fn short_of(target: f64, level: Option<f64>) -> String {
     format!(
         "Stopped at {} instead of {target:.1}, because the limiter would start to be heard.",
-        unit(out.report.output.integrated_lufs, "LUFS")
+        unit(level, "LUFS")
     )
 }
 
@@ -726,7 +726,21 @@ struct Check {
     detail: String,
 }
 
+/// The highest peak after each lossy format a destination uses.
+fn lossy_peaks(b: &dyn Backend, d: &Destination, audio: &Audio) -> Result<Vec<(Codec, f64)>> {
+    let mut peaks = Vec::new();
+    for c in d.codecs {
+        if let Some(back) = b.through_codec(audio, *c)? {
+            peaks.push((*c, measure(&back)?.true_peak_dbtp.unwrap_or(f64::NEG_INFINITY)));
+        }
+    }
+    Ok(peaks)
+}
+
 pub fn finish(a: &FinishArgs) -> Result<Outcome> {
+    if a.ceiling.is_some_and(|c| !(-20.0..=0.0).contains(&c)) {
+        return Err(Error::invalid("bad_ceiling", "--ceiling must be between -20 and 0 dB"));
+    }
     let mut song = load(&a.song)?;
     let keys = if a.destinations.is_empty() { &song.destinations } else { &a.destinations };
     let mut dests: Vec<Destination> = Vec::new();
@@ -761,31 +775,31 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
         let path = st.path().join(&file);
         let source_hz = mix.source.format.sample_rate_hz;
         let mut r = d.apply(&recipe, song.hands_off(), usual_loudness(&song), source_hz);
-        let (mut tries, mut lossy);
-        let (out, note) = {
-            tries = 0;
-            loop {
-                let (fitted, stopped) = fit_level(&*b, &mix.audio, &r)?;
-                let out = render(&*b, &mix.audio, &fitted, &path)?;
-                lossy = Vec::new();
-                for c in d.codecs {
-                    if let Some(back) = b.through_codec(&out.audio, *c)? {
-                        lossy.push((*c, measure(&back)?.true_peak_dbtp.unwrap_or(f64::NEG_INFINITY)));
-                    }
-                }
-                let worst = lossy.iter().map(|l| l.1).fold(f64::NEG_INFINITY, f64::max);
-                tries += 1;
-                if worst > 0.0 && tries < 4 {
-                    // The encoder pushed peaks past full scale. Leave it more room.
-                    r.delivery.ceiling_dbtp =
-                        ((r.delivery.ceiling_dbtp - worst - 0.1) * 100.0).round() / 100.0;
-                    continue;
-                }
-                let note = stopped.map(|t| short_of(t, &out));
-                break (out, note);
+        if let Some(c) = a.ceiling {
+            // Dither needs a hair of room under full scale.
+            r.delivery.ceiling_dbtp = c.min(-0.01);
+        }
+        let (fitted, stopped) = fit_level(&*b, &mix.audio, &r)?;
+        let mut lossy = Vec::new();
+        let (mut for_level, mut for_codecs) = (0.0, 0.0);
+        let out = render_until(&*b, &mix.audio, &fitted, &path, &mut |audio, m| {
+            let (level, peak) = (m.integrated_lufs.unwrap_or(-70.0), m.true_peak_dbtp.unwrap_or(-70.0));
+            let down = if a.ceiling.is_none() { d.turn_down(level, peak) } else { 0.0 };
+            if down > 0.0 {
+                for_level += down;
+                return Ok(down);
             }
-        };
-        let mut checks = checks(d, &song, &recipe, &out, note, &lossy, &point.already_mastered)?;
+            lossy = lossy_peaks(&*b, d, audio)?;
+            let worst = lossy.iter().map(|l| l.1).fold(f64::NEG_INFINITY, f64::max);
+            if worst <= 0.0 || a.ceiling.is_some() {
+                return Ok(0.0);
+            }
+            for_codecs += worst + 0.1;
+            Ok(worst + 0.1)
+        })?;
+        let level = out.report.output.integrated_lufs.map(|l| l + for_level + for_codecs);
+        let note = stopped.map(|t| short_of(t, level));
+        let mut checks = checks(d, &song, &recipe, &out, note, (&lossy, a.ceiling), &point.already_mastered)?;
         if silence >= 3.0 {
             let detail = if a.trim_silence {
                 format!("Cut {:.0} seconds of silence from the end.", silence - 1.0)
@@ -798,12 +812,13 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
             let detail = format!("Your mix is {} kHz and this file is 48 kHz.", source_hz as f64 / 1000.0);
             checks.push(Check { what: "sample rate", result: "note", detail });
         }
-        if tries > 1 {
-            checks.push(Check {
-                what: "headroom",
-                result: "note",
-                detail: "Left the peaks a little more room, because lossy copies were clipping.".into(),
-            });
+        if for_level >= 0.2 {
+            let detail = format!("Turned it down {for_level:.1} dB. Spotify asks for peaks under -2 dB from songs louder than -14 LUFS. The sound is the same. If they'd rather keep the level, use --ceiling -1.");
+            checks.push(Check { what: "headroom", result: "note", detail });
+        }
+        if for_codecs > 0.0 {
+            let detail = format!("Turned it down {for_codecs:.1} dB, because a lossy copy was clipping. The sound is the same, only quieter.");
+            checks.push(Check { what: "headroom", result: "note", detail });
         }
         session::write(&recipes.join(format!("{}.toml", d.key)), out.recipe.to_toml())?;
         let o = &out.report.output;
@@ -861,7 +876,7 @@ fn checks(
     version: &Recipe,
     out: &Rendered,
     level_note: Option<String>,
-    lossy: &[(destination::Codec, f64)],
+    (lossy, their_ceiling): (&[(Codec, f64)], Option<f64>),
     already_mastered: &str,
 ) -> Result<Vec<Check>> {
     let mut c = Vec::new();
@@ -881,7 +896,9 @@ fn checks(
     add("peaks", if fine { "ok" } else { "warning" }, format!("Highest peak is {peak:.1} dB."));
     for (codec, p) in lossy {
         let (result, detail) = if *p > 0.0 {
-            ("warning", format!("After {}, peaks reach {p:.1} dB and may distort.", codec.name()))
+            // They chose the peaks, so this is only for them to know.
+            let result = if their_ceiling.is_some() { "note" } else { "warning" };
+            (result, format!("After {}, peaks reach {p:.1} dB and may distort.", codec.name()))
         } else {
             ("ok", format!("After {}, peaks reach {p:.1} dB.", codec.name()))
         };

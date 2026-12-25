@@ -225,6 +225,15 @@ fn limited(a: &Audio, drive_db: f64) -> Audio {
 }
 
 #[test]
+fn loud_streaming_files_get_more_room() {
+    let down = |key: &str, lufs, peak| lastfader::destination::find(key).unwrap().turn_down(lufs, peak);
+    assert_eq!(down("streaming", -9.0, -1.0), 1.0);
+    assert_eq!(down("streaming", -13.5, -1.0), 0.5, "quiet enough once it's down to -14");
+    assert_eq!([down("streaming", -14.0, -1.0), down("streaming", -9.0, -2.5)], [0.0; 2]);
+    assert_eq!(down("download", -9.0, -1.0), 0.0);
+}
+
+#[test]
 fn meter_reads_a_reference_tone() {
     // EBU Tech 3341, case 1: a stereo 1 kHz sine at -23 dBFS reads -23 LUFS.
     let m = measure(&fixtures::tone(48_000, 1000.0, -23.0, 20.0)).unwrap();
