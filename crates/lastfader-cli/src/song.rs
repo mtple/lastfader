@@ -7,7 +7,7 @@ use crate::{backend, ChangeArgs, FinishArgs, ListenArgs, Outcome, StartArgs, Sta
 use base64::Engine;
 use lastfader::audio::{encode_wav, file_sha256};
 use lastfader::describe::{
-    describe, findings, starting_point, starting_point_in, Description, Profile, Reading, Reductions,
+    clock, describe, findings, starting_point, starting_point_in, Description, Profile, Reading, Reductions,
     Section, BANDS,
 };
 use lastfader::destination::{self, Destination};
@@ -210,7 +210,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
             "This file looks mastered already. Ask if this is the sound they want. If so, start again with --starting-point mastered.".to_string(),
         );
     }
-    let recipe = from_original(&words, &dests[0], song.hands_off())?;
+    let recipe = from_original(&words, &dests[0], &song)?;
     let say = Say { from: "original", said: &a.said, meant: &a.meant, sound: &a.sound };
     let made = make_version(&*b, st.path(), &mut song, &mix, &original, recipe, say)?;
     let body = report(&song, &made, None, &original, warnings);
@@ -221,7 +221,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
 }
 
 /// A recipe that starts from the untouched mix: the sound words, then what the destination needs.
-fn from_original(words: &[(&'static str, f64)], dest: &Destination, hands_off: bool) -> Result<Recipe> {
+fn from_original(words: &[(&'static str, f64)], dest: &Destination, song: &Song) -> Result<Recipe> {
     let mut recipe = Recipe::from_toml("schema_version = 1\n[saturation]\n")?;
     recipe.name = "v1".into();
     for (w, steps) in words {
@@ -235,7 +235,7 @@ fn from_original(words: &[(&'static str, f64)], dest: &Destination, hands_off: b
         })?;
     }
     let adapt = recipe.adapt.take();
-    let mut recipe = dest.apply(&recipe, hands_off);
+    let mut recipe = dest.apply(&recipe, song.hands_off(), usual_loudness(song));
     recipe.adapt = adapt;
     recipe.delivery.format = lastfader::Format::Pcm24;
     recipe.delivery.sample_rate_hz = WORK_RATE;
@@ -298,6 +298,7 @@ struct Made {
     heard: Description,
     loudness: Option<f64>,
     level_note: Option<String>,
+    limiter: Value,
     warnings: Vec<String>,
 }
 
@@ -339,6 +340,7 @@ fn make_version(
         heard,
         loudness: c.report.output.integrated_lufs,
         level_note: stopped.map(|t| short_of(t, &out)),
+        limiter: limiter_heard(&out),
         warnings: c.report.warnings.clone(),
     };
     save_run(b, st, mix, vec![c], &attempts, parent, "version", json!({"warnings": made.warnings}))?;
@@ -346,12 +348,28 @@ fn make_version(
     Ok(made)
 }
 
+/// How much of the limiter's work can be heard, by our own estimate.
+fn limiter_heard(out: &Rendered) -> Value {
+    let Some((l, h)) = out.report.limiter.as_ref().and_then(|l| Some((l, l.harm.as_ref()?))) else {
+        return json!({"working": false, "text": "The limiter isn't doing anything."});
+    };
+    let place = clock(h.worst_at_seconds);
+    let text = match h.verdict() {
+        "hidden" => "The limiter is working, but the music should hide it.".to_string(),
+        "slight" => format!("A careful listener might notice the limiter, most likely around {place}."),
+        "noticeable" => {
+            format!("You can probably hear the limiter, most around {place}. Try open or quieter.")
+        }
+        _ => format!("The limiter is working hard enough to hurt, most around {place}. Try open or quieter."),
+    };
+    json!({"working": true, "most_db": l.peak_db, "estimate": h, "verdict": h.verdict(), "text": text})
+}
+
 /// Explains a master that stopped before its loudness target.
 fn short_of(target: f64, out: &Rendered) -> String {
     format!(
-        "Stopped at {} instead of {target:.1}. Going louder would take more than {:.1} dB off the busiest moments.",
-        unit(out.report.output.integrated_lufs, "LUFS"),
-        out.recipe.delivery.max_limiting_db
+        "Stopped at {} instead of {target:.1}, because the limiter would start to be heard.",
+        unit(out.report.output.integrated_lufs, "LUFS")
     )
 }
 
@@ -402,6 +420,7 @@ fn report(
         "effects": made.recipe.active_effects(),
         "loudness_lufs": made.loudness,
         "level_note": made.level_note,
+        "limiter": made.limiter,
         "findings": {
             "since_previous": before.map(|b| findings(&song.sections, (&b.name, &b.heard), (name, &made.heard))),
             "against_original": findings(&song.sections, ("the original", original), (name, &made.heard)),
@@ -424,6 +443,11 @@ fn report(
     })
 }
 
+/// The middle of released records in the song's style, or of all of them.
+fn usual_loudness(song: &Song) -> Option<f64> {
+    in_style(song).and_then(|s| s.loudness).or_else(|| Style::any().loudness).map(|l| l.p50)
+}
+
 /// The song's style, unless it started without one.
 fn in_style(song: &Song) -> Option<Style> {
     song.style.as_deref().and_then(|s| styles::find(s).ok())
@@ -431,6 +455,9 @@ fn in_style(song: &Song) -> Option<Style> {
 
 fn done(dir: &Path, mut body: Value, made: &Made) -> Outcome {
     let mut text = format!("{} ({})\n", made.version.name, unit(made.loudness, "LUFS"));
+    if made.limiter["verdict"].as_str().is_some_and(|v| v != "hidden") {
+        text.push_str(&format!("  {}\n", made.limiter["text"].as_str().unwrap_or("")));
+    }
     let key =
         if body["findings"]["since_previous"].is_array() { "since_previous" } else { "against_original" };
     for f in body["findings"][key].as_array().into_iter().flatten() {
@@ -470,7 +497,7 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     let from = if afresh { "original".into() } else { song.version(a.from.as_deref())?.name.clone() };
     let (old, mut recipe) = if afresh {
         let dest = destination::find(&song.destinations[0])?;
-        let start = |w: &[_]| from_original(w, &dest, song.hands_off());
+        let start = |w: &[_]| from_original(w, &dest, &song);
         (start(&[])?, start(if a.at.is_empty() { &words } else { &[] })?)
     } else {
         let (run, old) = version_recipe(&a.song, &from)?;
@@ -727,7 +754,7 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     for d in &dests {
         let file = format!("{stem}-{}.wav", d.key);
         let path = st.path().join(&file);
-        let mut r = d.apply(&recipe, song.hands_off());
+        let mut r = d.apply(&recipe, song.hands_off(), usual_loudness(&song));
         let (mut tries, mut lossy);
         let (out, note) = {
             tries = 0;

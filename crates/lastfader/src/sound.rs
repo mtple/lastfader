@@ -2,10 +2,10 @@
 //! a modest change that's possible to hear. The shapes of the tone words follow what
 //! listeners did with an EQ when given the word (see docs/m0-notes.md). The sizes are ours.
 use crate::describe::{BANDS, EDGES};
+use crate::dsp::eq_filters;
 use crate::error::{Error, Result};
 use crate::recipe::{Adapt, Eq, Recipe, Ride};
 use crate::render::Report;
-use std::f64::consts::TAU;
 
 pub const WORDS: [(&str, &str); 18] = [
     ("warmer", "more low-mids and a softer top, with the deep bass left alone"),
@@ -21,7 +21,7 @@ pub const WORDS: [(&str, &str); 18] = [
     ("punchier", "lifts the start of each hit"),
     ("tighter", "more compression, for a more even sound"),
     ("looser", "less compression"),
-    ("open", "less limiting, so loud sections can grow"),
+    ("open", "less limiting and 1 LU quieter per step, so loud moments can stand out"),
     ("wider", "more stereo width"),
     ("narrower", "less stereo width"),
     ("louder", "1 LU louder per step"),
@@ -106,14 +106,15 @@ pub fn apply(recipe: &mut Recipe, word: &str, steps: f64, now: Option<&Report>) 
             }
         }
         "open" => {
-            let doing = now.and_then(|n| n.limiter.as_ref()).map_or(0.0, |l| l.busiest_db);
-            if !r.limiter.enabled || doing < 0.2 {
+            let doing = now.and_then(|n| n.limiter.as_ref()).map_or(0.0, |l| l.peak_db);
+            if !r.limiter.enabled || doing < 0.5 {
                 return Err(Error::invalid(
                     "effect_is_off",
                     "the limiter is barely working, so easing it would do nothing",
                 ));
             }
-            r.delivery.max_limiting_db = round((doing.min(r.delivery.max_limiting_db) - steps).max(0.0));
+            // Less level into the limiter is what gives the hits their room back.
+            r.delivery.loudness_offset_lu = round(r.delivery.loudness_offset_lu - steps);
         }
         "louder" | "quieter" => {
             if r.delivery.target_lufs.is_none() || !r.limiter.enabled {
@@ -158,15 +159,9 @@ fn round(v: f64) -> f64 {
     (v * 100.0).round() / 100.0
 }
 
-/// What an EQ does at one frequency, in dB. Matches the filters that render it.
+/// What an EQ does at one frequency, in dB.
 pub fn eq_gain_db(eq: &Eq, hz: f64) -> f64 {
-    if !eq.enabled {
-        return 0.0;
-    }
-    bell(eq.low_mid_hz, eq.low_mid_q, eq.low_mid_gain_db, hz)
-        + bell(eq.bell_hz, eq.bell_q, eq.bell_gain_db, hz)
-        + shelf(eq.low_shelf_hz, eq.low_shelf_gain_db, hz, true)
-        + shelf(eq.high_shelf_hz, eq.high_shelf_gain_db, hz, false)
+    eq_filters(eq, crate::WORK_RATE).iter().map(|f| f.gain_db(hz, crate::WORK_RATE)).sum()
 }
 
 /// Speaks up when the EQ is doing more than mastering usually does. Every version starts from
@@ -199,32 +194,4 @@ pub fn big_move(eq: &Eq) -> Option<String> {
     Some(format!(
         "{what}, compared with the original mix. Most mastering moves are 1 to 2 dB, so one this size is usually better made in the mix, if it can still change."
     ))
-}
-
-/// The size of a second-order filter at `hz`, from its coefficients.
-fn size_db(b: [f64; 3], a: [f64; 3], hz: f64) -> f64 {
-    let (s, c) = (TAU * hz / crate::WORK_RATE as f64).sin_cos();
-    let power = |k: [f64; 3]| {
-        let (re, im) = (k[0] + k[1] * c + k[2] * (2.0 * c * c - 1.0), k[1] * s + k[2] * 2.0 * s * c);
-        re * re + im * im
-    };
-    10.0 * (power(b) / power(a)).log10()
-}
-
-fn bell(center: f64, q: f64, gain_db: f64, hz: f64) -> f64 {
-    let (s, c) = (TAU * center / crate::WORK_RATE as f64).sin_cos();
-    let (g, alpha) = (10f64.powf(gain_db / 40.0), s / (2.0 * q));
-    size_db([1.0 + alpha * g, -2.0 * c, 1.0 - alpha * g], [1.0 + alpha / g, -2.0 * c, 1.0 - alpha / g], hz)
-}
-
-fn shelf(corner: f64, gain_db: f64, hz: f64, low: bool) -> f64 {
-    let (s, mut c) = (TAU * corner / crate::WORK_RATE as f64).sin_cos();
-    let (g, k) = (10f64.powf(gain_db / 40.0), if low { 1.0 } else { -1.0 });
-    // A high shelf is a low shelf mirrored, so one set of formulas does both.
-    c *= k;
-    // FFmpeg's shelves are a little steeper than the usual formula, so this is too.
-    let (up, down, slope) = (g + 1.0, g - 1.0, g.sqrt() * s);
-    let b = [g * (up - down * c + slope), k * 2.0 * g * (down - up * c), g * (up - down * c - slope)];
-    let a = [up + down * c + slope, k * -2.0 * (down + up * c), up + down * c - slope];
-    size_db(b, a, hz)
 }

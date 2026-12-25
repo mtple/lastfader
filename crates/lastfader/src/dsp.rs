@@ -1,6 +1,6 @@
 //! Small native effects and filters.
 use crate::audio::{db_to_gain, Audio};
-use crate::recipe::{Clipper, Compressor, Ride};
+use crate::recipe::{Clipper, Compressor, Eq, Ride};
 use crate::resample::channel;
 use std::f64::consts::{FRAC_1_SQRT_2, TAU};
 
@@ -59,6 +59,15 @@ impl Biquad {
             [g * (up + down * c + slope), -2.0 * g * (down + up * c), g * (up + down * c - slope)],
             [up - down * c + slope, 2.0 * (down - up * c), up - down * c - slope],
         )
+    }
+    /// What it does at one frequency.
+    pub fn gain_db(&self, hz: f64, rate: u32) -> f64 {
+        let (s, c) = (TAU * hz / rate as f64).sin_cos();
+        let power = |k: [f64; 3]| {
+            let (re, im) = (k[0] + k[1] * c + k[2] * (2.0 * c * c - 1.0), k[1] * s + k[2] * 2.0 * s * c);
+            re * re + im * im
+        };
+        10.0 * (power(self.b) / power([1.0, self.a[0], self.a[1]])).log10()
     }
     pub fn run(&mut self, x: f64) -> f64 {
         let y = self.b[0] * x + self.z[0];
@@ -229,4 +238,15 @@ pub fn ridden(audio: &Audio, rides: &[Ride]) -> Audio {
         })
         .collect();
     Audio::new(audio.rate(), out).expect("gain stays finite")
+}
+
+/// The filters behind an EQ's settings, leaving out any that do nothing.
+pub fn eq_filters(e: &Eq, rate: u32) -> Vec<Biquad> {
+    let filters = [
+        (e.bell_gain_db, Biquad::bell(e.bell_hz, e.bell_q, e.bell_gain_db, rate)),
+        (e.low_mid_gain_db, Biquad::bell(e.low_mid_hz, e.low_mid_q, e.low_mid_gain_db, rate)),
+        (e.low_shelf_gain_db, Biquad::low_shelf(e.low_shelf_hz, e.low_shelf_gain_db, rate)),
+        (e.high_shelf_gain_db, Biquad::high_shelf(e.high_shelf_hz, e.high_shelf_gain_db, rate)),
+    ];
+    filters.into_iter().filter(|f| e.enabled && f.0 != 0.0).map(|f| f.1).collect()
 }

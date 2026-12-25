@@ -634,3 +634,23 @@ mod native {
         assert!(a.slice(48_000 * 7, 48_000) == out.slice(48_000 * 7, 48_000));
     }
 }
+
+#[test]
+fn a_lifted_part_and_softer_spikes_are_named() {
+    use lastfader::recipe::{Ride, Tame};
+    let song = fixtures::song(48_000, 42);
+    let sections = Profile::new(&song).sections();
+    let read = |a: &Audio| describe(a, &sections, &Reductions::default()).unwrap();
+    let before = read(&song);
+    let says = |a: &Audio| {
+        let found = findings(&sections, ("v1", &before), ("v2", &read(a)));
+        found.iter().map(|f| f.kind.clone()).collect::<Vec<_>>()
+    };
+    let s = &sections[1];
+    let ride = Ride { start_seconds: s.start_seconds, end_seconds: s.end_seconds, gain_db: 1.5 };
+    assert!(says(&lastfader::dsp::ridden(&song, &[ride])).contains(&"section_level".to_string()));
+    // Softer spikes aren't the same as a darker song.
+    let tamed = lastfader::tame::tame(&song, &Tame { enabled: true, max_cut_db: 4.0, margin_db: 3.0 });
+    let kinds = says(&tamed);
+    assert!(kinds.contains(&"spikes".to_string()) && !kinds.contains(&"tone".to_string()), "{kinds:?}");
+}

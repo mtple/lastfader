@@ -45,6 +45,9 @@ pub struct Reading {
     pub peaks_over_loudness_db: Option<f64>,
     /// Each band against the song's loudness: low end, low-mids, mids, upper-mids, highs.
     pub tone_db: [f64; 5],
+    /// The same for an ordinary moment, so a few harsh hits don't count as brightness.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usual_tone_db: Option<[f64; 5]>,
     /// How far the upper-mids jump above their own average. High values can sound harsh.
     pub upper_mid_spikes_db: f64,
     /// Side level against mid level above 150 Hz. Closer to 0 is wider.
@@ -203,6 +206,14 @@ impl<'a> Profile<'a> {
             *t = r1(band - level.unwrap_or(band));
         }
         let loudest = self.windows[r.clone()].iter().map(|w| w.total).fold(0.0, f64::max);
+        let playing: Vec<&Window> =
+            self.windows[r.clone()].iter().filter(|w| w.total > loudest * 1e-3).collect();
+        let usual_tone_db = level.map(|l| {
+            std::array::from_fn(|b| {
+                let bands: Vec<f64> = playing.iter().map(|w| db(w.bands[b] * per / rate)).collect();
+                r1(percentile(&bands, 0.5) - l)
+            })
+        });
         let mut rises = Vec::new();
         let mut spikes = Vec::new();
         for i in r.clone() {
@@ -227,6 +238,7 @@ impl<'a> Profile<'a> {
             low_hits_db: deep_enough.then(|| r1(percentile(&lows, 0.95) - percentile(&lows, 0.5))),
             peaks_over_loudness_db: level.filter(|_| peak.is_finite()).map(|l| r1(peak - l)),
             tone_db,
+            usual_tone_db,
             upper_mid_spikes_db: r1(percentile(&spikes, 0.95)),
             width_db: ratio(
                 self.sum(r.clone(), |w| (w.side - w.bass_side).max(0.0)),
@@ -335,6 +347,26 @@ pub fn findings(
             out.push(Finding::new("contrast", y - x, text));
         }
     }
+    // A part that moved on its own, such as a lifted chorus.
+    let shifts: Vec<(usize, f64)> = (before.sections.iter().zip(&after.sections).enumerate())
+        .filter_map(|(i, (x, y))| Some((i, y.loudness_lufs? - x.loudness_lufs?)))
+        .collect();
+    let usual = percentile(&shifts.iter().map(|s| s.1).collect::<Vec<_>>(), 0.5);
+    let mut alone: Vec<(usize, f64)> = shifts.iter().map(|(i, d)| (*i, d - usual)).collect();
+    alone.sort_by(|x, y| y.1.abs().total_cmp(&x.1.abs()));
+    // When most parts moved apart, the contrast above already says it.
+    if many && alone.iter().filter(|s| s.1.abs() >= 0.7).count() * 3 <= sections.len() {
+        for (i, d) in alone.iter().filter(|s| s.1.abs() >= 0.7) {
+            let s = &sections[*i];
+            let word = if *d > 0.0 { "louder" } else { "quieter" };
+            let text = format!(
+                "{} is {:.1} dB {word} against the rest than in {before_name}.",
+                capital(&s.label()),
+                d.abs()
+            );
+            out.push(Finding::new("section_level", *d, text).between(s.start_seconds, s.end_seconds));
+        }
+    }
     let hardest = |d: &Description| {
         let all = d.sections.iter().enumerate().filter_map(|(i, r)| Some((i, r.limiting_db?)));
         all.max_by(|x, y| x.1.total_cmp(&y.1))
@@ -394,7 +426,11 @@ pub fn findings(
         }
     }
     // Judge each band against the middle of the pack, so a bass boost reads as more bass.
-    let moved: Vec<f64> = (0..5).map(|i| a.tone_db[i] - b.tone_db[i]).collect();
+    let (was, now) = match (b.usual_tone_db, a.usual_tone_db) {
+        (Some(b), Some(a)) => (b, a),
+        _ => (b.tone_db, a.tone_db),
+    };
+    let moved: Vec<f64> = (0..5).map(|i| now[i] - was[i]).collect();
     let usual = percentile(&moved, 0.5);
     for (band, d) in BANDS.iter().zip(moved.iter().map(|m| m - usual)) {
         if d.abs() >= 0.5 {
@@ -414,6 +450,19 @@ pub fn findings(
         );
         out.push(Finding::new("spikes", spikes, text));
     }
+    // Loud moments weigh most in an average. If the average fell and ordinary moments didn't, only
+    // the moments that jump out changed.
+    if let (Some(x), Some(y)) = (b.usual_tone_db, a.usual_tone_db) {
+        let softer = |i: usize| (a.tone_db[i] - b.tone_db[i]) - (y[i] - x[i]);
+        let most = softer(3).min(softer(4));
+        if most <= -0.4 {
+            let text = format!(
+                "Moments that jump out in the upper-mids and highs are softer than in {before_name}, by about {:.1} dB.",
+                -most
+            );
+            out.push(Finding::new("spikes", most, text));
+        }
+    }
     let width = a.width_db - b.width_db;
     if width.abs() >= 0.5 {
         let word = if width > 0.0 { "wider" } else { "narrower" };
@@ -424,6 +473,10 @@ pub fn findings(
         out.push(Finding::new("width", width, text));
     }
     out
+}
+
+fn capital(text: &str) -> String {
+    text[..1].to_uppercase() + &text[1..]
 }
 
 /// Tone of the average US or UK number one, 1950s to about 2010, read the way `tone_db` is.
