@@ -131,7 +131,7 @@ pub fn find(name: &str) -> Result<Vec<Record>> {
     }
     if found.is_empty() {
         return Err(Error::no_result("record_not_found", format!("no record here matches '{name}'"))
-            .hint("Look up how it was made, or ask what they like about it. `lastfader like` lists the records here."));
+            .hint("Try `lastfader facts` with the same words, or ask what they like about it. `lastfader like` lists the records here."));
     }
     Ok(found)
 }

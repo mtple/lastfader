@@ -64,6 +64,9 @@ struct Version {
     said: Option<String>,
     meant: Option<String>,
     sound: Vec<String>,
+    /// The parts of the song it changed. Empty means all of it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    at: Vec<String>,
     created_unix: u64,
 }
 
@@ -195,12 +198,8 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         finished: vec![],
     };
     let mut warnings = source_warnings(&mix.audio, &format);
-    if let Some(r) = song.my_master_relation.as_ref().filter(|r| r.verdict != "same mix") {
-        warnings.push(format!(
-            "Their master looks like it's from a {} than this file. {} Ask for the mix behind that master, without its limiter.",
-            r.verdict.trim_start_matches("possibly a ").replace("not the same recording", "different recording"),
-            r.meaning
-        ));
+    if let Some((p, r)) = a.my_master.as_ref().zip(song.my_master_relation.as_ref()) {
+        warnings.extend(master_notes(p, r)?);
     }
     let (m, usual) = (&mix.source.measured, style.unwrap_or_else(Style::any));
     let point = starting_point_in(&usual, &mix.audio, m.integrated_lufs, m.true_peak_dbtp);
@@ -216,7 +215,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         );
     }
     let recipe = from_original(&words, &dests[0], &song)?;
-    let say = Say { from: "original", said: &a.said, meant: &a.meant, sound: &a.sound };
+    let say = Say { from: "original", said: &a.said, meant: &a.meant, sound: &a.sound, at: &[] };
     let made = make_version(&*b, st.path(), &mut song, &mix, &original, recipe, say)?;
     let mut body = report(&song, &made, None, &original, warnings);
     body["faults"] = json!(faults);
@@ -235,6 +234,10 @@ fn from_original(words: &[(&'static str, f64)], dest: &Destination, song: &Song)
             // Nothing to ease or raise before a version exists; the target is set next.
             "no_loudness_target" => {
                 recipe.delivery.loudness_offset_lu += if *w == "louder" { *steps } else { -*steps };
+                Ok(())
+            }
+            "effect_is_off" if *w == "open" => {
+                recipe.delivery.loudness_offset_lu -= *steps;
                 Ok(())
             }
             _ => Err(e),
@@ -295,6 +298,7 @@ struct Say<'a> {
     said: &'a Option<String>,
     meant: &'a Option<String>,
     sound: &'a [String],
+    at: &'a [String],
 }
 
 struct Made {
@@ -304,6 +308,7 @@ struct Made {
     loudness: Option<f64>,
     level_note: Option<String>,
     limiter: Value,
+    peak: Option<f64>,
     warnings: Vec<String>,
 }
 
@@ -339,6 +344,7 @@ fn make_version(
             said: say.said.clone(),
             meant: say.meant.clone(),
             sound: say.sound.to_vec(),
+            at: say.at.to_vec(),
             created_unix: session::now(),
         },
         recipe: out.recipe.clone(),
@@ -346,6 +352,7 @@ fn make_version(
         loudness: c.report.output.integrated_lufs,
         level_note: stopped.map(|t| short_of(t, out.report.output.integrated_lufs)),
         limiter: limiter_heard(&out),
+        peak: c.report.output.true_peak_dbtp,
         warnings: c.report.warnings.clone(),
     };
     save_run(b, st, mix, vec![c], &attempts, parent, "version", json!({"warnings": made.warnings}))?;
@@ -426,6 +433,7 @@ fn report(
         "loudness_lufs": made.loudness,
         "level_note": made.level_note,
         "limiter": made.limiter,
+        "streaming_playback": on_streaming(song, made.loudness, made.peak),
         "findings": {
             "since_previous": before.map(|b| findings(&song.sections, (&b.name, &b.heard), (name, &made.heard))),
             "against_original": findings(&song.sections, ("the original", original), (name, &made.heard)),
@@ -520,6 +528,10 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     };
     for place in &a.at {
         let (from, to) = part(place, &song.sections)?;
+        // The page has to play what changed, and a little of what comes before it.
+        let end = song.sections.last().map_or(to, |s| s.end_seconds);
+        let len = 40f64.min(end);
+        song.passage = ((from - 10.0).clamp(0.0, end - len), len);
         for (w, steps) in &words {
             sound::ride(&mut recipe, w, *steps, (from, to))?;
         }
@@ -543,7 +555,7 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
             "That's a lot of changes at once. If they don't like it, it'll be hard to tell why.".to_string(),
         );
     }
-    let say = Say { from: &from, said: &a.said, meant: &a.meant, sound: &a.sound };
+    let say = Say { from: &from, said: &a.said, meant: &a.meant, sound: &a.sound, at: &a.at };
     let made = make_version(&*b, &a.song, &mut song, &mix, &heard.original, recipe, say)?;
     let before = (!afresh).then_some(Before { name: from, recipe: old, heard: heard.this });
     let body = report(&song, &made, before.as_ref(), &heard.original, warnings);
@@ -593,6 +605,9 @@ pub fn status(dir: &Path) -> Result<Outcome> {
         text.push_str(&format!("{} from {}", v.name, v.from));
         if !v.sound.is_empty() {
             text.push_str(&format!(": {}", v.sound.join(", ")));
+            if !v.at.is_empty() {
+                text.push_str(&format!(" at {}", v.at.join(", ")));
+            }
         }
         if let Some(s) = &v.said {
             text.push_str(&format!("  \"{s}\""));
@@ -631,8 +646,27 @@ pub fn status(dir: &Path) -> Result<Outcome> {
     })
 }
 
+/// What to know about their own master: whether it's the same mix, and any faults in the file.
+fn master_notes(path: &Path, relation: &Relation) -> Result<Vec<String>> {
+    let mut notes = Vec::new();
+    if relation.verdict != "same mix" {
+        notes.push(format!(
+            "Their master looks like it's from a {} than this file. {} Ask for the mix behind that master, without its limiter.",
+            relation
+                .verdict
+                .trim_start_matches("possibly a ")
+                .replace("not the same recording", "different recording"),
+            relation.meaning
+        ));
+    }
+    let (native, format) = read_wav(path)?;
+    notes.extend(faults(&native, format.channels).iter().map(|f| format!("In their master: {}", f.text)));
+    Ok(notes)
+}
+
 pub fn listen(a: &ListenArgs) -> Result<Outcome> {
     let mut song = load(&a.song)?;
+    let mut warnings: Vec<String> = Vec::new();
     for v in &a.versions {
         song.version(Some(v))?;
     }
@@ -654,12 +688,26 @@ pub fn listen(a: &ListenArgs) -> Result<Outcome> {
         save(&a.song, &song)?;
     }
     let b = backend()?;
+    let mut text = String::new();
+    if let Some(p) = &a.my_master {
+        let mix = open_source(&a.song, &song, &*b)?;
+        let (input, heard, relation) = open_master(&*b, p, &mix.audio, &song.sections)?;
+        let mut notes = master_notes(p, &relation)?;
+        (song.my_master, song.my_master_heard) = (Some(input), Some(heard));
+        song.my_master_relation = Some(relation);
+        save(&a.song, &song)?;
+        notes.iter_mut().for_each(|n| text.push_str(&format!("Note: {n}\n")));
+        warnings = notes;
+    }
     let chosen = (!a.versions.is_empty()).then_some(a.versions.as_slice());
     write_page(&a.song, &song, &*b, chosen)?;
     let page = a.song.join("listen.html");
+    text.push_str(&format!("Listen: {}", page.display()));
     Ok(Outcome {
-        text: format!("Listen: {}", page.display()),
+        text,
         body: json!({
+            "warnings": warnings,
+            "my_master_relation": song.my_master_relation,
             "run_dir": a.song,
             "source_sha256": song.source.sha256,
             "page": "listen.html",
@@ -730,6 +778,12 @@ struct Check {
     /// "ok", "note" or "warning".
     result: &'static str,
     detail: String,
+}
+
+/// The same for a version, when the song is going to streaming.
+fn on_streaming(song: &Song, lufs: Option<f64>, peak: Option<f64>) -> Option<String> {
+    let going = song.destinations.iter().any(|d| d == "streaming");
+    lufs.zip(peak).filter(|_| going).map(|(l, p)| playback(l, p).1)
 }
 
 /// What the big services will do to a streaming file's level.
@@ -846,11 +900,44 @@ fn lossy_peaks(
 /// What every finished file has in common.
 struct Finishing<'a> {
     a: &'a FinishArgs,
+    version: &'a str,
+    /// How the version they chose sounds.
+    chosen: Description,
     song: &'a Song,
     mix: &'a Mix,
     recipe: &'a Recipe,
     silence: f64,
     already_mastered: String,
+}
+
+/// What a destination's level did to the version they chose. They haven't heard this file yet.
+fn against_chosen(f: &Finishing, out: &Rendered) -> Result<Vec<Check>> {
+    let mut checks = Vec::new();
+    let limiter = limiter_heard(out);
+    let verdict = limiter["verdict"].as_str().unwrap_or("hidden");
+    if verdict != "hidden" {
+        let text = limiter["text"].as_str().unwrap_or("").replace(" Try open or quieter.", "");
+        let result = if verdict == "slight" { "note" } else { "warning" };
+        checks.push(Check { what: "limiter", result, detail: format!("{text} They should hear this file.") });
+    }
+    let level = |r: Option<f64>| r.unwrap_or(f64::NEG_INFINITY);
+    let louder = level(out.report.output.integrated_lufs) - level(f.chosen.overall.loudness_lufs);
+    if louder >= 1.0 {
+        let detail = format!(
+            "It's {louder:.1} dB louder than {}, the version they chose. Add --no-louder to keep that level.",
+            f.version
+        );
+        checks.push(Check { what: "level change", result: "note", detail });
+    }
+    let (limiter, compressor) = reductions(out);
+    let work = Reductions { limiter: limiter.as_deref(), compressor: compressor.as_deref() };
+    let now = describe(&out.audio, &f.song.sections, &work)?;
+    for change in findings(&f.song.sections, (f.version, &f.chosen), ("this file", &now)) {
+        if ["contrast", "hits", "section_level"].contains(&change.kind.as_str()) {
+            checks.push(Check { what: "sound change", result: "note", detail: change.text });
+        }
+    }
+    Ok(checks)
 }
 
 /// Makes and checks one destination's file. Returns its result and the lines to print.
@@ -862,6 +949,12 @@ fn finish_one(f: &Finishing, b: &dyn Backend, d: &Destination, dir: &Path) -> Re
     let path = dir.join(&file);
     let source_hz = mix.source.format.sample_rate_hz;
     let mut r = d.apply(f.recipe, song.hands_off(), usual_loudness(song), source_hz);
+    let chosen = f.chosen.overall.loudness_lufs;
+    if let Some(l) = chosen.filter(|_| a.no_louder) {
+        let d = &mut r.delivery;
+        d.target_lufs = d.target_lufs.map(|t| t.min(l));
+        (d.free_to_lufs, d.loudness_offset_lu) = (None, 0.0);
+    }
     if let Some(c) = a.ceiling {
         // Dither needs a hair of room under full scale.
         r.delivery.ceiling_dbtp = c.min(-0.01);
@@ -890,6 +983,9 @@ fn finish_one(f: &Finishing, b: &dyn Backend, d: &Destination, dir: &Path) -> Re
     let level = out.report.output.integrated_lufs.map(|l| l + for_level + for_codecs);
     let note = stopped.map(|t| short_of(t, level));
     let mut checks = checks(d, song, f.recipe, &out, note, (&lossy, a.ceiling), &f.already_mastered)?;
+    if d.limiter && !song.hands_off() {
+        checks.extend(against_chosen(f, &out)?);
+    }
     if d.key == "vinyl" {
         checks.extend(vinyl_checks(&out.audio, phase, a.side_minutes));
     }
@@ -983,8 +1079,11 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
         .expect("some name is free");
     let st = Staging::new(&a.song.join(&folder))?;
     st.dir("recipes")?;
+    let heard: Heard = session::read_json(&a.song.join(&version).join("heard.json"))?;
     let all = Finishing {
         a,
+        version: &version,
+        chosen: heard.this,
         song: &song,
         mix: &mix,
         recipe: &recipe,
@@ -1044,7 +1143,13 @@ fn checks(
     let level = o.integrated_lufs.unwrap_or(f64::NEG_INFINITY);
     match (&level_note, d.target_lufs) {
         (Some(n), _) => add("loudness", "note", n.clone()),
-        (None, None) => add("loudness", "ok", format!("{level:.1} LUFS, left at the level of the mix.")),
+        (None, None) => add(
+            "loudness",
+            "ok",
+            format!(
+                "{level:.1} LUFS. No limiting, and no level added, because the cutting engineer sets it."
+            ),
+        ),
         (None, Some(_)) if song.hands_off() => {
             add("loudness", "ok", format!("{level:.1} LUFS. Your sound and dynamics are unchanged."))
         }

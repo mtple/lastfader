@@ -584,4 +584,34 @@ mod with_effects {
         assert_eq!(std::fs::read(d.join("nd/song.json")).unwrap(), before);
         assert!(!d.join("nd/v2").exists());
     }
+
+    #[test]
+    fn one_part_can_move_and_the_chosen_level_can_stay() {
+        let t = song(48_000);
+        let d = t.path();
+        let v1 = ok(d, &["start", "Night Drive.wav", "--out", "nd", "--sound", "open"]);
+        assert!(v1["streaming_playback"].as_str().unwrap().contains("Spotify"), "{v1}");
+        let v2 = ok(d, &["change", "nd", "--at", "2", "--sound", "quieter=1.5"]);
+        let found = texts(&v2["findings"]["since_previous"]);
+        assert!(found.contains("closer together"), "{found}");
+        assert_eq!(ok(d, &["status", "nd"])["versions"][1]["at"][0], "2");
+        let (code, v) = run(d, &["change", "nd", "--at", "9", "--sound", "louder"]);
+        assert_eq!((code, v["error"]["code"].as_str()), (2, Some("bad_place")));
+        let (code, v) = run(d, &["change", "nd", "--at", "2", "--sound", "warmer"]);
+        assert_eq!((code, v["error"]["code"].as_str()), (2, Some("whole_song_only")));
+
+        // Their own master can come later, and its faults are named.
+        let mix = read_wav(&d.join("Night Drive.wav")).unwrap().0;
+        let loud = mix.gained(18.0).samples().iter().map(|s| s.clamp(-0.9, 0.9)).collect();
+        write_wav(&d.join("mine.wav"), &Audio::new(48_000, loud).unwrap(), Format::Pcm24, 1).unwrap();
+        let v = ok(d, &["listen", "nd", "--my-master", "mine.wav"]);
+        assert!(v["warnings"].to_string().contains("In their master"), "{v}");
+        assert!(std::fs::read_to_string(d.join("nd/listen.html")).unwrap().contains("Your master"));
+
+        let level = |v: &Value| v["files"][0]["measured"]["integrated_lufs"].as_f64().unwrap();
+        let louder = level(&ok(d, &["finish", "nd", "--for", "club"]));
+        let same = level(&ok(d, &["finish", "nd", "--for", "club", "--no-louder"]));
+        let chosen = v2["loudness_lufs"].as_f64().unwrap();
+        assert!((same - chosen).abs() < 0.3 && louder > chosen + 1.0, "{chosen} {same} {louder}");
+    }
 }

@@ -61,12 +61,15 @@ pub fn tame(audio: &Audio, t: &Tame) -> Audio {
         })
         .collect();
     let loud = percentile(&levels.iter().map(|l| l.1).collect::<Vec<_>>(), 0.95);
-    // What's normal for each range, from the parts of the song that are playing.
+    // What's normal for each range, from the parts of the song that are playing. That's how loud it
+    // gets when it's loud, so a steady hi-hat counts as normal and an extra-loud crash doesn't.
+    const NORMAL: f64 = 0.8;
     let playing: Vec<&([f64; RANGES.len()], f64)> = levels.iter().filter(|l| l.1 > loud - 20.0).collect();
     let usual: [f64; RANGES.len()] =
-        std::array::from_fn(|r| percentile(&playing.iter().map(|l| l.0[r]).collect::<Vec<_>>(), 0.5));
-    let share_of: [f64; RANGES.len()] =
-        std::array::from_fn(|r| percentile(&playing.iter().map(|l| l.0[r] - l.1).collect::<Vec<_>>(), 0.5));
+        std::array::from_fn(|r| percentile(&playing.iter().map(|l| l.0[r]).collect::<Vec<_>>(), NORMAL));
+    let share_of: [f64; RANGES.len()] = std::array::from_fn(|r| {
+        percentile(&playing.iter().map(|l| l.0[r] - l.1).collect::<Vec<_>>(), NORMAL)
+    });
     // A range sticks out when it's well over its own usual level and over its usual share of the sound.
     let want = |l: &([f64; RANGES.len()], f64), r: usize| {
         let over = (l.0[r] - usual[r]).min(l.0[r] - l.1 - share_of[r]) - t.margin_db;

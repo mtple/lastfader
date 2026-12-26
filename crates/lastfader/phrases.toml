@@ -496,7 +496,7 @@ sure = "yes"
 source = "https://proaudiogarden.com/bob-katz-the-lost-interview-part-1/"
 
 [[phrase]]
-says = ["it's squashed", "too compressed", "overcompressed", "it can't breathe"]
+says = ["don't squash it", "it's squashed", "too compressed", "overcompressed", "it can't breathe"]
 means = "Too much limiting or compression."
 check = "Limiting, compression, and density against the mix."
 first = "`open=2`."
@@ -879,7 +879,7 @@ sure = "guess"
 source = "https://www.gavinbradley.com/linernotes/?p=1370"
 
 [[phrase]]
-says = ["turn the vocal up", "I can't hear the words", "the vocal is buried", "the voice gets lost"]
+says = ["the vocal is too quiet", "the voice is too low", "turn the vocal up", "I can't hear the words", "the vocal is buried", "the voice gets lost"]
 means = "The voice is masked at 1.5 to 5 kHz, or low in the mix."
 check = "Upper-mids and low-mids in the sung sections."
 first = "`forward=0.5`. If the low-mids are high, `clearer`."
@@ -1978,3 +1978,85 @@ fix = "partly"
 mix = "Fix the kick or mic timing."
 sure = "likely"
 source = "https://repositorio.ufmg.br/bitstream/1843/AAGS-AXGMR4/1/ppgmusica_fernandobragacampos_dissertacaomestrado_final_v3_reduzido.pdf"
+
+[[phrase]]
+says = ["is it too loud for Spotify", "will Spotify turn it down", "too loud for streaming"]
+means = "They worry that a loud master gets punished."
+check = "`limiter`, and what `streaming_playback` says Spotify will do."
+first = "Say no. Spotify just turns it down to match other songs. If `limiter` says it can't be heard, leave it."
+or_else = "If the limiter can be heard, that's a better reason: `open`."
+fix = "yes"
+sure = "yes"
+source = "https://support.spotify.com/artists/article/loudness-normalization/"
+
+[[phrase]]
+says = ["la voz está muy baja", "no se escucha la voz", "sube la voz"]
+means = "The voice is masked at 1.5 to 5 kHz, or low in the mix."
+check = "Upper-mids and low-mids in the sung sections."
+first = "`forward=0.5`. If the low-mids are high, `clearer`."
+or_else = "The limiter or compressor pulled the band up. If the voice sits better in the mix, `open`."
+fix = "partly"
+mix = "Raise the voice about 1 dB, and turn down guitars or keys under it."
+sure = "likely"
+source = "https://www.soundonsound.com/sound-advice/understanding-client-feedback"
+language = "es"
+
+[[phrase]]
+says = ["la voix est trop basse", "on n'entend pas la voix", "monte la voix"]
+means = "The voice is masked at 1.5 to 5 kHz, or low in the mix."
+check = "Upper-mids and low-mids in the sung sections."
+first = "`forward=0.5`. If the low-mids are high, `clearer`."
+or_else = "The limiter or compressor pulled the band up. If the voice sits better in the mix, `open`."
+fix = "partly"
+mix = "Raise the voice about 1 dB, and turn down guitars or keys under it."
+sure = "likely"
+source = "https://www.soundonsound.com/sound-advice/understanding-client-feedback"
+language = "fr"
+
+[[phrase]]
+says = ["a voz está muito baixa", "não dá para ouvir a voz", "aumenta a voz"]
+means = "The voice is masked at 1.5 to 5 kHz, or low in the mix."
+check = "Upper-mids and low-mids in the sung sections."
+first = "`forward=0.5`. If the low-mids are high, `clearer`."
+or_else = "The limiter or compressor pulled the band up. If the voice sits better in the mix, `open`."
+fix = "partly"
+mix = "Raise the voice about 1 dB, and turn down guitars or keys under it."
+sure = "likely"
+source = "https://www.soundonsound.com/sound-advice/understanding-client-feedback"
+language = "pt"
+
+[[phrase]]
+says = ["no lo aplastes", "está aplastado", "suena aplastado"]
+means = "Too much limiting or compression."
+check = "Limiting, compression, and density against the mix."
+first = "`open=2`."
+or_else = "They mean thick low-mids. If nothing is working hard, `clearer`."
+fix = "partly"
+mix = "Remove the limiter from the mix's own master channel and export again."
+sure = "likely"
+source = "https://www.soundonsound.com/techniques/mix-rescue-richard-wilkinson"
+language = "es"
+
+[[phrase]]
+says = ["ne l'écrase pas", "c'est écrasé", "trop compressé"]
+means = "Too much limiting or compression."
+check = "Limiting, compression, and density against the mix."
+first = "`open=2`."
+or_else = "They mean thick low-mids. If nothing is working hard, `clearer`."
+fix = "partly"
+mix = "Remove the limiter from the mix's own master channel and export again."
+sure = "likely"
+source = "https://www.soundonsound.com/techniques/mix-rescue-richard-wilkinson"
+language = "fr"
+
+[[phrase]]
+says = ["não esmague", "está esmagado", "muito comprimido"]
+means = "Too much limiting or compression."
+check = "Limiting, compression, and density against the mix."
+first = "`open=2`."
+or_else = "They mean thick low-mids. If nothing is working hard, `clearer`."
+fix = "partly"
+mix = "Remove the limiter from the mix's own master channel and export again."
+sure = "likely"
+source = "https://www.soundonsound.com/techniques/mix-rescue-richard-wilkinson"
+language = "pt"

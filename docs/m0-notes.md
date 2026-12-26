@@ -17,7 +17,7 @@ The conversation is the interface. The musician listens and talks, the agent int
 None of these have been tuned on real music.
 
 - The size of one step for each sound word, in `sound.rs`
-- Stopping at 4 dB of limiting on the busiest 1% of moments
+- Stopping at 6 dB of limiting on the busiest 1% of moments. Engineers we read about stay between 0 and 6.
 - How much of the limiter counts as hidden, slight, noticeable or heavy, in `harm.rs`
 - How far something has to jump out before `smoother` touches it, in `tame.rs`
 - Loudness for CD, club and download
@@ -162,7 +162,7 @@ All effects are Last Fader's own, so there's nothing to install and the same inp
 
 - **EQ:** standard filters. The shelves are a little steeper than the textbook ones, because early versions of songs were made with FFmpeg's shelves and should keep their sound.
 - **Compressor:** one gain for both sides, a soft knee, and bass below 80 Hz counts for less, so a kick doesn't pump the song. It's off unless someone asks. In a [blind test with 130 people](https://repository.uwl.ac.uk/3324/), light compression at 1.8:1 was picked more often than chance and hard limiting less, so `tighter` starts at 1.8:1.
-- **`smoother`:** listens to nine narrow ranges from 2 to 12.7 kHz and turns one down only while it's well above its own usual level. On nine songs, one step took 1 to 2 dB off the harshest moments. The sharpness of the whole song moved by about 1%. An earlier version was a plain EQ cut, which made everything darker.
+- **`smoother`:** watches nine narrow ranges from 2 to 12.7 kHz and turns one down only while it's louder than it is in four moments out of five. On nine songs, one step took 1 to 2 dB off the harshest moments, and ordinary moments stayed as sharp as before, within 1%. The average level of the highs still fell by 0.3 to 1.7 dB, because those moments hold much of it. An earlier version was a plain EQ cut, which made everything darker.
 - **`--at`:** moves are in place before their part starts and let go over 0.8 seconds.
 - **Changing the sample rate:** flat to 20 kHz. A trip to 44.1 kHz and back leaves an error more than 100 dB down.
 

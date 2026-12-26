@@ -219,6 +219,9 @@ pub struct ListenArgs {
     /// Passage length in seconds.
     #[arg(long, default_value_t = 40.0)]
     pub duration: f64,
+    /// Add the musician's own master of the same mix, to compare from now on.
+    #[arg(long)]
+    pub my_master: Option<PathBuf>,
 }
 
 #[derive(Args)]
@@ -230,6 +233,9 @@ pub struct FinishArgs {
     /// Default: the destinations given at the start.
     #[arg(long = "for", value_delimiter = ',')]
     pub destinations: Vec<String>,
+    /// Never go louder than the version they chose, even where the destination would.
+    #[arg(long)]
+    pub no_louder: bool,
     /// Cut long silence at the end down to one second.
     #[arg(long)]
     pub trim_silence: bool,

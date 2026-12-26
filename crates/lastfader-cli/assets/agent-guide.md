@@ -22,7 +22,7 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 
 When they say what they hear:
 
-1. **Look up what they said, then check the readings.** `lastfader means "the chorus feels small" --json` gives the usual meaning, what to check, a first move, the other likely meaning, and whether it's a mix fix. Spanish, French and Portuguese work too. Let the readings decide: `findings` compares versions in plain words, `readings` has every section, and `limiter` says whether the limiter can be heard and where. That last one is an estimate.
+1. **Look up what they said, then check the readings.** `lastfader means "the chorus feels small" --json` gives the usual meaning, what to check, a first move, the other likely meaning, and whether it's a mix fix. Spanish, French and Portuguese work too. Let the readings decide: `findings` compares versions in plain words, `readings` has every section, and `limiter` says whether the limiter can be heard and where. That last one is an estimate. `streaming_playback` says what Spotify and others will do to the level.
 2. **Interpret vague requests. Don't ask first.** Make your best guess, then say what you took it to mean, so they can correct you.
 3. **Change one idea at a time.** One or two sound words per version.
 
@@ -79,7 +79,13 @@ The most common cases:
 
 - **The chorus feels small, or the snare got soft:** if `limiter` says it can be heard, `open`. If not, lift the chorus with `--at`.
 - **It's muddy:** `clearer`.
-- **It's harsh:** `smoother`. It only turns down moments that jump out, so the song doesn't get darker. If the limiter can be heard, `open` first.
+- **It's harsh:** `smoother`. It turns down moments that jump out and leaves ordinary ones alone, so it darkens the song much less than `darker`. If the limiter can be heard, `open` first. `upper_mid_spikes_db` over 6 is high.
+
+In the readings, `tone_db` is the average, where loud moments count most, and `usual_tone_db` is an ordinary moment.
+
+## Their own master
+
+If they mention one later, add it with `lastfader listen mysong --my-master theirs.wav --json`. The page and the comparisons include it from then on. Pass on any fault it finds in their file.
 
 ## When they're not sure it's better
 
@@ -88,7 +94,7 @@ Offer a blind check:
     lastfader compare mysong/v1 mysong/v2 --blind --out mysong/blind-1 --json
     lastfader reveal mysong/blind-1 --pick 2 --json
 
-Don't open the answer key before they pick.
+The original is in there too, so there are three numbers. Don't open the answer key before they pick.
 
 ## Finish
 
@@ -98,6 +104,7 @@ When they say it's done:
 
 This makes one file for each destination and checks it. Pass on every warning in plain words, and the `listen_for` line. Pass on a note if it changes what they'd do next.
 
+- **Different from the version they chose:** each destination sets its own level, so a file can be louder or denser than what they heard. The notes say by how much and whether the limiter can be heard. Tell them, and offer `--no-louder` to keep the level they chose.
 - **Long silence at the end:** offer `--trim-silence`.
 - **Stopped short of its loudness target:** that was to protect the sound. `louder` is there if they want it.
 - **Turned down:** either Spotify's advice for loud songs or a lossy copy that was clipping. Only the level changed, not the sound.

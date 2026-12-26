@@ -389,8 +389,8 @@ pub fn findings(
     let mut alone: Vec<(usize, f64)> = shifts.iter().map(|(i, d)| (*i, d - usual)).collect();
     alone.sort_by(|x, y| y.1.abs().total_cmp(&x.1.abs()));
     // When most parts moved apart, the contrast above already says it.
-    if many && alone.iter().filter(|s| s.1.abs() >= 0.7).count() * 3 <= sections.len() {
-        for (i, d) in alone.iter().filter(|s| s.1.abs() >= 0.7) {
+    if many && alone.iter().filter(|s| s.1.abs() >= 0.4).count() * 3 <= sections.len() {
+        for (i, d) in alone.iter().filter(|s| s.1.abs() >= 0.4) {
             let s = &sections[*i];
             let word = if *d > 0.0 { "louder" } else { "quieter" };
             let text = format!(
@@ -492,9 +492,11 @@ pub fn findings(
         let softer = |i: usize| (a.tone_db[i] - b.tone_db[i]) - (y[i] - x[i]);
         let most = softer(3).min(softer(4));
         if most <= -0.4 {
+            // Those moments hold a lot of the energy up there, so the average falls a little too.
+            let average = (a.tone_db[3] - b.tone_db[3]).min(a.tone_db[4] - b.tone_db[4]);
             let text = format!(
-                "Moments that jump out in the upper-mids and highs are softer than in {before_name}, by about {:.1} dB.",
-                -most
+                "Moments that jump out in the upper-mids and highs are softer than in {before_name}. That takes {:.1} dB off the average level up there.",
+                -average
             );
             out.push(Finding::new("spikes", most, text));
         }

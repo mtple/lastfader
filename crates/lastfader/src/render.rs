@@ -51,7 +51,7 @@ pub struct Report {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct StageReduction {
-    /// Largest drop in level across any 10 ms window.
+    /// The most any 10 ms' highest peak came down, as a limiter's meter would show.
     pub peak_db: f64,
     /// The drop on the busiest 1% of moments. A fairer guide to how hard it's working.
     #[serde(default)]
@@ -461,7 +461,7 @@ pub fn render_until(
         let limiter = drops.as_ref().map(|d| StageReduction {
             peak_db: d.iter().copied().fold(0f32, f32::max) as f64,
             busiest_db: busiest(d),
-            method: "level change per 10 ms window".into(),
+            method: "drop of the highest peak in each 10 ms".into(),
             harm: heard.clone(),
         });
         let report = Report {
@@ -481,19 +481,19 @@ pub fn render_until(
     }
 }
 
-/// How far the limiter turned each 10 ms down. Near-silence counts as zero.
+/// How far each 10 ms' highest peak came down. Near-silence counts as zero.
 fn window_drops(input: &Audio, output: &Audio, drive_db: f64) -> Vec<f32> {
     let w = (input.rate() / 100) as usize * 2;
-    let e = |s: &[f32]| s.iter().map(|v| (*v as f64).powi(2)).sum::<f64>();
+    let peak = |s: &[f32]| s.iter().fold(0f32, |m, v| m.max(v.abs())) as f64;
     input
         .samples()
         .chunks(w)
         .zip(output.samples().chunks(w))
         .map(|(i, o)| {
-            if e(i) / i.len() as f64 <= 1e-6 {
+            if peak(i) <= 1e-3 {
                 return 0.0;
             }
-            (10.0 * (e(i) / e(o).max(1e-20)).log10() + drive_db).max(0.0) as f32
+            (20.0 * (peak(i) / peak(o).max(1e-10)).log10() + drive_db).max(0.0) as f32
         })
         .collect()
 }

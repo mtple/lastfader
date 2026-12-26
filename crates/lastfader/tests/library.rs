@@ -592,7 +592,7 @@ fn every_phrase_can_be_acted_on() {
         assert!(p.source.starts_with("http") && !p.says.is_empty(), "{p:?}");
         // Whatever is in backticks has to be something the tool can do.
         for todo in [&p.first, &p.or_else, &p.check].iter().flat_map(|t| t.split('`').skip(1).step_by(2)) {
-            if todo == "--at" {
+            if ["--at", "limiter", "streaming_playback"].contains(&todo) {
                 continue;
             }
             if let Some(set) = todo.strip_prefix("--set ") {

@@ -101,8 +101,8 @@ Tame {
     enabled: bool = false,
     /// The most it takes off any moment.
     max_cut_db: f64 = 2.0,
-    /// How far over its usual level a range has to jump first.
-    margin_db: f64 = 3.0,
+    /// How far over its usual loud level a range has to jump first.
+    margin_db: f64 = 1.0,
 });
 stage!(Width {
     enabled: bool = false,
@@ -163,7 +163,7 @@ stage!(Delivery {
     loudness_offset_lu: f64 = 0.0,
     raise_only: bool = false,
     /// Stop short of the target rather than limit the busiest moments more than this.
-    max_limiting_db: f64 = 4.0,
+    max_limiting_db: f64 = 6.0,
     /// Or rather than let the limiter be heard more than this. See `harm`.
     max_heard: f64 = 0.03,
     /// Go this loud when it costs nothing anyone would hear.
