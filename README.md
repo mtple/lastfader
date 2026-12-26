@@ -12,7 +12,7 @@ Last Fader is an open-source audio mastering library and command-line tool for m
 >
 > **Agent:** The limiter was holding the chorus back. I eased it off. Here's the new one next to the last one.
 
-**Status: early prototype (M0).** It has been measured on four real songs, all by one musician, and four made by computer. Nobody has judged a whole master from the current version by ear, or compared one with a professional master or another tool.
+**Status: early prototype (M0).** In tests on 33 finished songs that we spoiled on purpose, one request brings back about a third of what was lost ([details](docs/m0-notes.md#how-well-one-request-works)). Those are measurements. Nobody has judged a whole master from the current version by ear.
 
 ## Set up
 

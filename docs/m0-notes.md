@@ -273,15 +273,31 @@ The suggested pass mark is 12 of 15 across three songs. Guessing gets there abou
 - DDP images, album sequencing and song spacing
 - Saturation and unlinked channels
 - A published JSON Schema
-- Testing on macOS and Windows, or in Safari
+- Testing on Windows, or in Safari
 
 ## Speed
 
 About 25 seconds for a new version of a five-minute song, and about two minutes for finished files for all six destinations, on a 2-core cloud machine. Songs over five minutes are finished one or two files at a time to save memory. Most of it is trying the limiter at different levels.
 
+## How well one request works
+
+We take finished songs, spoil each in one known way by 1.2 to 7 dB, and say what a musician might say, such as "it's muddy". Last Fader looks it up, makes the first move it suggests, once, and we measure how much closer the result is to the finished song. 100 is all the way back, 0 is no better, and below 0 is worse. The strict score counts in steps of about the smallest change people can hear, and it's harder to fool.
+
+| Songs | Before this work | Now |
+|---|---|---|
+| 5 songs kept out of the tuning, 60 tests | 10, strict 18 | 49, strict 41 |
+| 33 songs nobody had touched, 132 tests, public domain | 6, strict 5 | 35, strict 23 |
+
+- **The lower row is the honest one.** Those songs are more varied, from old recordings to home demos.
+- **Problems under 2 dB still get worse, not better.** The first move is about 2.5 dB, which is too much for them. `=little` is there for when someone says "just a little".
+- **Momentary harshness, unevenness and narrow mixes** barely gain on the strict score, or lose.
+- **Aiming at an average doesn't work.** Moving a song toward the usual tone of finished songs, or matching it to a well-chosen reference, left it further from its finished version in most tests. Finished songs differ from each other by more than the problems do. What the musician says is worth more than any table.
+- **In conversation it matters less.** A Claude that hadn't seen the tool mastered five songs for a scripted musician. With the old version it took 14 plays, some with exact settings. With the new one it took 11, using only sound words. They ended up about equally close: 42% and 45% repaired, or 34% and 30% on the strict score.
+- **Not tested here:** reaching a loudness from a real mix with tall peaks, and whether people prefer any of it.
+
 ## The test songs
 
-Nearly all the measurements here come from the same short list: four songs by one musician, one of them in two different mixes, and four songs made by computer. Most readings use 16 to 30 seconds of each. That's enough to find mistakes, but not to say how Last Fader does on music in general. It hasn't been compared with professional masters of the same mixes, or with other mastering tools.
+Nearly all the measurements here come from the same short list: four songs by one musician, one of them in two different mixes, and four songs made by computer. Most readings use 16 to 30 seconds of each. That's enough to find mistakes, but not to say how Last Fader does on music in general. The exceptions are [the repair tests](#how-well-one-request-works), which have songs of their own.
 
 ## Listening evidence
 
