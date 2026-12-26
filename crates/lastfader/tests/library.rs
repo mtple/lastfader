@@ -888,3 +888,20 @@ fn a_lifted_part_and_softer_spikes_are_named() {
     let kinds = says(&tamed);
     assert!(kinds.contains(&"spikes".to_string()) && !kinds.contains(&"tone".to_string()), "{kinds:?}");
 }
+
+#[test]
+fn facts_are_found_by_subject_and_have_sources() {
+    use lastfader::facts;
+    let all = facts::all();
+    assert!(all.len() > 700, "{}", all.len());
+    for f in &all {
+        assert!(f.source.starts_with("http") && !f.says.is_empty() && !f.about.is_empty(), "{f:?}");
+        assert!(["yes", "likely", "disputed"].contains(&f.sure.as_str()), "{}", f.sure);
+    }
+    let first = |q: &str| facts::about(q, 3).unwrap();
+    assert!(first("Bob Ludwig").iter().all(|f| f.who.contains("Ludwig") || f.says.contains("Ludwig")));
+    assert!(first("motown").iter().all(|f| format!("{f:?}").contains("Motown")));
+    let s = first("s sounds on vinyl");
+    assert!(s.iter().any(|f| format!("{f:?}").to_lowercase().contains("sibilan")), "{s:?}");
+    assert!(facts::about("sandwich", 3).is_err());
+}

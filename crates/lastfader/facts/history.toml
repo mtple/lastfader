@@ -1,0 +1,1157 @@
+# How records were made and mastered, from the 1920s on.
+# From public sources, in our own words. See README.md in this folder.
+
+[[fact]]
+says = "Acoustic-horn records carried roughly 250 to 2,500 Hz. Early electrical records reached down to about 80 to 100 Hz in practice and were flat to only about 4,500 to 5,500 Hz before rolling off."
+use = "If the user asks for a 1920s or early 1930s sound, band-limit to about 100 Hz to 5 kHz (acoustic era: 250 Hz to 2.5 kHz); do not try to get there with a tilt EQ alone."
+about = ["1920s sound", "78 rpm", "era emulation"]
+who = "microgroove.jp phono EQ history, 2025, citing Maxfield & Harrison 1926 and Bergh 2022"
+source = "https://microgroove.jp/2025/01/things-i-learned-on-phono-eq-curves-pt-25/"
+sure = "likely"
+
+[[fact]]
+says = "RCA Victor 78s rolled off from about 4.5 to 5.5 kHz until roughly 1938, then from about 8.5 kHz until roughly 1947."
+use = "If the user asks for a 1930s sound, low-pass near 5 kHz; for a 1940s sound, low-pass near 8 to 9 kHz."
+about = ["1930s sound", "1940s sound", "78 rpm"]
+who = "microgroove.jp phono EQ history, 2025"
+source = "https://microgroove.jp/2025/01/things-i-learned-on-phono-eq-curves-pt-25/"
+sure = "likely"
+
+[[fact]]
+says = "Bass turnover on electrical 78s was nominally 250 Hz (Bell Labs papers specify a loose 200 to 300 Hz). US labels moved to about 500 Hz around 1930 to 1932, while the UK and Europe stayed near 250 Hz until the early 1950s."
+use = "If the input is described as a 78 transfer and sounds thin or boomy below 500 Hz, suggest a wrong playback turnover before applying creative EQ."
+about = ["78 rpm", "transfers"]
+who = "microgroove.jp phono EQ history, 2025"
+source = "https://microgroove.jp/2025/01/things-i-learned-on-phono-eq-curves-pt-25/"
+sure = "likely"
+
+[[fact]]
+says = "Shellac 78s had a signal-to-noise ratio of about 30 dB at best."
+use = "If restoring a 78 source, expect a noise floor only about 30 dB below programme; heavy limiting will lift it into audibility, so warn."
+about = ["78 rpm", "1930s sound"]
+who = "microgroove.jp phono EQ history, 2025"
+source = "https://microgroove.jp/2025/01/things-i-learned-on-phono-eq-curves-pt-25/"
+sure = "likely"
+
+[[fact]]
+says = "Without bass attenuation, a 12-inch 78 side of about 5 minutes would have shrunk to under 1 minute. Reducing bass on the disc and restoring it on playback is what made usable side lengths possible."
+use = "If side length is over budget for vinyl, reduce sub-bass first: low-frequency energy costs far more disc space than anything else."
+about = ["vinyl", "78 rpm"]
+who = "Russell, Wireless World, Oct 1954 (via microgroove.jp)"
+source = "https://microgroove.jp/2025/01/things-i-learned-on-phono-eq-curves-pt-25/"
+sure = "yes"
+
+[[fact]]
+says = "Arguments about records being too loud are almost a century old. In 1928 a request in The Gramophone for something quieter set off six months of letters, and a Columbia engineer wrote that dealers claimed buyers preferred loud records."
+about = ["loudness", "all eras"]
+who = "Kyle Devine, Popular Music, 2013"
+source = "https://openaccess.city.ac.uk/id/eprint/3883/1/Devine-LoudnessWars-PopularMusic-Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "The RIAA curve uses three time constants: 3,180 us (50 Hz), 318 us (500 Hz) and 75 us (2,122 Hz) (3180/318/75 us)."
+use = "Never apply the RIAA curve to a digital vinyl premaster; the cutting amplifier does that."
+about = ["vinyl"]
+who = "RIAA 1954 standard (via microgroove.jp)"
+source = "https://microgroove.jp/2025/01/things-i-learned-on-phono-eq-curves-pt-25/"
+sure = "yes"
+
+[[fact]]
+says = "The popular idea that many US labels cut stereo LPs with non-RIAA curves is not supported by the AES or ARSC literature, and seems to trace to 1990s Japanese audiophile writing. Early stereo amplifiers offered other curves for mono records only."
+use = "If the user wants to correct the EQ curve of a stereo LP transfer, advise against it: assume RIAA for anything stereo."
+about = ["vinyl transfers", "1960s sound", "1970s sound"]
+who = "microgroove.jp phono EQ history, 2025"
+source = "https://microgroove.jp/2025/01/things-i-learned-on-phono-eq-curves-pt-25/"
+sure = "likely"
+
+[[fact]]
+says = "Groove speed sets an LP's peak level: about 51 cm/s at the outer edge but only about 20 cm/s at the innermost groove. The highest velocity found on real LPs is about 50 cm/s, near 8 kHz."
+use = "For vinyl masters, treat available treble level as falling by about 8 dB (20 log 51/20) from start to end of the side; check section brightness against position on the side."
+about = ["vinyl", "33 rpm"]
+who = "Stereo Lab, using Shure 1978 seminar data"
+source = "https://pspatialaudio.com/max_velo.htm"
+sure = "yes"
+
+[[fact]]
+says = "A 12-inch 45 could in theory reach 68 cm/s at the edge and 27 cm/s at the inner limit, but measured 12-inch singles mostly stay no higher than LPs, because engineers work to the inner groove."
+use = "If the user plans a 12-inch 45, allow about 2.6 dB more inner-groove treble headroom than at 33 rpm, not a dramatically louder record."
+about = ["vinyl", "45 rpm", "club"]
+who = "Stereo Lab"
+source = "https://pspatialaudio.com/max_velo.htm"
+sure = "likely"
+
+[[fact]]
+says = "Peak groove amplitude on an LP is about 38 um at low frequencies but only about 9.5 um above 2 kHz under RIAA, a 12 dB difference. Records work because musical energy falls with frequency."
+use = "If the vinyl premaster's 6 kHz+ band is not clearly below its midband, warn: the medium assumes falling treble."
+about = ["vinyl"]
+who = "Stereo Lab"
+source = "https://pspatialaudio.com/max_velo.htm"
+sure = "likely"
+
+[[fact]]
+says = "Neumann's BSB-74 acceleration limiter caps cutter current above 4 kHz at 1.4 A, which limits groove acceleration to about 830 g and velocity to about 28 cm/s. Unlimited cutting could reach about 2,700 g."
+use = "If a vinyl master has bright, dense cymbals or sibilance, tame them in the premaster; otherwise the lathe's limiter will do it, dynamically and without asking."
+about = ["vinyl", "1970s sound", "1980s sound"]
+who = "Stereo Lab"
+source = "https://pspatialaudio.com/max_accel.htm"
+sure = "likely"
+
+[[fact]]
+says = "A practical ceiling for groove acceleration is about 1,000 g (10,000 m/s2), set by what a cartridge at about 1.5 g tracking force can follow (1000 g)."
+use = "Estimate peak acceleration of the high band after RIAA pre-emphasis; warn when transients would exceed about 1,000 g at a normal cutting level."
+about = ["vinyl"]
+who = "Stereo Lab"
+source = "https://pspatialaudio.com/max_accel.htm"
+sure = "likely"
+
+[[fact]]
+says = "The Neumann SX 74 / SAL 74 system can cut 10 kHz at 16 cm/s continuously without cooling, 28.5 cm/s with cooling, and about 105 cm/s for 10 ms bursts. Sustained treble is limited by coil heat; short transients are not."
+use = "For vinyl, limit sustained treble density rather than isolated transients: weight a warning by the high band's average level, not only its peaks."
+about = ["vinyl"]
+who = "Neumann SAL 74 data via Stereo Lab"
+source = "https://pspatialaudio.com/lathes.htm"
+sure = "yes"
+
+[[fact]]
+says = "Neumann variable-pitch lathes ranged from about 114 to 510 lines per inch at 33 rpm and 76 to 382 at 45 rpm. A preview tape head about 1 second ahead of the playback head told the lathe how much space the next groove needed."
+use = "Quiet sections buy space for loud ones on the same side: judge vinyl side length from average low-frequency level, not from peak level."
+about = ["vinyl"]
+who = "Stereo Lab"
+source = "https://pspatialaudio.com/lathes.htm"
+sure = "yes"
+
+[[fact]]
+says = "The often-quoted 50 kHz 'Neumann pole' of 3.18 us is not what the cutting amplifiers do. The SAL 74 has a second-order low-pass near 49.9 kHz that costs under 0.1 dB at 20 kHz, and the SX 74 head resonates near 22 kHz and falls off fast above that."
+use = "In a vinyl emulation, do not roll off the audible top octave to imitate the cutting amplifier; the electronics were flat to 20 kHz. Low-pass a vinyl premaster around 20 to 22 kHz, not lower."
+about = ["vinyl", "vinyl emulation"]
+who = "Stereophile, RIAA equalization article"
+source = "https://www.stereophile.com/content/cut-and-thrust-riaa-lp-equalization-page-3"
+sure = "yes"
+
+[[fact]]
+says = "One mastering engineer's cutting chart for a 12-inch 33 rpm side: about 22 minutes at 0 dB (7 cm/s at 1 kHz), 18 at +2 dB, 16 at +4, 14 at +6 and 12 at +8. At 45 rpm: 14 minutes at 0 dB down to 10 at +8. Typical albums are cut 2 to 3 dB above reference."
+use = "Map planned side length to an expected cut level: over about 22 minutes at 33 rpm means below reference level; suggest fewer songs per side when the user wants a loud record."
+about = ["vinyl"]
+who = "Nick Landis, mastering engineer, 2022"
+source = "https://www.nicklandis.com/blog/vinyl-cutting-levels"
+sure = "likely"
+
+[[fact]]
+says = "For a 7-inch 45, the same chart gives about 6.5 minutes at 0 dB, 4.5 at +2, 4 at +4, 3.5 at +6 and 3 at +8."
+use = "If a 7-inch single is requested and the song runs over 3:30, warn that it will be cut several dB quieter; over about 4:30, suggest an edit or a 12-inch."
+about = ["vinyl", "45 rpm"]
+who = "Nick Landis, mastering engineer, 2022"
+source = "https://www.nicklandis.com/blog/vinyl-cutting-levels"
+sure = "likely"
+
+[[fact]]
+says = "Motown's mastering room had a timer to make sure the engineer had faded the song out by 3 minutes, because the level a 45 could carry fell sharply after that."
+use = "If the user wants a hot 7-inch, recommend a fade or edit so the programme ends by about 3:00."
+about = ["45 rpm", "Motown", "1960s sound"]
+who = "Bob Olhsson, Motown mastering engineer 1965 on, Tape Op 30"
+source = "https://tapeop.com/interviews/30/bob-olhsson"
+sure = "yes"
+
+[[fact]]
+says = "Motown mastering was mostly very loud but flat transfers. If a mix needed changing they preferred a new mix; 10 to 15 different mixes of a song might be cut and compared, and the company chose the best."
+use = "For a 1960s soul reference, put level and balance first and keep mastering EQ small; if a problem needs large EQ, tell the user it is a mix fix."
+about = ["Motown", "1960s sound"]
+who = "Bob Olhsson, Tape Op 30"
+source = "https://tapeop.com/interviews/30/bob-olhsson"
+sure = "yes"
+
+[[fact]]
+says = "Motown's 'Loud and Clear' house approach is described as keeping songs under about three minutes, pulling level down in 0.5 dB steps where the disc needed it, and boosting around 8 to 10 kHz."
+use = "For a 'Motown single' request, try a small lift around 8 to 10 kHz with controlled low end, not a dark 'vintage' roll-off."
+about = ["Motown", "45 rpm", "1960s sound"]
+who = "Vickers, AES 129, 2010, citing a Motown account"
+source = "https://scispace.com/pdf/the-loudness-war-background-speculation-and-recommendations-3nolfliffq.pdf"
+sure = "likely"
+
+[[fact]]
+says = "At Motown the benchmark was the current Billboard top five, kept as singles on the console and examined technically in the mastering room. Decision-makers judged a single by its first 30 seconds."
+use = "Compare a single's first 30 seconds with the reference as well as the whole-song figures."
+about = ["Motown", "references"]
+who = "Bob Olhsson, interview, 2013"
+source = "https://varietyofsound.wordpress.com/2013/06/12/compressor-aficionados-4-bob-olhsson/"
+sure = "yes"
+
+[[fact]]
+says = "Olhsson says that in the 1960s and 70s he preferred EQ after compression, though he later put much of the audible difference down to how the units' output stages reacted to their loads. In mastering he uses EQ and compression mainly to undo what the limiter does to the balance."
+about = ["1960s sound", "1970s sound", "processing order"]
+who = "Bob Olhsson, interview, 2013"
+source = "https://varietyofsound.wordpress.com/2013/06/12/compressor-aficionados-4-bob-olhsson/"
+sure = "yes"
+
+[[fact]]
+says = "Olhsson holds that a level increase of even 0.1 dB will sound better, so comparisons have to be level-matched. He leaves alone changes of about 0.5 dB that sound different but not better."
+use = "Always loudness-match A/B files to within 0.1 dB before asking the user to listen."
+about = ["all formats", "listening comparisons"]
+who = "Bob Olhsson, interview, 2013"
+source = "https://varietyofsound.wordpress.com/2013/06/12/compressor-aficionados-4-bob-olhsson/"
+sure = "yes"
+
+[[fact]]
+says = "Cutting at half speed moves everything down an octave, so the cutter needs about a quarter of the amplifier power. Ricker came to credit about 70% of the improvement to playing the tape more slowly and only about 30% to the easier cut (1/4 power)."
+use = "If the source is a digital file, do not promise half-speed's full benefit: much of it came from slower tape playback."
+about = ["vinyl", "half-speed"]
+who = "Stan Ricker, Positive Feedback interview"
+source = "https://positive-feedback.com/Issue2/ricker2.htm"
+sure = "likely"
+
+[[fact]]
+says = "Ricker puts unmodulated lacquer noise at about -72 dB, and cites minimum standards of -55 dB for stereo and -57 dB for mono records."
+use = "For vinyl, warn when intros, fades or quiet passages sit more than about 50 dB below the loudest section: surface noise will mask them."
+about = ["vinyl"]
+who = "Stan Ricker, Positive Feedback interview"
+source = "https://positive-feedback.com/Issue2/ricker2.htm"
+sure = "likely"
+
+[[fact]]
+says = "Vertical bass filters on cutting systems had selectable crossovers: Keysor-Century used settings from about 30 and 70 Hz through 100, 250 and 500 up to 700 Hz, chosen by how much out-of-phase bass the material had, and switched out when it was not needed."
+use = "Choose the mono-bass crossover from measured low-frequency side energy, and skip it when that is low; do not apply a fixed 150 Hz or 300 Hz to everything."
+about = ["vinyl", "1970s sound"]
+who = "Stan Ricker, Positive Feedback interview"
+source = "https://positive-feedback.com/Issue2/ricker2.htm"
+sure = "likely"
+
+[[fact]]
+says = "Teldec claimed that cutting into copper (DMM) gives 10 to 15% more playing time per side, up to 6 dB less noise, no groove pre-echo, and no loss of the highest frequencies at the inner grooves, because metal does not spring back and the stylus has no burnishing facets."
+use = "If a pressing plant offers DMM and the side is long or has quiet intros, mention it as an option."
+about = ["vinyl", "1980s sound", "DMM"]
+who = "Teldec DMM brochure (maker's own claims)"
+source = "https://static.qobuz.com/info/IMG/pdf/TELDEC_DMM_Technology-EN.pdf"
+sure = "likely"
+
+[[fact]]
+says = "LP levels rose by about 4 dB over 40 years; average CD levels rose by almost 20 dB in 20 years."
+use = "Match an era by its level as well as tone: vinyl-era targets vary little by decade, CD-era targets vary a lot by year."
+about = ["loudness war", "vinyl", "CD"]
+who = "Vickers, AES 129, 2010, citing Bob Katz"
+source = "https://scispace.com/pdf/the-loudness-war-background-speculation-and-recommendations-3nolfliffq.pdf"
+sure = "likely"
+
+[[fact]]
+says = "Across 173 Billboard-charting albums, dynamic range explained essentially none of the variation in sales (r2 = 0.0000356). A separate UK study of 30 singles also found no significant link between loudness and chart position."
+use = "If the user wants a louder master to compete commercially, say that studies found no relation between loudness and sales, then let them choose."
+about = ["loudness", "all genres"]
+who = "Vickers, AES 129, 2010 (and Viney, cited there)"
+source = "https://scispace.com/pdf/the-loudness-war-background-speculation-and-recommendations-3nolfliffq.pdf"
+sure = "likely"
+
+[[fact]]
+says = "In about 4,500 tracks, loudness rose steadily from 1982 to 2005, ending roughly 5 dB above the 1970s. Crest factor rose from 1969 to 1980, held to 1990, then fell; overall it is down about 3 dB since the early 1980s. Loudness range did not clearly shrink after 1991."
+use = "To make something sound like the 2000s, reduce crest factor (peaks), not section-to-section contrast. To sound pre-1990, restore crest factor; do not widen loudness range as a proxy."
+about = ["loudness war", "era emulation"]
+who = "Emmanuel Deruty, Sound on Sound, Sept 2011"
+source = "https://www.soundonsound.com/sound-advice/dynamic-range-loudness-war"
+sure = "yes"
+
+[[fact]]
+says = "Across about 515,000 songs in the Million Song Dataset, mean loudness rose from -14.4 dBFS in the 1950s to -8.2 in the 2010s, about 1.2 dB per decade. The figures come from whatever master was on sale digitally, so older decades probably include later remasters (+1.23 dB per decade)."
+about = ["loudness", "era emulation"]
+who = "Haghbayan, Coomes, Curran, J Gen Intern Med, 2019 (the remaster caveat is this report's own reading)"
+source = "https://pmc.ncbi.nlm.nih.gov/articles/PMC6957604"
+sure = "likely"
+
+[[fact]]
+says = "Ortner's chart study found the quietest releases in 1979 to 1984 at about -17.6 LUFS on average, and the loudest in 2006 to 2008 at about -8.8 LUFS, a rise of about 9 LU."
+use = "For an early-80s master feel, aim for about -18 to -16 LUFS integrated on an un-normalised download or CD; for a mid-2000s one, about -9 LUFS."
+about = ["1980s sound", "2000s sound", "loudness war"]
+who = "Rudolf Ortner, 2012, as reported in Maximilian Jaeger's 2018 thesis"
+source = "https://core.ac.uk/download/196251167.pdf"
+sure = "likely"
+
+[[fact]]
+says = "Measured DR meter values show the drop inside single careers: Red Hot Chili Peppers DR14 in 1991, DR4 in 1999; Metallica DR11 in 1991, DR7 in 1996, DR3 in 2008; Madonna DR14 in 1984, DR8 in 1998, DR6 in 2005."
+use = "When a user names a reference album, use its release year to guess density: 1984-1991 rock/pop DR11 to 14; 1999-2008 DR3 to 6. Ask which edition only if it changes the target."
+about = ["loudness war", "references"]
+who = "Maximilian Jaeger, bachelor thesis, Hochschule Mittweida, 2018 (5,269 tracks, 1982-2017)"
+source = "https://core.ac.uk/download/196251167.pdf"
+sure = "likely"
+
+[[fact]]
+says = "The average spectrum of 772 US and UK number-one singles from the 1950s on falls at about 5 dB per octave between 100 Hz and 4 kHz, then faster above that, with a steep cut below about 60 Hz."
+use = "Use about -5 dB/octave from 100 Hz to 4 kHz as the neutral tone reference, steeper above 4 kHz, before applying era or genre offsets."
+about = ["tone target", "all eras"]
+who = "Pestana, Ma, Reiss et al., AES 135, 2013"
+source = "https://joshreiss.github.io/documents/2013/Pestana Ma Reiss - AES135.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Over six decades number-one singles gained level, extended lower in the bass, moved their bass peak lower in frequency, and got a shallower slope between 1.5 and 4 kHz (relatively more upper midrange)."
+use = "For an older sound, raise the bass peak frequency and thin the sub-bass, and let 1.5 to 4 kHz fall a little faster; for a newer one, do the reverse."
+about = ["era emulation", "tone target"]
+who = "Pestana, Ma, Reiss et al., AES 135, 2013"
+source = "https://joshreiss.github.io/documents/2013/Pestana Ma Reiss - AES135.pdf"
+sure = "yes"
+
+[[fact]]
+says = "In the same number-one set, spectral centroids ran from about 600 Hz (folk) and 660 Hz (hip-hop) to 860 to 870 Hz (rock, pop) and 960 Hz (disco). Hip-hop had the strongest bass peak and jazz the steepest slope (folk 603, hip-hop 662, soul 760, rock 858, pop 868, disco 963 Hz)."
+use = "Offset the neutral slope by genre: disco brighter, hip-hop bass-heavier, folk and soul darker than pop and rock."
+about = ["tone target", "genres", "disco"]
+who = "Pestana, Ma, Reiss et al., AES 135, 2013"
+source = "https://joshreiss.github.io/documents/2013/Pestana Ma Reiss - AES135.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Remastered Cure albums came out about 5 dB louder than the original CDs; within the original run there is already a 6 dB jump between Wish (1992) and Wild Mood Swings (1996)."
+use = "If the reference is a pre-1995 album, ask or infer whether the file is the original CD or a remaster; the difference can be 5 dB of level."
+about = ["remaster", "references", "1990s sound"]
+who = "Emmanuel Deruty, Sound on Sound, 2011"
+source = "https://www.soundonsound.com/sound-advice/dynamic-range-loudness-war"
+sure = "yes"
+
+[[fact]]
+says = "The Waves L1 of 1994 is credited as the first mass-produced digital brick-wall look-ahead limiter; before it, CD level was mostly set by the highest peak."
+use = "For any sound dated before 1994, keep look-ahead limiting to occasional peaks (under about 2 dB); heavy brick-wall limiting is an anachronism."
+about = ["loudness war", "1990s sound"]
+who = "Wikipedia, citing trade sources"
+source = "https://en.wikipedia.org/wiki/Loudness_war"
+sure = "likely"
+
+[[fact]]
+says = "The average rock song on CD through most of the 1980s sat around -16.8 dBFS RMS. By 1995 Oasis's Morning Glory averaged about -8 on many tracks."
+use = "For an 80s CD sound, target about -17 dBFS RMS with peaks near full scale."
+about = ["1980s sound", "1990s sound"]
+who = "Wikipedia, citing Southall 2006 and others"
+source = "https://en.wikipedia.org/wiki/Loudness_war"
+sure = "likely"
+
+[[fact]]
+says = "The Fairchild 660/670 attacks in 0.2 to 0.8 ms. Its fixed releases are 0.3, 0.8, 2 and 5 seconds; two programme-dependent positions release in 0.3 to 2 s after a single peak but 10 to 25 s after sustained loud material."
+use = "For a 1960s bus-compression sound use fast attack with release from 300 ms up to several seconds, programme-dependent; not the 50 to 100 ms release typical of modern settings."
+about = ["1960s sound", "compression", "vinyl cutting"]
+who = "Sound on Sound review of the Fairchild 660/670"
+source = "https://www.soundonsound.com/reviews/fairchild-660-670"
+sure = "yes"
+
+[[fact]]
+says = "Fairchild ratio is level-dependent: near 1:1 to 2:1 on small peaks rising to about 20:1 on loud ones. In other words, a very soft knee."
+use = "Model 1960s vari-mu compression as a wide soft knee whose ratio grows with level, staying mostly at 2:1 or less, rather than one fixed ratio."
+about = ["1960s sound", "compression"]
+who = "Sound on Sound review of the Fairchild 660/670"
+source = "https://www.soundonsound.com/reviews/fairchild-660-670"
+sure = "yes"
+
+[[fact]]
+says = "The stereo Fairchild 670 (1959 on) could limit the lateral (sum) and vertical (difference) signals separately, because those are the two directions a groove moves. The first unit went to Rudy Van Gelder, who cut Blue Note lacquers with it. Mid/side mastering descends from disc cutting."
+use = "For vinyl masters, control side-channel peaks separately from mid when low-frequency or loud side content is high."
+about = ["1960s sound", "vinyl cutting", "width"]
+who = "Wikipedia, Fairchild 660"
+source = "https://en.wikipedia.org/wiki/Fairchild_660"
+sure = "likely"
+
+[[fact]]
+says = "The LA-2A (sold 1962 to 1969) attacks in about 10 ms, recovers half the reduction in about 60 ms, and takes 1 to 15 seconds for the rest depending on what came before."
+use = "For an opto-style glue setting use a two-stage release: fast to half, then a slow tail that lengthens with sustained compression."
+about = ["1960s sound", "compression"]
+who = "Wikipedia, LA-2A"
+source = "https://en.wikipedia.org/wiki/LA-2A_Leveling_Amplifier"
+sure = "yes"
+
+[[fact]]
+says = "The Pultec EQP-1 (1956) and EQP-1A (1961) offered low shelves at 30, 60 and 100 Hz (20 Hz added on the 1A), high boosts at 3, 5, 8, 10 and 12 kHz (16 kHz on the 1A) with adjustable width, and a separate high attenuator. Everything was broad; there was no surgical midrange control."
+use = "For a pre-1971 sound restrict EQ moves to broad shelves and wide bells at these stock frequencies; avoid narrow notches."
+about = ["1960s sound", "1950s sound", "EQ"]
+who = "Wikipedia, Pultec EQP-1"
+source = "https://en.wikipedia.org/wiki/Pultec_EQP-1"
+sure = "likely"
+
+[[fact]]
+says = "Parametric EQ reached mastering in 1971 with ITI's units; the MES-430, later made by Sontec from 1975, had three parametric bands plus shelves per channel, and was 'dual stereo' so the preview signal feeding the lathe could be equalised the same as the programme."
+use = "For a late-1970s or 1980s sound, narrow corrective cuts are period-correct; before 1971 they are not."
+about = ["1970s sound", "1980s sound", "EQ"]
+who = "Universal Audio Webzine, Dec 2004"
+source = "https://uaudio.fr/webzine/2004/december/text/content4.html"
+sure = "yes"
+
+[[fact]]
+says = "Early lacquer cutters were mostly transfer engineers: if the sound needed changing, the job went back to the mix room. By the late 1960s mastering rooms such as A&R's had racks of EQ, compressors and de-essers and a basic mastering console."
+use = "For a 1950s or early-60s sound, do very little in mastering: level, side-length limits and protection. Character came from the recording and mix, so say so rather than force it with processing."
+about = ["1950s sound", "1960s sound"]
+who = "Bob Ludwig, Stereophile interview"
+source = "https://stereophile.com/content/bob-ludwig151the-mastering-master-bids-farewell-part-2-mastering-and-monitoring-over"
+sure = "yes"
+
+[[fact]]
+says = "Independent mastering rooms date from the end of the 1960s: Doug Sax opened The Mastering Lab in Los Angeles in December 1967 and Sterling Sound opened in New York in October 1968 with a Neumann VMS 66, an SX 68 head and solid-state cutting amplifiers. Credits for mastering were rare before 1972."
+about = ["1960s sound", "1970s sound"]
+who = "Bob Ludwig, Stereophile interview"
+source = "https://www.stereophile.com/content/bob-ludwig151the-mastering-master-bids-farewell-part-2"
+sure = "yes"
+
+[[fact]]
+says = "To make a dull, bassy late-1960s mix sound louder on LP while staying playable, Ludwig filtered muddy bass and boosted and compressed the midrange."
+use = "To gain perceived loudness without more peak level, first cut low-end mud and lift the midrange, then limit."
+about = ["vinyl", "1960s sound", "loudness"]
+who = "Bob Ludwig, Stereophile interview (Dionne Warwick LP)"
+source = "https://www.stereophile.com/content/bob-ludwig151the-mastering-master-bids-farewell-part-2"
+sure = "yes"
+
+[[fact]]
+says = "Ludwig's loud first US cut of Led Zeppelin II skipped on a cheap portable player, and Atlantic had it re-cut tamer. The practical limit was the worst consumer player, not the lathe."
+use = "For vinyl, set bass and level limits for a cheap turntable, not for what can be cut; warn when low-frequency peaks are far above the track's average."
+about = ["vinyl", "1969 sound"]
+who = "Bob Ludwig, Stereophile interview"
+source = "https://www.stereophile.com/content/bob-ludwig151the-mastering-master-bids-farewell-part-2"
+sure = "yes"
+
+[[fact]]
+says = "Abbey Road's ATOC unit watched for low-frequency overloads while cutting and pulled the level down. Tony Clark used it on Paperback Writer (1966) for an unusually loud, bass-heavy single. Ken Townsend later had it removed from the cutting rooms after hearing masters with it in and out."
+use = "For mid-60s British singles, keep bass dynamics controlled by peak-triggered level reduction, not by filtering it away; but bypass it if it audibly costs level or punch."
+about = ["1966 sound", "vinyl", "bass"]
+who = "Abbey Road Studios, 2021, quoting Townsend and Emerick"
+source = "https://www.abbeyroad.com/news/atoc-automatic-transient-overload-control-gearthatmadeus-3096"
+sure = "yes"
+
+[[fact]]
+says = "Abbey Road's original Beatles LP cuts typically filtered the low end and added treble to make up for the loss toward the centre of the disc."
+use = "When the user compares a tape-derived remaster with an original LP, expect the LP to have less sub-bass and a treble lift; offer that as an 'original pressing' variant."
+about = ["vinyl", "1960s sound"]
+who = "Abbey Road engineers, Sound on Sound"
+source = "https://www.soundonsound.com/techniques/remastering-beatles"
+sure = "yes"
+
+[[fact]]
+says = "Abbey Road's solid-state TG12345 desk arrived in Studio Two in late 1968 with a compressor and EQ on every channel, where the valve REDD desk had neither; it doubled the studio to 8-track. The Abbey Road album (1969) was made with it."
+use = "For a late-1969 Abbey Road reference, do not assume valve warmth or heavy tape saturation: aim for smooth, controlled, solid-state clarity with full bass."
+about = ["1969 sound", "Beatles"]
+who = "Wikipedia, EMI TG12345"
+source = "https://en.wikipedia.org/wiki/EMI_TG12345"
+sure = "yes"
+
+[[fact]]
+says = "About 1968 to 1970, and on perhaps 10% of US stereo albums of the time, labels such as A&M, Atlantic, Warner and Reprise used Haeco-CSG, which shifted one channel by about 90 degrees so centre sounds rose 3 dB instead of 6 dB in mono. The centre image loses focus and bass detail, worst on headphones."
+use = "If a late-60s reference or source shows a near 90-degree broadband phase offset between channels, flag it as likely CSG processing, do not copy its width, and offer a 90-degree rotation for restoration."
+about = ["1968-1970 sound", "references", "width", "restoration"]
+who = "Wikipedia, Haeco-CSG"
+source = "https://en.wikipedia.org/wiki/Haeco-CSG"
+sure = "likely"
+
+[[fact]]
+says = "RCA's Dynagroove (1963) boosted bass in quiet passages, removed it and lifted treble in loud ones, and pre-distorted the groove for a typical stylus. J. Gordon Holt judged it fine on modest players but audibly wrong on good ones; it could only be right at one playback level."
+about = ["1960s sound", "tone"]
+who = "J. Gordon Holt, Stereophile, 1964"
+source = "https://stereophile.com/content/down-dynagroove-page-2"
+sure = "yes"
+
+[[fact]]
+says = "Tom Moulton's account is that Jose Rodriguez, short of 7-inch blanks, spread a single's grooves over a bigger disc and raised the level to about +6, and it was far louder. The first commercial 12-inch single was Salsoul's Ten Percent in May 1976."
+use = "For a loud club vinyl cut, advise one song per 12-inch side."
+about = ["disco", "club", "1970s sound", "vinyl"]
+who = "Tom Moulton, Disco-Disco interview (release date from Wikipedia, Twelve-inch single)"
+source = "https://www.disco-disco.com/tributes/tom.shtml"
+sure = "likely"
+
+[[fact]]
+says = "For DJ records Ricker used no treble limiters or filters, and merged left and right bass below one of seven or eight selectable crossover points. He says this centres the bass, tracks better, takes less groove space and presses quieter."
+use = "For club vinyl, mono the low bass before considering any treble limiting; mono bass buys level."
+about = ["vinyl", "club"]
+who = "Stan Ricker, Positive Feedback interview"
+source = "https://positive-feedback.com/Issue3/ricker3.htm"
+sure = "yes"
+
+[[fact]]
+says = "RIAA cutting pre-emphasis is about +13.75 dB at 10 kHz and keeps rising above that. A full-scale tone near 18 kHz can destroy a cutterhead."
+use = "Refuse or warn on vinyl premasters with strong steady energy above 15 kHz; filter ultrasonic and near-ultrasonic tones."
+about = ["vinyl"]
+who = "Stan Ricker, Positive Feedback interview"
+source = "https://positive-feedback.com/Issue3/ricker3.htm"
+sure = "yes"
+
+[[fact]]
+says = "Ricker's variable-pitch cuts ranged from roughly 7-mil grooves at 70 lines per inch in loud passages to 2-mil grooves at 400 lines per inch in quiet ones, more than a five-to-one change in space used."
+use = "When estimating side length, integrate per-section bass and level; quiet sections can take about a fifth of the space of loud ones."
+about = ["vinyl"]
+who = "Stan Ricker, Positive Feedback interview"
+source = "https://positive-feedback.com/Issue3/ricker3.htm"
+sure = "yes"
+
+[[fact]]
+says = "On 1950s Ampex machines, operating level (0 VU, 185 nWb/m, 1% distortion at 400 Hz) sat about 10 dB below tape saturation. 3M 111 was the standard US tape from 1948 to 1965."
+use = "For a 1950s or 60s tape effect, start soft saturation about 10 dB above average level, so only peaks are rounded."
+about = ["1950s sound", "1960s sound", "saturation"]
+who = "The Story of AME, informal history hosted by Richard Hess"
+source = "https://www.richardhess.com/tape/The_Story_of_AME_(Ampex_Master_Equalization).pdf"
+sure = "yes"
+
+[[fact]]
+says = "Ampex Master Equalization (about 1958) boosted the 3 kHz region on record to cut audible hiss by about 6 dB, but it used about 6 of the 10 dB of tape headroom. It suited classical and failed on pop, whose drums and guitars drove the tape into saturation."
+about = ["1950s sound", "tape"]
+who = "The Story of AME, informal history hosted by Richard Hess"
+source = "https://www.richardhess.com/tape/The_Story_of_AME_(Ampex_Master_Equalization).pdf"
+sure = "yes"
+
+[[fact]]
+says = "Half-inch analog mix tape at 30 ips has about 14 dB of headroom above 0 VU, against the roughly 10 dB assumed when VU practice was set."
+use = "For an analog-era master, let peak-to-average ratio sit around 12 to 14 dB; peaks above that were usually rounded by the tape."
+about = ["1980s sound", "1970s sound", "tape", "crest factor"]
+who = "Bob Katz, K-System paper"
+source = "https://digido.com/?p=1282"
+sure = "yes"
+
+[[fact]]
+says = "Katz found that a pop CD from 1999 sounded more than 6 dB louder than a rock CD from 1990, though both peaked at full scale; subjective loudness across pop CDs varied by 10 to 12 dB."
+use = "Treat 'a 90s sound' as two targets: 1990-1993 (about 6 dB quieter, open peaks) and 1997-1999 (limited). Pick by the reference's year."
+about = ["1990s sound", "loudness war"]
+who = "Bob Katz, K-System paper"
+source = "https://digido.com/?p=1282"
+sure = "yes"
+
+[[fact]]
+says = "Katz's K-System puts 0 on the meter 20, 14 or 12 dB below full scale: K-20 for wide-range music and film, K-14 for most pop, rock and folk, K-12 for broadcast, with the monitor set to 83 dB SPL per channel at 0. He saw little to gain from averages above about -14 dBFS."
+use = "Use headroom classes: about 20 dB for dynamic or acoustic, 14 dB for pop/rock, 12 dB for loud formats, when no platform target applies."
+about = ["loudness", "1990s sound", "2000s sound"]
+who = "Bob Katz, K-System paper"
+source = "https://digido.com/?p=1282"
+sure = "yes"
+
+[[fact]]
+says = "In 464,411 recordings dated 1955 to 2010, median loudness rose about 0.13 dB a year, from around -22 to -13 dBFS. The spread between loud and quiet moments inside songs did not change significantly (about 9.5 dB between quartiles)."
+use = "Do not flatten or exaggerate section-to-section dynamics to fake an era; the measured change is in level and peaks."
+about = ["loudness", "era emulation"]
+who = "Serra, Corral, Boguna, Haro, Arcos, Scientific Reports, 2012"
+source = "https://arxiv.org/pdf/1205.5651"
+sure = "yes"
+
+[[fact]]
+says = "In a hand-picked set of 61 charting tracks, reconstructed peaks above 0 dBFS were almost absent before 1996, common by 1996 to 1998, and near-constant (more than 25 per 10 seconds) in many tracks of 2004 to 2005."
+use = "If the user wants a pre-1996 CD feel, keep true peaks at or below 0 dBTP. A reference full of overs is a 2000s trait, not evidence that overs are needed."
+about = ["CD", "1990s sound", "2000s sound", "true peak"]
+who = "Thomas Lund, AES 121, 2006"
+source = "https://cdn.mediavalet.com/aunsw/musictribe/TQxBNmSz4EaGFwOqciSrng/WV2wxyjKzUy3LVmY2r4WcA/Original/lund_2006_stop_counting_samples_aes121.pdf"
+sure = "likely"
+
+[[fact]]
+says = "CD players of about 2000 distorted badly on inter-sample overs: a tone reconstructing to +3 dBFS measured roughly -17 to -29 dB THD+N on seven players, against about -59 to -83 dB at normal full scale."
+use = "For CD, warn when true peak exceeds 0 dBTP by more than about 0.5 dB; older players will add several percent distortion."
+about = ["CD", "true peak"]
+who = "Nielsen & Lund, AES 109, 2000"
+source = "https://cdn.mediavalet.com/aunsw/musictribe/GIowqopJLEit-qoKMmJ9dg/wqUSLM8a-EOsFbuv6VGmPQ/Original/nielsen_lund_2000_0dbfs_le.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Hot CD excerpts gained up to about 1.7 to 2.3 dB of peak through MP3 at 160 to 180 kbps, and up to 5.3 dB at 64 kbps joint stereo. Lund advised pulling hot material down about 3 dB in general, and 5 dB or more before low-rate codecs."
+use = "Scale codec headroom to limiting: heavily limited masters need more than 1 dB of true-peak margin for lossy delivery, dynamic ones do not."
+about = ["streaming", "social", "true peak"]
+who = "Thomas Lund, AES 121, 2006"
+source = "https://cdn.mediavalet.com/aunsw/musictribe/TQxBNmSz4EaGFwOqciSrng/WV2wxyjKzUy3LVmY2r4WcA/Original/lund_2006_stop_counting_samples_aes121.pdf"
+sure = "yes"
+
+[[fact]]
+says = "The 2009 Beatles stereo remasters were raised about 3 to 4 dB with a limiter that touched only the loudest passages. The mono set was meant to reproduce the original mono mixes, and no limiting is described for it."
+use = "For a respectful modern version of a 1960s-style mix, cap added limiter gain at about 3 to 4 dB."
+about = ["remaster", "1960s sound", "Beatles"]
+who = "Abbey Road engineers, Sound on Sound"
+source = "https://www.soundonsound.com/techniques/remastering-beatles"
+sure = "yes"
+
+[[fact]]
+says = "In the same project many tracks were transferred flat, about 100 got only tiny EQ changes, and noise reduction was used on under 1% of the running time, mostly gaps and fades."
+about = ["remaster", "restoration"]
+who = "Abbey Road engineers, Sound on Sound"
+source = "https://www.soundonsound.com/techniques/remastering-beatles"
+sure = "yes"
+
+[[fact]]
+says = "Early CDs were not always made from the best tape: Ludwig says early Japanese Springsteen CDs came from cassette duplication masters."
+use = "Do not treat an early-80s CD as a reliable picture of the master tape; ask which edition the user knows if tone is the goal."
+about = ["1980s sound", "CD", "references"]
+who = "Bob Ludwig, Stereophile interview"
+source = "https://stereophile.com/content/bob-ludwig151the-mastering-master-bids-farewell-part-2-mastering-and-monitoring-over"
+sure = "yes"
+
+[[fact]]
+says = "RCA designed the 45 around one rule: intermodulation distortion of no more than 10% at the innermost groove. That fixed a minimum groove speed of 11.5 inches per second, up to 275 grooves per inch, about 5.3 to 5.5 minutes per side, and a peak level of 14 cm/s, about 4 dB below 78s."
+use = "Treat inner-groove distortion as the design limit for vinyl: warn when the loudest, brightest section of a side falls in its last few minutes."
+about = ["45 rpm", "1950s sound", "vinyl"]
+who = "RCA Review, June 1949, via AES Historical Committee"
+source = "https://www.aes-media.org/historical/html/recording.technology.history/speed45.html"
+sure = "yes"
+
+[[fact]]
+says = "Columbia launched the LP on 21 June 1948 at about 23 minutes per 12-inch side, with a stylus tip of at most 1 mil. Shellac 78s had held under 5 minutes on 12 inches."
+use = "Use about 22 to 23 minutes per side as the historical design length for a 12-inch LP; longer means a level cut."
+about = ["vinyl", "1950s sound"]
+who = "Wikipedia, LP record"
+source = "https://en.wikipedia.org/wiki/LP_record"
+sure = "yes"
+
+[[fact]]
+says = "RIAA dimensional standards: mono grooves 2.2 to 3.2 mils wide, stereo grooves never under 1.0 mil at any instant, a 12-inch LP recorded from 11.5 inches in to no closer than 4.75 inches diameter, a 7-inch to no closer than 4.25 inches."
+use = "Use a minimum instantaneous stereo groove width of 1 mil (25 um) as the lift-out test when checking out-of-phase bass."
+about = ["vinyl"]
+who = "RIAA Bulletins E3 and E4, 1963 and 1978, hosted by Aardvark Mastering"
+source = "https://aardvarkmastering.com/riaa.htm"
+sure = "yes"
+
+[[fact]]
+says = "On the RIAA recording curve, 20 Hz is cut by about 19.3 dB and 20 kHz is boosted by about 19.6 dB relative to 1 kHz."
+use = "Weight the vinyl treble check by this curve: +1 dB at 15 kHz in the premaster costs far more disc headroom than +1 dB at 1 kHz."
+about = ["vinyl"]
+who = "RIAA Bulletin E1, 1978, hosted by Boston Audio Society"
+source = "https://www.bostonaudiosociety.org/pdf/RIAA%20Bulletins%20E1%20&%20E4_1978%20LP%20dimensional%20standards.pdf"
+sure = "yes"
+
+[[fact]]
+says = "A cutting note for a 1959 Blue Note mono LP is reported to list low cut at 45 Hz, high cut at 12 kHz, +5 at 5 kHz, and 8:1 compression. It is known from a mastering engineer's forum post, not from a published document."
+use = "For a late-50s Blue Note LP sound, start with a 45 Hz high-pass, 12 kHz low-pass and a broad lift near 5 kHz, then control peaks firmly; present it as one documented example."
+about = ["1950s sound", "jazz", "vinyl"]
+who = "microgroove.jp, quoting Steve Hoffman's account of the tape-box memo"
+source = "https://microgroove.jp/history-of-phono-eq-curves/en/FAQ/rvg-recording-and-mastering/"
+sure = "likely"
+
+[[fact]]
+says = "Hoffman's general reading of Van Gelder's cuts is at least 3:1 compression, +5 to +6 dB around 3 to 6 kHz, a boost in the upper bass, nothing below about 60 Hz and nothing above about 12 kHz."
+use = "A small-speaker-era tonal shape is: no sub-bass, fuller 100 to 200 Hz, forward 3 to 6 kHz, gentle top. Use it for 'old jazz LP' requests."
+about = ["1950s sound", "1960s sound", "jazz"]
+who = "Steve Hoffman, via microgroove.jp"
+source = "https://microgroove.jp/history-of-phono-eq-curves/en/FAQ/rvg-recording-and-mastering/"
+sure = "disputed"
+
+[[fact]]
+says = "A colleague said Van Gelder could get more level on an LP than anyone else in the business. The account links that to close miking and hot tape, which left less hiss to amplify, and to checking pitch and gain under a microscope."
+use = "Loud, clean masters start with a dense, close source; when a sparse, ambient mix is asked to be loud, warn that ambience and noise will rise first."
+about = ["1950s sound", "jazz", "vinyl"]
+who = "Dan Skea, Current Musicology 71-73, 2002"
+source = "https://www.jazzstudiesonline.org/files/jso/resources/pdf/RudyVanGelder.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Three CDs of the same album (Somethin' Else) share a midrange within 0.5 dB from 500 Hz to 4 kHz, but the 1999 edition is about 6 to 8 dB louder, has about 5 dB less crest factor (15 against 20 to 21 dB), 3 dB less at 100 to 200 Hz, and about 4 dB more at 16 kHz."
+use = "To undo a late-90s remaster flavour: restore crest factor, add back 100 to 200 Hz, ease off above 12 kHz. To match an original, compare against the earliest CD, not the remaster."
+about = ["remaster", "1990s sound", "jazz", "references"]
+who = "microgroove.jp LTAS analysis (one album, three discs)"
+source = "https://microgroove.jp/history-of-phono-eq-curves/en/FAQ/rvg-edition-mastering-analysis/"
+sure = "yes"
+
+[[fact]]
+says = "The same comparison found the 1999 edition far narrower: mid-to-side ratio about 14 to 21 dB higher from 500 Hz to 8 kHz than the 1987 and 2009 discs."
+use = "When matching width to a reference, check whether another edition is wider; a remaster can have changed the stereo image as much as the tone."
+about = ["remaster", "width", "jazz"]
+who = "microgroove.jp LTAS analysis (one album, three discs)"
+source = "https://microgroove.jp/history-of-phono-eq-curves/en/FAQ/rvg-edition-mastering-analysis/"
+sure = "likely"
+
+[[fact]]
+says = "Lightly processed transfers of a 1958 jazz tape measure about -21 to -23 dBFS RMS with about 20 to 21 dB of album-average crest factor."
+use = "For a natural 1950s jazz master allow about 20 dB of crest factor; warn if limiting takes it below about 15."
+about = ["1950s sound", "jazz", "crest factor"]
+who = "microgroove.jp LTAS analysis (1987 and 2009 discs)"
+source = "https://microgroove.jp/history-of-phono-eq-curves/en/FAQ/rvg-edition-mastering-analysis/"
+sure = "yes"
+
+[[fact]]
+says = "How a release was mastered changes tone far more than which phono curve was used: three releases of one 1962 James Brown track differ by up to about 11 dB at 10 kHz, while switching between common LP playback curves changes 10 kHz by about 1 to 3 dB."
+use = "Never infer an era's tone from one release; if a reference is far from its era's norm (over 6 dB at 10 kHz), ask whether another edition exists."
+about = ["1960s sound", "references", "vinyl transfers"]
+who = "microgroove.jp measured comparison"
+source = "https://microgroove.jp/history-of-phono-eq-curves/en/FAQ/eq-curve-vs-mastering/"
+sure = "yes"
+
+[[fact]]
+says = "Capitol's 1964 US Beatles album was cut from a copy of the UK tape with added EQ, compression and heavy reverb. The same song could be mastered to sound quite different in different countries."
+use = "For a 1960s Beatles or British Invasion reference, UK and US versions are different targets; prefer the UK version unless the user says otherwise."
+about = ["1960s sound", "Beatles", "references"]
+who = "microgroove.jp"
+source = "https://microgroove.jp/history-of-phono-eq-curves/en/FAQ/eq-curve-vs-mastering/"
+sure = "yes"
+
+[[fact]]
+says = "The Westrex RA-1706 high-frequency limiter worked like a low-pass that closed with level: at one setting it began at about +1 dB at 7 kHz but at -2 dB at 9 kHz. The brighter the content, the earlier it acted."
+about = ["1960s sound", "1970s sound", "vinyl", "de-essing"]
+who = "microgroove.jp, citing Westrex data"
+source = "https://microgroove.jp/2023/11/things-i-learned-on-phono-eq-curves-pt-19/"
+sure = "likely"
+
+[[fact]]
+says = "Fairchild's 1958 stereo cutting amplifier had a POP position beside RIAA: a few dB more at 1 to 3 kHz and about 4 dB less at 15 kHz. Presence up and extreme top down was built into the lathe."
+use = "For a late-50s or early-60s pop single, lift 1 to 3 kHz by 2 to 3 dB and take about 4 dB off at 15 kHz."
+about = ["1950s sound", "1960s sound", "45 rpm", "pop"]
+who = "microgroove.jp, citing Fairchild 641/644 data"
+source = "https://microgroove.jp/2023/11/things-i-learned-on-phono-eq-curves-pt-19/"
+sure = "likely"
+
+[[fact]]
+says = "Limiters, compressors and treble reduction were normal when cutting 45s and jukebox records in the 1950s to 70s, using units such as the Fairchild 660/670, 1176, 175B and RCA BA-6A, while still cutting to the RIAA curve."
+use = "A '60s single' target should be denser than a '60s album' target from the same artist; ask or infer which one the user knows."
+about = ["45 rpm", "1960s sound", "1950s sound"]
+who = "microgroove.jp"
+source = "https://microgroove.jp/2023/11/things-i-learned-on-phono-eq-curves-pt-19/"
+sure = "likely"
+
+[[fact]]
+says = "One cutting room states that DMM cuts need bass in mono below about 300 Hz."
+use = "If the plant uses DMM, raise the mono-bass crossover toward 300 Hz and check the effect on low-mid width."
+about = ["vinyl", "DMM"]
+who = "Pure Analogue"
+source = "https://pure-analogue.com/the-cutting-lathe/"
+sure = "likely"
+
+[[fact]]
+says = "In 300 top Billboard songs from 1946 to 2020, the lead vocal sat about 5 dB above the backing in the late 1940s and fell to about 1 dB by about 1975 (0.16 dB a year), then stayed around 1 to 2 dB."
+use = "For a 1950s or early-60s sound, expect a much louder vocal than today; mastering can only add 1 to 2 dB with mid EQ, so tell the user the rest is a mix change."
+about = ["era emulation", "vocal level"]
+who = "Gerdes & Siedenburg, JASA Express Letters, 2023"
+source = "https://www.geidai.ac.jp/~marui/course_enshu_2024/gerdes_siedenburg_202304.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Vocal-to-backing level in Grammy-nominated songs of 1990 to 2020 averaged +3.9 dB in country, +3.2 in rap, +2.7 in pop, +0.2 in rock and -3.1 in metal. Solo artists run 1.5 to 3.5 dB louder than bands."
+use = "When limiting or EQ changes vocal prominence, judge the result against the genre's norm; a low vocal in rock or metal is not a fault."
+about = ["vocal level", "genres"]
+who = "Gerdes & Siedenburg, JASA Express Letters, 2023"
+source = "https://www.geidai.ac.jp/~marui/course_enshu_2024/gerdes_siedenburg_202304.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Elowsson and Friberg found that songs with more percussion have relatively more bass and more treble, and argue that genre differences in average spectrum are mostly a side effect of how prominent the percussion is."
+use = "Choose the tone target from measured percussive prominence as well as genre: more drums, more expected bass and treble."
+about = ["tone target", "genres"]
+who = "Elowsson & Friberg, AES 142, 2017 (abstract only)"
+source = "https://aes.org/publications/elibrary-page/?id=18638"
+sure = "likely"
+
+[[fact]]
+says = "Robjohns measured an early-1980s Chris de Burgh CD track at -18.8 LUFS, -1.4 dBTP and 14.4 LU loudness range, against a remastered hits track at -7.8 LUFS, +0.5 dBTP and 1.5 LU. That track's own original CD was already -9.6 LUFS."
+use = "Use about -19 to -16 LUFS with peaks at -1.5 to 0 dBTP as the early-80s CD target."
+about = ["1980s sound", "remaster", "CD"]
+who = "Hugh Robjohns, Sound on Sound, 2014"
+source = "https://www.soundonsound.com/techniques/end-loudness-war"
+sure = "yes"
+
+[[fact]]
+says = "By December 2000 a mainstream review said 4 to 6 dB of peak limiting on an already normalised mix could usually be had without obvious side effects, with the ceiling a dB or two below full scale."
+use = "For an 'around 2000' density use 4 to 6 dB of peak limiting; 1994-1996 less; 2005-2008 more."
+about = ["2000s sound", "limiting"]
+who = "Paul White, Sound on Sound, Dec 2000"
+source = "https://www.soundonsound.com/reviews/waves-l2-ultramaximizer"
+sure = "yes"
+
+[[fact]]
+says = "Some CDs of the first ten years, notably Denon and classical titles, used 50/15 us pre-emphasis, a treble boost flagged for the player to undo. Ripped files usually lose the flag and stay too bright."
+use = "If a reference file from a 1980s CD rip is oddly bright (rising shelf from about 3 kHz to about 10 kHz), suspect missing de-emphasis and apply 50/15 us before matching to it."
+about = ["1980s sound", "CD", "references"]
+who = "Stereo Lab (shelf height and corners calculated from the time constants)"
+source = "https://pspatialaudio.com/cd_deemp.htm"
+sure = "yes"
+
+[[fact]]
+says = "Playback loudness levelling is older than streaming: Apple put Sound Check in iTunes 3 in 2002, aiming at about -16 LUFS, and heavily compressed songs could play up to 12 dB quieter with it on."
+use = "If a user asks for a hot master for a normalised service, state how many dB it will be turned down."
+about = ["streaming", "loudness"]
+who = "Hugh Robjohns, Sound on Sound, 2014"
+source = "https://www.soundonsound.com/techniques/end-loudness-war"
+sure = "yes"
+
+[[fact]]
+says = "ITU-R BS.1770, the basis of LUFS, dates from July 2006, with revisions in 2007, 2011 and 2012. LUFS figures for older records are always later measurements, never what the engineer aimed at."
+about = ["loudness", "all eras"]
+who = "Hugh Robjohns, Sound on Sound, 2014"
+source = "https://www.soundonsound.com/techniques/end-loudness-war"
+sure = "yes"
+
+[[fact]]
+says = "Among about 150,000 user-uploaded masters, about 79% were louder than -14 LUFS and only 42.5% showed no clipping. Uploaded mixes peaked around -23 LUFS."
+use = "Expect incoming home mixes near -23 LUFS and do not warn about low mix level; warn about clipping instead."
+about = ["streaming", "2020s sound", "input mixes"]
+who = "MixCheck Studio dataset paper, arXiv 2412.03373, 2024"
+source = "https://arxiv.org/pdf/2412.03373"
+sure = "yes"
+
+[[fact]]
+says = "The 1987 Abbey Road CD measures DR10 as an album, and Come Together DR9 with peaks near -4 to -5 dBFS and RMS about -16. Four user logs of the disc agree closely."
+use = "For a Come Together or Abbey Road reference, target DR 9 to 10, not a wide-open 14+. The 1969 sound is controlled and fairly dense, but unclipped."
+about = ["1969 sound", "Beatles", "references"]
+who = "Dynamic Range Database, user log of CDP 7 46446 2"
+source = "https://dr.loudness-war.info/album/view/32409"
+sure = "yes"
+
+[[fact]]
+says = "A 2014 Japanese CD of Abbey Road keeps the same DR9 for Come Together but peaks at -0.4 dBFS and averages -11.4 dB, about 4.7 dB louder than the 1987 disc. About 3.6 to 4.5 dB of that matches the higher peak level, leaving 1 dB or less for limiting on this song."
+use = "For a 1969-style master, raise level by normalising first and take only 1 to 2 dB from the limiter. DR should not drop below the reference's 9 to 10."
+about = ["1969 sound", "Beatles", "remaster"]
+who = "Dynamic Range Database, user log of UICY-76978 (the split is this report's arithmetic and is rough, since the remaster is a new tape transfer)"
+source = "https://dr.loudness-war.info/album/view/201550"
+sure = "yes"
+
+[[fact]]
+says = "The 1983 Japanese CD of Abbey Road peaks at only about -6 to -10 dBFS, with Come Together averaging about -19, and it carries pre-emphasis. Some early CDs left a lot of headroom unused (peaks -5.8 to -9.8 dBFS; Come Together RMS -19.1)."
+use = "Never read a low peak level on an early CD as an artistic target; loudness-match it before comparing."
+about = ["1980s sound", "CD", "references"]
+who = "Dynamic Range Database, user log of CP35-3016 (the page is unclear on whether de-emphasis was applied before measuring)"
+source = "https://dr.loudness-war.info/album/view/121221"
+sure = "likely"
+
+[[fact]]
+says = "Led Zeppelin II (1969) logs at DR11 from a period US reel tape and DR12 from a vinyl copy, with DR 10 to 13 by track."
+use = "For a 1969 hard rock sound, aim for DR 10 to 12."
+about = ["1969 sound", "rock", "references"]
+who = "Dynamic Range Database, user logs (vinyl log at album/view/47185)"
+source = "https://dr.loudness-war.info/album/view/108930"
+sure = "likely"
+
+[[fact]]
+says = "An early Japanese-pressed CD of Rumours (1977) logs at DR14 with peaks no higher than about -5.7 dBFS and typical RMS of -23 to -25: more open than the 1969 records and transferred well below full scale."
+use = "For a late-70s polished pop/rock sound, aim for DR 13 to 15."
+about = ["1970s sound", "references"]
+who = "Dynamic Range Database, user log of 3010-2"
+source = "https://dr.loudness-war.info/album/view/114649"
+sure = "likely"
+
+[[fact]]
+says = "Thriller (1982) logs at DR12 on a US CD (RMS about -12 to -15.6, peaks near full scale) and DR14 from a fan-circulated tape copy."
+use = "For an 80s pop sound, aim for DR 12 to 14 with peaks near full scale."
+about = ["1980s sound", "pop", "references"]
+who = "Dynamic Range Database, user log of EK 38112"
+source = "https://dr.loudness-war.info/album/view/127049"
+sure = "likely"
+
+[[fact]]
+says = "Brothers in Arms (1985), which had its own CD master, logs at DR16, with So Far Away at DR20 and most songs averaging -20 to -25 dB."
+use = "For an audiophile mid-80s digital sound, allow DR 15 and up and use no limiting at all."
+about = ["1980s sound", "CD", "references"]
+who = "Dynamic Range Database, user log of 9 25264-2"
+source = "https://dr.loudness-war.info/album/view/103605"
+sure = "likely"
+
+[[fact]]
+says = "(What's the Story) Morning Glory? (1995 UK CD) logs at DR5, with songs at DR3 to 7 and every full song pinned at -0.1 dB."
+use = "For a mid-90s Britpop loudness, DR 5 to 6 is authentic; warn that this will be turned down on streaming and will sound flat beside its neighbours."
+about = ["1990s sound", "rock", "loudness war"]
+who = "Dynamic Range Database, user log of CRE CD 189"
+source = "https://dr.loudness-war.info/album/view/75123"
+sure = "likely"
+
+[[fact]]
+says = "Motown on CD varies hugely by edition: a 2016 Marvin Gaye compilation logs at DR13 (songs DR12 to 15), a 2011 Temptations singles set at DR6 (songs mostly DR5 to 8)."
+use = "Do not take a 1960s singles sound from a modern compilation without checking its DR; below about DR8 suspect added modern limiting."
+about = ["Motown", "1960s sound", "references", "remaster"]
+who = "Dynamic Range Database, user logs (Gaye log at album/view/111360)"
+source = "https://www.dr.loudness-war.info/album/view/142068"
+sure = "likely"
+
+[[fact]]
+says = "DR meter readings from vinyl cannot be compared with digital ones. An LP cut from the identical digital file (Daft Punk, Random Access Memories) still read as more dynamic; ripped vinyl shows spikier waveforms."
+use = "If a reference is a vinyl rip, do not use its crest factor or DR as a target; rely on tone and loudness contour."
+about = ["vinyl", "references", "metering"]
+who = "Ian Shepherd, mastering engineer, 2013"
+source = "https://productionadvice.co.uk/tt-meter-not-for-vinyl/"
+sure = "yes"
+
+[[fact]]
+says = "In 1,980 pop/rock songs, average signal level fell from the 1960s to the 1980s and then rose into the 2000s. The share of samples within 1 dB of full scale was flat for three decades, grew in the 1990s and peaked in the 2000s."
+use = "Do not assume older means more dynamic. Rank density: 2000s highest, then 1990s, then 1960s, then 1970s, with the 1980s most open."
+about = ["era emulation", "1960s sound", "1980s sound"]
+who = "Tardieu, Deruty, Charbuillet, Peeters (IRCAM), DAFx 2011 (ordering of 60s vs 70s inferred from the described trend)"
+source = "https://www.dafx.de/paper-archive/2011/Papers/95_e.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Three production measures (dynamics, left/right level difference by band, and phase spread between channels) let a classifier name a song's decade about 60 to 64% of the time against 20% by chance. The 1960s and 1980s were easiest to spot (about 80% found); the 1970s and 80s were confused most (0.64 accuracy, 5 decades)."
+use = "Build an era match from three measured parts: level distribution, per-band channel level difference, and per-band phase spread. Dynamics alone gets about 47%."
+about = ["era emulation", "width"]
+who = "Tardieu, Deruty, Charbuillet, Peeters (IRCAM), DAFx 2011"
+source = "https://www.dafx.de/paper-archive/2011/Papers/95_e.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Panning alone separates 1960s garage rock from 1990s grunge about 84% of the time (56% by always guessing the larger group). 1960s stereo placement is a real, measurable signature."
+use = "For a 1960s stereo sound, say that hard-panned instruments are a mix decision; widening a modern master will not create it."
+about = ["1960s sound", "1990s sound", "width"]
+who = "Tzanetakis, Jones, McNally, ISMIR 2007"
+source = "https://webhome.cs.uvic.ca/~gtzan/work/pubs/ismir07gtzanE.pdf"
+sure = "yes"
+
+[[fact]]
+says = "On Abbey Road's 2019 remix, engineer Sam Okell calls the solid-state TG desk cleaner than the valve REDD, which overdrives. No mono mixes were made of the album. Come Together's original drums are one mono track panned right."
+use = "A Come Together reference will measure lopsided and partly hard-panned; ignore its channel balance when setting width or left/right correction."
+about = ["1969 sound", "Beatles", "width"]
+who = "Sam Okell and Giles Martin, AudioTechnology"
+source = "https://audiotechnology.com/features/remixing-abbey-road-50th-anniversary-edition"
+sure = "yes"
+
+[[fact]]
+says = "The 2019 Abbey Road remixes were deliberately no louder than the 2009 remaster and well below contemporary releases."
+use = "A quality-led catalogue release today does not chase level; about -11 to -13 LUFS is respectable for a vintage-style rock master."
+about = ["remaster", "Beatles", "streaming"]
+who = "AudioTechnology feature on the 2019 remix (the LUFS range is this report's estimate from the remaster's RMS)"
+source = "https://audiotechnology.com/features/remixing-abbey-road-50th-anniversary-edition"
+sure = "likely"
+
+[[fact]]
+says = "US album sales went from 61% mono in 1966 to 46% in 1967 and under 6% in 1968. RCA dropped mono pop LPs in August 1968 (61.4% / 45.9% / 5.8% mono)."
+use = "For pop before about 1967, treat mono as the primary version: offer a mono or near-mono master when the user asks for a mid-60s sound."
+about = ["1960s sound", "width"]
+who = "microgroove.jp, 2026, from trade sales figures"
+source = "https://microgroove.jp/2026/10/mono-stereo-lp-phaseout-1967-68/"
+sure = "yes"
+
+[[fact]]
+says = "In 1958 CBS proposed a compatible stereo disc that limited only the difference (side) signal, band by band, holding vertical motion to about one eighth of lateral. RCA's verdict was that it was good neither as mono nor as stereo, and it was dropped."
+use = "Limit side-channel peaks by band for vinyl, but moderately; heavy side limiting damages the stereo image."
+about = ["vinyl", "width", "1950s sound"]
+who = "microgroove.jp, 2026, from CBS patent and trade press"
+source = "https://microgroove.jp/2026/10/cbs-compatible-stereo-record-1958/"
+sure = "yes"
+
+[[fact]]
+says = "Gold Star's early-60s console, used for Be My Baby, had only stepped EQ: 60 or 100 Hz, minus 3 or 6 dB or plus 3, 6 or 9; and 3, 5 or 10 kHz boost in 3 dB steps up to 15. The backing was recorded in mono."
+use = "Wall-of-sound tone comes from broad 3 to 10 kHz presence over dense mono, not from a dark top."
+about = ["1960s sound", "EQ", "pop"]
+who = "Larry Levine, Sound on Sound Classic Tracks"
+source = "https://www.soundonsound.com/techniques/classic-tracks-ronettes-be-my-baby"
+sure = "yes"
+
+[[fact]]
+says = "To keep second-harmonic tracing distortion at 1% on a stereo (45/45) cut, groove velocity must stay under about 12 cm/s in the inner grooves, 19 in the middle and 29 at the outside."
+use = "Scale allowed high-band level by position on the side: relative to the outer groove, about -4 dB at the middle and -8 dB at the inner groove."
+about = ["vinyl"]
+who = "V. Jovanovic, JAES review paper"
+source = "https://aes.org/publications/elibrary-page/22236.pdf"
+sure = "yes"
+
+[[fact]]
+says = "A worked case at the inner groove: a 6.6 kHz vertical tone at 21 cm/s traced by a fine 5 um stylus gives almost 20% distortion, mostly second harmonic. Lateral (mono) cuts make no second harmonic (19.6% THD)."
+use = "For the last songs on a side, narrow the stereo width above about 5 kHz slightly and de-ess: mono treble distorts much less than side treble."
+about = ["vinyl", "width"]
+who = "V. Jovanovic, JAES review paper"
+source = "https://aes.org/publications/elibrary-page/22236.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Saidera Mastering's guidance for a 12-inch 33 rpm side: about 15 minutes cuts loud, about 18 is ideal, and beyond about 23 the level drops and the inner grooves distort more. At 45 rpm it suggests 5 to 10 minutes."
+use = "Grade vinyl sides: up to 15 min loud, 18 ideal, 23 warn, above 23 strong warning about level."
+about = ["vinyl"]
+who = "Saidera Mastering, Tokyo"
+source = "https://saidera.co.jp/ma/vinyl.html"
+sure = "yes"
+
+[[fact]]
+says = "A Toyo Kasei cutting engineer names 6 to 7 kHz sibilance as the main distortion risk, and says loud sustained content above 10 kHz can burn the cutter coil or trip the amplifier. Fixing it at the lathe usually means turning the whole side down."
+use = "For vinyl, de-ess 6 to 7 kHz in the premaster and warn on sustained energy above 10 kHz, telling the user the alternative is a quieter record."
+about = ["vinyl", "de-essing"]
+who = "Toyo Kasei cutting engineer, Soundrope interview"
+source = "https://soundrope.com/blog/cuttingengineer-interview2/"
+sure = "yes"
+
+[[fact]]
+says = "Grundman recalls a tambourine-only recording burning out a cutter head once RIAA pre-emphasis was applied."
+use = "Flag solo tambourine, hi-hat, shaker or bright noise passages in vinyl masters even when overall level is low."
+about = ["vinyl"]
+who = "Bernie Grundman, Home Theater HiFi interview"
+source = "https://hometheaterhifi.com/features/factory-tours-interviews/a-talk-with-bernie-grundman-the-secrets-interview/"
+sure = "yes"
+
+[[fact]]
+says = "Tape reference level crept up with better tape: 185 nWb/m from about 1950, 250 ('+3', about 3 dB higher) by the late 1970s, and 320 (about 5 dB over 185) common in Europe. From the mid-1960s tapes could take about 3 dB more."
+use = "Set tape-style saturation by era: earlier onset and more hiss for the 1950s to mid-60s; about 3 dB cleaner from the late 60s on."
+about = ["1960s sound", "1970s sound", "saturation", "tape"]
+who = "Bob Katz, Nano, Nano! article"
+source = "https://www.digido.com/?p=1393"
+sure = "yes"
+
+[[fact]]
+says = "Ludwig says 1980s and early-90s CDs were peak-limited with a clipping circuit that could only be pushed a little; going louder meant using compressors. Digital look-ahead limiters changed that by acting at or before the peak."
+use = "For an 80s to early-90s CD feel use 1 to 2 dB of soft clipping on short peaks plus light compression, in place of look-ahead limiting."
+about = ["1980s sound", "1990s sound", "limiting"]
+who = "Bob Ludwig, Glide Magazine interview"
+source = "https://glidemagazine.com/142887/interview-bob-ludwig-master/"
+sure = "yes"
+
+[[fact]]
+says = "Many early CDs used the EQ'd copy made while mastering the LP, because clients did not want to pay for a separate CD master. That copy could carry centred bass and highs brightened toward the end of each side."
+use = "When a 1980s CD reference gets brighter through each LP side, treat that as an LP compromise and use the outer-groove songs for the tone target."
+about = ["1980s sound", "CD", "references"]
+who = "Bob Ludwig, Stereophile interview"
+source = "https://www.stereophile.com/content/bob-ludwig151the-mastering-master-bids-farewell-part-2-page-2"
+sure = "yes"
+
+[[fact]]
+says = "Early digital mastering had almost no digital tools, so recordings were converted to analog, processed and converted back, through converters Ludwig calls brittle."
+about = ["1980s sound", "CD"]
+who = "Bob Ludwig, Glide Magazine interview"
+source = "https://glidemagazine.com/142887/interview-bob-ludwig-master/"
+sure = "yes"
+
+[[fact]]
+says = "Ludwig contrasts mixing, where EQ of 10 dB or more is normal, with mastering, where 3 dB would be a lot."
+use = "Cap automatic mastering EQ at about 3 dB per band; above that, tell the user it is a mix problem and name the band."
+about = ["EQ", "all eras"]
+who = "Bob Ludwig, Glide Magazine interview"
+source = "https://glidemagazine.com/142887/interview-bob-ludwig-master/"
+sure = "yes"
+
+[[fact]]
+says = "In a 2014 listening test of 15 originals against more compressed reissues, with peak-to-average reductions of 2.3 to 7.1 dB, listeners showed no clear preference. The one version they rejected had lost 8.7 dB and was clipped (Metallica, Death Magnetic)."
+use = "Treat clipping as the real fault: warn hard on audible clipping, mildly on crest-factor loss under about 7 dB, strongly above about 8 dB."
+about = ["loudness", "limiting", "remaster"]
+who = "Hjortkjaer & Walther-Hansen, JAES 62, 2014, as reported by ScienceNordic (15-second clips only)"
+source = "https://www.science20.com/view_from_the_north/blog/few_musical_victims_of_the_loudness_war_after_all-139310"
+sure = "likely"
+
+[[fact]]
+says = "AES TD1008 (2021) advises services, not artists, to play music at -16 LUFS overall, with the loudest song of an album at -14. Over 80% of pop and rock albums have a loudest song at -14 LUFS or above."
+use = "For an album, normalise the whole set by its loudest song and preserve song-to-song differences; do not level every song to the same LUFS."
+about = ["streaming", "2020s sound"]
+who = "AES TD1008, summarised by Ian Shepherd"
+source = "https://productionadvice.co.uk/td1008/"
+sure = "yes"
+
+[[fact]]
+says = "Spotify's default playback level moved from about -11 to -14 LUFS around 2020 to 2021 and it stopped using a limiter by default; YouTube settled on -14 LUFS in 2019."
+use = "Date any streaming advice the user quotes: advice from before 2021 may assume -11 LUFS and playback limiting."
+about = ["streaming"]
+who = "Ian Shepherd, 2021"
+source = "https://productionadvice.co.uk/td1008/"
+sure = "likely"
+
+[[fact]]
+says = "Apple requires Dolby Atmos music at no louder than -18 LKFS integrated and -1 dBTP, 24-bit at 48 or 96 kHz. That is a hard ceiling on loudness, the first a music format has had since the LP."
+use = "If the user plans an Atmos version, warn that a stereo master louder than -18 will not match it, and keep a dynamic, unlimited mix for that job."
+about = ["Atmos", "streaming"]
+who = "Apple Video and Audio Asset Guide (the comparison with LP is this report's)"
+source = "https://help.apple.com/itc/videoaudioassetguide/en.lproj/itcf946aaace.html"
+sure = "yes"
+
+[[fact]]
+says = "US labels moved to the RIAA curve between 1952 and 1955: RCA Victor from August 1952, Capitol from mid-1953, London in early 1954, Columbia during 1954 to 1955, Blue Note and Prestige from about March 1955. US Decca's date is unclear."
+use = "If a needle-drop is from a mono LP made before about 1955, ask which label and suggest checking the playback curve; from 1956 on assume RIAA."
+about = ["vinyl transfers", "1950s sound"]
+who = "microgroove.jp, from period trade press"
+source = "https://microgroove.jp/history-of-phono-eq-curves/en/FAQ/when-did-labels-switch-to-riaa/"
+sure = "likely"
+
+[[fact]]
+says = "Treble roll-off at 10 kHz before RIAA differed by label: about 16 dB for Columbia LP and NAB, 13.7 for RCA (the same as RIAA), 12 for AES, 10.5 for Decca ffrr. Bass turnover was 400 to 500 Hz for most."
+use = "To correct a pre-1955 LP played through RIAA, the 10 kHz error is at most about 3 dB; larger differences are mastering, not curve."
+about = ["vinyl transfers", "1950s sound"]
+who = "microgroove.jp phono EQ history"
+source = "https://microgroove.jp/history-of-phono-eq-curves/en/FAQ/before-riaa-what-curves/"
+sure = "yes"
+
+[[fact]]
+says = "In about 17,000 US chart songs from 1960 to 2010, aggressive percussive timbre rose until 1990, which the authors link to drum machines and gated reverb. The biggest stylistic breaks came around 1964, 1983 and 1991."
+use = "An '80s sound' is mostly drums and reverb in the mix. In mastering, keep drum transients intact and the top open; tell the user what mastering cannot add."
+about = ["1980s sound", "era emulation"]
+who = "Mauch, MacCallum, Levy, Leroi, Royal Society Open Science, 2015"
+source = "https://pmc.ncbi.nlm.nih.gov/articles/PMC4453253/"
+sure = "yes"
+
+[[fact]]
+says = "Across 12,345 popular tracks the average spectrum peaks near 94 to 100 Hz, then falls ever more steeply: about 2.4 dB per octave at 200 Hz, 3.7 at 400, 5.0 at 800, 6.3 at 1.6 kHz, 7.6 at 3.2 kHz and 8.9 at 6.4 kHz."
+use = "Replace a straight-line tilt target with this curved one. A straight 5 dB/octave target reads normal masters as dull at the top and thin in the low mids."
+about = ["tone target", "all eras"]
+who = "Elowsson & Friberg, AES 142 paper 9762, 2017"
+source = "https://www.diva-portal.org/smash/get/diva2:1108529/FULLTEXT02"
+sure = "yes"
+
+[[fact]]
+says = "The same paper gives the curve as two quadratics on a scale of 60 bins per octave from 30 Hz: up to bin 100 (about 94 Hz), -0.000907x^2 + 0.256x - 32.942 dB; above it, -0.000183x^2 + 0.0213x - 16.735 dB. Levels are power per Hz, not per octave."
+use = "If using this curve, integrate power over Hz inside each band before comparing with band meters. Do not compare it with a per-octave analyser."
+about = ["tone target"]
+who = "Elowsson & Friberg, 2017. The extracted text shows the first coefficient without its minus sign; the two curves only meet at bin 100 (both -16.4 dB) if it is negative, so it is given as negative here"
+source = "https://www.diva-portal.org/smash/get/diva2:1108529/FULLTEXT02"
+sure = "likely"
+
+[[fact]]
+says = "Songs vary least in tone between 200 Hz and 1 kHz and most at the bottom and top; bass levels up to about 10 dB off the average are common."
+use = "Use wide tolerance for bass (under 120 Hz) and top (over 6 kHz), narrow tolerance for 200 Hz to 1 kHz. A 3 dB error at 400 Hz matters more than one at 50 Hz."
+about = ["tone target", "warnings"]
+who = "Elowsson & Friberg, 2017"
+source = "https://www.diva-portal.org/smash/get/diva2:1108529/FULLTEXT02"
+sure = "yes"
+
+[[fact]]
+says = "From about 89 Hz to 4.5 kHz the average slope is about 4.5 dB per octave however prominent the drums are. Drum level changes the spectrum mainly below about 100 Hz and above about 2 kHz (4.53 dB/oct, 89 Hz to 4.5 kHz)."
+use = "For sparse or drumless music, lower the bass and treble targets but leave the midrange slope alone."
+about = ["tone target", "genres"]
+who = "Elowsson & Friberg, 2017"
+source = "https://www.diva-portal.org/smash/get/diva2:1108529/FULLTEXT02"
+sure = "yes"
+
+[[fact]]
+says = "Peter Gabriel's So (1986) grew by about 4.5 dB in its 2002 remaster and another 2 to 4 dB in 2012, with quiet songs raised more (up to 8 dB) than loud ones (6.5). The tonal changes were small: 1 to 2 dB of low bass, about 3 dB near 9.5 kHz on one song."
+use = "To undo a remaster, match level first; expect tone to need only 1 to 3 dB."
+about = ["remaster", "1980s sound", "references"]
+who = "Genesis News, spectrum and level comparison"
+source = "https://www.genesis-news.com/article/peter-gabriel-so25-remaster-review/"
+sure = "likely"
+
+[[fact]]
+says = "A lathe-simulation tool's manual sets: 7 cm/s at 1 kHz as 0 dB, 105 cm/s for peaks and 28.5 cm/s sustained over 50 ms, 150 um maximum excursion, 55 um minimum groove width, 60 um typical starting width, 15 um typical land, and care above 100 um width on lacquer or 65 um on DMM."
+about = ["vinyl"]
+who = "Tokyo Dawn Labs, SimuLathe documentation"
+source = "https://docs.tokyodawn.net/?p=4555"
+sure = "yes"
+
+[[fact]]
+says = "Neumann pitch systems needed to hear the music ahead of the cut: about 0.6 of a turn from the 1930s, 0.5 of a turn on the VMS 80 and 82. In the 1980s many rooms replaced the preview tape head with a digital delay, so the cut signal itself passed through a digital converter."
+use = "Do not assume a 1980s LP is an all-analog reference."
+about = ["vinyl", "1980s sound"]
+who = "J.I. Agnew, Copper Magazine 153, 2021"
+source = "https://psaudio.com/copper/article/around-the-world-in-80-lathes-part-three/"
+sure = "yes"
+
+[[fact]]
+says = "Quarter-inch tape at 15 ips without noise reduction gives about 78 dB of usable range. Tape turns nonlinear well before full saturation."
+use = "A tape-noise layer for a 1970s feel belongs around -65 to -75 dB relative to peaks; louder is caricature."
+about = ["tape", "1970s sound"]
+who = "J.I. Agnew, Copper Magazine 193, 2023 (the noise-layer range is this report's reading)"
+source = "https://www.psaudio.com/blogs/copper/pushing-the-limits-part-two"
+sure = "likely"
+
+[[fact]]
+says = "Matching Metallica's Death Magnetic CD (2008) by ear and meter to the unlimited Guitar Hero version took 10.7 dB of gain reduction on one song."
+use = "If a request implies more than about 6 dB of level gain from limiting, show the user that this is loudness-war territory and offer a lighter version."
+about = ["2000s sound", "loudness war", "limiting"]
+who = "Recording Hacks, Dec 2008"
+source = "https://recordinghacks.com/2008/12/20/metallica-wins-the-loudness-wars/"
+sure = "likely"
+
+[[fact]]
+says = "Late-1950s NAB reference levels were 7 cm/s at 1 kHz for mono discs and 5 cm/s for stereo, and most cutting engineers treated them as the minimum."
+use = "State vinyl levels relative to 7 cm/s lateral at 1 kHz, and say so, since 5 cm/s is 3 dB lower and both are called 0 dB."
+about = ["vinyl", "1950s sound", "1960s sound"]
+who = "Susan Schmidt Horning, excerpt from Chasing Sound, 2013"
+source = "https://americanhistorynow.org/index.html%3Fp=76.html"
+sure = "yes"
+
+[[fact]]
+says = "Randy Wood of Dot Records had engineers raise the level until a single stopped tracking in a jukebox, then back off slightly. Loudness was set by playback failure."
+about = ["45 rpm", "1950s sound", "loudness"]
+who = "Susan Schmidt Horning, excerpt from Chasing Sound, 2013"
+source = "https://americanhistorynow.org/index.html%3Fp=76.html"
+sure = "yes"
+
+[[fact]]
+says = "The Isley Brothers' Twist and Shout (1962, mastered at Bell Sound) served engineers as a loudness benchmark, and Clair Krepps claimed his 1964 cut of Do Wah Diddy Diddy was the loudest 45 yet."
+use = "Loudness-matching against a hot single is period practice: for a 60s singles sound, accept a loud reference and match density, inside vinyl limits."
+about = ["45 rpm", "1960s sound", "references"]
+who = "Susan Schmidt Horning, excerpt from Chasing Sound, 2013"
+source = "https://americanhistorynow.org/index.html%3Fp=76.html"
+sure = "yes"
+
+[[fact]]
+says = "Before tape, the master disc was cut live during the session, so there was no mastering stage. Tape made cutting a separate job, at first mostly a treble lift and light EQ to beat disc noise. By the 1970s it was called the last creative step."
+use = "For any pre-1948 sound, avoid section-by-section moves; nothing was adjusted after the performance."
+about = ["1930s sound", "1940s sound", "1950s sound"]
+who = "Susan Schmidt Horning, excerpt from Chasing Sound, 2013"
+source = "https://americanhistorynow.org/index.html%3Fp=76.html"
+sure = "yes"
+
+[[fact]]
+says = "The SSL 4000 G bus compressor offers only ratios of 2:1, 4:1 and 10:1, attacks of 0.1 to 30 ms, and releases of 0.1, 0.3, 0.6 and 1.2 s plus a programme-dependent Auto."
+about = ["1980s sound", "compression"]
+who = "Universal Audio, SSL 4000 G Bus Compressor manual (the preset is this report's suggestion)"
+source = "https://help.uaudio.com/hc/en-us/articles/30847649785748-SSL-4000-G-Bus-Compressor-Manual"
+sure = "yes"
+
+[[fact]]
+says = "Dolby A noise reduction (1965) works in four bands split at 80 Hz, 3 kHz and 9 kHz and removes about 10 dB of tape hiss, up to 15 dB at 15 kHz. It became standard as multitrack recording spread."
+use = "Add audible hiss only for pre-1967 emulations. A polished 1970s sound is quiet."
+about = ["1960s sound", "1970s sound", "tape"]
+who = "Wikipedia, Dolby noise-reduction system"
+source = "https://en.wikipedia.org/wiki/Dolby_noise-reduction_system"
+sure = "likely"

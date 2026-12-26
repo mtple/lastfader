@@ -1,0 +1,670 @@
+# What formats, services and plants ask for.
+# From public sources, in our own words. See README.md in this folder.
+
+[[fact]]
+says = "Spotify plays music at -14 LUFS (ITU 1770) by default. It measures at upload and changes the gain at playback, for lossless as well as lossy streams."
+use = "Report the expected Spotify gain as -14 minus the integrated loudness; never describe -14 as something the file must hit."
+about = ["streaming", "spotify"]
+who = "Spotify for Artists help, read Dec 2026"
+source = "https://support.spotify.com/artists/article/loudness-normalization/"
+sure = "yes"
+
+[[fact]]
+says = "Spotify raises quiet masters only until the true peak reaches -1 dBFS. Its own example: a -20 LUFS track peaking at -5 dBTP is lifted to -16 LUFS, not -14."
+use = "Compute played_lufs = min(-14, lufs + (-1 - true_peak)). If a quiet master lands more than 1 LU under -14, tell the musician how far under it will play and what limiting would buy."
+about = ["streaming", "spotify"]
+who = "Spotify for Artists help, read Dec 2026"
+source = "https://support.spotify.com/artists/article/loudness-normalization/"
+sure = "yes"
+
+[[fact]]
+says = "Premium listeners can pick Loud (-11 LUFS), Normal (-14) or Quiet (-19). Loud ignores the track's true peak and runs a limiter at -1 dB sample peak with 5 ms attack and 100 ms decay."
+use = "Predict limiting in Loud mode as (-11 - lufs) + true_peak + 1 dB. If above 3 dB, warn that Loud-mode listeners will hear Spotify's limiter work."
+about = ["streaming", "spotify"]
+who = "Spotify for Artists help, read Dec 2026"
+source = "https://support.spotify.com/artists/article/loudness-normalization/"
+sure = "yes"
+
+[[fact]]
+says = "Spotify applies one gain to a whole album when it is played as an album, so level differences between songs survive. Shuffled albums and playlists get a gain per track."
+use = "For albums, set levels between songs by ear and report the album's integrated loudness; do not bring every song to the same LUFS."
+about = ["streaming", "spotify", "album"]
+who = "Spotify for Artists help, read Dec 2026"
+source = "https://support.spotify.com/artists/article/loudness-normalization/"
+sure = "yes"
+
+[[fact]]
+says = "Spotify's web player and third-party devices such as TVs and speakers do not use loudness normalization."
+use = "Say that a quieter master will sound quieter on Spotify web and some speakers."
+about = ["streaming", "spotify"]
+who = "Spotify for Artists help, read Dec 2026"
+source = "https://support.spotify.com/artists/article/loudness-normalization/"
+sure = "yes"
+
+[[fact]]
+says = "Spotify advises a true peak under -1 dBTP, or under -2 dBTP when the master is louder than -14 LUFS, to avoid added distortion in Ogg Vorbis and AAC. It gives the same advice for lossless delivery."
+use = "If final integrated loudness > -14 LUFS, lower the ceiling to -2 dBTP or state why not. Decide on the finished file's measured loudness, not on the user's requested offset."
+about = ["streaming", "spotify"]
+who = "Spotify for Artists help, read Dec 2026"
+source = "https://support.spotify.com/artists/article/loudness-normalization/"
+sure = "yes"
+
+[[fact]]
+says = "Spotify says inaudible high frequencies can make its loudness reading too high, because ITU 1770 has no lowpass filter."
+use = "If energy above 16 kHz changes integrated loudness by more than 0.3 LU, mention it: the track will be turned down for sound nobody hears. (0.3 LU is our judgement.)"
+about = ["streaming", "spotify"]
+who = "Spotify for Artists help, read Dec 2026"
+source = "https://support.spotify.com/mh/artists/article/track-not-as-loud-as-others/"
+sure = "yes"
+
+[[fact]]
+says = "Spotify streams at about 24, 96, 160 and 320 kbps, 128 (free) or 256 kbps (Premium) AAC in the web player, and FLAC up to 24-bit/44.1 kHz for Premium lossless. Free listeners top out at 160 kbps in the apps."
+use = "Check codec overshoot at 160 kbps Vorbis (the best a free listener gets in the apps) as well as 320."
+about = ["streaming", "spotify"]
+who = "Spotify help, copy stored Oct 2026"
+source = "https://support.spotify.com/ie/article/audio-quality/"
+sure = "yes"
+
+[[fact]]
+says = "Spotify wants the native stereo master as FLAC (preferred) or WAV, 44.1 kHz or higher, and asks people not to downsample, reduce bit depth or otherwise convert first. It makes its own 44.1 kHz version (native rate, 24-bit, stereo)."
+use = "Keep the mix's own sample rate for streaming files. Do not resample 44.1 kHz mixes to 48 kHz."
+about = ["streaming", "spotify"]
+who = "Spotify for Artists help, read Dec 2026"
+source = "https://support.spotify.com/artists/article/audio-file-formats/"
+sure = "yes"
+
+[[fact]]
+says = "Spotify accepts WAV only with format code 0x0001 (plain PCM), not 0xFFFE (WAVE_FORMAT_EXTENSIBLE), and with nothing but audio after the data chunk begins."
+use = "Write 24-bit WAVs with the plain PCM format tag and no chunks after data, and check the header of every delivered file."
+about = ["streaming", "spotify", "file"]
+who = "Spotify for Artists help, read Dec 2026"
+source = "https://support.spotify.com/artists/article/audio-file-formats/"
+sure = "yes"
+
+[[fact]]
+says = "Tracks delivered under 16-bit or 44.1 kHz are upconverted by Spotify and are not eligible for lossless playback."
+use = "If the source is below 44.1 kHz or 16-bit, warn that it will not be offered as lossless."
+about = ["streaming", "spotify"]
+who = "Spotify for Artists help, read Dec 2026"
+source = "https://support.spotify.com/artists/article/audio-file-formats/"
+sure = "yes"
+
+[[fact]]
+says = "Apple's Sound Check has used LUFS since early 2022 with a reference of -16 LUFS, 2 dB below the -14 used elsewhere. It is on by default on new iPhones and Macs; older installs keep whatever was set. None of the Apple pages read here publishes a number."
+use = "Show the Apple Music playback change as -16 minus LUFS, marked as measured by third parties."
+about = ["streaming", "apple music"]
+who = "MeterPlugs, Mar 2022"
+source = "https://www.meterplugs.com/blog/2022/03/23/apple-switch-to-lufs.html"
+sure = "likely"
+
+[[fact]]
+says = "Apple says Sound Check stores a loudness reading in metadata and turns songs up or down at playback, and that album mode keeps the intended level differences within an album."
+use = "Treat Apple Music as raising quiet songs; keep album level differences."
+about = ["streaming", "apple music", "album"]
+who = "Apple, Apple Digital Masters technology brief, Apr 2021"
+source = "https://apple.com/itunes/docs/apple-digital-masters.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Apple asks for at least 1 dB of headroom so oversampling at playback does not clip, and for files to be checked with afclip, which looks at inter-sample peaks by default."
+use = "Ceiling -1 dBTP or lower, then encode to 256 kbps AAC, decode and count true peaks over 0."
+about = ["streaming", "apple music"]
+who = "Apple, Apple Digital Masters technology brief, Apr 2021"
+source = "https://apple.com/itunes/docs/apple-digital-masters.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Apple Digital Masters need a real 24-bit source at its native rate from 44.1 to 192 kHz. Apple says not to pad 16-bit to 24-bit or upsample."
+use = "If the source has 16 or fewer active bits, do not call the 24-bit output Apple Digital Masters ready, and say so. Never upsample."
+about = ["streaming", "apple music"]
+who = "Apple Video and Audio Asset Guide, read Dec 2026"
+source = "https://help.apple.com/itc/videoaudioassetguide/en.lproj/static.html"
+sure = "yes"
+
+[[fact]]
+says = "Apple converts hi-res masters with mastering-quality resampling into 32-bit float and feeds that to the 256 kbps AAC encoder, so no added dither is needed. One master serves AAC and lossless."
+about = ["streaming", "apple music"]
+who = "Apple, Apple Digital Masters technology brief, Apr 2021"
+source = "https://apple.com/itunes/docs/apple-digital-masters.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Apple's Hi-Res Lossless needs 24-bit files at 88.2, 96, 176.4 or 192 kHz. 44.1 and 48 kHz do not qualify. PCM WAV, ALAC and FLAC are accepted; everything else is rejected."
+use = "Keep 88.2 kHz and higher sources at their rate for streaming delivery."
+about = ["streaming", "apple music"]
+who = "Apple Video and Audio Asset Guide, read Dec 2026"
+source = "https://help.apple.com/itc/videoaudioassetguide/en.lproj/static.html"
+sure = "yes"
+
+[[fact]]
+says = "Apple rejects single-channel music files. A mono recording has to be delivered as two identical channels."
+use = "Always write 2-channel files; for mono sources duplicate the channel."
+about = ["streaming", "apple music", "mono"]
+who = "Apple Video and Audio Asset Guide, read Dec 2026"
+source = "https://help.apple.com/itc/videoaudioassetguide/en.lproj/static.html"
+sure = "yes"
+
+[[fact]]
+says = "Dolby Atmos music for Apple must not exceed -18 LKFS integrated or -1 dBTP, as a 24-bit 48 or 96 kHz BWF ADM file. Upmixing a stereo master is not allowed."
+use = "Refuse to make an Atmos deliverable from a stereo mix and explain why."
+about = ["atmos"]
+who = "Apple Video and Audio Asset Guide, read Dec 2026"
+source = "https://help.apple.com/itc/videoaudioassetguide/en.lproj/static.html"
+sure = "yes"
+
+[[fact]]
+says = "YouTube turns down videos louder than about -14 LUFS and does not turn quieter ones up. The level moved to a LUFS-like -14 in September 2019; before that its reading could differ from LUFS by up to 3 dB. The YouTube Help pages read here give no number."
+use = "If a master is under -14 LUFS, say it will play that much quieter than others on YouTube and Tidal; neither will lift it."
+about = ["streaming", "youtube", "youtube shorts"]
+who = "MeterPlugs, Sep 2019"
+source = "https://www.meterplugs.com/blog/2019/09/18/youtube-changes-loudness-reference-to-14-lufs.html"
+sure = "likely"
+
+[[fact]]
+says = "YouTube's Stats for nerds shows 'content loudness' in dB relative to the reference. Positive means it is being turned down by that much; negative means nothing is done. The figure is missing until the video has been measured."
+use = "Offer this as a way to confirm a released video's real gain change without listening."
+about = ["streaming", "youtube"]
+who = "Ian Shepherd, Production Advice"
+source = "https://productionadvice.co.uk/stats-for-nerds/"
+sure = "yes"
+
+[[fact]]
+says = "YouTube's Stable Volume, which continuously narrows the gap between quiet and loud parts, is on by default for ordinary videos but off for YouTube Music and official music videos."
+use = "For a song used in an ordinary video, warn that YouTube may reduce its dynamics; for official music videos do not."
+about = ["youtube", "youtube shorts", "social"]
+who = "YouTube Help, copy stored Dec 2026"
+source = "https://support.google.com/youtube/answer/14106294?hl=en"
+sure = "yes"
+
+[[fact]]
+says = "YouTube asks music partners for lossless stereo, 24-bit, 48 kHz recommended, and says it transcodes from whatever is delivered. Lossy delivery should be at least 256 kbps, ideally 320."
+use = "For a music video's soundtrack, export 48 kHz 24-bit."
+about = ["youtube", "video"]
+who = "YouTube Help, copy stored Dec 2026"
+source = "https://support.google.com/youtube/answer/6039860?hl=en"
+sure = "yes"
+
+[[fact]]
+says = "Tidal normalizes to -14 LUFS measured with BS.1770, and does not raise anything quieter (measured in 2016)."
+use = "Same quiet-master warning as YouTube."
+about = ["streaming", "tidal"]
+who = "MeterPlugs, Oct 2016"
+source = "https://meterplugs.com/blog/2016/10/07/tidal-adds-loudness-normalization.html"
+sure = "likely"
+
+[[fact]]
+says = "In November 2017 Tidal switched its single stored gain from a track value to an album value and turned normalization on by default in its desktop and mobile apps. Songs therefore keep their album-relative level."
+use = "On an album, a deliberately quiet song stays quiet on Tidal. Mention this when a song sits more than 3 LU under the loudest song (3 LU is our judgement)."
+about = ["streaming", "tidal", "album"]
+who = "Brian Luczkiewicz (Roon Labs) and forum, Nov 2017"
+source = "https://community.roonlabs.com/t/tidal-upgrade-their-loudness-normalization-and-enable-it-by-default/33555"
+sure = "likely"
+
+[[fact]]
+says = "Eelco Grimm studied 4.2 million Tidal albums and tested 38 people: 80% preferred album normalization with the album's loudest track placed at -14 LUFS."
+use = "For albums, anchor on the loudest song and let the others fall relative to it."
+about = ["streaming", "album"]
+who = "Eelco Grimm, HKU Utrecht / Grimm Audio"
+source = "https://www.grimmaudio.com/publications/recommendation-for-loudness-normalization-by-music-streaming-services/"
+sure = "yes"
+
+[[fact]]
+says = "AES TD1008 puts the loudest song of an album at -14 LUFS, which gives music streams about -16 LUFS overall, and speech at -18 LUFS. Over 80% of pop and rock albums in the research behind it have a loudest song at -14 LUFS or louder."
+about = ["streaming", "podcast"]
+who = "Ian Shepherd on AES TD1008"
+source = "https://productionadvice.co.uk/td1008/"
+sure = "yes"
+
+[[fact]]
+says = "Amazon Music streams SD as Opus at 48, 192 and 320 kbps (48 kHz), HD as 16-bit/44.1 kHz FLAC, and Ultra HD as 24-bit FLAC at 48 kHz and optionally 96 or 192 kHz."
+use = "Add Opus to the streaming codec checks."
+about = ["streaming", "amazon music"]
+who = "Amazon Music developer docs, read Dec 2026"
+source = "https://developer.amazon.com/docs/music/audio-formats.html"
+sure = "yes"
+
+[[fact]]
+says = "Amazon Music has a Loudness Normalization switch in its Android, iOS and Fire OS apps that plays all songs at one level. Amazon's help page explains how to turn it on and does not give the level."
+use = "Do not quote an Amazon level as official."
+about = ["streaming", "amazon music"]
+who = "Amazon customer service help, copy stored Oct 2026"
+source = "https://digprjsurvey.amazon.com/csad/help/node/TgG1d8mPjGwf885hRP"
+sure = "yes"
+
+[[fact]]
+says = "A Deezer employee said in December 2019 that the app's normalise-volume switch aims for -15 LUFS and that this could change. The current help page (May 2025) gives no number. Whether quiet songs are raised is not stated."
+about = ["streaming", "deezer"]
+who = "Rudi, Deezer staff, Dec 2019"
+source = "https://en.deezercommunity.com/features-feedback-44/how-does-the-normalise-volume-option-work-57025"
+sure = "likely"
+
+[[fact]]
+says = "SoundCloud now normalizes at playback. It advises mastering around -14 LUFS integrated with true peak at or under -1 dBTP, or -2 dBTP if louder than -14."
+use = "Treat SoundCloud like Spotify for level and ceiling."
+about = ["streaming", "soundcloud"]
+who = "SoundCloud help, read Dec 2026"
+source = "https://help.soundcloud.com/hc/en-us/articles/360053660014-Will-SoundCloud-play-my-track-at-the-level-it-s-mastered"
+sure = "yes"
+
+[[fact]]
+says = "SoundCloud streams AAC at 96 and 160 kbps to free listeners and up to 256 kbps to Go+. What it makes depends on the upload: only sources of 256 kbps or more get the 256 version, and sources under 160 kbps get only 96."
+use = "Upload lossless to SoundCloud, never a low-rate MP3. Check overshoot at AAC 96 and 160 kbps too."
+about = ["streaming", "soundcloud"]
+who = "SoundCloud help, copy stored Dec 2026"
+source = "https://help.soundcloud.com/hc/en-us/articles/53385714099611-Audio-Streaming-Formats"
+sure = "yes"
+
+[[fact]]
+says = "SoundCloud moved to the libfdk_aac encoder around 2025, which rolls off gently from about 17 kHz even at 256 kbps. The old encoder kept energy to 20 kHz."
+use = "Do not add air above 16 kHz to compensate for a SoundCloud stream: it is removed on purpose."
+about = ["streaming", "soundcloud"]
+who = "Joe Reid, SoundCloud engineering, 18 Jun 2026"
+source = "https://developers.soundcloud.com/blog//less-is-more-why-soundcloud-low-passes-its-aac-transcodings"
+sure = "yes"
+
+[[fact]]
+says = "SoundCloud recommends WAV, FLAC, AIFF or ALAC uploads at 16-bit/48 kHz with 0.5 to 1 dB of headroom, up to 4 GB and 24 hours."
+about = ["streaming", "soundcloud"]
+who = "SoundCloud help, read Dec 2026"
+source = "https://help.soundcloud.com/hc/en-us/articles/46020588217499-Uploading-Requirements"
+sure = "yes"
+
+[[fact]]
+says = "Bandcamp streams MP3 at 128 kbps by default. Only bought items, in the app on wifi, stream as MP3 V0 (about 250 kbps)."
+use = "For download/Bandcamp, run the codec check at MP3 128 kbps, not only at 320."
+about = ["download", "bandcamp"]
+who = "Bandcamp help, read Dec 2026"
+source = "https://get.bandcamp.help/en/articles/15263076-what-format-quality-are-the-streams-on-bandcamp"
+sure = "yes"
+
+[[fact]]
+says = "Bandcamp takes 16- or 24-bit FLAC, WAV, AIFF and ALAC (ALAC up to 48 kHz) but not 32-bit. Lossless downloads keep the uploaded depth and rate. It asks for at least 0.5 dB of headroom on higher-rate files so its transcodes don't clip."
+use = "Block 32-bit files for Bandcamp. Ceiling no higher than -0.5 dBTP; -1 is safer."
+about = ["download", "bandcamp"]
+who = "Bandcamp help, read Dec 2026"
+source = "https://get.bandcamp.help/en/articles/15263308-can-i-upload-higher-resolution-audio"
+sure = "yes"
+
+[[fact]]
+says = "Bandcamp limits each track file to 291 MB, 600 MB after $20 of sales, and 2 GB on Bandcamp Pro."
+use = "If a finished WAV is over 291 MB, offer FLAC (which Bandcamp accepts) and say why."
+about = ["download", "bandcamp"]
+who = "Bandcamp help, read Dec 2026"
+source = "https://get.bandcamp.help/en/articles/15263336-what-s-the-maximum-upload-size"
+sure = "yes"
+
+[[fact]]
+says = "Tidal streams AAC up to 320 kbps (Low), 16-bit/44.1 kHz FLAC (High) and up to 24-bit/192 kHz FLAC (Max)."
+use = "Keep hi-res sources at their own rate."
+about = ["streaming", "tidal"]
+who = "Tidal support, copy stored Dec 2026"
+source = "https://support.tidal.com/hc/en-us/articles/17412130162961-HiRes-FLAC-audio"
+sure = "yes"
+
+[[fact]]
+says = "Pandora staff state 64 kbps AAC+ for free listening on a computer, 128 kbps as the top rate on TVs and receivers, and 192 kbps for paid listening on a computer."
+use = "64 kbps HE-AAC is a real destination in the US. Expect larger overshoots there than on Spotify or Apple."
+about = ["streaming", "pandora"]
+who = "Alyssa, Pandora community staff, undated"
+source = "https://community.pandora.com/t5/Desktop/Bitrates/m-p/59959"
+sure = "likely"
+
+[[fact]]
+says = "Pandora said in March 2021 that it uses ReplayGain: a fixed gain is written in the file header and the player applies it when the track starts. No target level was given."
+about = ["streaming", "pandora"]
+who = "Alyssa, Pandora community manager, 5 Mar 2021"
+source = "https://community.pandora.com/t5/Desktop/Songs-Play-at-Low-Volume-with-Sonos/m-p/56894"
+sure = "likely"
+
+[[fact]]
+says = "Qobuz streams MP3 at 320 kbps, 16-bit/44.1 kHz FLAC, and 24-bit at 44.1 to 192 kHz."
+use = "A 24-bit/44.1 kHz file already counts as Hi-Res on Qobuz, so there is no reason to upsample."
+about = ["streaming", "qobuz", "download"]
+who = "Qobuz, read Dec 2026"
+source = "https://www.qobuz.com/gb-en/audio-quality"
+sure = "yes"
+
+[[fact]]
+says = "Meta sends loudness and dynamic range metadata inside xHE-AAC and the phone app applies it, aiming for one average loudness and a dynamic range suited to where people listen. It is live in Facebook on iOS and Android and in Instagram Reels and Stories. No level is published."
+use = "Do not limit harder for Instagram or Facebook. Say that the app may also reduce dynamics on phone speakers."
+about = ["social", "instagram", "facebook"]
+who = "Meta engineering, 11 Apr 2023"
+source = "https://engineering.fb.com/2023/04/11/video-engineering/high-quality-audio-xhe-aac-codec-meta/"
+sure = "yes"
+
+[[fact]]
+says = "Instagram's default audio rate inside videos used to be 64 kbps AAC at 44.1 kHz. In a test on music-sticker Stories, 128 kbps beat 96 and 64 kbps on watch time. Engineers heard cymbals, snares, voice and reverb lose the most at the low rate."
+use = "Run the social codec check at AAC 64 and 128 kbps, not only at 256."
+about = ["social", "instagram"]
+who = "Donald Chen, Chris Hsu and others, Instagram Media Infrastructure"
+source = "https://instagram-engineering.com/improving-instagrams-music-audio-quality-284e555102e9"
+sure = "yes"
+
+[[fact]]
+says = "Meta's music library takes recordings through distributors as FLAC, at least 16-bit and 44.1 kHz, with higher quality accepted. So a song picked in Instagram comes from the distributor's master, not from a social media version."
+use = "Tell the musician: the social file is only for videos you upload yourself. The song people pick in the app is your streaming master."
+about = ["social", "instagram", "facebook"]
+who = "Meta, DDEX documentation, read Dec 2026"
+source = "https://developers.secure.facebook.com/docs/music-rights-manager/ddex-documentation/"
+sure = "yes"
+
+[[fact]]
+says = "AWAL says it delivers recordings to TikTok by default, the preview starts at 00:00 unless changed, and people can use up to 60 seconds of an official Sound."
+use = "At finish, name the loudest or most recognisable 60 seconds (start time) and suggest entering it as the preview start with the distributor."
+about = ["social", "tiktok"]
+who = "AWAL help, read Dec 2026"
+source = "https://help.awal.com/hc/en-us/articles/7880034367379-How-can-I-set-the-preview-time-for-my-releases-on-TikTok"
+sure = "yes"
+
+[[fact]]
+says = "Clip lengths by service, from one distributor: Beatport 2 minutes, TikTok up to 60 seconds, Meta 15 to 60 seconds, iTunes 30 to 90 seconds. Without a start time the services pick one (Beatport 120 s; TikTok 60 s; Meta 15-60 s; iTunes 30-90 s)."
+use = "Offer preview start times: hook for TikTok and Meta, drop for Beatport."
+about = ["social", "club", "download"]
+who = "Proton (distributor), read Dec 2026"
+source = "https://intercom.help/proton-radio/en/articles/14089912-how-to-set-preview-start-times-on-beatport-tiktok-meta-and-itunes"
+sure = "yes"
+
+[[fact]]
+says = "YouTube Shorts song clips are cut from the full recording the label or distributor delivers, by start time and duration, and share the same recording asset as the art track."
+about = ["social", "youtube shorts"]
+who = "YouTube Help, copy stored Dec 2026"
+source = "https://support.google.com/youtube/answer/12815646?hl=en"
+sure = "yes"
+
+[[fact]]
+says = "X accepts only AAC-LC audio in videos (not HE-AAC), mono or stereo, and its table lists 128 kbps for 1280x720 and 64 kbps for 640x360."
+use = "For X, check overshoot at AAC-LC 128 kbps."
+about = ["social", "x"]
+who = "X developer docs, read Dec 2026"
+source = "https://docs.x.com/x-api/media/quickstart/best-practices"
+sure = "yes"
+
+[[fact]]
+says = "For normal uploads YouTube recommends AAC-LC or Opus at 48 kHz, 384 kbps for stereo and 128 kbps for mono."
+use = "Social export at 48 kHz: it matches video and avoids one more conversion."
+about = ["social", "youtube", "youtube shorts"]
+who = "YouTube Help, copy stored Dec 2026"
+source = "https://support.google.com/youtube/answer/1722171?hl=en"
+sure = "yes"
+
+[[fact]]
+says = "Notebookcheck measured the iPhone 16 Pro's speakers with pink noise at 79.6 dB(A): 100-315 Hz sits 10.4% under its median, 400-2000 Hz within 3.4%, and 2-16 kHz 7.7% over."
+use = "Phone preview: gentle loss 100-315 Hz, slight lift above 2 kHz."
+about = ["social", "phone speaker"]
+who = "Notebookcheck, 2024"
+source = "https://www.notebookcheck.net/Apple-iPhone-16-Pro-smartphone-review-The-small-Pro-phone-with-the-big-display.899301.0.html"
+sure = "yes"
+
+[[fact]]
+says = "Notebookcheck measured the Galaxy S24's speakers at 91.4 dB(A), with 100-315 Hz 22.1% under its median ('nearly no bass'), mids 5.3% under and highs 5.3% over. Only 6% of phones in its class did better overall."
+use = "If the hook depends on energy under about 315 Hz (sub or low bass with few harmonics), warn that most Android phones will nearly lose it."
+about = ["social", "phone speaker"]
+who = "Notebookcheck, 2024"
+source = "https://www.notebookcheck.net/Apple-iPhone-16-Pro-smartphone-review-The-small-Pro-phone-with-the-big-display.899301.0.html"
+sure = "yes"
+
+[[fact]]
+says = "DXOMARK measured the iPhone 15 Pro Max speakers at 75.1 dB(A) with hip-hop and 72.3 dB(A) with classical at full volume, with audible distortion and compression there."
+use = "Dense, peaky low end makes phone speaker protection work harder; prefer controlled bass for social."
+about = ["social", "phone speaker"]
+who = "DXOMARK, 2023"
+source = "https://dxomark.com/?p=157343"
+sure = "yes"
+
+[[fact]]
+says = "DistroKid takes WAV, MP3, M4A, FLAC, AIFF or WMA, up to 1 GB and under 5 hours per track, 10 hours per album. An album's average track length can't be under 60 seconds. It suggests 16-bit/44.1 kHz WAV but accepts almost any spec."
+use = "Warn over 1 GB and suggest FLAC. File names must avoid \\ / : * ? \" ' < > |."
+about = ["distributor", "distrokid"]
+who = "DistroKid support, read Dec 2026"
+source = "https://support.distrokid.com/hc/en-us/articles/360013647753-"
+sure = "yes"
+
+[[fact]]
+says = "DistroKid lets artists set a preview start for TikTok, Apple Music and iTunes on tracks over 1:16. Clips run roughly 10 to 60 seconds depending on the service."
+about = ["distributor", "distrokid", "social"]
+who = "DistroKid support, read Dec 2026"
+source = "https://support.distrokid.com/hc/en-us/articles/360040206913-Can-I-Choose-the-Start-Time-for-Audio-Previews-in-Streaming-Services"
+sure = "yes"
+
+[[fact]]
+says = "TuneCore recommends 24-bit stereo WAV, accepts 16-bit/44.1 kHz, and warns that embedded metadata in the file can cause delivery problems."
+use = "Write distributor WAVs without ID3 or LIST chunks."
+about = ["distributor", "tunecore"]
+who = "TuneCore support, read Dec 2026"
+source = "https://support.tunecore.com/hc/en-us/articles/115006499327"
+sure = "yes"
+
+[[fact]]
+says = "CD Baby asks for stereo WAV or FLAC at exactly 16-bit/44.1 kHz, with only letters, numbers, hyphens and underscores in file names."
+use = "If the musician uses CD Baby, the CD file (16-bit/44.1 kHz) is the one to upload. Keep file names to A-Z, 0-9, - and _."
+about = ["distributor", "cdbaby"]
+who = "CD Baby support, read Dec 2026"
+source = "https://support.cdbaby.com/hc/en-us/articles/204498645-How-do-I-upload-my-audio"
+sure = "yes"
+
+[[fact]]
+says = "AWAL rejects uploads with a mono or 5.1 layout, a bit depth other than 16 or 24, a header that doesn't match the codec, or a rate outside its list. It takes 88.2 to 192 kHz only at 24-bit, and expects distinct left and right channels."
+use = "Pre-flight: 2 channels, 16 or 24-bit integer, standard rate, header matches data."
+about = ["distributor", "awal"]
+who = "AWAL help, read Dec 2026"
+source = "https://help.awal.com/hc/en-us/articles/8512622689171-Common-Audio-Upload-Errors-and-Solutions"
+sure = "yes"
+
+[[fact]]
+says = "Amuse wants singles of at least 1 minute and tracks up to 90 minutes, and says tracks under 30 seconds earn no royalties (single >= 60 s; track >= 30 s for royalties)."
+use = "Warn if a track is under 30 s (no royalties) or a single is under 60 s."
+about = ["distributor", "amuse"]
+who = "Amuse support, read Dec 2026"
+source = "https://support.amuse.io/en/articles/107715-audio-requirements-and-improvements"
+sure = "yes"
+
+[[fact]]
+says = "One distributor (MREC) rejects files with more than 10 seconds of silence at the start or at the end, treats silent or white noise tracks as fraud, and discourages sudden endings."
+use = "Error above 10 s of silence at either end; suggest trimming."
+about = ["distributor"]
+who = "MREC support, read Dec 2026"
+source = "https://mrec.freshdesk.com/support/solutions/articles/150000016839-audio-files-requirements"
+sure = "yes"
+
+[[fact]]
+says = "Interspace Music tells artists to check for a missing first note, a count-in or a long gap at the start, a cut-off fade or long silence at the end, and crackling at the loudest section. Limit 200 MB per track."
+use = "Check that the first 5 ms is near silence (no cut attack) and that the last sample is not mid-signal (cut tail)."
+about = ["distributor"]
+who = "Interspace Music help, read Dec 2026"
+source = "https://help.interspacemusic.com/article/audio-file-requirements"
+sure = "yes"
+
+[[fact]]
+says = "Gotta Groove: 12-inch 33 rpm 18 minutes ideal, 20 still good, 22 may cause issues. 12-inch 45 rpm 12 ideal, 14 OK, call above 15. 7-inch 45 rpm 4.5, 7-inch 33 rpm 6."
+use = "Traffic light per side from these values."
+about = ["vinyl"]
+who = "Gotta Groove Records (plant), read Dec 2026"
+source = "https://www.gottagrooverecords.com/vinyl-mastering"
+sure = "yes"
+
+[[fact]]
+says = "United Record Pressing maximums per side: 12-inch 22 min at 33 rpm and 13 at 45; 10-inch 13 and 8; 7-inch 8 and 6."
+use = "Above these, tell the user the plant itself says no without lower level or bass."
+about = ["vinyl"]
+who = "United Record Pressing, read Dec 2026"
+source = "https://www.urpressing.com/client-resources/faq/audio/"
+sure = "yes"
+
+[[fact]]
+says = "Suitcase Records (July 2026) splits 12-inch 33 rpm limits by music: pop, hip-hop, rock under 18 ideal, 20 okay, 23 or more not recommended; acoustic jazz under 20, 23, 24; ambient and solo under 21, 23, 24. At 45 rpm: under 9-10, 11, 12."
+use = "Loosen the side-length warning by 2 to 3 minutes when the mix is quiet and light in bass."
+about = ["vinyl"]
+who = "Suitcase Records (plant), Jul 2026"
+source = "https://suitcaserecords.com.au/cdn/shop/files/Audio_Requirements_BrandingJul2026.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Deep Grooves ties level to side length on 12-inch: about +6 dB up to 8 min at 33 rpm (6 at 45), +4 dB up to 11 (8), 0 dB for DJ use up to 15 (11), and -6 dB or less at 24 (18)."
+use = "Estimate cut level from side length by interpolating this table and show it: 'at 21 minutes this side will be cut roughly 4 dB quieter than a DJ 12-inch'."
+about = ["vinyl", "club"]
+who = "Deep Grooves (plant), read Dec 2026"
+source = "https://deepgrooves.eu/specifications/masteringspecifications/"
+sure = "yes"
+
+[[fact]]
+says = "ADR's theoretical playing times for a 12-inch: 19:22 at 33 rpm and 14:21 at 45 for most music, 11:27 and 8:29 for techno or heavy bass, 7:12 and 5:19 at maximum level. 7-inch: 6:55 and 5:08, 4:05 and 3:01, 2:34 and 1:54."
+use = "If the band below 120 Hz is well above the hit average, use the heavy-bass times (about 40% shorter)."
+about = ["vinyl", "club"]
+who = "ADR (German cutting house), read Dec 2026"
+source = "https://adr-shop.com/playing-time"
+sure = "yes"
+
+[[fact]]
+says = "Chicago Mastering Service, per side, best and maximum: 12-inch 33 rpm 16-20 and 25; 45 rpm 6-12 and 15; 10-inch 33 rpm 9 and 14, 45 rpm 8 and 10; 7-inch 45 rpm 3 and 5, 33 rpm 5 and 7."
+about = ["vinyl"]
+who = "Chicago Mastering Service (cutting), read Dec 2026"
+source = "https://chicagomasteringservice.com/?p=29"
+sure = "yes"
+
+[[fact]]
+says = "Third Man Mastering's ideal sides: 12-inch 16-18 min at 33 rpm, 9 at 45; 10-inch 9 and 7; 7-inch 6 and 3. It asks for 32-bit float at 192 kHz where available, or whatever the mix was made in."
+use = "Keep the source rate for vinyl. Do not resample to 48 kHz."
+about = ["vinyl"]
+who = "Third Man Mastering (cutting), read Dec 2026"
+source = "https://thirdmanmastering.com/faqs"
+sure = "yes"
+
+[[fact]]
+says = "Infrasonic Sound's ideal sides: 12-inch 18-20 min at 33 rpm, 12 at 45; 10-inch 12-14 and 8.5; 7-inch 6-8 and 2 to 3.5."
+about = ["vinyl"]
+who = "Infrasonic Sound (cutting), read Dec 2026"
+source = "https://www.infrasonicsound.com/vinyl-faq"
+sure = "yes"
+
+[[fact]]
+says = "Hanaton (Hungary, cuts DMM) allows longer sides: 20-22 min ideal, up to 26 at 33 rpm; 10-12 ideal, up to 15 at 45 rpm. It wants mono below 200 Hz, correlation +0.5 to +1 and never negative, sides 6-9 dB under the middle, filters below 30 Hz and above 16 kHz, no limiter, peaks at or under -0.1 dBFS and about -12 dB RMS."
+use = "Vinyl checks: correlation under +0.5 warns, under 0 is an error; side less than 6 dB under mid warns."
+about = ["vinyl"]
+who = "Hanaton (DMM cutting), read Dec 2026"
+source = "https://hanaton.hu/en/audio/"
+sure = "yes"
+
+[[fact]]
+says = "RPM Records (Denmark) wants everything below 250 Hz mono, a low cut at 10 Hz, no extreme peaks above 16 kHz, correlation between +0.5 and 1, peaks under 0 dB, and 24-bit files at 44.1 to 48 kHz. Sides up to 22 min at 33 rpm and 15 at 45."
+about = ["vinyl"]
+who = "RPM Records (plant), read Dec 2026"
+source = "https://rpmrecords.dk/audio-requirements/"
+sure = "yes"
+
+[[fact]]
+says = "Suitcase Records asks for mono below 300 Hz, the highest crossover found. Its cutters never add limiting or compression and prefer dynamic files to brick-walled ones."
+use = "Report side energy in three steps: below 150, 200 and 300 Hz, because plants draw the line in different places."
+about = ["vinyl"]
+who = "Suitcase Records (plant), Jul 2026"
+source = "https://suitcaserecords.com.au/cdn/shop/files/Audio_Requirements_BrandingJul2026.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Kindercore: centre bass under 150 Hz, treat content above 15 kHz as distortion only, don't boost above 10 kHz, expect about -3 dB at 15 kHz near the end of a side, and expect distortion from brick-wall limiting louder than -10 dB RMS."
+use = "If a vinyl file reads louder than about -10 dB RMS, warn that the plant expects distortion and may charge for a recut."
+about = ["vinyl"]
+who = "Kindercore Vinyl (plant), read Dec 2026"
+source = "https://www.kindercore.com/frequently-asked-questions/a-guide-to-mastering-for-vinyl"
+sure = "yes"
+
+[[fact]]
+says = "Zwart Goud: about -12 dB RMS as a guide with peaks allowed up to 0 dBFS, mono at 200 Hz and under, sides at least 6 dB under the middle, best at 21 min (33 rpm) or 12 (45 rpm), never over 25."
+use = "Do not turn a vinyl file down for its own sake. Plants accept peaks up to just under 0 dBFS; what matters is that it isn't limited."
+about = ["vinyl"]
+who = "Zwart Goud (Netherlands), read Dec 2026"
+source = "https://zwartgoud.squarespace.com/resources"
+sure = "yes"
+
+[[fact]]
+says = "Deep Grooves wants the side signal at least 6 dB under the middle, and 9 dB for loud cuts. It accepts 44.1 kHz or higher, prefers 48 kHz/24-bit, and calls 32-bit overkill."
+use = "Warn when overall side minus mid is above -6 dB."
+about = ["vinyl"]
+who = "Deep Grooves (plant), read Dec 2026"
+source = "https://deepgrooves.eu/specifications/masteringspecifications/"
+sure = "yes"
+
+[[fact]]
+says = "Scott Hull (Masterdisk): each dB of peak limiting added before cutting makes him lower the cut by at least 1 dB and sometimes 1.5 dB for the same side. Heavily compressed pop and rock may need sides under 18-19 minutes; light acoustic music can run 25-27."
+use = "If someone asks for a louder record, never add limiting: explain that limiting makes the record quieter, not louder."
+about = ["vinyl"]
+who = "Scott Hull, Masterdisk"
+source = "https://reverb.com/news/what-artists-get-wrong-with-their-vinyl-releases-a-conversation-with-masterdisks-scott-hull"
+sure = "yes"
+
+[[fact]]
+says = "Scott Hull says phase matters mainly under about 200 Hz, that about 75% of masters need no phase fix, and that hard-panned guitars and floor toms with out-of-step lows are the usual trouble. He'd rather have it fixed in the mix than summed blindly."
+use = "Flag out-of-phase lows with their time and suggest panning in the mix first; offer mono lows as a second choice."
+about = ["vinyl"]
+who = "Scott Hull, Masterdisk"
+source = "https://reverb.com/news/what-artists-get-wrong-with-their-vinyl-releases-a-conversation-with-masterdisks-scott-hull"
+sure = "yes"
+
+[[fact]]
+says = "The RIAA curve lifts highs by about 20 dB during cutting, so S sounds are far bigger in the groove than in the file. Hull's rule is that if you suspect a sibilance problem, you have one, and it is best fixed syllable by syllable in the mix."
+use = "Measure sibilance after applying the RIAA cutting curve, not on the flat file. List the times of the worst S sounds."
+about = ["vinyl"]
+who = "Scott Hull, Masterdisk"
+source = "https://reverb.com/news/what-artists-get-wrong-with-their-vinyl-releases-a-conversation-with-masterdisks-scott-hull"
+sure = "yes"
+
+[[fact]]
+says = "Optimum Mastering (Bristol) asks for peaks of -3 to -6 dB, 24-bit/44.1 kHz files, and for loud club cuts 8-9 min at 45 rpm or 10-12 min at 33 rpm. The most demanding track goes on the outer edge."
+about = ["vinyl", "club"]
+who = "Shawn Joseph and Jack Adams, Optimum Mastering"
+source = "https://www.ableton.com/fr/blog/mastering-tracks-for-vinyl-record"
+sure = "yes"
+
+[[fact]]
+says = "A to Z Media: sides under 22 minutes, 24-bit WAV at the track's own sample rate, peaks around -3 to -6 dBFS, bass and kick centred, no streaming-optimised masters without rechecking."
+use = "The existing -3 dBTP ceiling matches two plants' advice and is stricter than two others that accept almost 0 dBFS."
+about = ["vinyl"]
+who = "A to Z Media, read Dec 2026"
+source = "https://www.atozmedia.com/blog/how-to-prepare-your-audio-for-vinyl-pressing-a-complete-guide/"
+sure = "yes"
+
+[[fact]]
+says = "Pressing Media: 24-bit/96 kHz WAV or AIFF is standard, down to 16/44.1 accepted, never upconvert. 12-inch 20 min maximum at 33 rpm (15-18 for more level), 14 at 45 (9-12). 7-inch 3-4.5 min at 45. The longest side sets the level of every side."
+use = "For an LP, balance sides: the longest side fixes the level of all. Warn when sides differ by more than 3 minutes (3 is our judgement)."
+about = ["vinyl", "album"]
+who = "Pressing Media, 2021"
+source = "https://pressing-media.com/wp-content/uploads/2021/03/Premastering-for-Vinyl-Recordings-Form.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Plants and cutters agree that loud, bright songs belong at the start of a side and quieter, darker ones at the end, because treble weakens and distorts toward the centre (Gotta Groove, Chicago Mastering, Hanaton, Deep Grooves, Kindercore)."
+use = "For each side, compare energy above 6 kHz and sibilance in the last song with the first. If the last is brighter, suggest swapping."
+about = ["vinyl", "album"]
+who = "Gotta Groove Records and four others"
+source = "https://www.gottagrooverecords.com/vinyl-mastering"
+sure = "yes"
+
+[[fact]]
+says = "Peak Studios says DMM (copper) makes shallower grooves and a slightly quieter record with fewer steps that can go wrong; lacquer needs more plating steps. ADR says grooves wider than 70 micrometres are possible only on lacquer."
+use = "If the user wants a loud, bass-heavy 12-inch, suggest lacquer; for long, quiet sides suggest DMM."
+about = ["vinyl"]
+who = "Peak Studios (Germany); ADR for the groove width"
+source = "https://backstagepro.de/document/dl/2x61CSJYcX"
+sure = "likely"
+
+[[fact]]
+says = "Peak Studios suggests a low cut near 40 Hz, a gentle high cut near 17 kHz, de-essing between 3 and 10 kHz, no exciters, and compression of only 1.1:1 to 1.6:1 for vinyl."
+use = "Block or warn on saturation and high-shelf boosts when finishing for vinyl."
+about = ["vinyl"]
+who = "Peak Studios (Germany)"
+source = "https://backstagepro.de/document/dl/2x61CSJYcX"
+sure = "likely"
+
+[[fact]]
+says = "Emil Berliner Studios prices sides by length with a top band above 26 min at 33 rpm and 18 min at 45, and charges extra for DMM and half-speed cutting."
+about = ["vinyl"]
+who = "Emil Berliner Studios, Jan 2026"
+source = "https://emil-berliner-studios.com/en/vinyl/vinyl-mastering"
+sure = "yes"
+
+[[fact]]
+says = "Cutting houses want either one file per side with the final gaps already in it, or one file per track named by side and order (A1, A2, B1), plus a cue sheet with exact timings. United Record Pressing adds no gaps itself."
+use = "Offer to build one WAV per side plus a text cue sheet with start times, lengths and total."
+about = ["vinyl", "album"]
+who = "United Record Pressing; RPM Records and Pressing Media agree"
+source = "https://www.urpressing.com/client-resources/faq/audio/"
+sure = "yes"

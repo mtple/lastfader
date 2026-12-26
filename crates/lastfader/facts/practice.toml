@@ -1,0 +1,1206 @@
+# What named mastering engineers do.
+# From public sources, in our own words. See README.md in this folder.
+
+[[fact]]
+says = "Ian Shepherd keeps the loudest section of a master at or below -10 LUFS short-term and balances everything else against it by ear."
+use = "If the loudest short-term reading is above -10 LUFS, warn; judge loudness by the loudest section, never by integrated alone."
+about = ["streaming", "all genres"]
+who = "Ian Shepherd"
+source = "https://productionadvice.co.uk/how-loud/"
+sure = "yes"
+
+[[fact]]
+says = "Shepherd pairs that short-term limit with a true peak no higher than -1 dBTP."
+about = ["streaming"]
+who = "Ian Shepherd"
+source = "https://productionadvice.co.uk/how-loud/"
+sure = "yes"
+
+[[fact]]
+says = "Following the short-term rule, popular genres usually end up at about -11 to -14 LUFS integrated. He treats integrated as a result, not a goal."
+use = "Report integrated loudness; don't optimise to it."
+about = ["streaming"]
+who = "Ian Shepherd"
+source = "https://productionadvice.co.uk/how-loud/"
+sure = "yes"
+
+[[fact]]
+says = "Shepherd accepts a normalization turn-down of about 3 dB on the loudest material and calls more than that a losing trade."
+use = "If a service would turn the master down by more than 3 dB, warn that the extra level buys nothing."
+about = ["streaming"]
+who = "Ian Shepherd"
+source = "https://productionadvice.co.uk/how-loud/"
+sure = "yes"
+
+[[fact]]
+says = "To match songs on an album, Shepherd lines up the loudest sections by ear. Matching integrated values fails because a song with quiet passages reads lower than an even one."
+use = "Align album tracks on loudest-section short-term loudness, not integrated."
+about = ["album"]
+who = "Ian Shepherd"
+source = "https://productionadvice.co.uk/how-loud/"
+sure = "yes"
+
+[[fact]]
+says = "For a mix that will be mastered later, Shepherd suggests loudest sections around -18 to -16 LUFS short-term."
+use = "If an incoming mix's loudest section is far above -16 LUFS short-term, check for limiting already baked in."
+about = ["incoming mix"]
+who = "Ian Shepherd"
+source = "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics"
+sure = "yes"
+
+[[fact]]
+says = "The loudest album Shepherd has mastered measured -7 LUFS integrated, and he would turn down a request to match releases near -4."
+use = "Never go above -7 LUFS integrated unless the musician insists, and say what it costs."
+about = ["loud genres"]
+who = "Ian Shepherd"
+source = "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics"
+sure = "yes"
+
+[[fact]]
+says = "He would also warn a client whose loud song is mastered at -16 LUFS, because it will play a couple of dB quieter than its neighbours."
+use = "If a dense, loud-genre song is below about -15 LUFS integrated, warn that services that don't turn songs up will play it quieter."
+about = ["streaming", "loud genres"]
+who = "Ian Shepherd"
+source = "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics"
+sure = "yes"
+
+[[fact]]
+says = "Dance music and thrash can sit at -10 LUFS short-term all the way through (about -10 to -11 integrated), while a folk ensemble may touch the same -10 only at its climax."
+use = "Keep one short-term ceiling for all genres and let the arrangement set the integrated value."
+about = ["edm", "metal", "folk"]
+who = "Ian Shepherd"
+source = "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics"
+sure = "yes"
+
+[[fact]]
+says = "Brian Lucey's EQ moves top out around 3 dB up or down and are usually much smaller."
+use = "Cap a single EQ band at 3 dB; anything larger needs a reason in the report."
+about = ["eq"]
+who = "Brian Lucey"
+source = "https://www.puremix.com/blog/brian-lucey-limiting-and-saturation"
+sure = "yes"
+
+[[fact]]
+says = "He mostly leaves 500 Hz to 1 kHz alone because that range carries the mixer's balance."
+use = "Penalise or avoid EQ centred between 500 Hz and 1 kHz unless a clear fault is measured there."
+about = ["eq"]
+who = "Brian Lucey"
+source = "https://www.puremix.com/blog/brian-lucey-limiting-and-saturation"
+sure = "yes"
+
+[[fact]]
+says = "One full rock curve of his: low shelf +1.5 dB at 44 Hz, bell +1.5 dB at 255 Hz to thicken the snare, +0.5 dB at 3.65 kHz, and a slight high shelf from 8.8 kHz."
+use = "Use as a size reference: several moves of 0.5 to 1.5 dB rather than one big one."
+about = ["rock"]
+who = "Brian Lucey"
+source = "https://www.puremix.com/blog/brian-lucey-limiting-and-saturation"
+sure = "yes"
+
+[[fact]]
+says = "Lucey sets his hardware limiter once, for about 1.4 to 1.5 dB of reduction, with a fast release and left and right unlinked, and gets the rest of the level in earlier stages."
+use = "Aim for about 1.5 dB of final limiting; if more level is needed, spread it over earlier stages."
+about = ["limiting", "rock"]
+who = "Brian Lucey"
+source = "https://www.audiotechnology.com/features/brian-lucey-mastering-the-black-keys"
+sure = "yes"
+
+[[fact]]
+says = "After converter clipping and limiting he adds a very small amount of harmonic saturation to round off squared-off waveforms (lowest settings (1 of the unit's scale), after the limiter)."
+use = "If a mix or master has flat tops, offer light saturation as the repair, at the lowest useful amount."
+about = ["loud rock", "clipped mix"]
+who = "Brian Lucey"
+source = "https://www.puremix.com/blog/brian-lucey-limiting-and-saturation"
+sure = "yes"
+
+[[fact]]
+says = "Lucey rarely compresses at all, even on loud rock records."
+about = ["dynamics"]
+who = "Brian Lucey"
+source = "https://www.audiotechnology.com/features/brian-lucey-mastering-the-black-keys"
+sure = "yes"
+
+[[fact]]
+says = "Lucey doesn't want vocal-up or quieter safety mixes; he wants the one mix the artist loves."
+use = "Ask for the approved mix first. Ask for alternates only when a fault is found."
+about = ["mix delivery"]
+who = "Brian Lucey"
+source = "https://www.audiotechnology.com/features/brian-lucey-mastering-the-black-keys"
+sure = "disputed"
+
+[[fact]]
+says = "Bob Ludwig asks for an extra mix with the lead vocal 0.5 to 1 dB louder, as a fallback if mastering shows the vocal is low."
+use = "If the vocal reads low against the band, ask for a vocal-up version of 0.5 to 1 dB before trying EQ."
+about = ["mix delivery", "vocal too quiet"]
+who = "Bob Ludwig"
+source = "https://performermag.com/new-music-and-video/interviews-and-features/interview-with-mastering-engineer-bob-ludwig/"
+sure = "disputed"
+
+[[fact]]
+says = "Ludwig encodes to AAC, looks for new clips, lowers the level about 0.5 to 0.7 dB when he finds them, and measures again until none are left."
+use = "After encoding, if decoded peaks clip, drop the level in 0.5 dB steps and re-encode until clean."
+about = ["streaming", "lossy"]
+who = "Bob Ludwig"
+source = "https://performermag.com/new-music-and-video/interviews-and-features/interview-with-mastering-engineer-bob-ludwig/"
+sure = "yes"
+
+[[fact]]
+says = "Ludwig's everyday tools are EQ, compression and level. Reverb, width and tape simulation come out far less often."
+use = "Leave width, reverb and tape-style saturation off unless a specific fault calls for them."
+about = ["chain"]
+who = "Bob Ludwig"
+source = "https://performermag.com/new-music-and-video/interviews-and-features/interview-with-mastering-engineer-bob-ludwig/"
+sure = "yes"
+
+[[fact]]
+says = "Ludwig points out that EQ can largely be undone later, while too much compression can't."
+use = "When unsure between tone and dynamics processing, choose EQ. Treat compression and limiting as one-way."
+about = ["dynamics", "eq"]
+who = "Bob Ludwig"
+source = "https://www.metal-fi.com/interview-bob-ludwig-gateway-mastering-studios/"
+sure = "yes"
+
+[[fact]]
+says = "Gateway cut vinyl from the same 24-bit/96 kHz files used for CD, download and Apple, so every format had the same dynamics."
+use = "One tonal and dynamic master for all formats is acceptable if it isn't crushed; only the delivery steps differ."
+about = ["vinyl", "cd", "streaming"]
+who = "Bob Ludwig"
+source = "https://www.metal-fi.com/interview-bob-ludwig-gateway-mastering-studios/"
+sure = "disputed"
+
+[[fact]]
+says = "On Jack White's Blunderbuss, Ludwig added no compression beyond what the mix already had."
+use = "If the mix is already glued, zero added compression is a valid result; say so."
+about = ["rock"]
+who = "Bob Ludwig"
+source = "https://bobbyowsinskiblog.com/bob-ludwig-mastering/"
+sure = "yes"
+
+[[fact]]
+says = "Ludwig says he gets most of the way (about 90 percent) in the first couple of minutes and spends the rest on fine tuning."
+use = "Settle the broad moves in a first pass, then only refine in small steps."
+about = ["process"]
+who = "Bob Ludwig"
+source = "https://bobbyowsinskiblog.com/bob-ludwig-mastering/"
+sure = "yes"
+
+[[fact]]
+says = "Ludwig accepts that some poor mixes get worse with any processing."
+use = "If each candidate move makes another measured fault worse, stop and ask for a new mix."
+about = ["bad mix"]
+who = "Bob Ludwig"
+source = "https://bobbyowsinskiblog.com/bob-ludwig-mastering/"
+sure = "yes"
+
+[[fact]]
+says = "Mandy Parnell asks producers to leave their mix about 6 dB below their loud reference, because she usually adds about 6 dB herself."
+use = "Expect to add about 6 dB of level to a healthy mix. If there's room for much less, ask for an unlimited version."
+about = ["incoming mix"]
+who = "Mandy Parnell"
+source = "https://www.redbullmusicacademy.com/lectures/mandy-parnell/"
+sure = "yes"
+
+[[fact]]
+says = "When a client wants it very loud, Parnell delivers that plus a quieter version."
+use = "If the musician picks a loud target, also render a quieter alternative without being asked."
+about = ["loudness", "delivery"]
+who = "Mandy Parnell"
+source = "https://www.redbullmusicacademy.com/lectures/mandy-parnell/"
+sure = "yes"
+
+[[fact]]
+says = "Her ideal is one fixed setting for the whole song. She rides EQ and compression only on uneven material, such as home productions or choruses that overload a limiter."
+about = ["automation"]
+who = "Mandy Parnell"
+source = "https://www.redbullmusicacademy.com/lectures/mandy-parnell/"
+sure = "yes"
+
+[[fact]]
+says = "Parnell says she can hear level changes of roughly 0.1 dB."
+use = "Match A/B comparisons to within 0.1 dB."
+about = ["level matching"]
+who = "Mandy Parnell"
+source = "https://www.redbullmusicacademy.com/lectures/mandy-parnell/"
+sure = "likely"
+
+[[fact]]
+says = "Parnell checks in mono constantly, and centres phasey bass for vinyl even though it costs a little level."
+use = "Always run a mono fold-down check. For vinyl, centre out-of-phase bass and report the level lost."
+about = ["vinyl", "width"]
+who = "Mandy Parnell"
+source = "https://www.redbullmusicacademy.com/lectures/mandy-parnell/"
+sure = "yes"
+
+[[fact]]
+says = "Sharp, poorly controlled snares and uncontrolled top end are trouble at the lathe; she de-esses or tames the top first."
+use = "For vinyl, flag hard snare transients and bright esses together."
+about = ["vinyl"]
+who = "Mandy Parnell"
+source = "https://www.redbullmusicacademy.com/lectures/mandy-parnell/"
+sure = "yes"
+
+[[fact]]
+says = "Parnell plays the whole album before touching anything, sometimes six or seven times before picking an approach (1 to 7 full plays)."
+use = "Analyse every track of an album before choosing settings for the first one."
+about = ["album", "process"]
+who = "Mandy Parnell"
+source = "https://musictech.com/features/mandy-parnell-interview/"
+sure = "yes"
+
+[[fact]]
+says = "Stuart Hawkes sets the last limiter early, so that EQ and compression are judged through it."
+use = "Audition EQ and compression with the final limiter already running at target level."
+about = ["chain", "process"]
+who = "Stuart Hawkes"
+source = "https://www.musicradar.com/how-to/watch-a-track-being-mastered-by-a-pro-from-start-to-finish"
+sure = "yes"
+
+[[fact]]
+says = "In a filmed session Hawkes ran about 6 dB of gain reduction on a hardware L2."
+about = ["loud genres", "limiting"]
+who = "Stuart Hawkes"
+source = "https://www.musicradar.com/how-to/watch-a-track-being-mastered-by-a-pro-from-start-to-finish"
+sure = "disputed"
+
+[[fact]]
+says = "He put the air boost near 10 kHz and split it over two EQs: about 3 dB on one and 1 dB on another."
+use = "For a clearly dull mix, up to 4 dB around 10 kHz is defensible, split into smaller parts, with an ess check after."
+about = ["dull mix"]
+who = "Stuart Hawkes"
+source = "https://www.musicradar.com/how-to/watch-a-track-being-mastered-by-a-pro-from-start-to-finish"
+sure = "yes"
+
+[[fact]]
+says = "The last job is the edges: clean start and end, hiss removed, abrupt endings smoothed."
+use = "Check for hiss before the first note and for a chopped tail; fix both before delivery."
+about = ["fades", "heads and tails"]
+who = "Stuart Hawkes"
+source = "https://www.musicradar.com/how-to/watch-a-track-being-mastered-by-a-pro-from-start-to-finish"
+sure = "yes"
+
+[[fact]]
+says = "Evren Goknar recommends just 1 to 2 dB of brickwall limiting."
+about = ["limiting"]
+who = "Evren Goknar"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Goknar says expanders are rarely useful in mastering and gates have no practical use there."
+use = "Don't offer gating on a stereo mix."
+about = ["dynamics"]
+who = "Evren Goknar"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "For dance music, Jesse Skeens keeps mastering compression to 0.5 to 1 dB of reduction, at 1.15:1 to 2:1, with release around 150 to 500 ms so it lets go before the next kick."
+use = "For kick-driven music, set release so gain recovers before the next kick; cap reduction near 1 dB."
+about = ["dance", "edm"]
+who = "Jesse Skeens"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Skeens treats 2 to 3 dB as the most an EQ boost should be in mastering. Needing more means going back to the mix."
+use = "If a band needs more than 3 dB to reach a sensible balance, ask for a mix change instead."
+about = ["eq", "send back"]
+who = "Jesse Skeens"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "He uses gentle high-pass slopes of 6 to 18 dB per octave and avoids extreme ones such as 96 dB per octave at 30 Hz. The sides can lose low end below about 100 Hz."
+about = ["dance", "low end"]
+who = "Jesse Skeens"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Worked example: a ringing kick near 160 Hz got a 2 to 3 dB cut at Q 3."
+use = "For a single ringing low note, use a cut of 2 to 3 dB at Q about 3, not a broad low cut."
+about = ["dance", "boomy"]
+who = "Jesse Skeens"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Mark Mynett's metal chapter rolls off below 40 Hz, moves the high-pass to 55 Hz or more if the lows pulse, and treats 55 to 125 Hz as where the weight lives."
+use = "If energy under 40 Hz pumps the limiter in heavy music, raise the high-pass towards 55 Hz and protect 55 to 125 Hz."
+about = ["metal", "low end"]
+who = "Mark Mynett"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "One example pairs a high-pass at 60 Hz with a low shelf of only half a dB at 88 Hz, giving a flat-topped lift."
+use = "When cutting sub-bass, give back a small lift just above the cut-off so the song doesn't feel lighter."
+about = ["metal", "low end"]
+who = "Mark Mynett"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "The low boost should follow tempo: 65 to 90 Hz for slow songs, 85 to 130 Hz for fast ones, as a wide bell with Q of about 0.6 to 0.9."
+use = "If adding low weight, pick the centre from tempo and kick rate."
+about = ["metal", "rock", "thin"]
+who = "Mark Mynett"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Mud in heavy mixes usually sits at 200 to 550 Hz, most often near 230 Hz and sometimes near 150. Closer to 550 Hz it turns nasal, and 550 Hz to 1 kHz turns honky."
+use = "For mud, search 200 to 550 Hz starting at 230 Hz; expect the top to seem brighter after the cut, so do this before any treble boost."
+about = ["muddy", "metal"]
+who = "Mark Mynett"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Steps of half a dB or less count; 1 to 2 dB is occasional; more means the mix is at fault. Broad moves use Q under 1, narrow repairs Q over 5 (0.5 dB steps; 1-2 dB occasional; Q<1 broad, Q>5 surgical)."
+use = "Two EQ modes: tone (Q under 1, up to 2 dB) and repair (Q over 5)."
+about = ["eq"]
+who = "Mark Mynett"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Brightness comes from a broad bell at 6 to 12 kHz, air from 10 to 14 kHz. Boosts at 10 to 17 kHz can turn to fizz, esses live at 6 to 9 kHz, and harshness tends to pile up at 1.5 to 5 kHz and 7 to 8 kHz."
+use = "Map 'harsh' to 1.5-5 kHz first, then 7-8 kHz; map 'dull' to a wide bell at 6-12 kHz."
+about = ["dull", "harsh", "sibilant"]
+who = "Mark Mynett"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Metal bus compression in his chapter: a transparent version at 1.3:1 to 2.5:1 with a low threshold and soft knee, or a firmer one at 3:1 (never past 4:1). Attack 20 to 30 ms, release from about 100 ms, 4 to 5 dB of reduction, or 2 to 3 dB on delicate mixes."
+use = "Metal may take 2 to 5 dB of bus compression; keep attack at 20 ms or longer."
+about = ["metal"]
+who = "Mark Mynett"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "disputed"
+
+[[fact]]
+says = "He keeps limiting to 3 to 4 dB and prefers two limiters doing about 4 dB each to one doing 8."
+use = "If more than 4 dB of limiting is requested, split it over two stages."
+about = ["metal", "limiting"]
+who = "Mark Mynett"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Bass below about 70 Hz should be centred."
+use = "Offer a mono-below corner of 70 Hz for non-vinyl masters when low-end correlation is poor."
+about = ["low end", "width"]
+who = "Mark Mynett"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Fades belong after processing: render without them, then apply them to the finished file."
+use = "Apply fades after the limiter, so the fade doesn't change how compression and limiting behave."
+about = ["fades"]
+who = "Mark Mynett"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Jens Bogren hardly limits; he prefers soft clipping or pushing a good converter."
+use = "For loud metal, try soft clipping of short peaks before adding limiter reduction."
+about = ["metal", "loudness"]
+who = "Jens Bogren"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "disputed"
+
+[[fact]]
+says = "Bogren finds multiband compression overused and keeps it for rescues."
+use = "Multiband only when one band misbehaves over time and a static EQ can't fix it."
+about = ["dynamics"]
+who = "Jens Bogren"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "disputed"
+
+[[fact]]
+says = "Bogren puts EQ before the compressor, except when he's adding low end, which goes after."
+use = "Cuts before the compressor, low-end boosts after it."
+about = ["chain"]
+who = "Jens Bogren"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Maor Appelbaum cleans up with EQ first, keeps the problem range out of the compressor's detector, then puts tone back with EQ afterwards."
+about = ["chain"]
+who = "Maor Appelbaum"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "He finds bells easier to control than shelves, since shelves on top can go brittle."
+use = "For added brightness, prefer a wide bell to a shelf when the mix is already edgy above 10 kHz."
+about = ["eq", "dull"]
+who = "Maor Appelbaum"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Appelbaum says a longer compressor release can make a track feel heavier."
+use = "If asked for 'heavier', try a longer release before more bass."
+about = ["metal", "dynamics"]
+who = "Maor Appelbaum"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Andy Sneap uses mid/side for three things: bring the vocal forward, add top to the sides for width, or push lows in the middle."
+use = "Vocal low: small mid-channel lift. Narrow: small top lift on the sides. Weak kick: low lift on the mid only."
+about = ["mid/side", "vocal too quiet", "narrow"]
+who = "Andy Sneap"
+source = "https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Chris Gehringer pushes level until he hears distortion, then backs off slightly, and adds nothing to mixes that arrive already crushed."
+use = "Find the level where distortion measures start rising, then stop below it. If the mix arrives crushed, add no level."
+about = ["loudness", "over-limited mix"]
+who = "Chris Gehringer"
+source = "https://www.soundonsound.com/people/chris-gehringer-sterling-sound"
+sure = "yes"
+
+[[fact]]
+says = "On albums with many producers, he picks the best-sounding mix and brings the rest to it, then listens to the whole album and may redo one song."
+use = "Choose one anchor track, match the others to it, then re-check the anchor against the full running order."
+about = ["album"]
+who = "Chris Gehringer"
+source = "https://www.soundonsound.com/people/chris-gehringer-sterling-sound"
+sure = "yes"
+
+[[fact]]
+says = "He works at a very low listening level because loud playback tires the ears and hides detail."
+use = "When a listen is needed, tell the musician to keep it quiet, at one fixed level."
+about = ["monitoring"]
+who = "Chris Gehringer"
+source = "https://www.soundonsound.com/people/chris-gehringer-sterling-sound"
+sure = "disputed"
+
+[[fact]]
+says = "Dave Kutch uses a dynamic, frequency-aware tool rather than a fixed notch on bass notes that ring at about 140, 220 and 300 Hz, because a notch also hits the vocal and snare."
+use = "If single bass notes stick out at 140 to 300 Hz, use dynamic EQ on those notes, not a static cut."
+about = ["boomy", "hip-hop", "r&b"]
+who = "Dave Kutch"
+source = "https://www.sonnox.com/artists/dave-kutch"
+sure = "yes"
+
+[[fact]]
+says = "If the vocal sounds squeezed or the mix pumps, Kutch changes the limiter's release before anything else."
+use = "On pumping, adjust release first, then reduce drive."
+about = ["pumping", "limiting"]
+who = "Dave Kutch"
+source = "https://www.sonnox.com/artists/dave-kutch"
+sure = "yes"
+
+[[fact]]
+says = "About half of his total compression is done in plug-ins before the signal leaves for the analog chain (about 50 percent)."
+use = "Spread dynamic control over stages; no single stage should do all of it."
+about = ["chain"]
+who = "Dave Kutch"
+source = "https://www.sonnox.com/artists/dave-kutch"
+sure = "yes"
+
+[[fact]]
+says = "Matt Colton starts electronic masters with very fast limiter timing (0.05 ms attack and release), hard knee, enhancement about 15 percent and output at -0.6 dB."
+use = "For electronic music, start with fast, hard limiting and a ceiling near -0.6; re-check true peak."
+about = ["electronic", "limiting"]
+who = "Matt Colton"
+source = "https://www.sonnox.com/artists/matt-colton"
+sure = "yes"
+
+[[fact]]
+says = "For rock and metal he goes the other way: slower attack and release and a softer knee."
+use = "Limiter defaults depend on genre: fast and hard for electronic, slower and soft-kneed for rock."
+about = ["rock", "metal", "limiting"]
+who = "Matt Colton"
+source = "https://www.sonnox.com/artists/matt-colton"
+sure = "yes"
+
+[[fact]]
+says = "When a mix arrives quiet but over-compressed, Colton uses harmonic density (Oxford Inflator) to add weight instead of more compression."
+use = "If density is high and level low, use saturation, not compression, to add body."
+about = ["over-compressed mix", "thin"]
+who = "Matt Colton"
+source = "https://www.sonnox.com/artists/matt-colton"
+sure = "yes"
+
+[[fact]]
+says = "Colin Leonard's EQ moves are often about half a dB, and add up (0.5 dB)."
+about = ["eq"]
+who = "Colin Leonard"
+source = "https://www.musicconnection.com/crosstalk-with-colin-leonard/"
+sure = "yes"
+
+[[fact]]
+says = "Leonard's common complaint about incoming mixes is distortion from several stacked clippers."
+use = "Detect flat tops in the mix; if found, ask whether clippers on the master bus or drum bus can come off."
+about = ["incoming mix", "over-limited mix"]
+who = "Colin Leonard"
+source = "https://www.musicconnection.com/crosstalk-with-colin-leonard/"
+sure = "yes"
+
+[[fact]]
+says = "Heba Kadry works in moves as small as a quarter of a dB (0.25 dB)."
+use = "Offer 0.25 dB EQ resolution for final refinement."
+about = ["eq"]
+who = "Heba Kadry"
+source = "https://www.magix.com/us/magazine/music/heba-kadry/"
+sure = "yes"
+
+[[fact]]
+says = "Kadry treats each ess separately, with its own threshold and frequency, and dislikes one de-esser across the whole mix. Esses sit around 6 to 8 kHz; T and CH sounds sit lower."
+use = "De-ess only the detected ess events, each with its own depth; don't run it across the song."
+about = ["sibilant"]
+who = "Heba Kadry"
+source = "https://www.magix.com/us/magazine/music/heba-kadry/"
+sure = "yes"
+
+[[fact]]
+says = "She'll EQ one section only, for example a lift near 500 Hz for guitars in the choruses."
+use = "Allow per-section EQ when the tone changes between sections."
+about = ["automation", "eq"]
+who = "Heba Kadry"
+source = "https://www.magix.com/us/magazine/music/heba-kadry/"
+sure = "yes"
+
+[[fact]]
+says = "Kadry sets no LUFS target for any project."
+use = "Loudness is a result to report; pick it from the music and the format."
+about = ["loudness"]
+who = "Heba Kadry"
+source = "https://www.magix.com/us/magazine/music/heba-kadry/"
+sure = "yes"
+
+[[fact]]
+says = "If the digital master is very loud she makes a second one for vinyl, because heavily limited audio cuts poorly."
+use = "If the digital master is heavily limited, render a separate vinyl master with less limiting."
+about = ["vinyl"]
+who = "Heba Kadry"
+source = "https://www.magix.com/us/magazine/music/heba-kadry/"
+sure = "yes"
+
+[[fact]]
+says = "At Lurssen Mastering, tone and compression happen in analog and only a light digital brickwall limiter follows, so the converter isn't pushed."
+use = "Shape first, limit last and lightly."
+about = ["chain", "limiting"]
+who = "Reuben Cohen"
+source = "https://www.christiancummings.com/after-the-session-podcast/reuben-cohen-mastering-engineer-ats-transcipt/"
+sure = "yes"
+
+[[fact]]
+says = "Reuben Cohen sees a need for mid/side as a sign the mix has a fault."
+use = "If mid/side correction seems needed, first suggest a mix fix."
+about = ["mid/side", "send back"]
+who = "Reuben Cohen"
+source = "https://www.christiancummings.com/after-the-session-podcast/reuben-cohen-mastering-engineer-ats-transcipt/"
+sure = "disputed"
+
+[[fact]]
+says = "Cohen says the line into over-processing can be as thin as a tenth of a dB (0.1 dB)."
+use = "Refine final drive in 0.1 dB steps near the limit."
+about = ["loudness"]
+who = "Reuben Cohen"
+source = "https://www.christiancummings.com/after-the-session-podcast/reuben-cohen-mastering-engineer-ats-transcipt/"
+sure = "yes"
+
+[[fact]]
+says = "He uses less audible compression movement on hip-hop, EDM and pop, and more on sparse roots music that can use it."
+use = "Dense, programmed genres: little or no bus compression. Sparse acoustic bands: gentle compression is allowed to move."
+about = ["hip-hop", "edm", "pop", "americana"]
+who = "Reuben Cohen"
+source = "https://www.christiancummings.com/after-the-session-podcast/reuben-cohen-mastering-engineer-ats-transcipt/"
+sure = "yes"
+
+[[fact]]
+says = "Cohen monitors on the loud side so that he doesn't over-compress, at two marked volume positions."
+use = "Fixed listening levels matter more than which level; keep every comparison at the same one."
+about = ["monitoring"]
+who = "Reuben Cohen"
+source = "https://www.christiancummings.com/after-the-session-podcast/reuben-cohen-mastering-engineer-ats-transcipt/"
+sure = "disputed"
+
+[[fact]]
+says = "Joe LaPorta says loud masters that lose their low mids turn brittle and tiring; loud is fine while groove and low end survive."
+use = "When raising loudness, watch 120 to 500 Hz relative to 2 to 6 kHz; if it falls, back off or restore it."
+about = ["loudness"]
+who = "Joe LaPorta"
+source = "https://www.musicradar.com/news/joe-laporta-mastering-engineer-bowie"
+sure = "yes"
+
+[[fact]]
+says = "He finds that how loud a song can go depends on its mix balance, so he stops when the music suffers even if other records are louder."
+use = "Set a per-song loudness ceiling from the mix, not from the genre."
+about = ["loudness"]
+who = "Joe LaPorta"
+source = "https://www.musicradar.com/news/joe-laporta-mastering-engineer-bowie"
+sure = "yes"
+
+[[fact]]
+says = "Pete Lyman uses an analog limiter early in the chain, only to catch peaks."
+use = "A light peak catcher at the front lets later stages work more evenly."
+about = ["chain", "limiting"]
+who = "Pete Lyman"
+source = "https://www.mixonline.com/recording/mastering-in-the-moment"
+sure = "yes"
+
+[[fact]]
+says = "On reissues Dave Cooley prefers careful volume rides over compressors for passages that are too loud or quiet."
+use = "For section level problems use gain automation, not compression."
+about = ["remaster", "dynamics"]
+who = "Dave Cooley"
+source = "https://www.mixonline.com/recording/mastering-in-the-moment"
+sure = "yes"
+
+[[fact]]
+says = "Piper Payne runs different processing on verses and choruses when they need it."
+use = "Support separate settings per section."
+about = ["automation"]
+who = "Piper Payne"
+source = "https://www.mixonline.com/recording/mastering-in-the-moment"
+sure = "yes"
+
+[[fact]]
+says = "Bob Katz's book gives typical mastering compression as attack 30 to 300 ms (about 100 on average), release 50 to 500 ms (150 to 250 on average), ratio 1.5:1 to 2:1, threshold -20 to -10 dB."
+about = ["dynamics"]
+who = "Bob Katz, quoted in MIT course notes 2016"
+source = "https://ocw.mit.edu/courses/21m-380-music-and-technology-recording-techniques-and-audio-production-fall-2016/c37401b0efe6898d42b4f1345b4b455f_MIT21M_380F16_ses25_note.pdf"
+sure = "yes"
+
+[[fact]]
+says = "For near-invisible control he describes ratios of about 1.01:1 to 1.1:1 with a threshold down at -40 to -30 dB, so the compressor works on nearly the whole signal."
+about = ["dynamics", "acoustic"]
+who = "Bob Katz, quoted in MIT course notes 2016"
+source = "https://ocw.mit.edu/courses/21m-380-music-and-technology-recording-techniques-and-audio-production-fall-2016/c37401b0efe6898d42b4f1345b4b455f_MIT21M_380F16_ses25_note.pdf"
+sure = "likely"
+
+[[fact]]
+says = "Barry Diament won't compress or limit whole mixes for level; he keeps peaks just under full scale and leaves loudness to the listener's volume knob."
+use = "Offer a 'no limiting' master: peak just below the ceiling and nothing else."
+about = ["audiophile", "loudness"]
+who = "Barry Diament"
+source = "https://www.barrydiamentaudio.com/loudness.htm"
+sure = "disputed"
+
+[[fact]]
+says = "His arithmetic: with peaks at full scale and the average at -20, every 3 dB of extra average level costs 3 dB of peak-to-average range (1 dB louder = 1 dB less crest)."
+use = "Tell the musician the crest cost of each dB of loudness in plain numbers."
+about = ["loudness"]
+who = "Barry Diament"
+source = "https://www.barrydiamentaudio.com/loudness.htm"
+sure = "yes"
+
+[[fact]]
+says = "Steve Hoffman would rather have a dull master that a listener can brighten than a harsh one, since harsh EQ is hard to undo."
+use = "When uncertain about top end, err on the dark side by 0.5 to 1 dB."
+about = ["eq", "harsh"]
+who = "Steve Hoffman"
+source = "https://dhinterviews.stevehoffman.tv/HoffSound.htm"
+sure = "yes"
+
+[[fact]]
+says = "Hoffman protects 90 to 250 Hz, which others often thin out, because it's the natural warmth of bass and acoustic instruments."
+use = "Before cutting 90 to 250 Hz for mud, check that the song isn't already thin in the 120 to 500 band; prefer narrower cuts above 200 Hz."
+about = ["muddy", "acoustic", "remaster"]
+who = "Steve Hoffman"
+source = "https://dhinterviews.stevehoffman.tv/HoffSound.htm"
+sure = "disputed"
+
+[[fact]]
+says = "He masters at a comfortable volume and then checks for a minute or two loud; it has to work at both."
+use = "When asking for a listen, ask for one normal and one loud pass of a minute, not more."
+about = ["monitoring"]
+who = "Steve Hoffman"
+source = "https://dhinterviews.stevehoffman.tv/HoffSound.htm"
+sure = "yes"
+
+[[fact]]
+says = "Miles Showell won't cut from a heavily limited CD master and avoids heavy compression on transfers."
+use = "Refuse to make a vinyl master from an already-limited master; ask for the mix."
+about = ["vinyl"]
+who = "Miles Showell"
+source = "https://superdeluxeedition.com/feature/abbey-road-engineer-explains-why-half-speed-mastering-produces-great-vinyl/"
+sure = "yes"
+
+[[fact]]
+says = "Brad Blackwood is fine with bus compression at 2:1 or 4:1 for sound, but not with limiting for level."
+use = "Don't ask for bus compression to come off; do ask for the limiter to come off."
+about = ["incoming mix"]
+who = "Brad Blackwood"
+source = "https://www.digido.com/portfolio-item/mastering-engineers-discuss-compression-and-mixing/"
+sure = "yes"
+
+[[fact]]
+says = "Bob Katz and Dennis Whitney take the opposite view on the mix bus: ride faders and leave the compressor out."
+use = "Treat mix-bus compression as a matter of style, not a fault."
+about = ["incoming mix"]
+who = "Bob Katz; Dennis Whitney"
+source = "https://www.digido.com/portfolio-item/mastering-engineers-discuss-compression-and-mixing/"
+sure = "disputed"
+
+[[fact]]
+says = "Ronny Morris notes that a bus compressor lets the kick pump everything else; a longer release suits low end and a shorter one suits transients."
+about = ["pumping"]
+who = "Ronny Morris"
+source = "https://www.digido.com/portfolio-item/mastering-engineers-discuss-compression-and-mixing/"
+sure = "yes"
+
+[[fact]]
+says = "Randy Merrill relies on limiting more than compression, keeps several limiters, and picks one per song. He gives no fixed amount because every mix arrives at a different level."
+use = "Offer more than one limiter character and choose per song; don't fix a reduction amount before measuring the mix."
+about = ["limiting", "pop"]
+who = "Randy Merrill"
+source = "https://community.mwtm.com/t/gain-reduction-of-compression-and-limiting/3472/2"
+sure = "yes"
+
+[[fact]]
+says = "Bob Katz says fast, high-ratio peak limiting of about 1 to 3 dB can be close to inaudible."
+use = "Treat 3 dB as the top of transparent limiting; past it, tell the musician it may be heard."
+about = ["limiting"]
+who = "Bob Katz"
+source = "https://www.digido.com/ufaqs/compression-much-gain-reduction-use-pumping-avoid-limiting-versus-compression/"
+sure = "yes"
+
+[[fact]]
+says = "Katz warns that on a whole mix only 2 or 3 dB of compression is often enough to hear pumping, and a poor unit can do harm at 1 dB, while a solo vocal may take 6 dB unnoticed."
+use = "Check for pumping as soon as mix compression passes 2 dB."
+about = ["dynamics", "pumping"]
+who = "Bob Katz"
+source = "https://www.digido.com/ufaqs/compression-much-gain-reduction-use-pumping-avoid-limiting-versus-compression/"
+sure = "yes"
+
+[[fact]]
+says = "Katz's choice: limit when you want level without a change of sound, compress when you want the sound itself to change."
+use = "If the request is 'louder', use the limiter. If it's 'glue' or 'thicker', use the compressor."
+about = ["dynamics", "loudness"]
+who = "Bob Katz"
+source = "https://www.digido.com/ufaqs/compression-much-gain-reduction-use-pumping-avoid-limiting-versus-compression/"
+sure = "yes"
+
+[[fact]]
+says = "A noisy recording limits how much compression is safe, because hiss makes breathing audible."
+use = "If the noise floor is high, allow less compression and use slower release."
+about = ["dynamics", "noise"]
+who = "Bob Katz"
+source = "https://www.digido.com/ufaqs/compression-much-gain-reduction-use-pumping-avoid-limiting-versus-compression/"
+sure = "likely"
+
+[[fact]]
+says = "John Cuniberti finds two seconds between songs right most of the time, and three when the mood changes, such as a heavy song into a ballad (2 s; 3 s on a mood change)."
+about = ["album", "spacing"]
+who = "John Cuniberti"
+source = "https://tapeop.com/interviews/bonus/mastering-john-cuniberti"
+sure = "yes"
+
+[[fact]]
+says = "He sometimes times the next song's entry by counting about two bars of the last one (about 2 bars)."
+use = "Offer a musical gap: two bars at the outgoing song's tempo."
+about = ["album", "spacing"]
+who = "John Cuniberti"
+source = "https://tapeop.com/interviews/bonus/mastering-john-cuniberti"
+sure = "yes"
+
+[[fact]]
+says = "When a track is too quiet beside its neighbours Cuniberti adds limiting 1 dB at a time. When it is too loud he goes back to the source and limits less, instead of turning the finished one down."
+use = "Raise a quiet track in 1 dB limiter steps. For a loud one, re-render with less limiting."
+about = ["album", "limiting"]
+who = "John Cuniberti"
+source = "https://tapeop.com/interviews/bonus/mastering-john-cuniberti"
+sure = "yes"
+
+[[fact]]
+says = "Cuniberti rarely masters projects he recorded or mixed, because he is too close to them."
+use = "When the musician mixed it alone, lean on measurements and references more than on their first impression."
+about = ["process"]
+who = "John Cuniberti"
+source = "https://tapeop.com/interviews/bonus/mastering-john-cuniberti"
+sure = "yes"
+
+[[fact]]
+says = "Scott Hull says harsh esses can force a vinyl cut down by as much as 10 dB."
+use = "On vinyl masters, report esses as lost level: fix them before chasing loudness."
+about = ["vinyl", "sibilant"]
+who = "Scott Hull"
+source = "https://tapeop.com/interviews/113/scott-hull"
+sure = "yes"
+
+[[fact]]
+says = "Hull puts a slower song with lightly compressed drums around track four or five, where the groove is worst. Highs hold up for the first 60 to 70 percent of a side and drop faster after that (last 30-40 percent of the side)."
+use = "Warn if a bright, dense song sits in the last third of a vinyl side; suggest a calmer one there."
+about = ["vinyl", "album"]
+who = "Scott Hull"
+source = "https://tapeop.com/interviews/113/scott-hull"
+sure = "yes"
+
+[[fact]]
+says = "Emily Lazar names a resonance build-up near 350 Hz as a mix fault that hurts the master, and asks the client to cut it."
+use = "If a peak near 350 Hz stands out, suggest cutting it in the mix before treating the master."
+about = ["muddy", "send back"]
+who = "Emily Lazar"
+source = "https://www.soundonsound.com/people/emily-lazar"
+sure = "yes"
+
+[[fact]]
+says = "Lazar asks for stems or the mix session when a fault can't be fixed without hurting its neighbours, such as harsh vocal effects or drums whose repair damages the bass."
+use = "If a fix in one band moves an instrument that was fine, stop and ask for stems or a mix change."
+about = ["send back", "harsh"]
+who = "Emily Lazar"
+source = "https://www.soundonsound.com/people/emily-lazar"
+sure = "yes"
+
+[[fact]]
+says = "Before working, Lazar asks about intent, context and audience, and talks about feeling before frequencies."
+use = "Ask what the song should feel like and who it's for; never ask the musician for frequencies."
+about = ["client questions"]
+who = "Emily Lazar"
+source = "https://www.soundonsound.com/people/emily-lazar"
+sure = "yes"
+
+[[fact]]
+says = "When a mix is too loud or flat on arrival, she suggests lifting the choruses or restoring dynamics in the mix."
+use = "If verse and chorus measure within about 1 LU, suggest a chorus lift in the mix."
+about = ["over-limited mix", "send back"]
+who = "Emily Lazar"
+source = "https://www.soundonsound.com/people/emily-lazar"
+sure = "yes"
+
+[[fact]]
+says = "Lazar checks on large and small speakers, wired and wireless earbuds, and home smart speakers."
+use = "Simulate small-speaker, earbud and smart-speaker playback in the checks, so the musician needn't."
+about = ["monitoring"]
+who = "Emily Lazar"
+source = "https://www.soundonsound.com/people/emily-lazar"
+sure = "yes"
+
+[[fact]]
+says = "Ian Stewart leaves at least 200 ms before a song starts and puts short fades on both ends of every file to avoid clicks."
+use = "Pad at least 200 ms of clean lead-in and apply tiny edge fades to every file."
+about = ["heads and tails", "delivery"]
+who = "Ian Stewart"
+source = "https://www.izotope.com/en/learn/how-to-master-an-album"
+sure = "yes"
+
+[[fact]]
+says = "He sets a gap only after hearing the last 30 to 60 seconds of the outgoing song."
+use = "If a gap needs a listen, play the last 30 s of one song into the first seconds of the next, not whole songs."
+about = ["album", "spacing"]
+who = "Ian Stewart"
+source = "https://www.izotope.com/en/learn/how-to-master-an-album"
+sure = "yes"
+
+[[fact]]
+says = "Stewart starts an album with the best-sounding, least limited or most typical mix, never an interlude, then checks each song against the one before it."
+use = "Pick the anchor by least limiting and most typical tone; skip interludes; compare neighbours in order."
+about = ["album"]
+who = "Ian Stewart"
+source = "https://www.izotope.com/en/learn/how-to-master-an-album"
+sure = "yes"
+
+[[fact]]
+says = "Toru Kotetsu says a mix limited into a solid block is already distorted and turning it down won't help, so he asks mixers to leave the level alone."
+use = "Lowering a crushed mix doesn't repair it; ask for the unlimited version."
+about = ["over-limited mix"]
+who = "Toru Kotetsu"
+source = "https://www.snrec.jp/entry/ex/interview/kotetsu-toru"
+sure = "yes"
+
+[[fact]]
+says = "On a 42-song box spanning years he set EQ song by song and did not force one sound across eras."
+use = "For compilations, match loudness but let tone differ by era."
+about = ["compilation", "album"]
+who = "Toru Kotetsu"
+source = "https://www.snrec.jp/entry/ex/interview/kotetsu-toru"
+sure = "yes"
+
+[[fact]]
+says = "Bob Katz leaves a longer gap after a slow song and a shorter one between fast songs, so the pulse carries."
+use = "Scale the gap with tempo: longer after slow songs, shorter between fast ones."
+about = ["album", "spacing"]
+who = "Bob Katz"
+source = "https://tapeop.com/interviews/116/bob-katz-bonus"
+sure = "yes"
+
+[[fact]]
+says = "Katz checks gaps in a quiet room and in noise, because the surroundings change how long a gap seems."
+use = "Measure gaps from where the tail drops below about -50 dB, not from the last sample, and say that a noisy room changes the feel."
+about = ["album", "spacing", "monitoring"]
+who = "Bob Katz"
+source = "https://tapeop.com/interviews/116/bob-katz-bonus"
+sure = "yes"
+
+[[fact]]
+says = "Katz asks for at least one second of spare audio before and after each song, and prefers two or three (1 s minimum, 2-3 s preferred)."
+use = "If a mix starts or ends with under 1 s of room and the tail is still audible, ask for a new export."
+about = ["incoming mix", "heads and tails"]
+who = "Bob Katz"
+source = "https://tapeop.com/interviews/116/bob-katz-bonus"
+sure = "yes"
+
+[[fact]]
+says = "Katz's pop masters usually land near -14 LUFS, some lower and a few higher; he follows no fixed rule."
+use = "Offer about -14 LUFS as the dynamic choice for pop, not as a target."
+about = ["pop", "loudness"]
+who = "Bob Katz"
+source = "https://tapeop.com/interviews/116/bob-katz-bonus"
+sure = "yes"
+
+[[fact]]
+says = "Katz calibrates each speaker to 83 dB SPL with pink noise and moves the monitor by only about 3 dB between genres."
+use = "Ask for one fixed listening level and keep it for the whole job."
+about = ["monitoring"]
+who = "Bob Katz"
+source = "https://tapeop.com/interviews/116/bob-katz-bonus"
+sure = "yes"
+
+[[fact]]
+says = "Katz says heavier compression makes a record duller, because it softens the transients that carry the top end."
+use = "After heavy compression, re-measure above 6 kHz; a dull result may need less compression, not more treble."
+about = ["dynamics", "dull"]
+who = "Bob Katz"
+source = "https://tapeop.com/interviews/116/bob-katz-bonus"
+sure = "disputed"
+
+[[fact]]
+says = "Katz asks clients to send one song for review before they finish mixing the album."
+use = "For an album, analyse the first finished mix early and pass on faults that will repeat."
+about = ["send back", "album"]
+who = "Bob Katz"
+source = "https://tapeop.com/interviews/116/bob-katz-bonus"
+sure = "yes"
+
+[[fact]]
+says = "When a band's bass balance couldn't be fixed from the stereo mix, Katz asked for a few stems with vocal and bass apart from the band."
+use = "If kick and bass need opposite moves, ask for bass, vocal and band stems."
+about = ["send back", "boomy"]
+who = "Bob Katz"
+source = "https://tapeop.com/interviews/116/bob-katz-bonus"
+sure = "likely"
+
+[[fact]]
+says = "Bob Ludwig asks for kick and bass in the centre and a mono check before delivery, since mono cancellation can't be repaired in mastering."
+use = "If the mono sum loses a part, report it as a mix fault; don't try to master around it."
+about = ["incoming mix", "width"]
+who = "Bob Ludwig"
+source = "https://tapeop.com/tutorials/68/mastering-focus"
+sure = "yes"
+
+[[fact]]
+says = "Ludwig wants P pops, mouth noise and strong esses fixed on the vocal track before mixing."
+use = "If a pop or ess is strong enough to need more than a light touch, ask for a fix on the vocal track."
+about = ["sibilant", "send back"]
+who = "Bob Ludwig"
+source = "https://tapeop.com/tutorials/68/mastering-focus"
+sure = "yes"
+
+[[fact]]
+says = "Greg Calbi's main complaint about home mixes is too much sub-bass, which leaves the midrange thin and the record weak."
+use = "If a mix has high energy below 120 Hz and low 500-2000 Hz, cut the sub first; don't boost mids first."
+about = ["boomy", "thin", "home mixes"]
+who = "Greg Calbi"
+source = "https://tapeop.com/tutorials/68/mastering-focus"
+sure = "yes"
+
+[[fact]]
+says = "Calbi would rather turn the whole record down than limit uncontrolled vocal peaks hard, and prefers them fixed in the mix."
+use = "If the limiter is driven mainly by vocal peaks, lower the target or ask for vocal rides."
+about = ["limiting", "vocal too loud"]
+who = "Greg Calbi"
+source = "https://tapeop.com/tutorials/68/mastering-focus"
+sure = "yes"
+
+[[fact]]
+says = "Calbi finds the area below 200 Hz the least reliable part of home mixes: too much kick, or bass set low because the speakers exaggerate it."
+use = "Put most checking effort below 200 Hz on home mixes, and trust references over the musician's room."
+about = ["low end", "home mixes"]
+who = "Greg Calbi"
+source = "https://en.audiofanzine.com/mastering/editorial/articles/masterfully-done.html"
+sure = "yes"
+
+[[fact]]
+says = "Calbi asks for a remix only when a fault is plain and not a matter of taste, for example a vocal that is far too loud."
+use = "Send back for measurable faults only; describe matters of taste as options."
+about = ["send back", "vocal too loud"]
+who = "Greg Calbi"
+source = "https://en.audiofanzine.com/mastering/editorial/articles/masterfully-done.html"
+sure = "yes"
+
+[[fact]]
+says = "Calbi warns that distorted vocals and grainy guitars sound more distorted after mastering, because mastering exposes detail."
+use = "If the mix already distorts, warn before adding treble or level that it will become more obvious."
+about = ["harsh", "distorted mix"]
+who = "Greg Calbi"
+source = "https://en.audiofanzine.com/mastering/editorial/articles/masterfully-done.html"
+sure = "yes"
+
+[[fact]]
+says = "Calbi says clients turn down masters that are only loud and masters that are only dynamic; they want both."
+use = "Report loudness and punch together and never offer one without the other's cost."
+about = ["loudness"]
+who = "Greg Calbi"
+source = "https://en.audiofanzine.com/mastering/editorial/articles/masterfully-done.html"
+sure = "yes"
+
+[[fact]]
+says = "For vinyl Calbi takes some of the digital master's processing away, and treats about 22 minutes a side as the limit."
+use = "Build the vinyl master by removing limiting and top, and warn past 22 minutes a side."
+about = ["vinyl"]
+who = "Greg Calbi"
+source = "https://en.audiofanzine.com/mastering/editorial/articles/masterfully-done.html"
+sure = "yes"
+
+[[fact]]
+says = "Calbi uses compression presets as quick samples of where a mix could go, then works from there."
+use = "Render a few contrasting compression sketches, measure them, and refine the best one."
+about = ["process", "dynamics"]
+who = "Greg Calbi"
+source = "https://www.izotope.com/en/learn/greg-calbi.html"
+sure = "yes"
+
+[[fact]]
+says = "He stops when no further move makes that mix any better."
+use = "Stop when the next candidate improves nothing measurable; don't keep adding stages."
+about = ["process"]
+who = "Greg Calbi"
+source = "https://www.izotope.com/en/learn/greg-calbi.html"
+sure = "yes"
+
+[[fact]]
+says = "Jeff Carroll suggests rolling off reverb and delay returns above roughly 2 to 3 kHz and filtering their lows, to prevent splashy esses and mud."
+use = "If esses smear into the sides, suggest darker reverb sends in the mix before de-essing the master."
+about = ["sibilant", "muddy", "send back"]
+who = "Jeff Carroll"
+source = "https://tapeop.com/tutorials/68/mastering-focus"
+sure = "yes"
+
+[[fact]]
+says = "Carroll asks for each ending twice, unfaded and faded, because processing alters the shape of a fade."
+use = "If a mix arrives with a fade, ask for an unfaded copy, copy the fade's shape and re-apply it after limiting."
+about = ["fades", "incoming mix"]
+who = "Jeff Carroll"
+source = "https://tapeop.com/tutorials/68/mastering-focus"
+sure = "yes"
+
+[[fact]]
+says = "Brent Lambert finds mixes peaking near -20 dBFS or lower too quiet, and sees no excuse for clipped ones."
+use = "Accept mixes peaking anywhere from about -20 to just under 0 dBFS; flag only what lies outside."
+about = ["incoming mix"]
+who = "Brent Lambert"
+source = "https://tapeop.com/tutorials/68/mastering-focus"
+sure = "likely"
+
+[[fact]]
+says = "Lambert warns that one bright part in a dark mix, such as cymbals, makes the whole very hard to balance."
+use = "If treble is low on average but spikes on cymbal hits, don't boost it broadly; ask for quieter cymbals."
+about = ["dull", "harsh", "send back"]
+who = "Brent Lambert"
+source = "https://tapeop.com/tutorials/68/mastering-focus"
+sure = "yes"
+
+[[fact]]
+says = "Lambert asks clients to listen on at least three systems, with headphones as a fourth, before sending notes (3 systems plus headphones)."
+use = "Gather one set of notes after several playback checks, not a note per listen."
+about = ["client questions", "monitoring"]
+who = "Brent Lambert"
+source = "https://tapeop.com/tutorials/68/mastering-focus"
+sure = "yes"
+
+[[fact]]
+says = "J.J. Golden asks for a rough running copy of the album as a guide to song spacing."
+use = "If the musician has a rough sequence, measure its gaps and use them."
+about = ["album", "spacing"]
+who = "J.J. Golden"
+source = "https://tapeop.com/tutorials/68/mastering-focus"
+sure = "yes"
+
+[[fact]]
+says = "John Dent uses about 1 dB of output limiting at times, after analog compression and limiting, and avoids leaning on a digital limiter."
+use = "Put earlier, gentler stages first so the last limiter needs about 1 dB."
+about = ["limiting"]
+who = "John Dent"
+source = "https://www.redbullmusicacademy.com/lectures/john-dent-extreme-makeover/"
+sure = "yes"
+
+[[fact]]
+says = "Dent often receives files 7 to 8 dB below where they'll end up."
+use = "Expect 6 to 8 dB of total gain on a healthy mix."
+about = ["incoming mix"]
+who = "John Dent"
+source = "https://www.redbullmusicacademy.com/lectures/john-dent-extreme-makeover/"
+sure = "yes"
+
+[[fact]]
+says = "Dent goes louder than he needs, then pulls back into a range that works; he thinks of level as a window."
+use = "Bracket the level: render above the likely point, find the first fault, step back."
+about = ["loudness"]
+who = "John Dent"
+source = "https://www.redbullmusicacademy.com/lectures/john-dent-extreme-makeover/"
+sure = "yes"
+
+[[fact]]
+says = "He says esses, hi-hats and kicks are the first things to break up when digital level is pushed."
+use = "Test distortion on esses, hats and kicks first when raising level."
+about = ["loudness", "limiting"]
+who = "John Dent"
+source = "https://www.redbullmusicacademy.com/lectures/john-dent-extreme-makeover/"
+sure = "yes"
+
+[[fact]]
+says = "Dent pairs a top-end lift with a de-esser, so the lift stays and the esses don't grow with it."
+use = "Whenever treble is boosted above 1 dB, re-check esses and hold them to their old level."
+about = ["dull", "sibilant"]
+who = "John Dent"
+source = "https://www.redbullmusicacademy.com/lectures/john-dent-extreme-makeover/"
+sure = "yes"
+
+[[fact]]
+says = "Dent asks for the limited version and the raw one, to see what the client has grown used to."
+use = "Ask for both: master the raw mix, measure the limited one as the loudness and tone reference."
+about = ["incoming mix", "client questions"]
+who = "John Dent"
+source = "https://www.redbullmusicacademy.com/lectures/john-dent-extreme-makeover/"
+sure = "yes"
+
+[[fact]]
+says = "Rick Essig compresses before EQ, since EQ first tends to cause more pumping."
+use = "If EQ boosts lows, place it after the compressor."
+about = ["chain"]
+who = "Rick Essig"
+source = "https://www.redbullmusicacademy.com/lectures/rick-essig-shake-the-room/"
+sure = "disputed"
+
+[[fact]]
+says = "Essig's order: filters and width, compressor, two EQs, de-esser, analog peak limiter, converter, digital limiter last (filter > comp > EQ > EQ > de-ess > peak limit > limiter)."
+use = "Reference order for the chain; de-ess after any treble boost."
+about = ["chain"]
+who = "Rick Essig"
+source = "https://www.redbullmusicacademy.com/lectures/rick-essig-shake-the-room/"
+sure = "yes"
+
+[[fact]]
+says = "When a mix arrives very hot Essig turns it down about 10 dB first and rebuilds from there."
+use = "Trim hot mixes before processing so EQ and saturation have headroom."
+about = ["over-limited mix"]
+who = "Rick Essig"
+source = "https://www.redbullmusicacademy.com/lectures/rick-essig-shake-the-room/"
+sure = "yes"
+
+[[fact]]
+says = "Essig often trims shrill top near 14 kHz straight away, and in general prefers cutting to boosting."
+use = "If energy near 14 kHz stands above its neighbours, try a small cut there; prefer a cut to a masking boost."
+about = ["harsh", "eq"]
+who = "Rick Essig"
+source = "https://www.redbullmusicacademy.com/lectures/rick-essig-shake-the-room/"
+sure = "yes"
+
+[[fact]]
+says = "On piano he looks for trouble between 600 and 1000 Hz."
+use = "On piano-led songs, check 600-1000 Hz for a honky build-up."
+about = ["piano", "harsh"]
+who = "Rick Essig"
+source = "https://www.redbullmusicacademy.com/lectures/rick-essig-shake-the-room/"
+sure = "likely"

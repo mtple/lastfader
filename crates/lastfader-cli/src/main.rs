@@ -48,6 +48,18 @@ enum Cmd {
         #[arg(long)]
         style: Option<String>,
     },
+    /// Look up what's known about a subject, with sources.
+    #[command(
+        after_help = "Examples:\n  lastfader facts vinyl bass --json\n  lastfader facts \"how much limiting do engineers use\" --json\n  lastfader facts motown\n\nIt covers how records were made and mastered since the 1920s, styles, formats, services, engineers' habits, and what people can hear."
+    )]
+    Facts {
+        /// A subject, a question, a decade, a style or an engineer.
+        #[arg(required = true)]
+        about: Vec<String>,
+        /// The most facts to show.
+        #[arg(long, default_value_t = 8)]
+        most: usize,
+    },
     /// Look up how a famous record sounds and how it was made.
     #[command(
         after_help = "Examples:\n  lastfader like \"come together\" --json\n  lastfader like --sounds \"dry, warm\" --json\n  lastfader like 70s --sounds hazy\n  lastfader like\n\nWithout a name, it lists every record it knows."
@@ -350,6 +362,26 @@ fn like(name: &str, sounds: Option<&str>) -> Result<Outcome> {
     Ok(Outcome { text, body, partial: false })
 }
 
+fn facts(about: &str, most: usize) -> Result<Outcome> {
+    let found = lastfader::facts::about(about, most)?;
+    let mut text = String::new();
+    for f in &found {
+        let sure = match f.sure.as_str() {
+            "yes" => "",
+            "disputed" => " Others disagree.",
+            _ => " Likely, not certain.",
+        };
+        text.push_str(&format!("{}{sure}\n", f.says));
+        if let Some(a) = &f.advice {
+            text.push_str(&format!("  Our advice: {a}\n"));
+        }
+        text.push_str(&format!("  {}, {}\n\n", f.who, f.source));
+    }
+    let note = "Sources were read in summary, so open one before relying on a number. The advice is ours.";
+    text.push_str(note);
+    Ok(Outcome { body: json!({ "facts": found, "note": note }), text, partial: false })
+}
+
 fn means(said: &str) -> Result<Outcome> {
     let found = lastfader::phrases::means(said)?;
     let mut text = String::new();
@@ -455,6 +487,7 @@ fn main() {
         Cmd::Analyze { input, reference, against, style } => {
             ("analyze", takes::analyze(input, reference.as_deref(), against.as_deref(), style.as_deref()))
         }
+        Cmd::Facts { about, most } => ("facts", facts(&about.join(" "), *most)),
         Cmd::Means { said } => ("means", means(&said.join(" "))),
         Cmd::Styles { name } => ("styles", styles(&name.join(" "))),
         Cmd::Like { name, sounds } => ("like", like(&name.join(" "), sounds.as_deref())),

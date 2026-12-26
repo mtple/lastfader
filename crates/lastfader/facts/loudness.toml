@@ -1,0 +1,74 @@
+# Measured loudness and peaks of released records.
+# From public sources, in our own words. See README.md in this folder.
+
+[[fact]]
+says = "New music released since 2010 in our sample has a median of about -9 LUFS, with the middle 80% from about -12.5 to -7.6 (-9.1 LUFS (2010s, 122 tracks, 9 releases); -9.0 LUFS (2020s, 43 tracks, 4 releases))."
+use = "If a finished master is outside -12.5 to -7.6 LUFS, say it is unusual for new releases. Don't call it wrong."
+about = ["streaming", "download", "pop", "hip-hop", "indie", "electronic"]
+who = "Our calculation from loudness.csv; the page is one of the releases used"
+source = "https://www.prostudiomasters.com/album/page/56542"
+sure = "likely"
+
+[[fact]]
+says = "Across 640 released tracks, DR and integrated loudness move together: LUFS is about -1.2 minus 1.22 times DR, give or take 1.8 (r = -0.90)."
+use = "If DR is more than about 3 below what the loudness predicts, warn that the track is flattened without being loud."
+about = ["all digital formats"]
+who = "Our calculation from loudness.csv; the page is one of the releases used"
+source = "https://www.prostudiomasters.com/album/page/39711"
+sure = "likely"
+
+[[fact]]
+says = "On 39 releases the gap between the loudest and quietest track has a median of 5.4 LU. The middle 80% run from 2.4 to 8.8 LU."
+use = "Don't match every album track to one LUFS value. Leave quiet songs quieter, and flag a spread over about 9 LU as unusual."
+about = ["albums"]
+who = "Our calculation from loudness.csv; the page is one of the releases used"
+source = "https://prostudiomasters.com/album/page/30739"
+sure = "likely"
+
+[[fact]]
+says = "Of 18 singles from 2025 US charts with a true-peak reading, all were above -1 dBTP and 9 were above 0 dBTP. The highest was +1.50 (-0.45 to +1.50 dBTP)."
+use = "Treat a true peak between -1 and 0 dBTP as normal for commercial releases. Explain the risk of lossy encoding and let the musician choose."
+about = ["streaming", "electronic", "indie"]
+who = "Ian Stewart, iZotope, 2025; the other half is in his rock and alternative article"
+source = "https://www.izotope.com/en/learn/dance-electronic-analysis"
+sure = "yes"
+
+[[fact]]
+says = "Californication averages DR 5.1 as a 96/24 download and DR 9.3 from the 1999 LP, 4.2 higher."
+use = "Never compare a DR value from a vinyl rip with one from a digital file."
+about = ["vinyl", "references"]
+who = "Dynamic Range Database entry; download values from ProStudioMasters page 32666"
+source = "https://dr.loudness-war.info/album/view/117924"
+sure = "yes"
+
+[[fact]]
+says = "The 2021 remaster of Metallica is 1.2 LU louder than the 2020 download, and its average DR is 0.9 higher (-12.0 to -10.8 LUFS; DR 9.0 to 9.9)."
+use = "Don't assume louder means flatter. Report loudness and DR separately."
+about = ["metal", "remasters"]
+who = "ProStudioMasters analysis; the 2020 download is page 57453"
+source = "https://www.prostudiomasters.com/album/page/103527"
+sure = "yes"
+
+[[fact]]
+says = "What's Going On measures -16.6 LUFS on the 2012 album download and -12.4 on a 2014 compilation, 4.2 LU apart."
+use = "If a musician names a reference song, ask for or state the release before quoting its loudness."
+about = ["references"]
+who = "ProStudioMasters analysis; the compilation is page 936"
+source = "https://prostudiomasters.com/album/page/4181"
+sure = "yes"
+
+[[fact]]
+says = "Nevermind averages DR 11.7 on the 1996 Mobile Fidelity CD and 6.8 on the 2021 anniversary CD."
+use = "If someone asks for the Nevermind sound, say which version is meant. They differ by about 5 DR."
+about = ["rock", "remasters", "references"]
+who = "Dynamic Range Database; the 1996 CD is entry 75449"
+source = "https://dr.loudness-war.info/album/view/194266"
+sure = "yes"
+
+[[fact]]
+says = "Californication is the loudest album in the set: -4.2 to -8.3 LUFS with DR 4 to 6 on the 2014 download."
+use = "If a master is louder than about -5.5 LUFS, say that only about 1% of the released tracks measured go that far."
+about = ["rock", "loudness limit"]
+who = "ProStudioMasters analysis; the share is our calculation"
+source = "https://www.prostudiomasters.com/album/page/32666"
+sure = "likely"

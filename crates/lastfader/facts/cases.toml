@@ -1,0 +1,394 @@
+# Documented mastering jobs.
+# From public sources, in our own words. See README.md in this folder.
+
+[[fact]]
+says = "Bob Ludwig regards 3 dB at any frequency as a large correction in mastering, while mixers often move 10 dB or more."
+use = "If a planned tone move reaches 3 dB, stop and offer the musician a mix note instead."
+about = ["all"]
+who = "Bob Ludwig"
+source = "https://glidemagazine.com/142887/interview-bob-ludwig-master/"
+sure = "yes"
+
+[[fact]]
+says = "Waves' mastering guide puts the usual limit at 1.5 dB per band, worked in steps of 0.25 to 0.5 dB; Yoad Nevo sees a need for more than 2 or 3 dB as a sign something is wrong."
+use = "Search EQ settings in 0.25 dB steps and never jump more than 0.5 dB between tries."
+about = ["all"]
+who = "Waves, Yoad Nevo"
+source = "https://www.waves.com/10-tips-effective-eq-mastering"
+sure = "yes"
+
+[[fact]]
+says = "Karl Bartlett keeps high-frequency moves to 1 or 2 dB but has moved the low end by 5 to 8 dB when a mix was badly off."
+use = "Allow a larger correction below 120 Hz than above 2 kHz, but only with a warning that the room or speakers misled the mix."
+about = ["home mixes"]
+who = "Karl Bartlett"
+source = "https://tapeop.com/tutorials/5/mastering"
+sure = "yes"
+
+[[fact]]
+says = "Stuart Hawkes, who masters about 1,500 to 1,700 tracks a year, guesses that about one track in 50 arrives with nothing he could improve (2 percent)."
+about = ["club", "streaming"]
+who = "Stuart Hawkes"
+source = "https://www.redbullmusicacademy.com/lectures/stuart-hawkes-wino-made-me-do-it/"
+sure = "yes"
+
+[[fact]]
+says = "On the 2009 Beatles stereo remasters at least 20 songs got no EQ at all and roughly 100 got very small amounts."
+use = "For a finished, well-liked recording, aim for flat plus repair before any tone change."
+about = ["remasters"]
+who = "Allan Rouse, Guy Massey"
+source = "https://audiophilestyle.com/ca/the-best-version-of/the-best-version-of-abbey-road-r1408/"
+sure = "yes"
+
+[[fact]]
+says = "Matt Azevedo includes reasonable revisions in his base price, which covers about 19 of 20 clients, and mastering clients often ask for changes (95 percent within normal revisions)."
+use = "Plan for one or two revision rounds. Keep every setting so one change does not disturb the rest."
+about = ["all"]
+who = "Matt Azevedo, in K. Fleck's thesis"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+sure = "yes"
+
+[[fact]]
+says = "In 218,109 uploads (67,838 mixes, 150,217 masters) masters bunch tightly around -14 LUFS, while mixes spread widely and are quieter; only 10 percent of mixes fall below -23 LUFS and over half are above -17.5."
+use = "Expect to add roughly 3 to 9 dB. If an input already measures above -14 LUFS, ask whether it is a master or has a limiter on it."
+about = ["streaming", "home mixes"]
+who = "RoEx dataset paper, 2024"
+source = "https://arxiv.org/abs/2412.03373"
+sure = "yes"
+
+[[fact]]
+says = "31 percent of uploaded mixes and 57 percent of uploaded masters contain clipped samples."
+use = "Run a clipping check on every input. Nearly one mix in three will fail it."
+about = ["home mixes"]
+who = "RoEx dataset paper, 2024"
+source = "https://arxiv.org/abs/2412.03373"
+sure = "yes"
+
+[[fact]]
+says = "About 17 percent of mixes fail a mono check and 16 percent show phase trouble; after mastering the figures are 12 and 16 percent, so mastering rarely cures phase."
+use = "Report phase trouble as a mix note. Do not promise that mastering will fix it."
+about = ["home mixes", "vinyl", "club"]
+who = "RoEx dataset paper, 2024"
+source = "https://arxiv.org/abs/2412.03373"
+sure = "yes"
+
+[[fact]]
+says = "Uploaded masters are wider than uploaded mixes: 39 percent of masters rate as wide against 18 percent of mixes, and 16 percent rate as narrow against 39 percent."
+use = "If a mix measures narrow, a small width lift above the lows is a normal step, not an exotic one."
+about = ["streaming"]
+who = "RoEx dataset paper, 2024"
+source = "https://arxiv.org/abs/2412.03373"
+sure = "likely"
+
+[[fact]]
+says = "46 percent of uploaded mixes were rated under-compressed and 52 percent of masters were rated about right by the same meter."
+about = ["home mixes"]
+who = "RoEx dataset paper, 2024"
+source = "https://arxiv.org/abs/2412.03373"
+sure = "likely"
+
+[[fact]]
+says = "The most repeated tone fix is a small low-mid cut. One engineer cut between 180 and 205 Hz on all four mixes of the same song; another cut about 350 Hz by 1.0 to 1.3 dB on four of five songs on an EP."
+use = "If the 120 to 500 Hz band is high for the style, try a wide 1 to 1.5 dB cut there before boosting the top."
+about = ["acoustic", "electronic", "home mixes"]
+who = "K. Fleck; Matt Shelvock"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+sure = "yes"
+
+[[fact]]
+says = "On four mixes of one song the top-end lift was a broad shelf of only 0.3 to 0.9 dB starting between 4.5 and 8.3 kHz."
+use = "Start an air shelf at +0.5 dB. Go past 1 dB only if the high band measures low."
+about = ["acoustic", "streaming"]
+who = "K. Fleck"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+sure = "yes"
+
+[[fact]]
+says = "On Radiohead's Reckoner a shelf of about 3.5 dB opened the top but made the tambourine harsh; a fixed cut of about 1 dB at 8 kHz seems to have solved it, going by another engineer's comparison with the public stems."
+use = "After any high shelf over 1 dB, re-measure 6 to 10 kHz peaks. If they jump, add a 1 dB dip there before reaching for a dynamic tool."
+about = ["alternative", "bright percussion"]
+who = "Mojito Mastering, on Bob Ludwig's master"
+source = "https://www.mojitomastering.com/blog/bob-ludwig-radiohead-reckoner-eq"
+sure = "likely"
+
+[[fact]]
+says = "A song that seemed short of bass turned out to have the most low end on the EP once it was raised 5 dB to match the others."
+use = "Match loudness before comparing tone or letting the musician describe it."
+about = ["albums", "all"]
+who = "Matt Shelvock, 2017"
+source = "https://core.ac.uk/download/85003335.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Given a mix with a hole near 1 kHz, two automatic services boosted the upper mids and made the hole worse."
+use = "If 500 to 2000 Hz is low next to its neighbours, do not lift 2 to 6 kHz. Fill the hole gently or send a mix note."
+about = ["home mixes"]
+who = "Sound On Sound, 2016"
+source = "https://www.soundonsound.com/techniques/landr-cloudbounce-future-mastering"
+sure = "yes"
+
+[[fact]]
+says = "Matching an old recording to a modern one asked for a 26.9 dB boost at 55 Hz, which the engineer then had to tame by hand."
+use = "Cap reference matching at 1.5 dB per band, and never let it boost where the source has little energy."
+about = ["reference matching", "restoration"]
+who = "Andrew Rose"
+source = "https://www.soundonsound.com/techniques/andrew-rose-restoring-old-recordings"
+sure = "yes"
+
+[[fact]]
+says = "On two documented jobs, cutting sub-bass outright took the punch or the bass note with it: Rush's Vapor Trails mixes and one master in a Sound On Sound blind test (20 to 40 Hz)."
+use = "For too much energy below 40 Hz, use a shallow shelf or slow slope and check that the 40 to 120 Hz level holds. Do not remove it all."
+about = ["rock", "electronic"]
+who = "Andy VanDette; Sound On Sound, 2006"
+source = "https://www.2112.net/powerwindows/transcripts/20131001masterdiskrecord.htm"
+sure = "likely"
+
+[[fact]]
+says = "In one thesis the sides were raised only 0.3 to 0.8 dB against the middle and widening was kept above 140 Hz; another engineer raised sides 2 to 3 dB on electronic songs with the lows kept in mono."
+about = ["acoustic", "electronic"]
+who = "K. Fleck; Matt Shelvock"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+sure = "yes"
+
+[[fact]]
+says = "A live jazz album was controlled with ratios of 1.1:1 to 1.2:1 and very low thresholds (-30 to -40 dBFS), giving 2 to 4 dB of reduction in the lows, brief 2 dB in the mids and none in the highs, with no limiter."
+about = ["jazz", "acoustic"]
+who = "Sound On Sound"
+source = "https://www.soundonsound.com/techniques/recording-jazz-band-location-part-2"
+sure = "yes"
+
+[[fact]]
+says = "Trimming only the few loudest transients by 3 to 4 dB let a jazz album rise by about 4 dB with no limiter."
+use = "If a handful of peaks set the ceiling, lower those peaks one by one before turning on the limiter for the whole song."
+about = ["jazz", "acoustic", "sparse peaks"]
+who = "Sound On Sound"
+source = "https://www.soundonsound.com/techniques/recording-jazz-band-location-part-2"
+sure = "yes"
+
+[[fact]]
+says = "When a mix arrives already limited, trims of 0.25 to 1 dB just before downbeats recovered 1.5 to 2 dB of room, and two limiters at about 1 dB each replaced one at 2 dB."
+use = "If the input is already limited, ask for a version without the limiter. If there is none, use small section gain moves before limiting and keep each limiter near 1 dB."
+about = ["loud mixes"]
+who = "Warren Sokol"
+source = "https://producelikeapro.com/blog/mastering-in-the-box-with-warren-sokol-making-loud-mixes-musical/amp/"
+sure = "yes"
+
+[[fact]]
+says = "Compression driven by the kick can choke a mix; one engineer got the kick back by keeping frequencies below about 110 Hz out of the compressor's detector, with 2 to 4 dB of reduction (detector high-pass near 90 to 110 Hz)."
+about = ["hip-hop", "electronic", "metal"]
+who = "Mojito Mastering"
+source = "https://www.mojitomastering.com/blog/bob-ludwig-mastering-compression"
+sure = "likely"
+
+[[fact]]
+says = "Rush's Vapor Trails and Metallica's Death Magnetic reached mastering, or left it, already crushed. Rush needed a full remix eleven years later; the Metallica CD had to be turned down 10.7 dB to match the uncrushed game version."
+use = "If the input's punch is already far below its style's normal range, refuse extra limiting, say why, and ask for a less limited mix."
+about = ["rock", "metal", "loud mixes"]
+who = "Rush; recordinghacks.com, 2008"
+source = "https://pwrwindows.2112.net/vaportrailsremixed.html"
+sure = "yes"
+
+[[fact]]
+says = "On Hesitation Marks the deep bass set the limit on level, so the mixer saw a straight choice: keep the bass and be clearly quieter, or give up bass for level. They released one of each (two masters)."
+use = "If energy below 120 Hz is what drives the limiter, offer two versions: full bass and quieter, or tighter bass and louder."
+about = ["electronic", "hip-hop", "industrial"]
+who = "Alan Moulder, Tom Baker, 2013"
+source = "https://nin.wiki/Halo_28"
+sure = "yes"
+
+[[fact]]
+says = "Releasing a limited and an unlimited master of the same mix is established practice: Nine Inch Nails, Tom Petty's Hypnotic Eye and the 2003 Dark Side of the Moon disc all did it (separate CD and high-res masters)."
+use = "For download and vinyl, turn the limiter off and re-check the balance, since limiting had changed it. Do not reuse the loud master."
+about = ["download", "vinyl", "CD"]
+who = "Ryan Ulyate, Chris Bellman"
+source = "https://www.soundonsound.com/techniques/inside-track-tom-pettys-hypnotic-eye"
+sure = "yes"
+
+[[fact]]
+says = "Bob Ludwig offered Guns N' Roses three masters of Chinese Democracy at different amounts of compression; the artist and co-producer picked the one with none (0 dB of compression chosen)."
+use = "When unsure about density, give the musician two or three loudness-matched versions, one of them uncompressed."
+about = ["rock"]
+who = "Bob Ludwig"
+source = "https://www.prosoundweb.com/mastering-engineer-bob-ludwig-on-mastered-for-itunes-room-acoustics/3/"
+sure = "yes"
+
+[[fact]]
+says = "Mastering a rock cover, Josh Hills found about -7 LUFS crushed and settled near -9 LUFS, with a true-peak ceiling of -0.3 dB."
+use = "For dense rock and pop, stop pushing around -9 LUFS unless the musician asks for more, and re-check punch at -8."
+about = ["rock", "pop"]
+who = "Josh Hills"
+source = "https://producelikeapro.com/blog/how-josh-hills-mastered-my-cover-of-rhiannon/amp/"
+sure = "yes"
+
+[[fact]]
+says = "The eight 2026 Record of the Year nominees averaged -8.4 LUFS (range -6.5 to -11.9), and four of them had true peaks above 0 dBTP, one of them by more than 2 dB."
+use = "Treat true peak over 0 as a warning with a reason, not a hard stop, when the musician wants chart-style level."
+about = ["pop", "hip-hop", "streaming"]
+who = "WaveInformer, 2026"
+source = "https://waveinformer.com/2026/01/28/2026-grammy-mastering-analysis/"
+sure = "likely"
+
+[[fact]]
+says = "One Swedish mastering engineer says dynamics start to go at about -10 to -9 LUFS, yet usually works at -7 to -6 because that is what clients want."
+use = "Warn at -9 LUFS that punch is being traded for level, and show how much."
+about = ["loud genres"]
+who = "Engineer 5, Luleå University thesis, 2018"
+source = "http://www.diva-portal.org/smash/get/diva2:1216384/FULLTEXT01.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Measured remasters are 3 to 5 dB louder than the older disc: Beatles 2009 stereo against 1987 (3 to 4 dB), Fleetwood Mac 2004 against 1994 (5.3 dB), Sgt. Pepper 2017 against the 2009 mono disc (3.9 to 5.4 dB)."
+about = ["remasters", "CD"]
+who = "Several listeners' measurements"
+source = "https://andysworld.org.uk/2026/08/26/fleetwood-mac-whats-the-difference-between-these-two-compact-discs/"
+sure = "likely"
+
+[[fact]]
+says = "The 2009 Beatles team used a limiter to gain 3 to 4 dB but let it act only on the loudest parts of the loudest songs."
+use = "Report what share of the song the limiter is working. For a natural master keep it to the loudest section only."
+about = ["CD", "rock", "catalogue"]
+who = "Steve Rooke, Guy Massey"
+source = "https://www.soundonsound.com/techniques/remastering-beatles"
+sure = "yes"
+
+[[fact]]
+says = "XTC's Skylarking sounded thin for decades because its stereo master had reversed polarity from miswired studio gear; flipping it restored bass and mids (polarity inverted)."
+use = "Check left against right polarity, and check absolute polarity on kick or horn attacks. Flag a likely flip before any low-end EQ."
+about = ["all"]
+who = "John Dent"
+source = "https://popdose.com/reissue-review-xtc-skylarking-corrected-polarity-edition/"
+sure = "yes"
+
+[[fact]]
+says = "Major reissues have shipped with swapped channels (Ziggy Stardust, 30th anniversary) or the wrong speed (Beggars Banquet, side one of Kind of Blue) (channel order, speed)."
+use = "For transfers of old recordings, ask about channel order and check tuning against A=440. Never correct tuning without asking."
+about = ["remasters", "transfers"]
+who = "Matthew O'Malley, 2015; also EQ magazine 2009 and Analog Planet on the speed errors"
+source = "https://www.arpjournal.com/asarpwp/the-definitive-edition-digitally-remastered/"
+sure = "yes"
+
+[[fact]]
+says = "Sent an almost-mono mix, two of the professional services stopped to ask whether that was intended before starting work (ask before processing)."
+use = "If the mix is nearly mono, clipped, or has a silent channel, ask one question before processing."
+about = ["all"]
+who = "Sound On Sound, 2006"
+source = "https://www.soundonsound.com/techniques/line-mastering-services-shootout-part-1"
+sure = "yes"
+
+[[fact]]
+says = "On the 2017 'Heroes', a boost of about 6 dB in the highs covered a tape fault for a few seconds; listeners heard the point where it ended as a sudden drop, and the label had to reissue the song."
+use = "If a local fix changes by more than 2 dB, ramp out over several seconds and test the join with loudness-matched playback of both sides."
+about = ["restoration", "section automation"]
+who = "Parlophone statement, 2017"
+source = "https://newsite.superdeluxeedition.com/?p=134908"
+sure = "yes"
+
+[[fact]]
+says = "The Beatles team used noise reduction on under 1 percent of the running time, only in gaps and fades; full-length noise reduction on the 1990 Hendrix CDs took the top end and room sound with the hiss and was cut back to intros and fades three years later."
+use = "Offer hiss reduction in intros, gaps and fades only. For anything broader, show the lost high end first."
+about = ["remasters", "home recordings"]
+who = "Guy Massey; jimihendrixrecordguide.com"
+source = "https://www.soundonsound.com/techniques/remastering-beatles"
+sure = "yes"
+
+[[fact]]
+says = "Alan Parsons sent back one of his own half-speed masters because it had been de-essed too much (one revision)."
+use = "Keep automatic de-essing gentle and always report how many dB it takes from which syllables."
+about = ["vinyl", "vocals"]
+who = "Miles Showell"
+source = "https://www.stereophile.com/content/miles-showell-half-speed-master"
+sure = "yes"
+
+[[fact]]
+says = "Ian Shepherd could not open the top end of one album until the mixer removed a harsh under-snare mic, a change no master EQ could make (remove one mic)."
+use = "If brightening makes one element harsh, name the element and ask for a mix change instead of lowering the whole top."
+about = ["rock", "all"]
+who = "Ian Shepherd, 2019 and 2026"
+source = "https://www.soundonsound.com/node/4934876"
+sure = "yes"
+
+[[fact]]
+says = "Bob Ludwig likes to receive extra mixes with the lead vocal up 0.5 dB, up 1 dB and down 0.5 dB, plus versions with and without the mixer's limiter."
+use = "In the first message, ask once for a vocal-up mix and an unlimited mix. Never estimate vocal level from the stereo file with false confidence."
+about = ["pop", "rock", "all"]
+who = "Bob Ludwig"
+source = "https://tapeop.com/tutorials/68/mastering-focus"
+sure = "yes"
+
+[[fact]]
+says = "Sound On Sound found that automatic services handled standard settings acceptably but gave none of the mix feedback that a human engineer did, and grit appeared when they were pushed louder (missing mix notes)."
+use = "Always return at least one plain-language mix note, or say plainly that none is needed."
+about = ["all"]
+who = "Sound On Sound, 2016"
+source = "https://www.soundonsound.com/techniques/landr-cloudbounce-future-mastering"
+sure = "yes"
+
+[[fact]]
+says = "In a peer-reviewed listening test, people could not reliably tell human masters from automatic ones, and preferred the human ones for jazz but not for rock (preference in jazz only)."
+use = "Be more cautious and gentler with acoustic and jazz material, where heavy-handed processing is noticed."
+about = ["jazz", "rock"]
+who = "Elliott and Chon, JAES 2022"
+source = "https://aes.org/publications/elibrary-page/?id=21888"
+sure = "yes"
+
+[[fact]]
+says = "In a blind comparison of masters of one electronic track by 472 people, two human engineers came first and second, and a reference-matching tool (Matchering 2.0) shared third."
+about = ["electronic"]
+who = "Benn Jordan, reported by Gearnews"
+source = "https://gearnews.com/ai-mastering-benn-jordan-test-studio"
+sure = "likely"
+
+[[fact]]
+says = "In Sound On Sound's double-blind test of five services on three songs, the two most disliked versions were a heavily processed master of one song and a heavily limited home-brew of another. Several others were disliked by nobody, and price did not predict preference (5 services, 3 songs, about 7 judges)."
+about = ["rock", "pop"]
+who = "Sam Inglis, 2006"
+source = "https://www.soundonsound.com/techniques/line-mastering-services-shootout-part-2"
+sure = "yes"
+
+[[fact]]
+says = "Professional masters of the same song differed by about 5 dB in RMS level on one track and 3 dB on another."
+use = "Do not present one loudness as the right answer. Give a range and the trade."
+about = ["all"]
+who = "Sam Inglis, 2006"
+source = "https://www.soundonsound.com/techniques/line-mastering-services-shootout-part-1"
+sure = "yes"
+
+[[fact]]
+says = "In a small test, listeners of every experience level mostly failed to identify 3 dB EQ changes, even though engineers work in half decibels (15 listeners)."
+use = "Do not ask the musician to judge a sub-1 dB tone change. Measure it, and save listening for choices they can hear."
+about = ["all"]
+who = "Shtern and colleagues"
+source = "https://bil.eecs.yorku.ca/wp-content/uploads/2018/05/p126-shtern.pdf"
+sure = "likely"
+
+[[fact]]
+says = "One EP was sequenced with songs rising from -14.7 to -13.2 to -12.6 dB RMS so that it built to the end, rather than setting every song to one number."
+use = "On albums, keep intended level differences between songs. Do not level every song to the same LUFS."
+about = ["albums", "EPs"]
+who = "K. Fleck"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Finishing Björk's Biophilia, Mandy Parnell's usual balance changes were 0.2 to 0.3 dB, and 0.5 dB was the most."
+use = "In the last pass, move in 0.25 dB steps and stop after 0.5 dB in total."
+about = ["albums", "all"]
+who = "Mandy Parnell"
+source = "https://www.soundonsound.com/people/mandy-parnell-mastering-bjorks-biophilia"
+sure = "yes"
+
+[[fact]]
+says = "One band rejected Greg Calbi's full-sounding first master and approved a thinner, brighter one because it matched the hit album they had in mind (second master approved)."
+use = "Ask for a reference record at the start. If the request makes the measurements worse, do it, and say what it costs."
+about = ["all"]
+who = "Greg Calbi"
+source = "https://www.analogplanet.com/content/masters-art-mastering-part-i-0"
+sure = "yes"
+
+[[fact]]
+says = "Specialist reissue cutters avoid peak limiting for vinyl: Steve Hoffman on 45 rpm jazz and Kevin Gray also use no compression, and Miles Showell used only light tube compression on some Rolling Stones songs. If a side is too long, Gray lowers the level rather than cutting bass (0 dB limiting)."
+use = "For vinyl, turn the limiter off. If the side is too long, lower the level before touching the bass."
+about = ["vinyl"]
+who = "Kevin Gray, Miles Showell, Steve Hoffman"
+source = "https://www.soundstagexperience.com/index.php/features-menu/pulse-menu/1106-an-interview-with-mastering-engineer-kevin-gray"
+sure = "yes"

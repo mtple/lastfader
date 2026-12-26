@@ -1,0 +1,852 @@
+# What people mean by the words they use.
+# From public sources, in our own words. See README.md in this folder.
+
+[[fact]]
+says = "When people taught software what an EQ word meant, agreement was highest for tinny (0.294), pleasing (0.222), low (0.219), dry (0.210), metallic (0.195), quiet (0.188), deep (0.164), hollow (0.160), light (0.131) and warm (0.130). Based on 481 people and 324 words."
+use = "Trust tinny from a musician. Treat warm as less than half as reliable: check the readings before choosing low end or top end. Other studies contradict the high scores here for metallic, deep and hollow, so check those too."
+about = ["tone words"]
+who = "Cartwright and Pardo, 2013 (SocialEQ)"
+source = "https://archives.ismir.net/ismir2013/paper/000173.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Even one person rating the same EQ examples twice was only moderately consistent: median 0.41 on a scale where 1 is perfect."
+use = "Don't chase small differences between two pieces of feedback from the same person. Only act on a repeated or strongly worded complaint, or one the readings support."
+about = ["all requests"]
+who = "Cartwright and Pardo, 2013"
+source = "https://archives.ismir.net/ismir2013/paper/000173.pdf"
+sure = "yes"
+
+[[fact]]
+says = "In a larger run (676 people, 1,602 sessions) the English words with most agreement were tinny 0.294, quiet 0.188, deep 0.164, light 0.151, warm 0.139, loud 0.137, heavy 0.124, dark 0.122, bright 0.112 and energetic 0.107."
+use = "For energetic, loud, heavy, dark and bright, use the song's readings to pick between meanings. The word alone isn't enough."
+about = ["tone words"]
+who = "Cartwright and Pardo, 2014"
+source = "https://interactiveaudiolab.github.io/assets/papers/cartwright_pardo_collintel_2014.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Spanish speakers agreed most on pesado (0.142), agudo (0.111), suave (0.100), bajo (0.094), claro (0.092), fuerte (0.083), dulce (0.080), tranquilo (0.068), profundo (0.065) and frio (0.063). The best Spanish score was about half the best English one."
+use = "In Spanish, lean on pesado, agudo, suave and claro. Treat frio and profundo as weak hints."
+about = ["Spanish"]
+who = "Cartwright and Pardo, 2014"
+source = "https://interactiveaudiolab.github.io/assets/papers/cartwright_pardo_collintel_2014.pdf"
+sure = "yes"
+
+[[fact]]
+says = "By the EQ curve people taught, the Spanish word closest to English warm was profundo (deep), not the dictionary translation calido."
+use = "Match Spanish words by the sound they describe, not by dictionary. Treat mas profundo as a low-end request, close to warmer."
+about = ["Spanish", "warm"]
+who = "Cartwright and Pardo, 2014"
+source = "https://interactiveaudiolab.github.io/assets/papers/cartwright_pardo_collintel_2014.pdf"
+sure = "likely"
+
+[[fact]]
+says = "Warm, loud, soft, happy, cool, clear, muffled, sharp, bright, calm and tinny were all used for EQ, for reverb and for compression. 4,297 words came from 1,233 people (11 shared words)."
+about = ["warm", "loud", "soft", "clear", "muffled", "sharp", "bright", "tinny"]
+who = "Zheng, Seetharaman and Pardo, 2016 (SocialFX)"
+source = "https://interactiveaudiolab.github.io/assets/papers/zheng_seetharaman_pardo_acmmm.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Some words change meaning with the effect. Crisp meant treble for EQ but intact attacks for compression. Hollow meant missing mids for EQ but a sense of space for reverb."
+use = "For crisper, check punch first if limiting is over 3 dB. Otherwise check the top band."
+about = ["crisp", "hollow"]
+who = "Zheng, Seetharaman and Pardo, 2016"
+source = "https://interactiveaudiolab.github.io/assets/papers/zheng_seetharaman_pardo_acmmm.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Pooling three collections (7,221 words, 1,646 people), distant and clear were agreed on everywhere. Warm and dark were agreed on inside one collection but not across them. Thick and hard had almost no agreement, and earlier work found the same for open, hard and heavy."
+use = "Never act on open, hard, heavy or thick from the word alone. Require a supporting reading, or make the smallest step and say what was assumed."
+about = ["warm", "dark", "thick", "hard", "open", "heavy", "clear", "distant"]
+who = "Moffat, De Man and Reiss, 2022"
+source = "https://plymsea.ac.uk/9746/1/21823.pdf"
+sure = "yes"
+
+[[fact]]
+says = "In settings saved by real users, warm, bass, boom, box and vocal shared one shape: a lift around 500 Hz with the top rolled off. Thin, clean, cut, click and tin shared the opposite: a lift from 5 kHz up with the lows reduced."
+use = "Warmer is a tilt, not just more bass. If it overshoots, the next complaint will be boomy or boxy. If brighter overshoots, expect thin or tinny."
+about = ["warm", "thin", "clean", "boomy", "boxy"]
+who = "Moffat, De Man and Reiss, 2022"
+source = "https://plymsea.ac.uk/9746/1/21823.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Forty people set 800 EQs for warm and bright. Warm was more low-mids with less top. Bright was less low end with more top. The two shapes were close to mirror images."
+use = "Asking for less bright and asking for warmer can share one move: a small tilt. Do not apply both at full size."
+about = ["warm", "bright"]
+who = "Stasis, Stables and Hockman, 2015"
+source = "https://www.open-access.bcu.ac.uk/3258/1/Semantically%20Controlled%20Adaptive%20Equalisation.pdf"
+sure = "yes"
+
+[[fact]]
+says = "582 saved EQ settings called warm, and 531 called bright, each split best into three groups, not one, though the grouping was weak."
+use = "Keep at least three candidate moves for warmer: more low end, more low-mids, less top. Choose by whichever band is furthest from the reference."
+about = ["warm", "bright"]
+who = "Stasis, Hockman and Stables, 2016"
+source = "https://core.ac.uk/download/141206793.pdf"
+sure = "likely"
+
+[[fact]]
+says = "One engineer-researcher puts warmth at energy around 200 to 500 Hz with a dip around 2.5 to 6 kHz, plus light compression and distortion. Bright is energy at 2 to 20 kHz, or a dip from 60 to 2,000 Hz."
+use = "If warmer fails with low end alone, try 0.5 to 1 dB less in the 2,000 to 6,000 Hz band."
+about = ["warm", "bright"]
+who = "Rob Toulson, 2006"
+source = "https://www.artofrecordproduction.com/aorpjoom/18-arp-2006/98-toulson-2006"
+sure = "likely"
+
+[[fact]]
+says = "Four audio-and-text AI models were tested on how they place timbre words. None matched people well. Average correlation for instruments was 0.12 at best. For EQ changes it reached 0.40, and for reverb 0.67."
+use = "Don't use a CLAP-type score to decide whether a master got warmer. Use the five tone bands."
+about = ["agent design"]
+who = "arXiv 2510.14249, 2025"
+source = "https://arxiv.org/pdf/2510.14249"
+sure = "yes"
+
+[[fact]]
+says = "Large language models asked for EQ settings from a word got closer to human settings (0.22 error) than random settings (0.53) but stayed well short of humans agreeing with themselves (0.09). Showing five human examples and the audio's own readings helped."
+about = ["agent design"]
+who = "Doh and others, 2025 (LLM2Fx)"
+source = "https://arxiv.org/html/2505.20770v2"
+sure = "yes"
+
+[[fact]]
+says = "Word-similarity models predicted roughly the opposite EQ for cold, and failed on sweet, boxy and gentle, while doing passably on muddy, crisp, brittle, metallic, deep, dark, hollow and harsh."
+use = "Look up cold, sweet, boxy and gentle in the phrase table. Don't infer them from related words."
+about = ["agent design", "cold", "sweet", "boxy", "gentle"]
+who = "Venkatesh, Moffat and Miranda, 2022"
+source = "https://arxiv.org/pdf/2202.08898"
+sure = "likely"
+
+[[fact]]
+says = "In a conversation, a change request is relative to the current version, so make it brighter after make it warmer should move from the warm version, not restart from the mix."
+use = "Apply each word to the newest version unless the person names an earlier one."
+about = ["agent design"]
+who = "InstructFX2FX, 2026"
+source = "https://arxiv.org/pdf/2606.22005"
+sure = "likely"
+
+[[fact]]
+says = "22 listeners rating 63 released songs used clean, punchy, clear and full for the best-sounding ones, and distorted, harsh, thin and dull for the worst. Distorted was the most used word of all (good: clean, punchy, clear, full. bad: distorted, harsh, thin, dull)."
+use = "For it sounds amateur or it doesn't sound professional, check in this order: distortion and limiting, harshness (2 to 6 kHz), thinness (below 500 Hz), dullness (above 6 kHz)."
+about = ["amateur", "professional", "vague quality complaints"]
+who = "Wilson and Fazenda, 2016"
+source = "https://salford-repository.worktribe.com/OutputFile/1494893"
+sure = "yes"
+
+[[fact]]
+says = "In the same test, louder and denser songs were rated slightly lower for quality (loudness explained about 16%, crest factor about 13%, roughness about 29%). How much people liked a song had nothing to do with loudness or dynamics."
+use = "If someone says it sounds worse but can't say why, and limiting went up, undo some limiting before touching tone."
+about = ["loudness", "quality"]
+who = "Wilson and Fazenda, 2016"
+source = "https://salford-repository.worktribe.com/OutputFile/1494893"
+sure = "yes"
+
+[[fact]]
+says = "Experts and non-experts gave very similar quality ratings. Expertise explained about 0.4% of the difference."
+use = "Take a non-engineer's complaint as seriously as an engineer's. The ear is as good. Only the vocabulary differs."
+about = ["all requests"]
+who = "Wilson and Fazenda, 2016"
+source = "https://salford-repository.worktribe.com/OutputFile/1494893"
+sure = "yes"
+
+[[fact]]
+says = "Of 3,633 statements about 98 mixes, 75% were negative and 24% positive."
+use = "Silence about something usually means it's fine. Keep what isn't mentioned unchanged."
+about = ["reading feedback"]
+who = "De Man and Reiss, 2015"
+source = "https://core.ac.uk/download/77040637.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Statements about mixes were about level 35% of the time, space 29% (over half of it reverb), tone 25% and dynamics 11%. By source: whole mix 33%, vocals 31%, drums 19%, guitars 7%, bass 6%."
+use = "Around two thirds of what listeners say is about one instrument or about reverb. Check first whether a request names one element. If so, say what the mix needs and offer the closest mastering move."
+about = ["can mastering fix it"]
+who = "De Man and Reiss, 2015"
+source = "https://core.ac.uk/download/77040637.pdf"
+sure = "yes"
+
+[[fact]]
+says = "In seven recorded hour-long sessions between learners and experienced mixers, 40% of the exchanges were about drums, 25% the overall mix, 15% guitars, 9% vocals, 7% bass and 4% keys."
+about = ["can mastering fix it"]
+who = "MixAssist, 2025"
+source = "https://arxiv.org/html/2507.06329v1"
+sure = "likely"
+
+[[fact]]
+says = "Across many mixes of the same songs, the lead vocal sat at about 3 LU below the loudness of the whole mix, with little spread. That's roughly as loud as everything else together."
+use = "If a separate vocal file is available, flag a lead vocal more than 2 LU away from 3 LU under the mix."
+about = ["vocals too loud", "vocals too quiet"]
+who = "Brecht De Man, 2017"
+source = "https://core.ac.uk/download/159076804.pdf"
+sure = "likely"
+
+[[fact]]
+says = "A request for more brightness is often caused by too much low end or low-mids, not by too little top. Mastering engineers often start by taking some out around 250 Hz. A wide top lift across the mix makes cymbals and voices shrill."
+use = "For brighter or dull: if the 120 to 500 Hz band is 1.5 dB or more above the reference, cut there first. Lift the top only if it is low as well."
+about = ["brighter", "sparkly", "shiny", "dull"]
+who = "Neil Rogers, Sound On Sound, 2023"
+source = "https://www.soundonsound.com/sound-advice/understanding-client-feedback"
+sure = "yes"
+
+[[fact]]
+says = "More bass means one of two things: hear the bass notes better, or feel more weight. Clearer notes come from about 800 Hz to 2 kHz. Weight comes from below 70 Hz more than from 100 to 150 Hz, which gets swamped easily."
+use = "If the band below 120 Hz is already at or above the reference, read more bass as can't hear the bass line. Don't add low shelf. Try the mids or point to the mix."
+about = ["more bass"]
+who = "Neil Rogers, Sound On Sound, 2023"
+source = "https://www.soundonsound.com/sound-advice/understanding-client-feedback"
+sure = "yes"
+
+[[fact]]
+says = "More exciting can mean more saturation or parallel compression, a genre habit such as distorted vocals, a version that isn't loud enough, or a mix that is too polite. Adding a limiter at the end is the wrong answer, and streaming loudness levelling makes slamming pay off less."
+use = "For more exciting: compare section loudness first, then punch, then top. Do not answer with more limiting on streaming or social."
+about = ["exciting", "energy", "boring", "polite"]
+who = "Neil Rogers, Sound On Sound, 2023"
+source = "https://www.soundonsound.com/sound-advice/understanding-client-feedback"
+sure = "yes"
+
+[[fact]]
+says = "Can the vocal be louder is often a masking problem: other parts crowd 1.5 to 5 kHz. Sometimes it's an inexperienced singer who needs to hear that a loud vocal is normal. Changes that settle it are about 1 dB."
+use = "In a stereo mix, offer 0.5 to 1 dB around 1.5 to 5 kHz and say that a real vocal move belongs in the mix."
+about = ["vocal too quiet", "vocal too loud"]
+who = "Neil Rogers, Sound On Sound, 2023"
+source = "https://www.soundonsound.com/sound-advice/understanding-client-feedback"
+sure = "yes"
+
+[[fact]]
+says = "The size of a typical vocal change that satisfies an artist is about 1 dB up or down. More than three or four requested tweaks means the versions are far apart and need a conversation."
+use = "If one message holds more than four separate changes, make one new version for the two that matter most and say what's left."
+about = ["revisions"]
+who = "Neil Rogers, Sound On Sound"
+source = "https://www.soundonsound.com/sound-advice/how-finish-mix"
+sure = "likely"
+
+[[fact]]
+says = "Sometimes the complaint is about the performance, not the sound: a clearer version lets the singer hear their own flaws."
+use = "If a complaint about the voice arrives right after a brighter or clearer version, offer the previous version next to it before changing more."
+about = ["vocals", "I hate it"]
+who = "Neil Rogers, Sound On Sound"
+source = "https://www.soundonsound.com/sound-advice/how-finish-mix"
+sure = "likely"
+
+[[fact]]
+says = "Heba Kadry names make it dynamic but loud as a contradiction she has to untangle. She also gets masters returned as not loud or compressed enough after the client said to do whatever she wanted."
+use = "When no loudness wish is given, say in the first reply how loud the version is and that a louder one costs punch. Offer it before they ask."
+about = ["loudness", "open briefs"]
+who = "Heba Kadry, Tape Op 139"
+source = "https://www.hebakadry.com/press/heba-kadry-tape-op-interview-building-community"
+sure = "yes"
+
+[[fact]]
+says = "Bob Katz describes a producer calling a CD less punchy when it was simply lower in level."
+use = "Before treating less punchy as a punch problem, compare loudness of the two versions. If the new one is 1 LU or more quieter and punch isn't lower, it's the level."
+about = ["punchy", "weak", "louder"]
+who = "Bob Katz"
+source = "https://proaudiogarden.com/bob-katz-the-lost-interview-part-1/"
+sure = "yes"
+
+[[fact]]
+says = "Interviewed mix engineers say words like bright have no agreed meaning and vary by genre, setting and region, but a client's bright usually turned out to mean more high frequencies."
+about = ["bright"]
+who = "Vanka and others, 2023 (5 interviews, 22 surveyed)"
+source = "https://arxiv.org/html/2309.03404v3"
+sure = "yes"
+
+[[fact]]
+says = "77% of 22 engineers use the artist's rough mix always or sometimes. It carries balance and direction the artist is used to, though engineers treat it as a direction rather than a target."
+use = "If the person has their own master or rough, measure it and mention where the new one differs most: loudness, low end, top. That is the likeliest source of a vague complaint."
+about = ["rough mixes", "I liked the old one better"]
+who = "Vanka and others, 2023"
+source = "https://arxiv.org/html/2309.03404v3"
+sure = "likely"
+
+[[fact]]
+says = "Clients send reference songs about half the time. Engineers use them mostly to hear feel, space, compression and overall tone, and aim for the same feeling rather than a copy. About 90% use more than one."
+use = "Take one property from each reference: tone balance, density or section contrast. Never match all of them."
+about = ["references", "make it sound like"]
+who = "Vanka and others, 2023"
+source = "https://arxiv.org/html/2309.03404v3"
+sure = "likely"
+
+[[fact]]
+says = "A request about the whole song, such as warmer, is a mastering job. A request about one element, such as a softer snare or a voice lost when the guitars enter, usually needs the mix, because a stereo file has no separate control."
+use = "If a request names one instrument, set can_mastering_fix to partly or no and name the mix change."
+about = ["can mastering fix it"]
+who = "Starsound Studios"
+source = "https://articles.starsoundstudios.com/post/how-to-listen-to-a-master-for-revisions-a-practical-guide"
+sure = "yes"
+
+[[fact]]
+says = "Sounds like a demo most often comes from timing and tuning, not from tone. Mike Senior puts about 90% of amateur mixes in that group. No mastering move fixes it."
+use = "If tone, density and loudness are all within normal range and someone still says demo, say that mastering isn't the cause and name timing, tuning and balance."
+about = ["amateur", "demo", "homemade"]
+who = "Mike Senior, Sound On Sound"
+source = "https://www.soundonsound.com/techniques/mix-mistakes"
+sure = "likely"
+
+[[fact]]
+says = "A chorus that doesn't arrive is mostly caused by the verse: it peaks too early or has as many layers. The fix is making the section before it smaller. Pushing the vocal or low-mids up in the chorus makes the band sound smaller."
+use = "For a weak chorus, first check that limiting isn't flattening it. If it isn't, lower the section before by up to 1 to 1.5 dB rather than raising the chorus."
+about = ["chorus doesn't lift", "drop is weak"]
+who = "Mike Senior, Sound On Sound"
+source = "https://www.soundonsound.com/techniques/mix-mistakes"
+sure = "yes"
+
+[[fact]]
+says = "Grating, abrasive top usually comes from piling 2 to 5 kHz onto everything, sharp attacks left alone, and slow compressor attacks on percussion."
+use = "For harsh, start with 1 to 1.5 dB less in the 2,000 to 6,000 Hz band, not above 6,000 Hz."
+about = ["harsh", "abrasive", "tiring"]
+who = "Mike Senior, Sound On Sound"
+source = "https://www.soundonsound.com/techniques/mix-mistakes"
+sure = "yes"
+
+[[fact]]
+says = "An artist called his own mix muddy, almost boring, abrasive and fatiguing, all at once. The engineer found his words were right but each fix he'd tried (more low end, compression, brightness) failed because low end was crowded by a dozen tracks and the harshness was never treated first."
+use = "If someone says both dull and harsh, or muddy and tiring, don't add top. Reduce 120 to 500 Hz and 2 to 6 kHz a little first, then reconsider."
+about = ["exciting", "muddy", "tiring"]
+who = "Mike Senior, Sound On Sound"
+source = "https://www.soundonsound.com/techniques/mix-rescue-adding-energy"
+sure = "yes"
+
+[[fact]]
+says = "A band wanted the extra kick and punch that makes you want to get up and dance. The cause was hi-hat bleeding into the drum mics and loose timing between parts, not a lack of compression or bass."
+use = "If punch readings are normal but someone says it doesn't make them move, name timing and bleed in the mix instead of adding punch."
+about = ["punch", "danceable", "groove"]
+who = "Mike Senior, Sound On Sound"
+source = "https://www.soundonsound.com/techniques/mix-rescue-phre-eon"
+sure = "likely"
+
+[[fact]]
+says = "Four mastering engineers define punch differently. Jay Frigoletto: 90 to 140 Hz for kick, up to 200 Hz for snare. Adam Ayan and Paul Angelli: a tight kick and bass locked together. Matt Azevedo: clear transients, no frequency. Jonathan Wyner: lowering the peak-to-average ratio so attacks speak in the mids."
+use = "For punchier, read punch and the band below 120 Hz together. If punch dropped since the mix, ease limiting or lift attacks. If punch is normal but lows are low, add low end. If both are normal, offer slightly more density."
+about = ["punchy", "punch"]
+who = "Karl Fleck, UMass Lowell thesis, interviewing Frigoletto, Azevedo, Ayan, Angelli and Wyner"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+sure = "disputed"
+
+[[fact]]
+says = "Jay Frigoletto reads a client wanting the punch back, or to feel the kick, as wanting more around 100 to 110 Hz."
+use = "For I want to feel the kick: if the band below 120 Hz is under the reference, lift it 1 dB. If it isn't, treat it as limiting."
+about = ["punch", "kick", "hits harder"]
+who = "Jay Frigoletto, in Karl Fleck's thesis"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Mastering engineers mostly place warm in the low-mids: Frigoletto 300 to 400 Hz (sometimes 250 to 800), Angelli 160 to 350 Hz, Azevedo low-mids over upper-mids, Ayan full but not bright. Wyner says it usually means less top and also less deep bass, and has no single meaning."
+use = "When an engineer or producer says warmer, lift 120 to 500 Hz, not the band below 120 Hz. See warm-lay-vs-engineer for musicians."
+about = ["warm"]
+who = "Karl Fleck, UMass Lowell thesis, interviewing Frigoletto, Azevedo, Ayan, Angelli and Wyner"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+sure = "disputed"
+
+[[fact]]
+says = "People without audio training taught a computer that warm means more of everything below about 400 Hz, including deep bass, with 700 Hz to 2 kHz reduced. Mastering engineers put it higher, at about 160 to 400 Hz, and one excludes deep bass."
+use = "For a musician, warmer can start with a low shelf. If the lows are already at the reference, use a wide lift around 250 to 350 Hz instead. Both need a little less top."
+about = ["warm"]
+who = "SocialEQ data, 51 people (averaged by us), against Fleck's interviews"
+source = "https://huggingface.co/datasets/seungheondoh/socialfx-original"
+sure = "likely"
+
+[[fact]]
+says = "Mastering engineers agree more on harsh than on warm: Frigoletto about 2.5 kHz with 4 kHz the worst, Ayan and Angelli 2 to 4 kHz, Angelli in writing 1.6 to 2.7 kHz, Azevedo the S region. Two add that weak low end makes it worse."
+use = "For harsh, cut 2 to 4 kHz first. If the band below 500 Hz is also 1.5 dB or more under the reference, restore that before cutting more."
+about = ["harsh"]
+who = "Karl Fleck, UMass Lowell thesis, interviewing Frigoletto, Azevedo, Ayan, Angelli and Wyner"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Clear splits two ways. Frigoletto and Wyner: remove masking, mostly 200 to 800 Hz, and spread parts out. Ayan, Angelli and Azevedo: more upper-mids and air."
+use = "For clearer, act on whichever is further from the reference. If both are near it, cut 120 to 500 Hz first, because lifting the top risks harshness."
+about = ["clear", "clearer"]
+who = "Karl Fleck, UMass Lowell thesis, interviewing Frigoletto, Azevedo, Ayan, Angelli and Wyner"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+sure = "disputed"
+
+[[fact]]
+says = "Asked about groove, mastering engineers named compressor timing that moves with the music, a tight kick and bass, and beats 2 and 4 being strong enough. None named an EQ band."
+use = "Treat groove requests as compressor release and low-end tightness, not tone. If release is under 50 ms or over 400 ms at a mid tempo, change that first."
+about = ["groove", "danceable"]
+who = "Karl Fleck, UMass Lowell thesis, interviewing Frigoletto, Azevedo, Ayan, Angelli and Wyner"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+sure = "likely"
+
+[[fact]]
+says = "Five mastering engineers drew the line between lows and low-mids at 80 to 120 Hz, but ended low-mids anywhere from 320 to 600 Hz. Averages: lows below 92.5 Hz, low-mids to 455 Hz, mids to 2,285 Hz, high-mids to 7,220 Hz."
+about = ["bass", "mids", "highs"]
+who = "Karl Fleck, UMass Lowell thesis, interviewing Frigoletto, Azevedo, Ayan, Angelli and Wyner"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+sure = "yes"
+
+[[fact]]
+says = "One engineer's masters of mixes by four other engineers used a top shelf of 0.3 to 0.9 dB in three, sides up 0.3 to 0.8 dB in three, and a cut between 180 and 205 Hz in all four. Where sizes were given, wide cuts were 0.5 to 1.5 dB."
+use = "Keep a first move at 0.5 to 1 dB on the top and sides and 1 to 1.5 dB in the low-mids. One full step of brighter or wider (1 dB) is already at the top of this range."
+about = ["move size"]
+who = "Karl Fleck, UMass Lowell (one engineer, four mixes)"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+sure = "likely"
+
+[[fact]]
+says = "Jay Frigoletto asks what the client has already heard. An acoustic act expected the loud, bassy car-test copy they had lived with, which had been raised about 6 dB with extra bass."
+use = "If a pre-limited or bass-heavy version exists, measure it before the first master and say in one line how the new one differs in loudness and low end."
+about = ["louder", "bassier", "I liked the old one"]
+who = "Jay Frigoletto, in Karl Fleck's thesis"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+sure = "yes"
+
+[[fact]]
+says = "For untrained listeners bright meant mainly less below 300 Hz and more at about 1.5 to 7 kHz. The band above 10 kHz was not lifted."
+use = "A 7 kHz shelf alone may miss what a musician means by brighter. Pair 0.5 dB more top with 0.5 to 1 dB less below 300 Hz."
+about = ["bright", "brighter"]
+who = "SocialEQ data (averaged by us from the public set), 18 people"
+source = "https://huggingface.co/datasets/seungheondoh/socialfx-original"
+sure = "likely"
+
+[[fact]]
+says = "Hard means opposite things. Untrained listeners gave it more low end below 400 Hz and less top. Hi-fi and radio glossaries define it as too much around 3 to 6 kHz."
+use = "Harder or hits hard is a request: weight and punch. Too hard or sounds hard is a complaint: check 2 to 6 kHz. Decide by whether it's praise or criticism."
+about = ["hard", "harder"]
+who = "SocialEQ data (averaged by us from the public set), 9 people; compared with Stereophile and Radio World"
+source = "https://huggingface.co/datasets/seungheondoh/socialfx-original"
+sure = "disputed"
+
+[[fact]]
+says = "For untrained listeners clear meant a strong cut below 250 Hz and a lift peaking near 2.4 to 3.5 kHz."
+use = "If clearer=1 (a cut at 300 Hz) isn't enough and upper-mids are at or under the reference, add 0.5 dB around 2.5 to 3 kHz."
+about = ["clear"]
+who = "SocialEQ data (averaged by us from the public set), 8 people"
+source = "https://huggingface.co/datasets/seungheondoh/socialfx-original"
+sure = "likely"
+
+[[fact]]
+says = "For untrained listeners energetic was a mid lift, about 700 Hz to 4 kHz, with less deep bass and less top. Only five people, and agreement was low."
+use = "If limiting and section loudness look healthy, try forward before brighter for more energy."
+about = ["energy", "energetic"]
+who = "SocialEQ data (averaged by us from the public set), 5 people"
+source = "https://huggingface.co/datasets/seungheondoh/socialfx-original"
+sure = "disputed"
+
+[[fact]]
+says = "For untrained listeners a loud tone meant more at about 200 to 700 Hz and less above 6 kHz."
+use = "If someone wants louder on streaming, where level is evened out, a fuller 200 to 700 Hz is worth offering before more limiting."
+about = ["loud"]
+who = "SocialEQ data (averaged by us from the public set), 23 people"
+source = "https://huggingface.co/datasets/seungheondoh/socialfx-original"
+sure = "likely"
+
+[[fact]]
+says = "Smooth, mellow and soothing share one untrained shape: more below 300 Hz and a dip at about 700 Hz to 4 kHz. Deep top was not cut."
+use = "For smoother, cut upper-mids rather than the top. Rolling off above 6 kHz answers darker, not smoother."
+about = ["smooth", "mellow", "soothing", "softer"]
+who = "SocialEQ data (averaged by us from the public set), 8 to 11 people each"
+source = "https://huggingface.co/datasets/seungheondoh/socialfx-original"
+sure = "likely"
+
+[[fact]]
+says = "For untrained listeners dark meant more below 400 Hz and less at about 1.5 to 4 kHz. The band above 8 kHz was left alone."
+use = "A cut above 7 kHz alone may read as dull instead of dark. Add 0.5 dB around 2.5 kHz less, or 0.5 dB more low end."
+about = ["dark", "darker"]
+who = "SocialEQ data (averaged by us from the public set), 7 people"
+source = "https://huggingface.co/datasets/seungheondoh/socialfx-original"
+sure = "likely"
+
+[[fact]]
+says = "Among producers saving their own EQ settings, bright and warm varied least. Smooth, fat, quiet, hollow, tinny, dark, deep and harsh varied most, by over 150 times as much (smooth 15.2, fat 12.6, harsh 7.1, warm 0.04)."
+use = "For smooth, fat, dark, deep and harsh, choose the move from the song's readings. A fixed EQ for these words will be wrong often."
+about = ["smooth", "fat", "dark", "deep", "harsh", "bright", "warm"]
+who = "Spyridon Stasis, 2020 (1,700 saved settings)"
+source = "https://www.open-access.bcu.ac.uk/8847/1/PhD%20Thesis%20-%20Spyridon%20STASIS%20-%20Audio%20Equalisation%20Using%20Natural%20Language.pdf"
+sure = "yes"
+
+[[fact]]
+says = "In 95 sound words taken from mixing books, nearly half (47%) had conflicting definitions. Sweet, crunch, distant, honky, boxy and nasal varied most. Shrill, brittle, solid and punch varied least."
+use = "Don't hard-code one frequency for boxy, honky, nasal, crunchy or sweet. Look for the peak inside the whole quoted range."
+about = ["glossaries"]
+who = "Spyridon Stasis, 2020"
+source = "https://www.open-access.bcu.ac.uk/8847/1/PhD%20Thesis%20-%20Spyridon%20STASIS%20-%20Audio%20Equalisation%20Using%20Natural%20Language.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Only 29 words (5.5%) appear in all three collections of EQ words: books, producers' saved settings and untrained listeners."
+use = "Build the phrase table from what musicians say, not from engineering glossaries."
+about = ["glossaries"]
+who = "Spyridon Stasis, 2020"
+source = "https://www.open-access.bcu.ac.uk/8847/1/PhD%20Thesis%20-%20Spyridon%20STASIS%20-%20Audio%20Equalisation%20Using%20Natural%20Language.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Books place muddy at anywhere from 16 to 800 Hz across six books, and all but one entry include 200 to 350 Hz."
+use = "For muddy, look for the largest excess between 150 and 500 Hz. If the only excess is below 120 Hz, treat it as boomy."
+about = ["muddy"]
+who = "Brecht De Man, 2017, collecting mixing and mastering books"
+source = "https://core.ac.uk/download/159076804.pdf"
+sure = "disputed"
+
+[[fact]]
+says = "Books place boomy at 20 to 250 Hz, and every entry includes about 90 to 100 Hz."
+use = "For boomy, check the band below 120 Hz and 90 to 175 Hz for one note standing out."
+about = ["boomy"]
+who = "Brecht De Man, 2017, collecting mixing and mastering books"
+source = "https://core.ac.uk/download/159076804.pdf"
+sure = "likely"
+
+[[fact]]
+says = "Books place boxy at 250 to 900 Hz in three of four books, overlapping at 300 to 600 Hz."
+use = "For boxy, look for a peak between 300 and 900 Hz and check that lows and highs aren't weak."
+about = ["boxy"]
+who = "Brecht De Man, 2017, collecting mixing and mastering books"
+source = "https://core.ac.uk/download/159076804.pdf"
+sure = "likely"
+
+[[fact]]
+says = "Books place harsh at 2 to 12 kHz in two books, 5 to 20 kHz in one."
+use = "Start at 2 to 4 kHz, which practising engineers agree on, before touching anything higher."
+about = ["harsh"]
+who = "Brecht De Man, 2017, collecting mixing and mastering books"
+source = "https://core.ac.uk/download/159076804.pdf"
+sure = "disputed"
+
+[[fact]]
+says = "Books place thin at a lack somewhere from 20 to 600 Hz, and every entry includes 62 to 200 Hz."
+use = "For thin, fill the lower of the two bands under 500 Hz, not both."
+about = ["thin"]
+who = "Brecht De Man, 2017, collecting mixing and mastering books"
+source = "https://core.ac.uk/download/159076804.pdf"
+sure = "disputed"
+
+[[fact]]
+says = "Books place warm at 90 to 800 Hz, mostly around 250 to 500 Hz."
+use = "See fleck-warm."
+about = ["warm"]
+who = "Brecht De Man, 2017, collecting mixing and mastering books"
+source = "https://core.ac.uk/download/159076804.pdf"
+sure = "disputed"
+
+[[fact]]
+says = "Books place air at 5 to 22 kHz, mostly 10 to 20 kHz."
+use = "For airy, lift above 10 kHz, not at 5 to 8 kHz where S sounds sit."
+about = ["air"]
+who = "Brecht De Man, 2017, collecting mixing and mastering books"
+source = "https://core.ac.uk/download/159076804.pdf"
+sure = "likely"
+
+[[fact]]
+says = "Books place presence at 0.8 to 12 kHz, mostly around 2.5 to 5 kHz."
+use = "For presence or closer, use the 2,000 to 6,000 Hz band."
+about = ["presence"]
+who = "Brecht De Man, 2017, collecting mixing and mastering books"
+source = "https://core.ac.uk/download/159076804.pdf"
+sure = "disputed"
+
+[[fact]]
+says = "Books place sibilance at 2 to 20 kHz, mostly 5 to 10 kHz."
+use = "Measure S sounds at 5 to 10 kHz, as short bursts above the same band's own average."
+about = ["sibilance"]
+who = "Brecht De Man, 2017, collecting mixing and mastering books"
+source = "https://core.ac.uk/download/159076804.pdf"
+sure = "likely"
+
+[[fact]]
+says = "Books place punch and power at 16 to 250 Hz, overlapping at 40 to 100 Hz."
+use = "Punch and power both sit around the same low band, so more low end can be mistaken for more punch. Check the punch reading too."
+about = ["punch and power"]
+who = "Brecht De Man, 2017, collecting mixing and mastering books"
+source = "https://core.ac.uk/download/159076804.pdf"
+sure = "likely"
+
+[[fact]]
+says = "Books place distant at a lack anywhere from 200 Hz to 20 kHz."
+use = "Distant usually can't be read from tone. Treat it as reverb in the mix unless the upper-mids are 1.5 dB or more low."
+about = ["distant"]
+who = "Brecht De Man, 2017, collecting mixing and mastering books"
+source = "https://core.ac.uk/download/159076804.pdf"
+sure = "disputed"
+
+[[fact]]
+says = "Radio World's glossary: dull or dark is weak highs, veiled is slightly weak highs, muffled is weak highs and upper-mids, blanketed or woolly is weak highs or a bump at 250 to 600 Hz."
+use = "For behind a blanket, compare 120 to 500 Hz with the top. Cut the first if it's high. Lift the second only if the first is normal."
+about = ["dull", "veiled", "muffled", "blanket"]
+who = "Radio World, 2002"
+source = "https://www.radioworld.com/news-and-business/glossary-of-sound-quality-terms"
+sure = "likely"
+
+[[fact]]
+says = "J. Gordon Holt puts the start of a dull roll-off at about 5 kHz, muffled at about 2 kHz, and closed-in above 10 kHz."
+use = "The stronger the word, the lower the shelf should start: closed-in 10 kHz, dull 5 to 7 kHz, muffled 2 to 3 kHz."
+about = ["dull", "muffled", "closed-in", "airless"]
+who = "J. Gordon Holt, Stereophile (parts B, D and I)"
+source = "https://stereophile.com/content/sounds-audio-glossary-glossary-i-m"
+sure = "likely"
+
+[[fact]]
+says = "Holt ties bright to 4 to 8 kHz rather than the extreme top, and hard to a hump near 6 kHz."
+use = "For too bright, cut a shelf from about 4 to 5 kHz. A cut above 10 kHz removes air without fixing it."
+about = ["bright", "hard"]
+who = "J. Gordon Holt, Stereophile"
+source = "https://stereophile.com/content/sounds-audio-glossary-glossary-b-c"
+sure = "likely"
+
+[[fact]]
+says = "Holt's lean and thin both start at about 500 Hz going down: lean is slight, thin is severe."
+use = "For thin, a low shelf should reach up to 300 to 500 Hz, not only below 100 Hz."
+about = ["lean", "thin"]
+who = "J. Gordon Holt, Stereophile"
+source = "https://stereophile.com/content/sounds-audio-glossary-glossary-t-u"
+sure = "likely"
+
+[[fact]]
+says = "Holt describes listening fatigue as discomfort from distortion too low to notice consciously. iZotope blames frequency balance or compression, with a famously over-limited album as its example."
+use = "For tiring, check limiting and distortion before EQ. Ease limiting by 1 to 2 dB if it is over 3 dB, then check 2 to 5 kHz."
+about = ["tiring", "fatiguing"]
+who = "J. Gordon Holt; Nick Messitte"
+source = "https://stereophile.com/content/sounds-audio-glossary-glossary-i-m"
+sure = "likely"
+
+[[fact]]
+says = "The ITU report on describing sound defines punch as strokes with clout and big level changes passed without compression, full as lows and highs both well represented, and clean as easy to hear into."
+use = "Full isn't only low end. If full is requested and the top is also low, lift both ends a little."
+about = ["punch", "full", "clean"]
+who = "ITU-R BS.2399, 2017"
+source = "https://itu.int/dms_pub/itu-r/opb/rep/R-REP-BS.2399-2017-PDF-E.pdf"
+sure = "yes"
+
+[[fact]]
+says = "In a listening test on violin sound, moderate lifts from about 1.5 to 6 kHz read as bright and clear, but strong lifts at about 1.5 to 3 kHz read as harsh."
+use = "The same band is clear in small doses and harsh in large ones. Cap one step of forward at 1 dB and don't stack more than 2 dB."
+about = ["bright", "clear", "harsh"]
+who = "Fritz and others, 2012, reported by Saitis and others, 2017"
+source = "https://core.ac.uk/download/237088127.pdf"
+sure = "yes"
+
+[[fact]]
+says = "59 British musicians agreed well on bright, warm and dull, but clearly disagreed on metallic and wooden."
+about = ["bright", "warm", "dull", "metallic"]
+who = "Alastair Disley and others, 2006"
+source = "https://acoustics.org/pressroom/httpdocs/151st/Disley.html"
+sure = "yes"
+
+[[fact]]
+says = "A model of punch built from how strongly onsets stand out in each octave matched listeners' punch rankings at r = 0.85, better than every other measure tested against it."
+use = "Trust an onset-based punch reading over peak-to-loudness ratio when deciding whether a punch complaint is confirmed."
+about = ["punch"]
+who = "Steven Fenton and Hyunkook Lee, 2019"
+source = "https://pure.hud.ac.uk/en/publications/a-perceptual-model-of-punch-based-on-weighted-transient-loudness/"
+sure = "yes"
+
+[[fact]]
+says = "A band said their track lacked balls and didn't hold together. The cause was about 8 dB of limiting, which made verses hit harder than choruses. Cutting it to 2.5 dB fixed the flow."
+use = "If the busiest moments are limited more than 4 dB and choruses are under 1 LU above verses, ease limiting before anything else."
+about = ["chorus feels small", "lacks power"]
+who = "Mike Senior, Sound On Sound"
+source = "https://www.soundonsound.com/techniques/mix-rescue-richard-wilkinson"
+sure = "yes"
+
+[[fact]]
+says = "A guitarist said the second half was just sounding flat. The engineer raised those sections about 2.5 dB in two steps instead of processing more. The kick dropping out was part of the cause."
+use = "For flat in a named place, compare section loudness. If the climax isn't at least 1 LU above the part before, raise it with a section gain, in steps of up to 1.25 dB."
+about = ["flat", "doesn't build"]
+who = "Sam Inglis, Sound On Sound"
+source = "https://www.soundonsound.com/techniques/mix-rescue-cats-beach"
+sure = "yes"
+
+[[fact]]
+says = "An artist called his track too one-dimensional and wanted space and depth. The answer was short reverbs, modulation and distortion on single parts, not mastering width."
+use = "For more depth or 3D, say that it comes from reverbs and layers in the mix. Offer a small width change only if width reads narrow."
+about = ["one-dimensional", "depth", "3D"]
+who = "Mike Senior, Sound On Sound"
+source = "https://www.soundonsound.com/techniques/mix-rescue-steven-separovich"
+sure = "yes"
+
+[[fact]]
+says = "An artist said there was so much going on that you don't know what to listen to. The engineer found congested mids, high vocals and guitars, and little width."
+use = "For busy or cluttered, check 500 to 2,000 Hz excess and narrow width. Mastering can ease it by about 1 dB. The real fix is panning and muting in the mix."
+about = ["busy", "cluttered", "crowded"]
+who = "Matt Houghton, Sound On Sound"
+source = "https://www.soundonsound.com/techniques/mix-rescue-daniel-thompson"
+sure = "yes"
+
+[[fact]]
+says = "A band rejected a mix as tight and snappy when they wanted expansive and epic. The fix was bringing the room mics back and pushing drum compression, not EQ."
+use = "Tight and epic are opposites here. If someone asks for epic, don't add tighter. Protect sustain and room sound with slower release and less limiting."
+about = ["epic", "expansive", "too tight"]
+who = "Mike Senior, Sound On Sound"
+source = "https://www.soundonsound.com/techniques/mix-rescue-ember-rev?amp"
+sure = "yes"
+
+[[fact]]
+says = "An artist wanted the warmth of his favourite records without losing sparkle and nearness. The engineer cut 4 dB of bass at 170 Hz, where bass and guitar piled up, and cleared the drums' overheads off the vocal."
+use = "For warm but still clear, don't darken the top. Keep 200 to 400 Hz, cut any pile-up at 120 to 200 Hz."
+about = ["warm but clear"]
+who = "Mike Senior, Sound On Sound"
+source = "https://www.soundonsound.com/techniques/mix-rescue-blue-lit-moon"
+sure = "yes"
+
+[[fact]]
+says = "A demo described as muddy and crowded turned out to have harsh overheads and edgy vocals as well as boomy guitars. The engineer cut both ends of the problem."
+use = "Musicians often name one half of a balance problem. If they say muddy and the upper-mids are also high, treat both."
+about = ["muddy", "crowded"]
+who = "Sam Inglis, Sound On Sound"
+source = "https://www.soundonsound.com/techniques/mix-rescue-othmar-schonafinger"
+sure = "likely"
+
+[[fact]]
+says = "A mastering engineer had a client who said compression but meant the midrange, and another who called compression crunchy."
+use = "If someone says too compressed but compression and limiting are both under 2 dB, look for a midrange excess at 500 to 2,000 Hz."
+about = ["compression", "crunchy"]
+who = "Nathan Hamiel, Audiofanzine"
+source = "https://fr.audiofanzine.com/mastering/editorial/dossiers/le-facteur-humain.html"
+sure = "yes"
+
+[[fact]]
+says = "A mastering engineer aims for about 2 dB of gain reduction for glue, with ratios from 2:1 to 4:1, a slower attack and a fairly fast release."
+use = "For glued, aim for 1.5 to 2 dB on the busiest moments. Don't go past 3 dB on the first try."
+about = ["glue", "cohesive", "gel"]
+who = "MusicRadar, mastering engineer interview"
+source = "https://musicradar.com/news/tech/master-bus-compression-explained-by-a-mastering-engineer-629292"
+sure = "likely"
+
+[[fact]]
+says = "For lifting a chorus with the master fader, one engineer moves in 0.5 dB steps and has rarely gone past 2 dB. Forum engineers call 2 to 3 dB fine and over 4 dB a balance problem."
+use = "Start a chorus lift at 0.5 to 1 dB. Cap at 2 dB."
+about = ["chorus lift"]
+who = "iZotope; Steinberg forum"
+source = "https://www.izotope.com/community/blog/5-tips-for-mixing-a-better-chorus"
+sure = "likely"
+
+[[fact]]
+says = "Ian Shepherd keeps the loudest sections, usually the choruses, at the same short-term loudness and balances quieter sections by ear. He advises no higher than about -10 LUFS short term."
+use = "Don't level verses up to choruses. If someone says a verse is too quiet, raise it by 1 dB at most and check that the chorus is still clearly louder."
+about = ["sections", "loudness"]
+who = "Ian Shepherd, Sound On Sound"
+source = "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics"
+sure = "yes"
+
+[[fact]]
+says = "Clients find it hard to approve a master that's quieter than the mix they've been playing."
+use = "If a master is quieter than their mix, say so up front and compare at matched volume first."
+about = ["louder", "I liked the old one"]
+who = "Ian Shepherd, Sound On Sound"
+source = "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics"
+sure = "yes"
+
+[[fact]]
+says = "Spotify plays everything at about -14 LUFS by default, so a track that sounds quiet there is usually lost to balance or density, not to file loudness."
+use = "If the master is at or above -14 LUFS and someone says it's quiet on Spotify, don't raise loudness. Check deep bass excess and low density."
+about = ["too quiet on Spotify"]
+who = "Spotify for Artists"
+source = "https://support.spotify.com/au/artists/article/track-not-as-loud-as-others/"
+sure = "yes"
+
+[[fact]]
+says = "Car cabins resonate up to about 350 to 400 Hz, by as much as 12 dB either way, and many car systems lose about 1.5 dB per octave toward the top."
+use = "A complaint from one car isn't evidence of a tone fault. Act only if the same band is 1.5 dB or more off the reference."
+about = ["sounds bad in the car"]
+who = "Sound On Sound"
+source = "https://www.soundonsound.com/sound-advice/7-reasons-not-check-your-mixes-car"
+sure = "yes"
+
+[[fact]]
+says = "Phones and small speakers are dominated by about 500 Hz to 4 kHz and are often mono. Harmonics from saturation, not more deep bass, make bass audible on them."
+use = "For bass that disappears on a phone, add light saturation. Never add low shelf."
+about = ["no bass on my phone", "weak on phone"]
+who = "Sound On Sound"
+source = "https://www.soundonsound.com/techniques/mixing-mobile?amp"
+sure = "yes"
+
+[[fact]]
+says = "A working group of mastering engineers advises asking how it feels instead of asking for notes, trusting a reference over written notes when they disagree, and sending one confident master instead of six (one master, not six)."
+use = "When a reference and the words conflict, follow the reference's readings and say so. Send one version, two at most."
+about = ["agent design"]
+who = "LWMR mastering community (Nomograph and others)"
+source = "https://tuttopassastudios.github.io/LWMR-wiki/Topics/Mastering/Client-Communication-in-Mastering"
+sure = "likely"
+
+[[fact]]
+says = "Clients who describe a problem in plain words with a place in the song help more than clients who name a processor."
+use = "If a musician says add compression or cut 3 dB at 200 Hz, still work out the complaint behind it from the readings, and mention it if the readings disagree."
+about = ["agent design"]
+who = "Starsound Studios"
+source = "https://articles.starsoundstudios.com/post/how-to-listen-to-a-master-for-revisions-a-practical-guide"
+sure = "likely"
+
+[[fact]]
+says = "1,501 mixes of ten songs held 4.2% of their energy below 80 Hz (give or take 1.5) and stayed in a narrow range of stereo width. Loudness clustered at about -12.9 and -8.5 LUFS."
+use = "Use the spread, not one target, to decide whether bass or width is unusual enough to explain a complaint."
+about = ["sounds thin", "narrow", "amateur"]
+who = "Alex Wilson and Bruno Fazenda, 2016"
+source = "https://salford-repository.worktribe.com/OutputFile/1493955"
+sure = "likely"
+
+[[fact]]
+says = "English speakers group sharp with brightness. Greek speakers group it with harshness. Both share the same three basic dimensions: brightness, roughness and thickness."
+use = "Translate requests to brightness, roughness and thickness first. Those three carry across languages."
+about = ["sharp", "language"]
+who = "Zacharakis, Pastiadis and Reiss, 2014 (41 speakers each)"
+source = "https://joshreiss.github.io/documents/2014/Zacharakis%20Pastiadis%20Reiss%20-%20Music%20Perception.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Between Greek and English listeners, smooth, rough and brilliant matched well (0.77 to 0.85), while compact, empty and hollow did not match at all (about 0) (hollow -0.08, smooth 0.85)."
+use = "Never act on hollow or empty from a translated request without a reading that supports it."
+about = ["hollow", "empty", "language"]
+who = "Zacharakis, Pastiadis and Reiss, 2014"
+source = "https://joshreiss.github.io/documents/2014/Zacharakis%20Pastiadis%20Reiss%20-%20Music%20Perception.pdf"
+sure = "yes"
+
+[[fact]]
+says = "22 guitarists in Montreal gave brillant the opposites sombre, terne and mat, and chaleureux the opposites cassant, vitre and froid. So French warm is the opposite of brittle or glassy, not of bright."
+use = "For plus chaud, cut upper-mid glare first. Don't assume it asks for less brightness overall."
+about = ["French", "brillant", "chaleureux"]
+who = "Caroline Traube, McGill thesis, 2004"
+source = "https://escholarship.mcgill.ca/downloads/xw42n845p"
+sure = "yes"
+
+[[fact]]
+says = "French sec means lacking body in the bass and mids, or a very short attack. English dry usually means little reverb."
+use = "For trop sec, check the low-mids and punch first. For too dry in English, point to reverb in the mix."
+about = ["French", "dry"]
+who = "Son-Video.com; Traube, 2004"
+source = "https://www.son-video.com/guide/comprendre-le-langage-de-la-hi-fi-comment-decrit-on-le-son"
+sure = "likely"
+
+[[fact]]
+says = "Brazilian engineers use embolado for a crowded low end, mostly around 80 to 100 Hz and below, magrelo for no body, poluicao for clutter around 200 Hz, and peso for weight at about 40 to 100 Hz."
+use = "Embolado sits lower than English muddy. Check the band below 120 Hz before 120 to 500 Hz."
+about = ["Portuguese", "low end"]
+who = "Fernando Braga Campos, UFMG, 2013 (15 professionals)"
+source = "https://repositorio.ufmg.br/bitstream/1843/AAGS-AXGMR4/1/ppgmusica_fernandobragacampos_dissertacaomestrado_final_v3_reduzido.pdf"
+sure = "likely"
+
+[[fact]]
+says = "In Brazilian usage pegada, the word closest to punch, is tied to about 2.5 kHz on a bass, where it cuts through, following a translated chart."
+use = "For mais pegada, check punch first, then the 2,000 to 6,000 Hz band."
+about = ["Portuguese", "punch"]
+who = "Fernando Braga Campos, 2013, citing Owsinski"
+source = "https://repositorio.ufmg.br/bitstream/1843/AAGS-AXGMR4/1/ppgmusica_fernandobragacampos_dissertacaomestrado_final_v3_reduzido.pdf"
+sure = "likely"
+
+[[fact]]
+says = "A Chilean mastering engineer says radio stations used to turn down bands for sounding enterrada (buried), opaca (dull) and without energia. Another says artists ask for saturation because they like how it crackles."
+use = "Read enterrada as low overall level or weak upper-mids, opaca as weak top, sin energia as weak level or density."
+about = ["Spanish"]
+who = "Chalo Gonzalez and Holzmann, The Clinic, 2024"
+source = "https://www.theclinic.cl/2024/06/14/mastering-el-desconocido-oficio-que-hace-que-las-canciones-se-escuchen-bien/"
+sure = "yes"
+
+[[fact]]
+says = "People also describe sound by imitating it. In a synth forum study, words fell into five groups: sharpness, mass, clarity, percussiveness and rawness (5 groups)."
+use = "Sort an unknown word into one of five: bright or harsh, heavy or thin, clear or muddy, hits or soft, raw or polished. Then use the matching reading."
+about = ["agent design"]
+who = "Hayes, Saitis and Fazekas, 2022 (1.4 million posts)"
+source = "https://comma.eecs.qmul.ac.uk/projects/timbre_metaphors/"
+sure = "likely"
+
+[[fact]]
+says = "Bruce Swedien pictured lows as black, brown or dark purple, highs as brighter colours, and the very top as gold and silver. Another engineer read make it more purple as richness at 800 Hz to 2 kHz. So colour words don't map reliably."
+use = "Read dark colours as more low end and less top, and gold or silver as more air. For any other colour, use the mood words around it."
+about = ["colours"]
+who = "Bruce Swedien, ProSoundWeb; Andre Kirchner"
+source = "https://www.prosoundweb.com/in-the-studio-mixing-in-colors-with-bruce-swedien/"
+sure = "disputed"

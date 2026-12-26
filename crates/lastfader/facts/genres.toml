@@ -1,0 +1,1610 @@
+# What differs between styles.
+# From public sources, in our own words. See README.md in this folder.
+
+[[fact]]
+says = "Metal measured a median of -8.4 LUFS over 6,666 tracks, with the middle half between -9.7 and -7.3."
+use = "If genre is metal and the finished master is quieter than about -10 LUFS, say it will sit in the quieter quarter of metal releases. Do not call it an error."
+about = ["metal"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Punk and emo measured a median of -8.5 LUFS over 8,338 tracks, with the middle half between -10.2 and -7.4."
+about = ["punk", "emo", "hardcore"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Dance/EDM measured a median of -8.7 LUFS over 18,514 tracks, with the middle half between -10.4 and -7.4."
+about = ["edm", "dance", "electronic-pop"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "House measured a median of -9.1 LUFS over 12,508 tracks, with the middle half between -10.4 and -8.0."
+about = ["house"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Alternative measured a median of -9.2 LUFS over 8,439 tracks, with the middle half between -10.9 and -8.0."
+about = ["alternative", "shoegaze"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Rock measured a median of -9.2 LUFS over 13,966 tracks, with the middle half between -11.0 and -7.8."
+about = ["rock"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Electronic outside dance measured a median of -9.3 LUFS over 9,892 tracks, with the middle half between -11.0 and -8.0."
+about = ["electronic", "synthwave"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Latin music taken as one group measured a median of -9.4 LUFS over 15,065 tracks, with the middle half between -11.0 and -8.2."
+about = ["latin", "reggaeton", "salsa", "corridos"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Pop measured a median of -9.5 LUFS over 46,316 tracks, with the middle half between -11.2 and -8.1."
+about = ["pop"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Afrobeats measured a median of -9.5 LUFS over 2,310 tracks, with the middle half between -10.8 and -8.4."
+about = ["afrobeats"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Indie measured a median of -9.6 LUFS over 10,905 tracks, with the middle half between -11.3 and -8.3."
+about = ["indie", "dream-pop"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "R&B and soul measured a median of -9.6 LUFS over 11,412 tracks, with the middle half between -11.2 and -8.3."
+about = ["rnb", "neo-soul", "soul"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Country and folk, grouped together, measured a median of -9.6 LUFS over 10,779 tracks, with the middle half between -11.4 and -8.2."
+about = ["country", "americana", "folk"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Hip-hop and rap measured a median of -9.7 LUFS over 48,263 tracks, with the middle half between -11.2 and -8.5."
+use = "Do not assume hip-hop must be the loudest genre; it measures level with pop."
+about = ["hip-hop", "trap", "boom-bap"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Christian and gospel measured a median of -9.9 LUFS over 1,896 tracks, with the middle half between -12.2 and -8.5."
+about = ["gospel"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Reggae and dancehall measured a median of -10.1 LUFS over 1,297 tracks, with the middle half between -11.6 and -8.7."
+about = ["reggae", "dub", "dancehall"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Singer-songwriter measured a median of -10.6 LUFS over 3,163 tracks, with the middle half between -12.4 and -9.2."
+use = "If genre is singer-songwriter and the target is above about -9 LUFS, warn that it is louder than three quarters of the genre."
+about = ["singer-songwriter", "folk"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Jazz measured a median of -12.8 LUFS over 2,933 tracks, with the middle half between -15.2 and -10.8."
+about = ["jazz"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Instrumental and score measured a median of -12.9 LUFS over 8,816 tracks, with the middle half between -16.5 and -10.1."
+about = ["soundtrack"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Ambient, the quietest named genre, measured a median of -14.1 LUFS over 5,100 tracks, with the middle half between -17.4 and -11.4."
+use = "If genre is ambient, do not chase a loudness target; stop where peaks allow without limiting."
+about = ["ambient"]
+who = "Freshly Baked Studios, 2026 (vendor scan; where the audio came from is not stated)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Across 314,876 scanned tracks the median was -9.5 LUFS, the middle half ran from -11.4 to -8.2, and 90.4% were louder than -14."
+use = "Do not treat -14 LUFS as the genre norm. Show the genre's own range beside the platform's turn-down."
+about = ["all genres", "streaming"]
+who = "Freshly Baked Studios, 2026 (vendor scan)"
+source = "https://freshlybakedstudios.com/blog/average-lufs-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "A thesis citing Grimm's 2019 catalogue study gives median loudness of -9 LUFS for pop, -12 for jazz and -16 for classical."
+use = "Use as the cross-check for jazz and classical defaults; it is within 1 dB of the 2026 scan for pop and jazz."
+about = ["pop", "jazz", "classical"]
+who = "Grimm 2019, cited in a Swedish thesis, 2020"
+source = "https://www.diva-portal.org/smash/get/diva2:1433906/FULLTEXT01.pdf"
+sure = "likely"
+
+[[fact]]
+says = "The same source gives album medians by decade of about -16 LUFS for the 1950s, -13 for the 1990s and -9 for the 2010s."
+use = "If the user names an older era as the reference, offer that era's loudness as well as its tone."
+about = ["eras", "all genres"]
+who = "Grimm 2019, cited in a Swedish thesis, 2020"
+source = "https://www.diva-portal.org/smash/get/diva2:1433906/FULLTEXT01.pdf"
+sure = "likely"
+
+[[fact]]
+says = "In TIDAL's 4.2 million albums, 87% have a loudest track above -14 LUFS. The quieter 13% are largely classical, jazz or 1980s releases, many at -15 or -16."
+about = ["jazz", "classical", "1980s"]
+who = "Eelco Grimm, HKU and TIDAL"
+source = "https://www.grimmaudio.com/wp-content/uploads/Eelco-Grimm-Recommendation-for-loudness-normalization-by-Music-Streaming-services.pdf"
+sure = "yes"
+
+[[fact]]
+says = "On 72% of albums the quietest track is within 6 LU of the loudest. The other 28%, at 7 LU or more, are mostly classical and jazz plus some recent pop."
+use = "On an album job, do not flag a 7 to 10 LU gap between tracks in jazz or classical. In other genres mention it once above 6 LU."
+about = ["albums", "classical", "jazz"]
+who = "Eelco Grimm, HKU and TIDAL"
+source = "https://www.grimmaudio.com/wp-content/uploads/Eelco-Grimm-Recommendation-for-loudness-normalization-by-Music-Streaming-services.pdf"
+sure = "yes"
+
+[[fact]]
+says = "In 1,000 songs from 2000 to 2014 (100 in each of 10 genres), pop, rap, rock and schlager clustered as least dynamic, jazz sat in between and the classical styles were most dynamic. Range was the 99th minus the 30th percentile of 125 ms levels in third-octave bands."
+use = "Judge density in three tiers: dense (pop, rap, rock), middle (jazz), open (classical)."
+about = ["pop", "rap", "rock", "schlager", "jazz", "classical", "opera", "choir"]
+who = "Kirchberger and Russo, 2016"
+source = "https://pmc.ncbi.nlm.nih.gov/articles/PMC4753356/"
+sure = "yes"
+
+[[fact]]
+says = "Opera and choir have a wider gap between loud and soft than chamber, orchestral or piano music, mainly between 500 Hz and 2 kHz."
+use = "For opera or choir, avoid band compression at 500 to 2000 Hz; that band carries the singers' real dynamics."
+about = ["classical", "opera", "choir"]
+who = "Kirchberger and Russo, 2016"
+source = "https://pmc.ncbi.nlm.nih.gov/articles/PMC4753356/"
+sure = "yes"
+
+[[fact]]
+says = "Across 772 number-one singles from 1950 to 2010, the average spectrum falls about 5 dB per octave from 100 Hz to 4 kHz, then faster, with a sharp drop below about 60 Hz."
+use = "Use 5 dB/octave as the neutral tilt, then apply the genre offset. Pink noise (3 dB/octave) is not the right target."
+about = ["popular music"]
+who = "Pestana, Ma, Reiss et al., AES 135, 2013"
+source = "https://joshreiss.github.io/documents/2013/Pestana%20Ma%20Reiss%20-%20AES135.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Hip-hop number ones had the strongest spectral peak of nine genres (-22.5 dB, against about -30.6 for pop and rock) and a low centroid of 662 Hz (pop 868, rock 858). The low end was the only region where genres separated beyond their confidence intervals."
+use = "Judge the band below 120 Hz against the genre, never one universal target. An 8 dB genre gap at the bass peak is normal."
+about = ["hip-hop", "electronic"]
+who = "Pestana et al., 2013"
+source = "https://joshreiss.github.io/documents/2013/Pestana%20Ma%20Reiss%20-%20AES135.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Genre differences in the top end exceed 10 dB. Hip-hop was brightest, then electronic and disco; folk and jazz had a natural decline that the authors tie to acoustic sources."
+use = "If folk or jazz measures dark above 6 kHz, do not offer brightening on that number alone."
+about = ["hip-hop", "electronic", "disco", "folk", "jazz"]
+who = "Pestana et al., 2013"
+source = "https://joshreiss.github.io/documents/2013/Pestana%20Ma%20Reiss%20-%20AES135.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Fitted spectral slopes were steepest in jazz (-1.29) and folk (-1.18) and shallowest in electronic (-0.75), disco (-0.80) and hip-hop (-0.81); pop was -0.94, rock -0.98, R&B and soul -1.03. The units are the paper's own fit, so use them only for ranking."
+about = ["jazz", "folk", "electronic", "disco", "hip-hop", "rnb", "soul", "pop", "rock"]
+who = "Pestana et al., 2013"
+source = "https://joshreiss.github.io/documents/2013/Pestana%20Ma%20Reiss%20-%20AES135.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Chart R&B and jazz from 1950 to 2010 had a lighter bottom end than the other genres. The set spans 60 years, so it may not describe current R&B."
+use = "Split R&B by era: give classic soul a lighter band below 120 Hz and treat modern R&B nearer to hip-hop."
+about = ["rnb", "jazz", "soul"]
+who = "Pestana et al., 2013; the era caution and rule are the researcher's reading"
+source = "https://joshreiss.github.io/documents/2013/Pestana%20Ma%20Reiss%20-%20AES135.pdf"
+sure = "likely"
+
+[[fact]]
+says = "From the 1950s to the 2000s, chart records got louder, reached lower in the bass with a lower bass peak, and lost less level from 1.5 to 4 kHz."
+use = "For a vintage target, roll off the lowest bass and sit 1.5 to 4 kHz a little further down than a modern target."
+about = ["eras"]
+who = "Pestana et al., 2013"
+source = "https://joshreiss.github.io/documents/2013/Pestana%20Ma%20Reiss%20-%20AES135.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Differences in average spectrum between genres are mostly a side effect of how loud the percussion is: more percussion means more bass and more highs."
+use = "Set the tone target from measured percussion level first and genre second. A drumless folk song and a folk-rock song should not share a target."
+about = ["all genres"]
+who = "Elowsson and Friberg, AES 142, 2017 (abstract only)"
+source = "https://aes.org/publications/elibrary-page/?id=18638"
+sure = "yes"
+
+[[fact]]
+says = "In 24 hit masters from 2016 to 2020, energy at 20 to 50 Hz was 26.4% of the total in electronic and 5.5% in rock. Rock held more at 200 to 1000 Hz (36.2% against 22.2%) and at 1 to 4 kHz (17.2% against 9%)."
+use = "If a rock mix has more than about 10% of its energy below 50 Hz, check for rumble or an over-boosted sub. In electronic music about a quarter is normal."
+about = ["rock", "electronic", "electronic-pop"]
+who = "Swedish thesis on target spectra, 2021 (12 songs per genre); the 10% trigger is the researcher's"
+source = "https://www.diva-portal.org/smash/get/diva2:1557981/FULLTEXT01.pdf"
+sure = "likely"
+
+[[fact]]
+says = "The average bass peak sat near 40 Hz in electronic hits and near 60 Hz in rock hits, where level fell faster below 40 Hz."
+use = "A gentle high-pass near 30 Hz is low risk in rock. In electronic music do not filter above about 25 Hz without asking."
+about = ["rock", "electronic"]
+who = "Swedish thesis on target spectra, 2021; filter points are the researcher's inference"
+source = "https://www.diva-portal.org/smash/get/diva2:1557981/FULLTEXT01.pdf"
+sure = "likely"
+
+[[fact]]
+says = "The same rock hits averaged -7.6 LUFS and the electronic hits -8.6, with loudness range of 6.5 and 5.4 LU, crest factor of 10.3 and 9.9 dB, and true peak above full scale in both (+0.4 and +0.9 dBTP). The loudness gap was not significant."
+about = ["rock", "electronic", "electronic-pop"]
+who = "Swedish thesis on target spectra, 2021"
+source = "https://www.diva-portal.org/smash/get/diva2:1557981/FULLTEXT01.pdf"
+sure = "likely"
+
+[[fact]]
+says = "In 218,109 uploaded files (150,217 of them masters), major clipping stood out in electronic and trap mixes and in drum and bass and house masters. Only 42.5% of masters had no clipping, against 68.6% of mixes."
+use = "In trap, drum and bass, house and electronic, report clipped samples as information, not a fault, unless distortion is heard."
+about = ["trap", "electronic", "drum-and-bass", "house"]
+who = "Dataset analysis of mixes and masters, arXiv 2412.03373, 2024"
+source = "https://arxiv.org/pdf/2412.03373"
+sure = "likely"
+
+[[fact]]
+says = "The same dataset puts electronic, drum and bass and techno as bass-led; acoustic, folk and blues lean toward mids and highs; metal and orchestral show peaks in the highs."
+about = ["electronic", "drum-and-bass", "techno", "folk", "blues", "metal", "classical"]
+who = "Dataset analysis of mixes and masters, arXiv 2412.03373, 2024"
+source = "https://arxiv.org/pdf/2412.03373"
+sure = "likely"
+
+[[fact]]
+says = "Stuart Hawkes places the weight of drum and bass around 60 Hz and uses EQ there to hold the weight back while keeping the kick's punch."
+use = "If drum and bass sounds heavy but lacks punch, try a narrow cut near 60 Hz before any limiting."
+about = ["drum-and-bass", "dubstep"]
+who = "Stuart Hawkes"
+source = "https://www.redbullmusicacademy.com/lectures/stuart-hawkes-wino-made-me-do-it/"
+sure = "yes"
+
+[[fact]]
+says = "Hawkes removes sub bass only when it is out of control; a roll-off at 30 Hz often tightens the bass."
+about = ["drum-and-bass", "dubstep", "techno", "house"]
+who = "Stuart Hawkes"
+source = "https://www.redbullmusicacademy.com/lectures/stuart-hawkes-wino-made-me-do-it/"
+sure = "yes"
+
+[[fact]]
+says = "Hawkes cuts drum and bass as loud as the needle will stay in the groove, with about +8 to +9 VU as his ceiling, and accepts some distortion as part of the style."
+about = ["drum-and-bass", "vinyl"]
+who = "Stuart Hawkes"
+source = "https://www.redbullmusicacademy.com/lectures/stuart-hawkes-wino-made-me-do-it/"
+sure = "yes"
+
+[[fact]]
+says = "For dance records on vinyl Hawkes keeps bass mono with an elliptical EQ and rolls off the lowest bass."
+about = ["vinyl", "drum-and-bass", "house", "techno"]
+who = "Stuart Hawkes"
+source = "https://www.redbullmusicacademy.com/lectures/stuart-hawkes-wino-made-me-do-it/"
+sure = "disputed"
+
+[[fact]]
+says = "Rashad Becker calls mono-only vinyl bass a myth: in several thousand cuts he had to narrow a stereo bass only about three times. The real danger is strong opposite-phase bass, such as a full-level 50 Hz tone 180 degrees apart (about 3 in several thousand cuts)."
+use = "Test low-band correlation, not just low-band width. Force mono only when the bass is negatively correlated; otherwise leave it and note it."
+about = ["vinyl", "electronic", "techno", "ambient"]
+who = "Rashad Becker, Dubplates & Mastering"
+source = "https://roberthenke.com/interviews/mastering.html"
+sure = "disputed"
+
+[[fact]]
+says = "Becker says limiting is the most common mistake in the music he receives and compression the second, and that maximised tracks sound flat and lifeless."
+use = "If an incoming techno or experimental mix already has a limiter on it, ask for a version without it before anything else."
+about = ["techno", "ambient", "electronic"]
+who = "Rashad Becker"
+source = "https://roberthenke.com/interviews/mastering.html"
+sure = "yes"
+
+[[fact]]
+says = "Becker compares versions at equal RMS, not equal peak. He says 0.1 to 0.2 dB is enough to make the louder one seem better, and half a dB can sway a listener."
+use = "Level-match every A/B file to within 0.1 dB before the musician hears it."
+about = ["all genres"]
+who = "Rashad Becker, 2014"
+source = "https://www.redbullmusicacademy.com/lectures/rashad-becker-tokyo-2014/"
+sure = "likely"
+
+[[fact]]
+says = "On vinyl, broad sustained hi-hats are the problem and short tonal ones are safer. Becker's fix for a 15-minute techno track whose hats arrive late is to cut the side from the inside out."
+use = "For vinyl, if energy above 6 kHz rises in the last third of a side, warn about inner-groove distortion and suggest reordering."
+about = ["techno", "house", "vinyl"]
+who = "Rashad Becker, 2014"
+source = "https://www.redbullmusicacademy.com/lectures/rashad-becker-tokyo-2014/"
+sure = "yes"
+
+[[fact]]
+says = "Hawkes finds hi-hats with energy near 14 kHz likely to distort when cut, while patterns around 8 kHz are easier."
+use = "For vinyl, if hat energy peaks above 12 kHz, offer a gentle high shelf cut there."
+about = ["vinyl", "drum-and-bass", "techno", "house"]
+who = "Stuart Hawkes"
+source = "https://www.redbullmusicacademy.com/lectures/stuart-hawkes-wino-made-me-do-it/"
+sure = "yes"
+
+[[fact]]
+says = "In a blind test with 12 trained listeners, EDM limited once and EDM limited by two limiters in series, both near -7 LUFS, showed no significant preference (p = 0.117). One limiter was described as bassier, two as more dynamic."
+use = "Do not present serial limiting as an improvement; offer it only as a variant."
+about = ["edm", "house"]
+who = "Swedish thesis, 2020"
+source = "https://www.diva-portal.org/smash/get/diva2:1433906/FULLTEXT01.pdf"
+sure = "likely"
+
+[[fact]]
+says = "Bob Macciochi ties words to bands: wooly is unclear, under-moving energy at 80 to 200 Hz; pokey is moving energy at 2 to 4 kHz; shrill is steady energy near 3 kHz; irritating is about 1.2 kHz; scratchy is 5 to 6 kHz. Saturation builds up at 100 to 200 Hz."
+use = "When a user says wooly, shrill, pokey, scratchy or irritating, look at those bands first. Use dynamic EQ for pokey and static EQ for shrill."
+about = ["electronic", "house", "drum-and-bass"]
+who = "Bob Macciochi"
+source = "https://www.izotope.com/en/learn/bob-macciochi"
+sure = "yes"
+
+[[fact]]
+says = "Kevin Gray starts compromising past 18 minutes per side at 33 rpm and sets maximums of 24 minutes for pop and 22 for jazz."
+use = "For vinyl, warn above 18 minutes per side, and strongly above 22 for jazz or 24 for pop."
+about = ["vinyl", "jazz", "pop"]
+who = "Kevin Gray"
+source = "https://www.stereophile.com/content/kevin-gray-vinyl-mastering-master"
+sure = "yes"
+
+[[fact]]
+says = "Gray recommends two passes: tone work without heavy compression for the vinyl cut, then whatever compression the digital release needs. He sometimes turns hot files down 10 dB."
+use = "Always make the vinyl master from the state before limiting, never from the streaming master."
+about = ["vinyl", "jazz", "rock"]
+who = "Kevin Gray"
+source = "https://www.stereophile.com/content/kevin-gray-vinyl-mastering-master"
+sure = "yes"
+
+[[fact]]
+says = "AES streaming guidance puts speech at -18 LUFS, track-normalised music at -16 and an album's loudest track at -14, because speech at equal measured loudness sounds 2 to 3 dB louder than music."
+use = "For spoken word, target -18 LUFS. When speech sits next to songs on an album, set it 2 to 3 LU below them."
+about = ["spoken-word", "streaming"]
+who = "AES TD1008, 2021"
+source = "https://aes.org/wp-content/uploads/2026/10/20210924_TD1008_v3.13.pdf"
+sure = "yes"
+
+[[fact]]
+says = "For classical and other wide-range content the same document advises album normalisation with speech 3 to 6 LU under the loudest music, and treats a loudest track at -18 LUFS as normal."
+about = ["classical"]
+who = "AES TD1008, 2021"
+source = "https://aes.org/wp-content/uploads/2026/10/20210924_TD1008_v3.13.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Bob Katz says his classical masters often sit near -20 LUFS or below, perhaps 10 to 15% of his acoustic albums fall under -16, and most of his popular masters land around -14 to -16 with few above -12."
+use = "For classical, accept -23 to -16 LUFS and never limit just to get louder."
+about = ["classical", "folk", "pop"]
+who = "Bob Katz, Digital Domain; the lower and upper bounds are the researcher's"
+source = "https://aes.org/resources/audio-topics/loudness-project/audio-loudness-in-production-mastering-and-distribution-insights-from-professionals/"
+sure = "yes"
+
+[[fact]]
+says = "Andres Mayo and Martin Muscatello usually deliver at -14 LUFS and -1 dBTP, vary that by genre, have gone to -8 when a client asked, and guard dynamics most with acoustic instruments."
+about = ["latin", "acoustic", "streaming"]
+who = "Andres Mayo and Martin Muscatello"
+source = "https://aes.org/resources/audio-topics/loudness-project/audio-loudness-in-production-mastering-and-distribution-insights-from-professionals/"
+sure = "yes"
+
+[[fact]]
+says = "Chris Athens says limiters choke the kick and low end and flatten a record. He spreads the loudness work over several subtle tools, clipping included, to keep the bottom freer."
+use = "In hip-hop, if limiting lowers punch below 120 Hz, move part of the gain to a clipper before adding limiter gain."
+about = ["hip-hop", "trap", "boom-bap"]
+who = "Chris Athens (interview not genre-specific; the hip-hop reading is the researcher's)"
+source = "https://en.audiofanzine.com/mastering/editorial/articles/exclusive-interview-with-chris-athens.html"
+sure = "yes"
+
+[[fact]]
+says = "Metal producers may mix kick and snare louder than they want them, because percussive parts usually lose more level than the rest in mastering."
+use = "In metal, measure drum punch before and after limiting. If drums fall relative to guitars, say so and offer less limiting."
+about = ["metal"]
+who = "Herbst and Mynett, 2025, from interviews with metal producers"
+source = "https://www.researchgate.net/publication/394006487_Mixing_and_Mastering"
+sure = "yes"
+
+[[fact]]
+says = "Lead vocals in country average +3.9 dB against everything else in the mix (95% interval +3.4 to +4.5)."
+use = "In country, treat a lead vocal less than about 2 dB over the band as low for the genre and say so before adding loudness."
+about = ["country", "americana"]
+who = "Gerdes and Siedenburg, 2023 (414 songs, 1990 to 2020)"
+source = "https://www.geidai.ac.jp/~marui/course_enshu_2024/gerdes_siedenburg_202304.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Lead vocals in rap average +3.2 dB against everything else in the mix (95% interval +2.7 to +3.6)."
+use = "If limiting or bass boost lowers the rap vocal's measured lead below about 2.5 dB, warn."
+about = ["hip-hop", "trap", "boom-bap"]
+who = "Gerdes and Siedenburg, 2023 (414 songs, 1990 to 2020)"
+source = "https://www.geidai.ac.jp/~marui/course_enshu_2024/gerdes_siedenburg_202304.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Lead vocals in pop average +2.7 dB against everything else in the mix (95% interval +2.1 to +3.4)."
+about = ["pop", "k-pop", "electronic-pop"]
+who = "Gerdes and Siedenburg, 2023 (414 songs, 1990 to 2020)"
+source = "https://www.geidai.ac.jp/~marui/course_enshu_2024/gerdes_siedenburg_202304.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Lead vocals in rock average +0.2 dB against everything else in the mix (95% interval -0.3 to +0.7)."
+use = "In rock, a vocal level with the band is normal; do not report it as buried."
+about = ["rock", "indie"]
+who = "Gerdes and Siedenburg, 2023 (414 songs, 1990 to 2020)"
+source = "https://www.geidai.ac.jp/~marui/course_enshu_2024/gerdes_siedenburg_202304.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Lead vocals in metal average -3.1 dB against everything else in the mix (95% interval -3.6 to -2.6)."
+about = ["metal"]
+who = "Gerdes and Siedenburg, 2023 (414 songs, 1990 to 2020)"
+source = "https://www.geidai.ac.jp/~marui/course_enshu_2024/gerdes_siedenburg_202304.pdf"
+sure = "yes"
+
+[[fact]]
+says = "In US chart hits the lead vocal dropped from about 5 dB over the band in 1946 to about 1 dB by 1975, then stayed between 1 and 2 dB."
+use = "For a 1950s or early 1960s reference, expect a vocal several dB more forward than today."
+about = ["eras", "pop"]
+who = "Gerdes and Siedenburg, 2023 (300 chart songs, 1946 to 2020)"
+source = "https://www.geidai.ac.jp/~marui/course_enshu_2024/gerdes_siedenburg_202304.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Solo artists carry louder vocals than bands in the same genre: by about 3.5 dB in pop, 2.5 in rock and 1.5 in country."
+use = "Ask or infer whether the act is a solo singer or a band before judging vocal level."
+about = ["pop", "rock", "country", "singer-songwriter"]
+who = "Gerdes and Siedenburg, 2023 (414 songs, 1990 to 2020)"
+source = "https://www.geidai.ac.jp/~marui/course_enshu_2024/gerdes_siedenburg_202304.pdf"
+sure = "yes"
+
+[[fact]]
+says = "In the loudest sections of 1,949 classical and score tracks, side level had a median of 0.50 of mid (-6.1 dB), with 80% of tracks between 0.23 and 0.84 and a median left-right correlation of 0.61."
+about = ["classical", "soundtrack"]
+who = "Freshly Baked Studios, 2026 (vendor scan of lossy streams)"
+source = "https://freshlybakedstudios.com/blog/stereo-width-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 3,181 metal tracks, side level had a median of 0.45 of mid (-7.0 dB), with 80% of tracks between 0.26 and 0.60 and a median left-right correlation of 0.67."
+use = "If metal has side level under about 0.26 of mid, mention that nine in ten metal releases are wider."
+about = ["metal"]
+who = "Freshly Baked Studios, 2026 (vendor scan of lossy streams)"
+source = "https://freshlybakedstudios.com/blog/stereo-width-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 4,147 punk and emo tracks, side level had a median of 0.40 of mid (-7.9 dB), with 80% of tracks between 0.20 and 0.56 and a median left-right correlation of 0.72."
+about = ["punk"]
+who = "Freshly Baked Studios, 2026 (vendor scan of lossy streams)"
+source = "https://freshlybakedstudios.com/blog/stereo-width-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 4,169 Christian and worship tracks, side level had a median of 0.39 of mid (-8.2 dB), with 80% of tracks between 0.18 and 0.61 and a median left-right correlation of 0.74."
+about = ["gospel"]
+who = "Freshly Baked Studios, 2026 (vendor scan of lossy streams)"
+source = "https://freshlybakedstudios.com/blog/stereo-width-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 4,961 ambient and lo-fi tracks, side level had a median of 0.37 of mid (-8.6 dB), with 80% of tracks between 0.15 and 0.79 and a median left-right correlation of 0.76."
+about = ["ambient", "lo-fi"]
+who = "Freshly Baked Studios, 2026 (vendor scan of lossy streams)"
+source = "https://freshlybakedstudios.com/blog/stereo-width-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 7,901 rock tracks, side level had a median of 0.37 of mid (-8.6 dB), with 80% of tracks between 0.17 and 0.57 and a median left-right correlation of 0.76."
+about = ["rock"]
+who = "Freshly Baked Studios, 2026 (vendor scan of lossy streams)"
+source = "https://freshlybakedstudios.com/blog/stereo-width-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 5,202 indie tracks, side level had a median of 0.37 of mid (-8.7 dB), with 80% of tracks between 0.18 and 0.59 and a median left-right correlation of 0.77."
+about = ["indie", "dream-pop"]
+who = "Freshly Baked Studios, 2026 (vendor scan of lossy streams)"
+source = "https://freshlybakedstudios.com/blog/stereo-width-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 2,856 folk and singer-songwriter tracks, side level had a median of 0.34 of mid (-9.3 dB), with 80% of tracks between 0.16 and 0.58 and a median left-right correlation of 0.79."
+about = ["folk", "singer-songwriter"]
+who = "Freshly Baked Studios, 2026 (vendor scan of lossy streams)"
+source = "https://freshlybakedstudios.com/blog/stereo-width-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 22,294 pop tracks, side level had a median of 0.34 of mid (-9.3 dB), with 80% of tracks between 0.16 and 0.55 and a median left-right correlation of 0.79."
+about = ["pop"]
+who = "Freshly Baked Studios, 2026 (vendor scan of lossy streams)"
+source = "https://freshlybakedstudios.com/blog/stereo-width-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 3,150 country tracks, side level had a median of 0.34 of mid (-9.5 dB), with 80% of tracks between 0.18 and 0.50 and a median left-right correlation of 0.80."
+about = ["country"]
+who = "Freshly Baked Studios, 2026 (vendor scan of lossy streams)"
+source = "https://freshlybakedstudios.com/blog/stereo-width-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 2,484 jazz tracks, side level had a median of 0.30 of mid (-10.4 dB), with 80% of tracks between 0.14 and 0.57 and a median left-right correlation of 0.84."
+about = ["jazz"]
+who = "Freshly Baked Studios, 2026 (vendor scan of lossy streams)"
+source = "https://freshlybakedstudios.com/blog/stereo-width-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 4,226 R&B and soul tracks, side level had a median of 0.27 of mid (-11.3 dB), with 80% of tracks between 0.12 and 0.49 and a median left-right correlation of 0.86."
+about = ["rnb", "neo-soul"]
+who = "Freshly Baked Studios, 2026 (vendor scan of lossy streams)"
+source = "https://freshlybakedstudios.com/blog/stereo-width-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 13,629 Latin tracks, side level had a median of 0.26 of mid (-11.6 dB), with 80% of tracks between 0.12 and 0.46 and a median left-right correlation of 0.87."
+about = ["latin", "reggaeton"]
+who = "Freshly Baked Studios, 2026 (vendor scan of lossy streams)"
+source = "https://freshlybakedstudios.com/blog/stereo-width-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 23,688 dance and electronic tracks, side level had a median of 0.25 of mid (-11.9 dB), with 80% of tracks between 0.12 and 0.48 and a median left-right correlation of 0.88."
+use = "Do not assume dance music should be wide; its loudest sections are among the narrowest measured."
+about = ["edm", "house", "techno", "electronic"]
+who = "Freshly Baked Studios, 2026 (vendor scan of lossy streams)"
+source = "https://freshlybakedstudios.com/blog/stereo-width-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 1,101 Afrobeats tracks, side level had a median of 0.25 of mid (-12.1 dB), with 80% of tracks between 0.14 and 0.42 and a median left-right correlation of 0.89."
+about = ["afrobeats"]
+who = "Freshly Baked Studios, 2026 (vendor scan of lossy streams)"
+source = "https://freshlybakedstudios.com/blog/stereo-width-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 20,582 hip-hop and rap tracks, side level had a median of 0.20 of mid (-14.0 dB), with 80% of tracks between 0.09 and 0.40 and a median left-right correlation of 0.92."
+use = "If hip-hop measures side about 14 dB under mid, do not offer widening; that is the genre's middle."
+about = ["hip-hop", "trap", "boom-bap"]
+who = "Freshly Baked Studios, 2026 (vendor scan of lossy streams)"
+source = "https://freshlybakedstudios.com/blog/stereo-width-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Across 152,737 tracks the median side-to-mid ratio was 0.30. Only 6.5% exceeded 0.60, and only 0.53% had negative left-right correlation."
+use = "Warn when side is above 0.60 of mid outside classical, ambient and score; always warn when correlation is below zero."
+about = ["all genres"]
+who = "Freshly Baked Studios, 2026"
+source = "https://freshlybakedstudios.com/blog/stereo-width-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Width falls as low end grows, from about 0.37 in the tenth of tracks with least energy below 250 Hz to 0.23 in the heaviest tenth, but the order of genres stays the same when low end is held equal."
+about = ["all genres"]
+who = "Freshly Baked Studios, 2026"
+source = "https://freshlybakedstudios.com/blog/stereo-width-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 19,045 dance tracks the median spectral centroid was 3,291 Hz (middle half 2,609 to 4,064), with 13% of energy at 60 to 250 Hz, 22% at 500 Hz to 2 kHz and 37% above 4 kHz (centroid 2609 to 4064 Hz)."
+about = ["edm", "electronic-pop"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 7,468 metal tracks the median spectral centroid was 3,182 Hz (middle half 2,822 to 3,532), with 13% of energy at 60 to 250 Hz, 26% at 500 Hz to 2 kHz and 31% above 4 kHz (centroid 2822 to 3532 Hz)."
+use = "Metal has the tightest brightness range of any genre here (about 700 Hz wide), so an outlier is worth mentioning."
+about = ["metal"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 13,145 house tracks the median spectral centroid was 3,102 Hz (middle half 2,440 to 3,695), with 16% of energy at 60 to 250 Hz, 20% at 500 Hz to 2 kHz and 37% above 4 kHz (centroid 2440 to 3695 Hz)."
+about = ["house"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 8,702 punk and emo tracks the median spectral centroid was 3,077 Hz (middle half 2,623 to 3,495), with 13% of energy at 60 to 250 Hz, 26% at 500 Hz to 2 kHz and 31% above 4 kHz (centroid 2623 to 3495 Hz)."
+about = ["punk"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 11,068 electronic tracks the median spectral centroid was 3,007 Hz (middle half 2,226 to 3,753), with 15% of energy at 60 to 250 Hz, 22% at 500 Hz to 2 kHz and 35% above 4 kHz (centroid 2226 to 3753 Hz)."
+about = ["electronic", "synthwave"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 3,248 reggae and dancehall tracks the median spectral centroid was 2,987 Hz (middle half 2,522 to 3,463), with 14% of energy at 60 to 250 Hz, 25% at 500 Hz to 2 kHz and 32% above 4 kHz (centroid 2522 to 3463 Hz)."
+about = ["reggae", "dub"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 44,506 hip-hop and rap tracks the median spectral centroid was 2,978 Hz (middle half 2,475 to 3,500), with 14% of energy at 60 to 250 Hz, 23% at 500 Hz to 2 kHz and 34% above 4 kHz (centroid 2475 to 3500 Hz)."
+about = ["hip-hop", "trap"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 14,222 rock tracks the median spectral centroid was 2,947 Hz (middle half 2,454 to 3,384), with 13% of energy at 60 to 250 Hz, 27% at 500 Hz to 2 kHz and 29% above 4 kHz (centroid 2454 to 3384 Hz)."
+about = ["rock"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 25,318 Latin tracks the median spectral centroid was 2,921 Hz (middle half 2,407 to 3,429), with 14% of energy at 60 to 250 Hz, 26% at 500 Hz to 2 kHz and 31% above 4 kHz (centroid 2407 to 3429 Hz)."
+about = ["latin", "reggaeton", "salsa"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 2,156 Afrobeats tracks the median spectral centroid was 2,893 Hz (middle half 2,400 to 3,446), with 15% of energy at 60 to 250 Hz, 23% at 500 Hz to 2 kHz and 32% above 4 kHz (centroid 2400 to 3446 Hz)."
+about = ["afrobeats"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 5,691 Christian and gospel tracks the median spectral centroid was 2,782 Hz (middle half 2,259 to 3,269), with 13% of energy at 60 to 250 Hz, 28% at 500 Hz to 2 kHz and 28% above 4 kHz (centroid 2259 to 3269 Hz)."
+about = ["gospel"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 45,173 pop tracks the median spectral centroid was 2,770 Hz (middle half 2,199 to 3,342), with 14% of energy at 60 to 250 Hz, 27% at 500 Hz to 2 kHz and 29% above 4 kHz (centroid 2199 to 3342 Hz)."
+about = ["pop"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 9,899 R&B and soul tracks the median spectral centroid was 2,709 Hz (middle half 2,194 to 3,257), with 15% of energy at 60 to 250 Hz, 25% at 500 Hz to 2 kHz and 30% above 4 kHz (centroid 2194 to 3257 Hz)."
+about = ["rnb", "neo-soul"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 11,423 country and folk tracks the median spectral centroid was 2,657 Hz (middle half 2,128 to 3,185), with 14% of energy at 60 to 250 Hz, 29% at 500 Hz to 2 kHz and 27% above 4 kHz (centroid 2128 to 3185 Hz)."
+about = ["country", "americana", "folk"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 11,349 indie tracks the median spectral centroid was 2,537 Hz (middle half 2,003 to 3,055), with 15% of energy at 60 to 250 Hz, 28% at 500 Hz to 2 kHz and 27% above 4 kHz (centroid 2003 to 3055 Hz)."
+about = ["indie", "dream-pop"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 3,166 singer-songwriter tracks the median spectral centroid was 2,268 Hz (middle half 1,767 to 2,755), with 15% of energy at 60 to 250 Hz, 30% at 500 Hz to 2 kHz and 24% above 4 kHz (centroid 1767 to 2755 Hz)."
+about = ["singer-songwriter"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 3,286 jazz tracks the median spectral centroid was 2,203 Hz (middle half 1,624 to 2,731), with 17% of energy at 60 to 250 Hz, 29% at 500 Hz to 2 kHz and 21% above 4 kHz (centroid 1624 to 2731 Hz)."
+use = "If jazz has about 20% of its energy above 4 kHz, leave the top alone."
+about = ["jazz"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 7,919 instrumental and score tracks the median spectral centroid was 1,648 Hz (middle half 905 to 2,544), with 16% of energy at 60 to 250 Hz, 30% at 500 Hz to 2 kHz and 15% above 4 kHz."
+about = ["soundtrack"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In the loudest sections of 5,448 ambient tracks the median spectral centroid was 1,222 Hz (middle half 686 to 2,046), with 21% of energy at 60 to 250 Hz, 27% at 500 Hz to 2 kHz and 11% above 4 kHz."
+use = "Never brighten ambient toward a pop target; its normal centroid is under half of pop's."
+about = ["ambient"]
+who = "Freshly Baked Studios, 2026 (vendor scan; energy weighting not stated, so compare only within this table)"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "In that scan the 60 to 250 Hz share barely moves between genres (13 to 17%, ambient 21%), while the share above 4 kHz runs from 11% in ambient to 37% in house and dance. The highs separate genres far more than that bass band does."
+use = "Put more genre variation in the target above 6 kHz and below 60 Hz than in the 120 to 500 Hz target."
+about = ["all genres"]
+who = "Freshly Baked Studios, 2026"
+source = "https://freshlybakedstudios.com/blog/tonal-balance-by-genre"
+sure = "likely"
+
+[[fact]]
+says = "Ruslan Slatin treats loudness as part of a style: 1990s-type house should stay at that era's level, while current hard techno uses distortion as part of its sound."
+use = "Ask which decade of house or techno the track points to before choosing loudness."
+about = ["house", "techno"]
+who = "Ruslan Slatin, mastering engineer"
+source = "https://www.hispasonic.com/reportajes/mastering-hibrido-comparativa-clippers-automatizacion-ia-charla-slatin/49083"
+sure = "yes"
+
+[[fact]]
+says = "Slatin finds the clip point by pushing the mix past 0 dB until distortion is audible, then backing off until it goes, usually landing slightly above zero. He does not work to a LUFS number; one session ended near -5."
+about = ["techno", "electronic", "reggaeton"]
+who = "Ruslan Slatin"
+source = "https://www.hispasonic.com/reportajes/mastering-hibrido-comparativa-clippers-automatizacion-ia-charla-slatin/49083"
+sure = "yes"
+
+[[fact]]
+says = "Distortion that a full drop hides becomes audible when only kick and bass remain, so Slatin automates level and EQ in filtered sections. Intros and breakdowns that rise in mastering steal impact from the drop."
+use = "Check distortion in the sparsest kick-and-bass section, not in the drop. After limiting, warn if the breakdown-to-drop level step shrank by more than about 1 LU."
+about = ["edm", "house", "techno", "reggaeton"]
+who = "Ruslan Slatin"
+source = "https://www.hispasonic.com/reportajes/mastering-hibrido-comparativa-clippers-automatizacion-ia-charla-slatin/49083"
+sure = "yes"
+
+[[fact]]
+says = "Slatin says careful hard clipping gains 2 to 3 dB almost without audible cost to highs and transients, with the clipper usually placed before the limiter. Forcing a track to -6 or -7 LUFS is a common mistake."
+use = "Cap clipper reduction at 3 dB in electronic genres before asking the user."
+about = ["electronic", "techno", "house"]
+who = "Ruslan Slatin"
+source = "https://producciononline.com/blog/ruslan-slatin-mastering-musica-electronica/"
+sure = "yes"
+
+[[fact]]
+says = "For EDM Luca Pretolesi keeps everything below about 250 to 300 Hz mono and avoids extra energy between 100 and 300 Hz that clouds the kick."
+use = "For club masters in EDM and house, offer mono up to 250 Hz. Do not apply the same limit to techno or ambient without asking."
+about = ["edm", "house", "electronic-pop"]
+who = "Luca Pretolesi, Studio DMI"
+source = "https://modernmixing.com/blog/2015/04/06/psychology-of-a-mix-engineer-luca-pretolesi/"
+sure = "yes"
+
+[[fact]]
+says = "Pretolesi removes 30 Hz and below when needed so clipping stays cleaner, and pushes the converter about 1 to 2 dB."
+use = "If clipping more than 1 dB and there is strong energy below 30 Hz, filter it first."
+about = ["edm", "trap", "dubstep"]
+who = "Luca Pretolesi"
+source = "https://modernmixing.com/blog/2015/04/06/psychology-of-a-mix-engineer-luca-pretolesi/"
+sure = "yes"
+
+[[fact]]
+says = "Pretolesi compresses the mid-range and leaves lows and highs alone, because those react worse to compression. In house, trap and hip-hop he clips kicks, bass and 808s for added harmonics."
+about = ["edm", "house", "trap", "hip-hop"]
+who = "Luca Pretolesi"
+source = "https://www.dangerousmusic.com/news-press/storming-the-charts-luca-pretolesi"
+sure = "yes"
+
+[[fact]]
+says = "Ian Shepherd suggests keeping the loudest sections no higher than about -10 LUFS short-term in nearly every genre and letting integrated loudness follow from the arrangement: EDM and thrash end up near -10 or -11 integrated, folk lower."
+about = ["all genres", "edm", "metal", "folk"]
+who = "Ian Shepherd, Sound On Sound"
+source = "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics"
+sure = "disputed"
+
+[[fact]]
+says = "Skrillex's Bangarang measures about -5 LUFS, and Shepherd, a loudness critic, still enjoys it. Some pop tracks sit near -4."
+use = "In dubstep, do not refuse or scold a -5 to -6 LUFS request; warn only about measured distortion."
+about = ["dubstep", "pop"]
+who = "Ian Shepherd"
+source = "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics"
+sure = "yes"
+
+[[fact]]
+says = "Dan Randall says heavy compression costs metal its open, live feel and leaves it flat. He credits the sound of Bob Weston's Jesus Lizard remasters to using no compression."
+about = ["metal", "punk"]
+who = "Dan Randall"
+source = "https://www.invisibleoranges.com/interview-dan-randall-the-mastering-engineer-of-iron-reagan-as-well-as-house-of-cards-and-adventure-time"
+sure = "yes"
+
+[[fact]]
+says = "Alan Douches says metal and hardcore records suffer when too much is squeezed in; clear parts matter more than frequency balance, and mastering is only the last 10 to 15%."
+about = ["metal", "punk", "hardcore"]
+who = "Alan Douches"
+source = "https://www.kerrang.com/inside-the-hidden-art-of-mastering-metal-and-hardcore"
+sure = "yes"
+
+[[fact]]
+says = "Kim Rosen's aim on an acoustic folk album is to keep the space and depth of the recording while still sounding commercially solid."
+use = "In folk, compare reverb tail and room level before and after limiting. If limiting raises or smears them, reduce it."
+about = ["folk", "singer-songwriter", "americana"]
+who = "Kim Rosen, Knack Mastering"
+source = "https://www.youdontknowjersey.com/2016/03/knack-mastering-an-interview-with-engineer-kim-rosen/"
+sure = "yes"
+
+[[fact]]
+says = "Rosen often receives mixes with too much low end and may remove about 5 dB. Her top-end moves are small: under 1 dB off a shelf at 7 or 10 kHz, with a touch added near 4 kHz."
+use = "Allow larger corrections below 120 Hz than above 6 kHz."
+about = ["folk", "americana", "indie"]
+who = "Kim Rosen (general remark, not tied to one genre)"
+source = "https://tapeop.com/interviews/108/kim-rosen-bonus"
+sure = "yes"
+
+[[fact]]
+says = "Pete Lyman, who mastered Chris Stapleton's Traveller, says good mixes often need almost nothing. On a record with out-of-phase bass he filtered only the sides in the affected places, because making the low end mono would cost impact."
+use = "For out-of-phase bass, filter the side channel only in the sections that fail, before collapsing the whole track to mono."
+about = ["country", "americana", "vinyl"]
+who = "Pete Lyman, Infrasonic Sound"
+source = "https://headlinerhub.com/pete-lyman-mastering-misinformation-chris-stapleton-i-like-real-raw-records.html"
+sure = "yes"
+
+[[fact]]
+says = "Taylor Deupree says ambient and quiet experimental music is not trying to be loud. He advises against maximising and does it only if a client insists."
+use = "For ambient, leave the limiter off unless peaks exceed the ceiling."
+about = ["ambient"]
+who = "Taylor Deupree, 12k"
+source = "https://www.fluid-radio.co.uk/2011/02/12k-live-in-tokyo-taylor-deupree-part-two-%E2%80%93-the-arms-race-primum-non-nocere/"
+sure = "yes"
+
+[[fact]]
+says = "April Golden says the most common fault she sees is too much subsonic energy with poor separation between bass and kick, and that sibilance is a frequent problem for vinyl."
+about = ["indie", "punk", "rock", "vinyl"]
+who = "April Golden, Golden Mastering"
+source = "https://tapeop.com/interviews/121/looking-back-50-years-music-and-family-john-golden"
+sure = "yes"
+
+[[fact]]
+says = "Stefan Betke, a dub-rooted producer and mastering engineer, quotes a rule that stereo bass below 500 Hz does not suit vinyl, then says you EQ until the cut works. His mastering EQ moves stay within 3 to 5 dB."
+use = "Refuse single EQ moves above 5 dB in mastering and send the user back to the mix."
+about = ["dub", "techno", "vinyl"]
+who = "Stefan Betke (Pole), Scape Mastering"
+source = "https://15questions.net/interview/pole-scape-mastering-and-secrets-eq/page-1/"
+sure = "disputed"
+
+[[fact]]
+says = "The first 12-inch disco cut came from spreading a short song over a wide blank, which made the engineer raise the level to about +8. The format's punch comes from groove space."
+use = "For disco, funk and house on vinyl, recommend 12-inch, few minutes per side."
+about = ["disco", "funk", "vinyl"]
+who = "Tom Moulton and Jose Rodriguez, 1974"
+source = "https://magazine.waxpoetics.com/article/tom-moulton-beat-doctor/"
+sure = "yes"
+
+[[fact]]
+says = "Audiobook files for ACX must measure -23 to -18 dB RMS, peak no higher than -3 dB, and have a noise floor no higher than -60 dB RMS."
+use = "For audiobook output, use RMS, not LUFS, and fail the file if noise is above -60 dB."
+about = ["spoken-word"]
+who = "ACX (Audible)"
+source = "https://help.acx.com/s/article/acx-audio-submission-requirements"
+sure = "yes"
+
+[[fact]]
+says = "Bob Ludwig recalls that some early CD transfers used EQ meant for vinyl cutting, with extra top end for inner grooves, and that some early digital transfers lack low end and depth."
+use = "If the user's reference is an early CD of a 1960s or 1970s album, warn that its thin, bright tone may be a transfer fault rather than the record's sound."
+about = ["classic-rock", "eras", "1980s"]
+who = "Bob Ludwig, Gateway"
+source = "https://tapeop.com/interviews/105/bob-ludwig"
+sure = "yes"
+
+[[fact]]
+says = "Songs that reached the global top 10 in early 2024 averaged -8.3 LUFS integrated, most between -9.3 and -7.3; the quietest was -11.1 and the loudest -6."
+use = "Hits run about 1 dB louder than the whole catalogue. If the user wants chart-level pop, offer -9 to -7.5; otherwise use the wider genre range."
+about = ["pop", "hip-hop", "country"]
+who = "iZotope, 54 Billboard Global 200 top-10 songs, first half of 2024"
+source = "https://www.izotope.com/community/blog/mastering-trends"
+sure = "yes"
+
+[[fact]]
+says = "The same hits averaged -6 LUFS at their loudest short-term moment, typically 2 to 4 LU above their integrated level (-7 to -5 LUFS short-term max)."
+use = "In pop, expect the loudest chorus 2 to 4 LU above the integrated figure. Under 2 means the song has been flattened."
+about = ["pop"]
+who = "iZotope, 54 Billboard Global 200 top-10 songs, first half of 2024"
+source = "https://www.izotope.com/community/blog/mastering-trends"
+sure = "yes"
+
+[[fact]]
+says = "Half of those hits had a loudness range between 3.7 and 6.8 LU, and loud did not always mean flat: the third-loudest song (-6.9 LUFS) had the third-widest range (10.3 LU)."
+use = "Report section contrast and limiting separately; a loud master can keep strong contrast between sections."
+about = ["pop"]
+who = "iZotope, 54 Billboard Global 200 top-10 songs, first half of 2024"
+source = "https://www.izotope.com/community/blog/mastering-trends"
+sure = "yes"
+
+[[fact]]
+says = "Only 11 of the 54 hits stayed below 0 dBTP, and half peaked between 0 and +0.75 dBTP."
+use = "Do not block a master for a true peak just over 0 dBTP. State the encoder risk and that most current hits do the same."
+about = ["pop", "streaming"]
+who = "iZotope, 54 Billboard Global 200 top-10 songs, first half of 2024"
+source = "https://www.izotope.com/community/blog/mastering-trends"
+sure = "yes"
+
+[[fact]]
+says = "Half of the hits had side level 10.9 to 6 LU below mid, averaging 8.5. Pop was widest, hip-hop narrowest, with country and alternative between them."
+use = "For pop, accept side level 6 to 11 LU below mid."
+about = ["pop", "hip-hop", "country", "alternative"]
+who = "iZotope, 54 Billboard Global 200 top-10 songs, first half of 2024"
+source = "https://www.izotope.com/community/blog/mastering-trends"
+sure = "yes"
+
+[[fact]]
+says = "Tony Dawsey's hip-hop clients ask for bass that is tight, loud and punchy; he works against muddy, tubby bass. He admires records with a very low bass octave and plenty of top end together."
+use = "In hip-hop, treat 120 to 250 Hz build-up as the first suspect when bass sounds tubby, before cutting below 80 Hz."
+about = ["hip-hop", "boom-bap"]
+who = "Tony Dawsey"
+source = "https://www.redbullmusicacademy.com/lectures/tony-dawsey-icing-the-cake/"
+sure = "yes"
+
+[[fact]]
+says = "Dawsey says he would never make a jazz record as loud as a hip-hop record, and that hip-hop clients knowingly give up some dynamics."
+about = ["jazz", "hip-hop"]
+who = "Tony Dawsey"
+source = "https://www.redbullmusicacademy.com/lectures/tony-dawsey-icing-the-cake/"
+sure = "yes"
+
+[[fact]]
+says = "If a rap or R&B vocal is about 2 dB too low, Dawsey cannot fix it with EQ. He asks for a second mix with the vocal up 1 dB."
+use = "If the vocal measures 2 dB or more below its genre norm, ask for a vocal-up mix instead of EQ."
+about = ["hip-hop", "rnb", "pop"]
+who = "Tony Dawsey"
+source = "https://www.redbullmusicacademy.com/lectures/tony-dawsey-icing-the-cake/"
+sure = "yes"
+
+[[fact]]
+says = "Dawsey finds sides of 10 to 12 minutes sound best, drops the level at 17 to 18 and hears clear loss past 20. Low bass by itself is safe on vinyl; bass that drifts in and out of phase causes skips."
+use = "For hip-hop on vinyl, warn above 17 minutes per side and check low-end phase, not low-end depth."
+about = ["vinyl", "hip-hop"]
+who = "Tony Dawsey"
+source = "https://www.redbullmusicacademy.com/lectures/tony-dawsey-icing-the-cake/"
+sure = "yes"
+
+[[fact]]
+says = "Brian Gardner, known for Dr. Dre's records, uses little limiting because it costs punch. He sets compression by going until it is bad and then backing off a quarter dB."
+use = "After finding the point where limiting damage is measurable, back off a little rather than stopping at it."
+about = ["hip-hop", "rnb", "g-funk"]
+who = "Brian Gardner"
+source = "https://www.mixonline.com/recording/brian-gardner-365144"
+sure = "yes"
+
+[[fact]]
+says = "Gardner warns that heavily limited rap vocals jump out and then vanish when the band enters once radio processing acts on them."
+use = "In rap, compare vocal level in sparse and full sections after limiting; warn if it falls by more than about 2 dB."
+about = ["hip-hop", "radio"]
+who = "Brian Gardner"
+source = "https://www.mixonline.com/recording/brian-gardner-365144"
+sure = "yes"
+
+[[fact]]
+says = "Chris Gehringer starts a hip-hop or R&B project with three questions: is there enough top, is the bass big enough, is the vocal loud enough. He pushes level until he hears distortion, then backs off slightly."
+use = "For hip-hop and R&B, report those three things first: above 6 kHz, below 120 Hz, vocal level."
+about = ["hip-hop", "rnb", "pop"]
+who = "Chris Gehringer, Sterling Sound, 2003"
+source = "https://www.soundonsound.com/people/chris-gehringer-sterling-sound"
+sure = "yes"
+
+[[fact]]
+says = "Pure Mix's material with Dave Kutch says fast, hard-hitting songs accept more limiting, while slow, quiet or acoustic songs with big swings need more care. Its rock example takes about 5 dB of limiting to reach -14 LUFS."
+use = "Scale the limiting budget by tempo and density, not only by genre."
+about = ["rock", "acoustic", "rnb"]
+who = "pureMix, on Dave Kutch"
+source = "https://www.puremix.com/blog/dave-kutch-loudness-targets"
+sure = "likely"
+
+[[fact]]
+says = "Russell Elevado, who mixed D'Angelo's Voodoo, says bass strength is decided in the mix. With a good mix he treats mastering as finishing touches plus level, and he wanted that album's rawness kept, not EQed away."
+about = ["neo-soul", "rnb"]
+who = "Russell Elevado"
+source = "https://www.redbullmusicacademy.com/lectures/russell-elevado-elevate-your-mind/"
+sure = "yes"
+
+[[fact]]
+says = "Elevado notes that removing some bass can make more bass heard, because low sounds mask each other."
+use = "If low end measures full but the user hears it as weak, try a cut at 100 to 250 Hz before a boost."
+about = ["neo-soul", "hip-hop", "funk"]
+who = "Russell Elevado"
+source = "https://www.redbullmusicacademy.com/lectures/russell-elevado-elevate-your-mind/"
+sure = "yes"
+
+[[fact]]
+says = "Mike Grinser says 1990s dance records held little below about 70 to 90 Hz, while today's bass drums sit around 50 Hz."
+use = "If the reference is 1990s house or techno, do not extend the low end below 60 Hz."
+about = ["house", "techno", "eras"]
+who = "Mike Grinser, Manmade Mastering, 2018"
+source = "https://www.redbullmusicacademy.com/lectures/mike-grinser/"
+sure = "yes"
+
+[[fact]]
+says = "Club tracks often show strong lows, strong highs and weak mids on an analyser, according to Grinser."
+use = "In club genres, do not fill a 500 to 2000 Hz dip automatically."
+about = ["house", "techno", "club"]
+who = "Mike Grinser, Manmade Mastering, 2018"
+source = "https://www.redbullmusicacademy.com/lectures/mike-grinser/"
+sure = "yes"
+
+[[fact]]
+says = "Many club systems play in mono, Berghain's among them by Grinser's account, so an out-of-phase snare can vanish there."
+use = "For the club format, compare per-band level in stereo and in mono, and warn if any band loses more than 3 dB."
+about = ["techno", "house", "club"]
+who = "Mike Grinser, Manmade Mastering, 2018"
+source = "https://www.redbullmusicacademy.com/lectures/mike-grinser/"
+sure = "likely"
+
+[[fact]]
+says = "For club 12-inches Grinser gives about 9 minutes per side at 45 rpm and 12 at 33 before level must drop. For LPs he likes 20 to 22 minutes and never much over 25. Brighter tracks go at the outside of the side."
+use = "For club vinyl, warn above 9 minutes at 45 rpm or 12 at 33 rpm; for LPs above 22."
+about = ["vinyl", "house", "techno"]
+who = "Mike Grinser, Manmade Mastering, 2018"
+source = "https://www.redbullmusicacademy.com/lectures/mike-grinser/"
+sure = "yes"
+
+[[fact]]
+says = "A techno producer writing about Manmade Mastering says store files often average -6 dB RMS, older engineers aimed near -13, and that house works to about -10 to -9 dB RMS. He finds crushed drums less danceable over a long set."
+about = ["techno", "house", "club"]
+who = "Ambivalent, Attack Magazine"
+source = "https://www.attackmagazine.com/features/long-read/surviving-the-loudness-wars-ambivalent-on-mastering/"
+sure = "likely"
+
+[[fact]]
+says = "Kevin Gray values Van Gelder's Blue Note recordings up to 1967 for instruments placed in a believable space, without drums or piano stretched too wide."
+about = ["jazz"]
+who = "Kevin Gray"
+source = "https://www.stereophile.com/content/kevin-gray-vinyl-mastering-master-page-2"
+sure = "yes"
+
+[[fact]]
+says = "Steve Hoffman hears high-frequency limiter distortion and plate echo built into many Van Gelder master tapes, worst when the drums are played hard."
+use = "If a 1950s or 1960s jazz source has splashy cymbal distortion, call it part of the source and avoid boosting above 8 kHz."
+about = ["jazz", "eras"]
+who = "Steve Hoffman, forum posts"
+source = "https://forums.stevehoffman.tv/threads/bernie-grundman-thoughts-on-mastering-blue-note-rudy-van-gelder-master-tapes.36454/"
+sure = "likely"
+
+[[fact]]
+says = "For Blue Note high-resolution files Bernie Grundman kept the path simple and used two bands of EQ at most, only when needed (2 EQ bands at most)."
+use = "Cap jazz masters at two EQ moves unless the user asks for more."
+about = ["jazz"]
+who = "Bernie Grundman"
+source = "https://hometheaterhifi.com/features/factory-tours-interviews/a-talk-with-bernie-grundman-the-secrets-interview/"
+sure = "yes"
+
+[[fact]]
+says = "BBC studio levels in EBU guidance: classical about -27 LUFS with a loudness range up to 15 LU, popular music -19 with 7 LU, and speech -23 with 6 LU."
+use = "Use 15 LU as a comfortable upper loudness range for classical meant for home or car listening, 7 for pop, 6 for speech."
+about = ["classical", "pop", "spoken-word", "radio"]
+who = "BBC practice, EBU Tech 3401"
+source = "https://tech.ebu.ch/files/live/sites/tech/files/shared/tech/tech3401.pdf"
+sure = "yes"
+
+[[fact]]
+says = "The German classical station SWR2 produces at -23 LUFS with a loudness range near 25 LU, then delivers to web and DAB at about -16 LUFS with 19 to 20 LU, using soft compression rather than automatic levelling."
+use = "If classical exceeds about 20 LU loudness range and is for streaming, offer (never apply) a gentle reduction to 18 to 20 LU, by slow gain rides and not a limiter."
+about = ["classical", "radio", "streaming"]
+who = "SWR practice, EBU Tech 3401"
+source = "https://tech.ebu.ch/files/live/sites/tech/files/shared/tech/tech3401.pdf"
+sure = "yes"
+
+[[fact]]
+says = "The Berlin broadcaster rbb took automatic levelling out of its classical and drama chain because it could not follow intended dynamics, and noted that very soft passages can fall below the listener's noise floor."
+use = "Never run automatic section levelling on classical."
+about = ["classical", "spoken-word"]
+who = "rbb practice, EBU Tech 3401"
+source = "https://tech.ebu.ch/files/live/sites/tech/files/shared/tech/tech3401.pdf"
+sure = "yes"
+
+[[fact]]
+says = "One EBU article measured Dire Straits' Private Investigations at -24.4 LUFS with a 16.1 LU range, and Maximo Park's 2005 Graffiti at -5.5 LUFS with 1.6 LU (19 LU apart)."
+use = "Within rock, era and song matter more than the genre label; let section contrast in the mix set the target."
+about = ["rock", "indie", "eras"]
+who = "EBU Technical Review, 2012"
+source = "https://tech.ebu.ch/docs/techreview/trev_2012-Q1_dab-loudness_aarseth.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Listeners showed no preference between original releases and more compressed remasters, no difference in perceived depth, and were inconsistent when the same music came round again."
+use = "Do not claim that less limiting will be preferred by listeners. Say what was measured, and let the user choose."
+about = ["popular music", "eras"]
+who = "Hjortkjaer and Walther-Hansen, JAES 2014 (abstract)"
+source = "https://orbit.dtu.dk/en/publications/perceptual-effects-of-dynamic-range-compression-in-popular-music-/"
+sure = "yes"
+
+[[fact]]
+says = "5,852 hip-hop mixes sent for mastering had a median of -13.8 LUFS on arrival, with the middle half between -15.2 and -11.5."
+about = ["hip-hop", "incoming mix"]
+who = "MagicMaster, 15,942 uploads June to December 2026 (style chosen by user; many files were already mastered once)"
+source = "https://magicmaster.pro/blog/loudness-by-genre-2026"
+sure = "likely"
+
+[[fact]]
+says = "2,398 rock mixes sent for mastering had a median of -14.0 LUFS on arrival, with the middle half between -15.5 and -11.3."
+about = ["rock", "incoming mix"]
+who = "MagicMaster, 15,942 uploads June to December 2026 (style chosen by user; many files were already mastered once)"
+source = "https://magicmaster.pro/blog/loudness-by-genre-2026"
+sure = "likely"
+
+[[fact]]
+says = "2,177 jazz mixes sent for mastering had a median of -14.7 LUFS on arrival, with the middle half between -16.2 and -13.8."
+about = ["jazz", "incoming mix"]
+who = "MagicMaster, 15,942 uploads June to December 2026 (style chosen by user; many files were already mastered once)"
+source = "https://magicmaster.pro/blog/loudness-by-genre-2026"
+sure = "likely"
+
+[[fact]]
+says = "1,593 pop mixes sent for mastering had a median of -14.0 LUFS on arrival, with the middle half between -15.5 and -12.2."
+about = ["pop", "incoming mix"]
+who = "MagicMaster, 15,942 uploads June to December 2026 (style chosen by user; many files were already mastered once)"
+source = "https://magicmaster.pro/blog/loudness-by-genre-2026"
+sure = "likely"
+
+[[fact]]
+says = "1,316 classical mixes sent for mastering had a median of -18.8 LUFS on arrival, with the middle half between -23.4 and -16.1."
+use = "A classical mix at -19 LUFS is normal on arrival. Do not call it a level problem."
+about = ["classical", "incoming mix"]
+who = "MagicMaster, 15,942 uploads June to December 2026 (style chosen by user; many files were already mastered once)"
+source = "https://magicmaster.pro/blog/loudness-by-genre-2026"
+sure = "likely"
+
+[[fact]]
+says = "1,128 trap mixes sent for mastering had a median of -13.1 LUFS on arrival, with the middle half between -15.3 and -10.8."
+use = "If a trap mix arrives above about -11 LUFS, assume limiting or clipping is already on it and check before adding more."
+about = ["trap", "incoming mix"]
+who = "MagicMaster, 15,942 uploads June to December 2026 (style chosen by user; many files were already mastered once)"
+source = "https://magicmaster.pro/blog/loudness-by-genre-2026"
+sure = "likely"
+
+[[fact]]
+says = "1,114 EDM mixes sent for mastering had a median of -13.7 LUFS on arrival, with the middle half between -15.4 and -10.1."
+use = "A quarter of EDM mixes arrive above -10 LUFS. Ask for the version without the mix-bus limiter first."
+about = ["edm", "incoming mix"]
+who = "MagicMaster, 15,942 uploads June to December 2026 (style chosen by user; many files were already mastered once)"
+source = "https://magicmaster.pro/blog/loudness-by-genre-2026"
+sure = "likely"
+
+[[fact]]
+says = "364 metal mixes sent for mastering had a median of -13.8 LUFS on arrival, with the middle half between -15.2 and -11.5."
+about = ["metal", "incoming mix"]
+who = "MagicMaster, 15,942 uploads June to December 2026 (style chosen by user; many files were already mastered once)"
+source = "https://magicmaster.pro/blog/loudness-by-genre-2026"
+sure = "likely"
+
+[[fact]]
+says = "310 metal uploads had a median loudness range of only 4.8 LU, and a crest factor of 14.1 dB before mastering and 12.6 after."
+use = "A small loudness range is normal in metal. Judge damage by drum crest and distortion, not loudness range."
+about = ["metal", "incoming mix"]
+who = "MagicMaster, 2026"
+source = "https://magicmaster.pro/blog/metal-loudness-before-mastering"
+sure = "likely"
+
+[[fact]]
+says = "In trance, house and techno the main bass energy usually sits at 50 to 60 Hz, with about 55 Hz as the usual aim."
+use = "For house and techno, look for the bass peak at 50 to 60 Hz. If it is under 45 Hz, warn that many club systems and all small speakers will lose it."
+about = ["house", "techno", "trance"]
+who = "Robert Fink, Below 100 Hz, 2018 (drawing on producers and system builders)"
+source = "https://www.academia.edu/37228422/Below_100_Hz_Toward_a_Musicology_of_Bass_Culture"
+sure = "likely"
+
+[[fact]]
+says = "The same study places punch at about 80 to 150 Hz for mid-bass boxes and 70 to 100 Hz for horn subs, and warns the lowest drop below 40 Hz is mostly felt."
+use = "If a user asks for more punch in club music, work at 70 to 150 Hz, not below 50 Hz."
+about = ["club", "dubstep", "house", "techno"]
+who = "Robert Fink, Below 100 Hz, 2018 (drawing on producers and system builders)"
+source = "https://www.academia.edu/37228422/Below_100_Hz_Toward_a_Musicology_of_Bass_Culture"
+sure = "likely"
+
+[[fact]]
+says = "Jason Goz, whose Transition studio is tied to dubstep, wants a bassline that surrounds the listener at about 50 Hz, and says some dance records tolerate a little distortion while clean acoustic recordings do not."
+use = "Set distortion tolerance by source type: near zero for acoustic, a small allowance for dance genres."
+about = ["dubstep", "dub", "acoustic"]
+who = "Jason Goz, Transition Studios"
+source = "https://composer.spitfireaudio.com/en/articles/frequencies-sonic-concentration-and-chasing-ghosts-with-mastering-engineer-jason-goz"
+sure = "yes"
+
+[[fact]]
+says = "The 2009 Beatles stereo remasters are at most about 4 dB louder than the 1980s CDs. Limiting was used sparingly, only at the loudest points of the loudest tracks, and the mono set was not limited."
+use = "For classic and psychedelic rock, prefer a master with limiting only on the loudest peaks over one with steady gain reduction."
+about = ["classic-rock", "psychedelic-rock", "eras"]
+who = "Guy Massey and Allan Rouse, Abbey Road; second detail from Record Collector"
+source = "https://www.mixonline.com/news/beatles-re-mastered-2009-420833"
+sure = "yes"
+
+[[fact]]
+says = "About 100 tracks in that project received 1 dB of EQ or less, at least 20 were left unchanged, and noise reduction touched about 5 of 525 minutes."
+about = ["classic-rock", "psychedelic-rock"]
+who = "Abbey Road remastering team"
+source = "https://recordcollectormag.com/articles/why-dont-we-do-abbey-road"
+sure = "yes"
+
+[[fact]]
+says = "Bob Ludwig offered Guns N' Roses a full-dynamics master and louder versions of Chinese Democracy, and the band picked the full-dynamics one."
+use = "In rock, give an open and a dense version at matched level, instead of guessing."
+about = ["rock", "metal"]
+who = "Bob Ludwig, 2009"
+source = "https://gloriousnoise.com/2009/bob_ludwig_vs_loudness_wars"
+sure = "yes"
+
+[[fact]]
+says = "Ludwig says country, French and Japanese mixes usually carry louder vocals, and advises supplying vocal versions at +0.5 and +1 dB."
+use = "Ask for vocal +0.5 and +1 dB alternates when vocal level is borderline."
+about = ["country", "j-pop", "chanson"]
+who = "Bob Ludwig, 2012"
+source = "https://thetrichordist.com/2012/06/28/recording-tips-for-the-loudness-wars-an-interview-with-bob-ludwig-of-gateway-mastering/"
+sure = "yes"
+
+[[fact]]
+says = "Ludwig warns that de-essing in mastering dulls the whole track and prefers it fixed in the mix."
+use = "If sibilance is strong, ask for a de-essed vocal in the mix first; use a dynamic band only as a fallback."
+about = ["pop", "country", "vocal music"]
+who = "Bob Ludwig, 2012"
+source = "https://thetrichordist.com/2012/06/28/recording-tips-for-the-loudness-wars-an-interview-with-bob-ludwig-of-gateway-mastering/"
+sure = "yes"
+
+[[fact]]
+says = "Earache's Full Dynamic Range vinyl reissues of 1980s and 1990s extreme metal are transferred flat from the mix-down master, sell out within days, and came after the label admitted overcompressing from about 1995 to 2005."
+about = ["metal", "punk", "vinyl"]
+who = "Digby Pearson, Earache Records"
+source = "https://www.metal-fi.com/interview-digby-dig-pearson-of-earache-records/"
+sure = "yes"
+
+[[fact]]
+says = "Heba Kadry says cutting engineers turn full-scale masters down by about 10 dB before cutting, so limiting gains nothing on vinyl. Clipped, bright masters come out dull; healthier transients can give a louder, cleaner cut."
+use = "For vinyl, never add limiting for level, and hold back high boosts."
+about = ["vinyl", "indie", "shoegaze"]
+who = "Heba Kadry"
+source = "https://www.hebakadry.com/press/reverb"
+sure = "yes"
+
+[[fact]]
+says = "Kadry masters without a LUFS target, offers a less crushed alternative when a loud master is requested, and works in moves as small as a quarter dB (0.25 dB moves)."
+use = "When a user asks for a very loud master, always render a second version about 2 dB more open."
+about = ["indie", "experimental", "shoegaze", "electronic-pop"]
+who = "Heba Kadry"
+source = "https://www.magix.com/us/magazine/music/heba-kadry/"
+sure = "yes"
+
+[[fact]]
+says = "Kevin Shields says My Bloody Valentine's records being quiet was intentional, that he disliked the loud vocals and drums of 1980s production, and that not everything needs more top end."
+about = ["shoegaze"]
+who = "Kevin Shields"
+source = "https://thequietus.com/interviews/kevin-shields-interview-mbv-my-bloody-valentine/"
+sure = "yes"
+
+[[fact]]
+says = "In 4,500 tracks from successful albums, 1969 to 2010, records became about 5 dB louder and crest factor fell about 3 dB from the early 1980s, but loudness range did not clearly shrink after 1991."
+use = "Measure limiting with crest factor or peak-to-loudness. Never use loudness range as proof of over-limiting."
+about = ["eras", "popular music"]
+who = "Emmanuel Deruty, Sound On Sound, 2011"
+source = "https://www.soundonsound.com/sound-advice/dynamic-range-loudness-war"
+sure = "yes"
+
+[[fact]]
+says = "On one test track, a limiter threshold of -6 dB cost about 1 dB of level variation and -12 dB cost about 4."
+use = "Warn that section contrast starts to collapse when limiting goes far beyond 6 dB."
+about = ["popular music"]
+who = "Emmanuel Deruty, 2011"
+source = "https://www.soundonsound.com/sound-advice/dynamic-range-loudness-war"
+sure = "likely"
+
+[[fact]]
+says = "A study of 24,750 songs found K-pop higher in Spotify's energy and valence scores than Anglo-American pop, and drawing close to dance pop after about 2016 to 2018. No loudness figures were given in the text."
+use = "With no K-pop loudness data, start K-pop at the dance-pop range (-9 to -7.5 LUFS) and mark it as an inference."
+about = ["k-pop"]
+who = "Popular Music journal, 2024"
+source = "https://www.cambridge.org/core/journals/popular-music/article/whats-behind-the-k-common-audio-features-of-korean-popular-music-before-and-after-the-rise-of-kpop/E0A20BDA5FD01DD9FB6F65BC7A6EE172"
+sure = "likely"
+
+[[fact]]
+says = "Undriven TR-808 bass drum samples centre on about 49.5 Hz (G1). In Future's Mask Off it is tuned near 37 to 40 Hz."
+use = "For trap, find the 808's lowest sustained note first and never set a high-pass above about two thirds of it."
+about = ["trap", "hip-hop", "rnb"]
+who = "Emmanuel Deruty, Sony CSL, arXiv 2502.07524"
+source = "https://arxiv.org/pdf/2502.07524"
+sure = "yes"
+
+[[fact]]
+says = "Tuning an 808 down from G1 (49.5 Hz) to D1 (about 37 Hz) costs roughly 11.8 dB of perceived level: about 6.3 from the monitor's response and 5.5 from hearing. With added harmonics the loss is about 4.5."
+use = "If 808 notes fall below about 40 Hz and feel weak, offer saturation for harmonics instead of a bass boost."
+about = ["trap", "hip-hop"]
+who = "Emmanuel Deruty, Sony CSL, arXiv 2502.07524"
+source = "https://arxiv.org/pdf/2502.07524"
+sure = "likely"
+
+[[fact]]
+says = "Josh Bonati says death metal is loud all the way through, so it turns fuzzy near the end of a side."
+use = "For metal on vinyl, keep sides short and suggest the least dense song last."
+about = ["metal", "vinyl"]
+who = "Josh Bonati, 2018"
+source = "https://daily.redbullmusicacademy.com/2018/06/josh-bonati-interview/"
+sure = "yes"
+
+[[fact]]
+says = "Loud 12-inch dance records run about 6 to 10 minutes a side; a 24-minute side is long and must be cut quieter."
+about = ["house", "techno", "vinyl"]
+who = "Josh Bonati, 2018"
+source = "https://daily.redbullmusicacademy.com/2018/06/josh-bonati-interview/"
+sure = "yes"
+
+[[fact]]
+says = "Bonati shaves excess treble off bright techno before cutting, because vinyl holds only so much before it distorts."
+use = "For techno on vinyl, compare the share above 6 kHz with the house and dance norm and offer a trim if it is above it."
+about = ["techno", "vinyl"]
+who = "Josh Bonati, 2018"
+source = "https://daily.redbullmusicacademy.com/2018/06/josh-bonati-interview/"
+sure = "yes"
+
+[[fact]]
+says = "Long drone records, such as Coil's, are cut quieter because of their length."
+use = "For ambient LPs, plan on a low cut level and warn that surface noise will show in quiet passages."
+about = ["ambient", "vinyl"]
+who = "Josh Bonati, 2018"
+source = "https://daily.redbullmusicacademy.com/2018/06/josh-bonati-interview/"
+sure = "yes"
+
+[[fact]]
+says = "Colin Marston says metal needs dynamics to feel loud: the gap between silence and hit is what makes a snare attack. Over-compressed masters lose drum punch and turn bass to mush."
+use = "In metal, protect snare and kick crest first. Report the change in drum peak-to-average level, not whole-track dynamics."
+about = ["metal"]
+who = "Colin Marston, Menegroth"
+source = "https://www.metal-fi.com/interview-colin-marston-of-menegroth/"
+sure = "yes"
+
+[[fact]]
+says = "Marston finds a typical rock record moves to vinyl easily, while dense, layered mixes and loud out-of-phase sub bass do not."
+about = ["metal", "rock", "shoegaze", "vinyl"]
+who = "Colin Marston"
+source = "https://www.metal-fi.com/interview-colin-marston-of-menegroth/"
+sure = "yes"
+
+[[fact]]
+says = "Earl Vickers argues that classical and jazz are very sensitive to compression, that pop tolerates more, and that grunge, metal and glitch may use it as an effect."
+about = ["classical", "jazz", "pop", "metal", "grunge"]
+who = "Earl Vickers, AES, 2010"
+source = "https://www.sfxmachine.com/docs/loudnesswar/loudness_war.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Albums that charted in 2009 averaged DR6.7 against 8.3 for every album in the database that year, and pop CDs could fall to about 6 dB crest factor against 10 on analogue tape."
+about = ["pop", "rock", "eras"]
+who = "Earl Vickers, AES, 2010"
+source = "https://www.sfxmachine.com/docs/loudnesswar/loudness_war.pdf"
+sure = "likely"
+
+[[fact]]
+says = "Apple asks for podcasts at about -16 LKFS, plus or minus 1 dB, with true peak no higher than -1 dBFS."
+use = "For a podcast use -16 LUFS; for AES-style streaming speech use -18; for audiobooks use the ACX RMS window. Ask which one it is."
+about = ["spoken-word", "podcast"]
+who = "Apple Podcasts"
+source = "https://podcasters.apple.com/support/audio-requirements"
+sure = "yes"
+
+[[fact]]
+says = "Lo-fi hip-hop producers filter out high frequencies on purpose, add vinyl crackle or tape hiss, and nearly always duck melodic parts under the kick for a pumping feel."
+about = ["lo-fi"]
+who = "Winston and Saywood, IASPM Journal, 2019"
+source = "https://www.academia.edu/62750155/Beats_to_Relax_Study_To_Contradiction_and_Paradox_in_Lo_Fi_Hip_Hop"
+sure = "yes"
+
+[[fact]]
+says = "Lo-fi hip-hop usually runs at 70 to 85 BPM in the authors' own sample."
+about = ["lo-fi"]
+who = "Winston and Saywood, 2019"
+source = "https://www.academia.edu/62750155/Beats_to_Relax_Study_To_Contradiction_and_Paradox_in_Lo_Fi_Hip_Hop"
+sure = "likely"
+
+[[fact]]
+says = "In the top 25 Spotify songs of 2023 the vocal alone averaged 4.5 LU below the full mix, and 21 of 25 fell within 1.5 dB of each other once four outliers were removed."
+use = "If a separated vocal is more than 6 LU below the mix in pop, flag it as low."
+about = ["pop"]
+who = "Mastering The Mix"
+source = "https://www.masteringthemix.com/blogs/learn/the-perfect-vocal-loudness-with-data"
+sure = "likely"
+
+[[fact]]
+says = "Mastering The Mix puts club music at about -6 LUFS short-term in its loudest section and transient or space-led music at -11 to -9."
+about = ["club", "house", "techno", "acoustic"]
+who = "Mastering The Mix (opinion)"
+source = "https://www.masteringthemix.com/pages/how-loud-should-you-master"
+sure = "likely"
+
+[[fact]]
+says = "The same source treats a loudness range of 6 to 8 LU as healthy for pop, and 2 to 3 LU as too squashed."
+use = "Do not adopt as a rule: half of 2024's biggest hits sat between 3.7 and 6.8 LU."
+about = ["pop", "hip-hop"]
+who = "Mastering The Mix (opinion)"
+source = "https://www.masteringthemix.com/pages/how-loud-should-you-master"
+sure = "disputed"
+
+[[fact]]
+says = "Katz's K-System manual text pairs K-20 with classical, K-14 with pop, country and rock, and K-12 with broadcast."
+about = ["classical", "pop", "country", "rock"]
+who = "MeterPlugs K-Meter manual"
+source = "https://www.meterplugs.com/files/kmeter-guide.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Tears for Fears' The Hurting measures DR13 on the 1983 CD and DR8 on the 1999 CD, while the 2023 stereo Blu-ray returns to DR13. The first CD is up to 6 dB brighter above 10 kHz and up to 6 dB leaner below 100 Hz than that Blu-ray."
+use = "For synthwave that should sound like the 1980s, offer an open version near DR12 to 13 with a leaner band below 100 Hz, as well as a modern loud one."
+about = ["synthwave", "electronic-pop", "1980s", "eras"]
+who = "Magic Vinyl Digital, 2024"
+source = "https://magicvinyldigital.net/2024/02/11/tears-for-tears-the-hurting-review-test-vinyl-records-1983-2019-abbey-road-studios-2023-cd-1983-1999-amazon-music-tidal-dolby-atmos-bluray-stereo-5-1-and-dolby-digital-truehd-atmos/"
+sure = "yes"
+
+[[fact]]
+says = "Nashville engineer Jim DeMain says about a quarter of his clients, mostly indie and vinyl acts, now ask him to turn masters down and restore dynamics (about 25% of clients)."
+about = ["indie", "vinyl", "americana"]
+who = "Jim DeMain, Yes Master, 2020"
+source = "https://www.musicconnection.com/mastering-roundtable-2020-mastering-on-lockdown/"
+sure = "yes"
+
+[[fact]]
+says = "Andrew Mendelson, who masters many top country singles, says aiming at a LUFS number is often counterproductive."
+use = "Present loudness as a result, not as the control the user sets first."
+about = ["country"]
+who = "Andrew Mendelson, Georgetown Masters, 2020"
+source = "https://www.musicconnection.com/mastering-roundtable-2020-mastering-on-lockdown/"
+sure = "yes"
+
+[[fact]]
+says = "Shane Brown says Jamaican releases often do not get the right mastering, and he checks his dancehall mixes against overseas hip-hop."
+use = "For modern dancehall, use hip-hop targets for low end and loudness; keep roots reggae separate."
+about = ["dancehall", "reggae"]
+who = "Shane Brown, JukeBoxx"
+source = "https://www.dancehallmag.com/2021/05/13/features/shane-brown-mixing-the-hits.html"
+sure = "yes"
+
+[[fact]]
+says = "For a full-level cut, M Com Musique allows 19 minutes a side at 33 rpm and 12 at 45 for rock, reggae, classical and pop."
+use = "For vinyl in these genres, warn above 19 minutes per side; quote a level loss for each extra minute."
+about = ["vinyl", "rock", "reggae", "classical", "pop"]
+who = "M Com Musique, vinyl cutting and pressing"
+source = "https://www.mcommusique.com/en/mastering-vinyl"
+sure = "yes"
+
+[[fact]]
+says = "The same company allows only 16 minutes at 33 rpm and 10 at 45 for electronic music and rap."
+use = "For electronic and rap on vinyl, warn above 16 minutes per side."
+about = ["vinyl", "electronic", "hip-hop", "trap", "house"]
+who = "M Com Musique, vinyl cutting and pressing"
+source = "https://www.mcommusique.com/en/mastering-vinyl"
+sure = "yes"
+
+[[fact]]
+says = "For dense, full-spectrum music such as techno, metal and noise the limit drops to 14 minutes at 33 rpm and 8 at 45."
+use = "For techno, metal and noise on vinyl, warn above 14 minutes per side. Shoegaze is best treated the same way (inference)."
+about = ["vinyl", "techno", "metal", "noise", "shoegaze"]
+who = "M Com Musique, vinyl cutting and pressing"
+source = "https://www.mcommusique.com/en/mastering-vinyl"
+sure = "yes"
+
+[[fact]]
+says = "M Com Musique wants about 13 dB of average dynamics in a vinyl master, accepts 10 to 14, is disappointed at 8 to 10, and says under 7 the cutter can overheat and trip."
+use = "For vinyl, warn when average dynamics are under 10 dB and stop for confirmation under 7."
+about = ["vinyl"]
+who = "M Com Musique, vinyl cutting and pressing"
+source = "https://www.mcommusique.com/en/mastering-vinyl"
+sure = "yes"
+
+[[fact]]
+says = "Joao Gilberto sued EMI over a 1988 compilation. An expert found the remaster blurred the midrange and made high-frequency reverb stand out; press reports add changed guitar level, a moved voice and added echo. Brazil's top court for such cases sided with him on moral damages in 2011."
+use = "In bossa nova and other voice-and-guitar music, protect 500 to 4000 Hz clarity and the voice-to-guitar balance; never add space or lift reverb with a high shelf."
+about = ["bossa-nova", "brazilian"]
+who = "Court case, reported by M. Frullani Lopes; extra detail from Exame"
+source = "https://jus.com.br/artigos/24882/judiciario-desafinado"
+sure = "yes"
+
+[[fact]]
+says = "On four Sgt. Pepper-era tracks the 2017 stereo remix averages about -10.7 to -13.1 dB RMS, roughly 4 to 5 dB above the 2009 mono versions (-15.8 to -18.5)."
+use = "For psychedelic rock, offer a vintage option around -18 to -14 dB RMS and a modern one around -13 to -11."
+about = ["psychedelic-rock", "classic-rock", "eras"]
+who = "Theatre of Noise, 2017"
+source = "https://www.theatreofnoise.com/2017/06/sgt-pepper.html"
+sure = "yes"
+
+[[fact]]
+says = "Listeners want speech at least 10 LU above background music and 15 above ambience, with 15 and 20 as upper limits. Non-experts wanted about 4 LU more separation than experts."
+use = "For spoken word with a music bed, warn if speech is less than 10 LU above the music and suggest 13 to 15 for general listeners."
+about = ["spoken-word", "podcast"]
+who = "JAES study on commentary over background, 22 listeners"
+source = "https://www.aes.org/publications/elibrary-page/20711.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Chris Gehringer lifts around 60 to 100 Hz before the last limiter to make up for punch it removes, and trims around 6 to 10 kHz because limiting brings it up."
+use = "After limiting, measure the change at 60 to 100 Hz and 6 to 10 kHz and correct before the limiter, not after."
+about = ["pop", "hip-hop", "rnb"]
+who = "Chris Gehringer, Mix with the Masters"
+source = "https://community.mwtm.com/t/questions-about-loudness-and-low-end/5762"
+sure = "likely"
+
+[[fact]]
+says = "Ryan Schwabe's quick guide for his mastering clipper says to raise input until the loudest part clips by 1 dB or less, in any genre."
+about = ["all genres", "hip-hop", "electronic"]
+who = "Ryan Schwabe, Schwabe Digital"
+source = "https://www.schwabedigital.com/sdu/quickresults"
+sure = "yes"
+
+[[fact]]
+says = "Herb Powers Jr. describes his dance sound as bass and top brought up with the vocal still forward, made while picturing being in the club. For funk he pushed Kool & the Gang's horns so each stab hits."
+use = "In funk and disco, after any low and high lift, check that vocal level and horn-stab attack did not drop."
+about = ["disco", "funk", "house", "rnb"]
+who = "Herb Powers Jr., 2013"
+source = "https://www.redbullmusicacademy.com/lectures/herb-powers/?template=RBMA_Lecture%2Ftranscript"
+sure = "yes"
+
+[[fact]]
+says = "Powers says bass has to be turned down once an LP side runs to 25 or 26 minutes; about 20 minutes is the comfortable size."
+about = ["vinyl", "disco", "funk", "rnb"]
+who = "Herb Powers Jr., 2013"
+source = "https://www.redbullmusicacademy.com/lectures/herb-powers/?template=RBMA_Lecture%2Ftranscript"
+sure = "yes"
+
+[[fact]]
+says = "David Glasser, whose catalogue leans to folk, bluegrass and the Grateful Dead, aims near -13 LUFS and says louder jobs elsewhere reach about -9."
+use = "For acoustic folk and Americana, offer -14 to -12 LUFS as the natural option."
+about = ["folk", "americana", "rock"]
+who = "David Glasser, Airshow (general remark, not tied to one genre)"
+source = "https://bobbyowsinskiblog.com/david-glasser/"
+sure = "yes"
+
+[[fact]]
+says = "Christoph Stickel says loudness competition starts as soon as you leave classical, and is now creeping into it. Untouched, a pop band's mix would seem small and dull next to other releases, but past a point limiting kills the music."
+about = ["classical", "pop", "soul"]
+who = "Christoph Stickel"
+source = "https://positive-feedback.com/interviews/feuilleton-an-interview-with-mastering-engineer-christoph-stickel/"
+sure = "yes"
+
+[[fact]]
+says = "Stickel's EQ moves run from half a dB to two dB in quarter-dB steps; needing three or four suggests bad monitoring (0.5 to 2 dB)."
+use = "Warn when a single EQ move exceeds 3 dB."
+about = ["classical", "jazz", "pop"]
+who = "Christoph Stickel"
+source = "https://positive-feedback.com/interviews/feuilleton-an-interview-with-mastering-engineer-christoph-stickel/"
+sure = "yes"
+
+[[fact]]
+says = "A live-sound listening study across ten tracks in six styles found that the way distortion changes perceived loudness did not depend on genre."
+about = ["all genres"]
+who = "Durbridge, Hill and Taylor, Institute of Acoustics, 2015"
+source = "https://adamjhill.com/AJHILL/wp-content/uploads/2020/02/Durbridge-Hill-Taylor-RS2015.pdf"
+sure = "disputed"
+
+[[fact]]
+says = "31 hearing-impaired listeners rated uncompressed music best (60.5 of 100), then half-compressed (54.3), then compressed (47.4). The gain in perceived dynamics was largest for opera, orchestra and choir and smallest for schlager and pop."
+use = "Weight dynamics loss more heavily in classical, opera and choir than in pop."
+about = ["classical", "opera", "pop", "schlager"]
+who = "Kirchberger and Russo, 2016"
+source = "https://pmc.ncbi.nlm.nih.gov/articles/PMC4753356/"
+sure = "yes"

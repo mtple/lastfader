@@ -1,0 +1,411 @@
+# What people can hear, and what they prefer.
+# From public sources, in our own words. See README.md in this folder.
+
+[[fact]]
+says = "Plug-in users who saved an EQ called bright mostly removed bottom rather than adding top: averaged over 28 distinct addresses (527 settings, loudness-neutral) the curve is about -7.8 dB below 120 Hz, -4.9 dB at 120-500 Hz, -1.4 dB at 500 Hz-2 kHz, +0.7 dB at 2-6 kHz and -0.3 dB above 6 kHz."
+use = "If asked for brighter, try a small low shelf cut together with a 2-6 kHz lift, scaled to mastering size, before reaching for boost above 6 kHz."
+about = ["EQ", "words", "brighter"]
+who = "SAFE-DB (Stables, Enderby, De Man, Fazekas, Reiss), averaged here per person"
+source = "https://github.com/notadev111/semantic-eq"
+sure = "yes"
+
+[[fact]]
+says = "Bright is the most agreed EQ word in the SAFE data: 96% of 28 people's average curves correlate above 0.3 with everyone else's, and the mean correlation between two people is 0.66."
+use = "Act on brighter without asking a follow-up question; the direction is reliable."
+about = ["words", "brighter"]
+who = "SAFE-DB, averaged here per person"
+source = "https://github.com/notadev111/semantic-eq"
+sure = "yes"
+
+[[fact]]
+says = "Warm means a lift centred in the 120-500 Hz band with the top falling away: 35 people's mean curve is +1.4 dB at 120-500 Hz, -0.4 dB below 120 Hz, -0.8 dB at 500 Hz-2 kHz, -3.0 dB at 2-6 kHz and -3.9 dB above 6 kHz, loudness-neutral."
+about = ["EQ", "words", "warmer"]
+who = "SAFE-DB, averaged here per person"
+source = "https://github.com/notadev111/semantic-eq"
+sure = "yes"
+
+[[fact]]
+says = "People agree much less on warm than on bright: 63% of 35 people match the group curve and two people's curves correlate only 0.22 on average. 80% raise 120-500 Hz and 86% end up lower above 6 kHz, but only 46% follow the group below 120 Hz."
+use = "For warmer, keep the first move small and be ready to offer the other version: low-mid lift versus top cut."
+about = ["words", "warmer"]
+who = "SAFE-DB, averaged here per person"
+source = "https://github.com/notadev111/semantic-eq"
+sure = "yes"
+
+[[fact]]
+says = "Smooth has no shared EQ curve among plug-in users: only 6 people used smooth-type words and none of their curves matched the rest (0% agreement, mean correlation -0.15). In SocialEQ (91 people over smooth, mellow and soft) the shape is a dip from 500 Hz to 2 kHz with lifted lows and a slight lift on top."
+use = "For smoother, do not apply a fixed curve. Measure roughness, sharpness and 2-6 kHz peaks on the track and reduce whichever stands out."
+about = ["words", "smoother"]
+who = "SAFE-DB and SocialEQ/Audealize data, computed here"
+source = "https://github.com/interactiveaudiolab/audealize_api"
+sure = "likely"
+
+[[fact]]
+says = "Clear and clean mean taking away low end and low mids with a small 2-6 kHz lift: 12 people average -5.3, -3.9, -2.4, +1.1, -0.9 dB in the five bands, and 92% of them lift 2-6 kHz relative to the rest."
+use = "For clearer, cut 120-500 Hz first, then add 2-6 kHz. Do not add air above 6 kHz as the first step."
+about = ["EQ", "words", "clearer"]
+who = "SAFE-DB, averaged here per person"
+source = "https://github.com/notadev111/semantic-eq"
+sure = "likely"
+
+[[fact]]
+says = "Airy and air, the nearest words to open, are the only words whose curve ends higher above 6 kHz than at 2-6 kHz (+0.7 versus +0.1 dB), with lows, low mids and mids all lower; 13 people, 85% agree (-7.0, -5.9, -3.5, +0.1, +0.7 dB, 85% agree)."
+use = "For open or airy, shape above 6 kHz and take a little from 120 Hz-2 kHz. For brighter, stay in 2-6 kHz. Treat them as different requests."
+about = ["EQ", "words", "open"]
+who = "SAFE-DB, averaged here per person"
+source = "https://github.com/notadev111/semantic-eq"
+sure = "likely"
+
+[[fact]]
+says = "Full, thick and beef words centre on 120-500 Hz (+0.5 dB when loudness-neutral, with sub at -4.1 dB and air at -3.0 dB); 13 people, 62% agree. The SocialEQ group for full, rich and fat has the same peak band."
+use = "For fuller, work at 120-500 Hz, not below 120 Hz."
+about = ["EQ", "words", "fuller"]
+who = "SAFE-DB, averaged here per person"
+source = "https://github.com/notadev111/semantic-eq"
+sure = "likely"
+
+[[fact]]
+says = "Dark and dull mean a top cut much larger than any low boost: +3.2, +4.0, -5.1, -10.8, -10.9 dB in the five bands. All 4 people agreed, but 4 is few. SocialEQ (14 people) shows the same shape up to 6 kHz."
+use = "For darker, lower everything above 2 kHz with a shelf before adding any low end."
+about = ["EQ", "words", "darker"]
+who = "SAFE-DB, averaged here per person"
+source = "https://github.com/notadev111/semantic-eq"
+sure = "likely"
+
+[[fact]]
+says = "Thin is a cut of the two lowest bands: -11.9 dB below 120 Hz and -9.0 dB at 120-500 Hz, where all 10 people cut; 80% agree overall."
+use = "For leaner or less thick, cut 120-500 Hz with the sub following. If the user complains the master is thin, reverse it."
+about = ["EQ", "words", "leaner"]
+who = "SAFE-DB, averaged here per person"
+source = "https://github.com/notadev111/semantic-eq"
+sure = "likely"
+
+[[fact]]
+says = "Deep and bass words, standing in for heavy, share almost no common EQ curve among SAFE users (13 people, 54% agree, mean correlation 0.07). SocialEQ's heavy, deep and bassy group (40 people) lifts everything below 500 Hz and lowers everything above."
+use = "For heavier, ask or offer two versions: more level below 120 Hz, or more density."
+about = ["words", "heavier"]
+who = "SAFE-DB and SocialEQ, computed here"
+source = "https://github.com/notadev111/semantic-eq"
+sure = "likely"
+
+[[fact]]
+says = "EQ curves saved for punchy, thump and snap barely agree (7 people, 57%, mean correlation 0.25). The one thing all seven share is less energy above 6 kHz."
+use = "For punchier, change attack, release and limiter drive first and use EQ only as support."
+about = ["words", "punchier"]
+who = "SAFE-DB, averaged here per person"
+source = "https://github.com/notadev111/semantic-eq"
+sure = "likely"
+
+[[fact]]
+says = "Curves people label harsh are not extra air: they strip out the lows and mids and leave 2-6 kHz on top. SocialEQ's harsh, shrill and sharp group (55 people) peaks in 2-6 kHz and is below average above 6 kHz (SocialEQ -0.8, -0.3, +0.3, +0.6, -0.3 z)."
+use = "If a user says harsh, look first at 2-6 kHz relative to 120-500 Hz, not at the band above 6 kHz."
+about = ["words", "harsh", "smoother"]
+who = "SocialEQ/Audealize data (Pardo, Cartwright, Seetharaman), pooled here"
+source = "https://github.com/interactiveaudiolab/audealize_api"
+sure = "yes"
+
+[[fact]]
+says = "The bright and harsh curves in SocialEQ share the same peak band, 2-6 kHz (+0.66 and +0.59 standard deviations), so more of the brighter move leads toward harsh."
+use = "When adding brightness, watch a harshness measure in 2-6 kHz and stop when it passes the reference range."
+about = ["EQ", "brighter", "harsh"]
+who = "SocialEQ/Audealize data, computed here"
+source = "https://github.com/interactiveaudiolab/audealize_api"
+sure = "likely"
+
+[[fact]]
+says = "Muddy, boomy and boxy settings lift 120-500 Hz (+1.5 dB) and bury everything above 2 kHz (-7 to -8 dB); 11 people, and all of them were low above 6 kHz (-2.3, +1.5, -2.6, -7.3, -8.2 dB, 73% agree)."
+use = "If a user says muddy, check both a 120-500 Hz excess and a shortage above 2 kHz, and fix the larger one."
+about = ["EQ", "words", "muddy"]
+who = "SAFE-DB, averaged here per person"
+source = "https://github.com/notadev111/semantic-eq"
+sure = "likely"
+
+[[fact]]
+says = "Neither SAFE nor SocialEQ contains a word for stereo width, and both collected sounds through one-channel tone changes, so no EQ curve for wider can be drawn from them."
+use = "Never answer wider with an EQ curve from this table. Use the width tools."
+about = ["words", "wider"]
+who = "Checked here"
+source = "https://github.com/interactiveaudiolab/audealize_api"
+sure = "yes"
+
+[[fact]]
+says = "SocialEQ curves are given in standard deviations of each person's own curve, over 40 bands spaced like hearing from 20 Hz to about 19.7 kHz. They carry shape, not amount."
+use = "Scale any word curve so its largest band equals the chosen mastering step, for example 1 to 1.5 dB."
+about = ["EQ", "words", "data"]
+who = "Cartwright and Pardo, 2013"
+source = "https://archives.ismir.net/ismir2013/paper/000173.pdf"
+sure = "yes"
+
+[[fact]]
+says = "The agreement number shipped with the Audealize word file depends only on how many people used the word (2 people always 0.77, 4 always 0.53, 122 gives 0.81), so it says nothing about real agreement."
+use = "Do not use that field as a confidence score."
+about = ["data"]
+who = "Checked here on all 294 English words"
+source = "https://github.com/interactiveaudiolab/audealize_api"
+sure = "yes"
+
+[[fact]]
+says = "SocialEQ kept 731 teaching sessions from 481 people and 324 different words. People were only moderately consistent with themselves: the median correlation between their repeated ratings was 0.41."
+use = "Expect a user's own answer to a tone question to wobble. Do not chase one rating; look for the same answer twice."
+about = ["words", "listening tests"]
+who = "Cartwright and Pardo, 2013"
+source = "https://archives.ismir.net/ismir2013/paper/000173.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Scored by group size over spread, the SocialEQ words with most agreement were tinny (0.294), pleasing, low, dry, metallic, quiet, deep, hollow, light and then warm (0.130). Warm splits into sub-groups that agree inside but not with each other."
+use = "Treat warm as two or more meanings and pick by asking about one contrast: more body, or less top."
+about = ["words"]
+who = "Cartwright and Pardo, 2013"
+source = "https://archives.ismir.net/ismir2013/paper/000173.pdf"
+sure = "yes"
+
+[[fact]]
+says = "SocialFX holds 4,297 words from 1,233 people over EQ (481 people), reverb (513) and compression (239). The compression part has 1,112 different words over 256 parameter settings, and punchy shows up as a word tied to a single effect."
+about = ["words", "data"]
+who = "Zheng, Seetharaman and Pardo, 2016"
+source = "https://pseeth.github.io/public/papers/zheng_seetharaman_pardo_acmmm.pdf"
+sure = "yes"
+
+[[fact]]
+says = "With level left unmatched, 24 listeners liked rock more as limiting increased until the limiter threshold reached about -12 dBFS (on peaks set to -4 dBFS), then liking levelled off. With loudness matched, light limiting gained nothing and ratings fell past that point (about 8 dB of threshold below peak)."
+about = ["rock", "limiting"]
+who = "Croghan (with Arehart and Kates), 2012-13"
+source = "https://www.colorado.edu/slhs/media/230"
+sure = "yes"
+
+[[fact]]
+says = "For classical, loudness-matched ratings already fell once the limiter threshold went past -8 dBFS on peaks at -4 dBFS, earlier than for rock."
+about = ["classical", "limiting"]
+who = "Croghan, 2012-13"
+source = "https://www.colorado.edu/slhs/media/230"
+sure = "yes"
+
+[[fact]]
+says = "At unmatched level, 14 of 24 listeners preferred a middle amount of limiting on rock, 9 simply wanted more and 1 wanted less. On classical it was 16, 3 and 5 (rock 58/38/4%; classical 67/12/21%)."
+about = ["rock", "classical", "limiting"]
+who = "Croghan, 2012-13"
+source = "https://www.colorado.edu/slhs/media/230"
+sure = "yes"
+
+[[fact]]
+says = "An objective hearing-model score (HASQI) fell from 1.00 to 0.74 for rock and 0.64 for classical as limiting rose to the heaviest setting at matched loudness, so a hearing-model score can track limiting damage."
+about = ["limiting", "quality models"]
+who = "Croghan, 2012-13"
+source = "https://www.colorado.edu/slhs/media/230"
+sure = "yes"
+
+[[fact]]
+says = "Among 18 hearing-aid users, limiting the recording lowered ratings for classical but not for rock."
+about = ["classical", "rock", "hearing loss"]
+who = "Croghan, 2014"
+source = "https://www.colorado.edu/slhs/media/230"
+sure = "yes"
+
+[[fact]]
+says = "Listeners who rated 15-second clips of original and more heavily compressed remastered pop at matched loudness showed no reliable preference: 54.4% of choices went to the original (p = .12), and 46% of trials flipped when repeated."
+use = "Do not promise that a more dynamic master will be preferred. Say it holds up better, not that most people will pick it."
+about = ["pop", "remasters", "compression"]
+who = "Hjortkjaer and Walther-Hansen, 2014, figures as reported in a later paper"
+source = "https://repository.uwl.ac.uk/3324/1/Listener%20preferences%20for%20alternative%20dynamic-range-compressed%20audio%20configurations_Unpublished%20version.pdf"
+sure = "likely"
+
+[[fact]]
+says = "In the same study, compression of real pop releases had little effect on perception apart from added loudness, and clipping that only appeared at high compression. Depth cues did not change either."
+use = "Check clipping before blaming density. Do not claim compression removed depth unless a stereo or reverb measure says so."
+about = ["pop", "compression", "depth"]
+who = "Hjortkjaer and Walther-Hansen, 2014"
+source = "https://vbn.aau.dk/da/publications/perceptual-effects-of-dynamic-range-compression-in-popular-music-"
+sure = "yes"
+
+[[fact]]
+says = "Twenty mastering engineers got on average 17 of 24 right when asked to tell limited from unlimited versions blind, so even experts miss a good part of it. Audibility followed the crest factor of the music itself, not the amount of crest factor removed."
+use = "Set limiting warnings by the crest factor or PLR that is left at the output, not by gain reduction alone."
+about = ["limiting", "experts"]
+who = "Ronan, Ward, Sazdov and Lee, 2017"
+source = "https://pure.ul.ie/en/publications/the-perception-of-hyper-compression-by-mastering-engineers/"
+sure = "yes"
+
+[[fact]]
+says = "Forty-nine untrained listeners could not tell up to 12 dB of limiting from the original better than by guessing."
+use = "Treat limiter damage as a craft and codec risk, not as something every fan will hear. Do not block a loud master the user wants; note the trade."
+about = ["limiting", "untrained listeners"]
+who = "Ronan, Sazdov and Ward, 2016"
+source = "https://opus.lib.uts.edu.au/handle/10453/103525"
+sure = "yes"
+
+[[fact]]
+says = "Limiting rock, electronic and jazz from a crest factor of 15 dB to 9 dB in 1 dB steps changed both loudness and quality ratings. Loudness and quality moved together for rock and jazz but not for electronic."
+use = "Use genre-specific density limits; allow electronic music to go lower in crest factor than rock or jazz."
+about = ["rock", "electronic", "jazz", "limiting"]
+who = "Wendl and Lee, 2014"
+source = "https://pure.hud.ac.uk/en/publications/the-effect-of-dynamic-range-compression-on-loudness-and-quality-p/"
+sure = "yes"
+
+[[fact]]
+says = "Choosing among seven loudness-matched compression levels of five programs, listeners differed strongly by age group and possibly by which genres they grew up with."
+use = "Ask who the record is for before fixing density; do not use one target for all genres."
+about = ["compression", "genre", "age"]
+who = "Taylor and Martens, 2014"
+source = "https://www.aes.org/e-lib/browse.cfm?elib=17169"
+sure = "yes"
+
+[[fact]]
+says = "When heavily compressed versions were allowed to keep their 10 dB level advantage, level decided preference. The compression itself gave only weak cues."
+use = "Never present a loud and a quiet version side by side without matching them first."
+about = ["loudness", "limiting", "level matching"]
+who = "Taylor, 2018 (author not shown on the page)"
+source = "https://www.aes.org/e-lib/browse.cfm?elib=19791"
+sure = "yes"
+
+[[fact]]
+says = "Across 1,690 blind pair choices by 130 people at matched RMS, 1.8:1 compression was chosen more than chance and 10:1 limiting less. Processing the single tracks was liked most, processing the full mix least, and heavy limiting of the full mix was picked significantly less than expected."
+use = "Prefer low-ratio compression to more limiting for density. If the user has the mix session, suggest adding density on tracks before the master."
+about = ["pop", "compression", "limiting", "stems"]
+who = "Campbell, Paterson and van der Linde, 2017"
+source = "https://repository.uwl.ac.uk/3324/1/Listener%20preferences%20for%20alternative%20dynamic-range-compressed%20audio%20configurations_Unpublished%20version.pdf"
+sure = "yes"
+
+[[fact]]
+says = "A very fast 2:1 compressor on a sum of tones made 9.75% intermodulation and 2.2% harmonic distortion for two unrelated notes (100 and 260 Hz), about four times more intermodulation than harmonic distortion at any ratio. Compressing the sources separately made no intermodulation (IMD about 4x THD; peak near -10 dBFS threshold)."
+use = "Avoid near-instant attack and release on the full mix. Measure intermodulation around bass and vocal when limiting is heavy."
+about = ["compression", "limiting", "distortion"]
+who = "Toulson, Campbell and Paterson"
+source = "https://core.ac.uk/download/161105491.pdf"
+sure = "yes"
+
+[[fact]]
+says = "In a blind web test of compressor timing, bigger changes in attack and release were easier to hear, changes were easier to hear with a higher threshold and lighter compression, and people with 4 or more years of experience caught small changes more often."
+use = "Do not offer the musician fine steps of attack or release. Change them by large factors, and choose fine values from measurements."
+about = ["compression", "attack", "release"]
+who = "Bromham, Moffat, Sheng and Fazekas, 2022"
+source = "https://www.aes.org/e-lib/browse.cfm?elib=21958"
+sure = "yes"
+
+[[fact]]
+says = "Expert listeners in a double-blind graded test rated self-mastered pop lower as compression increased. No significant loss of perceived stereo width was found, only trends for some material."
+use = "Do not expect users to notice width loss from limiting; warn on quality instead."
+about = ["pop", "compression", "stereo width"]
+who = "SysMus14 paper on quantifying compression effects, 2014"
+source = "https://journals.gold.ac.uk/index.php/sysmus14/article/download/236/251"
+sure = "likely"
+
+[[fact]]
+says = "Nineteen mostly young listeners had trouble telling apart three compression levels (none, thresholds at -12 and -24 dBFS, 2.5:1) once program loudness was matched. A significant compression effect appeared only for the flute clip (p = .04) (loudness range fell by up to 3.2 LU)."
+use = "Do not ask a casual listener to rank versions that differ only by gentle compression."
+about = ["compression", "untrained listeners"]
+who = "Borup and Zabbal, Aalborg master thesis, 2014"
+source = "https://projekter.aau.dk/projekter/files/198521895/main.pdf"
+sure = "likely"
+
+[[fact]]
+says = "Listeners could not reliably pick out masters made by two human engineers from those made by two automatic services. They preferred the human masters for jazz but not for rock."
+use = "Be more careful, and more ready to recommend a human or a second opinion, on jazz and acoustic material than on rock."
+about = ["jazz", "rock", "mastering"]
+who = "Elliott and Chon, 2022"
+source = "https://www.aes.org/e-lib/browse.cfm?elib=21888"
+sure = "yes"
+
+[[fact]]
+says = "The average spectrum of 772 US and UK number-one singles falls about 5 dB per octave from 100 Hz to 4 kHz, steeper above, with a hard roll-off below about 60 Hz."
+use = "Check the master's slope over 100 Hz-4 kHz against about -5 dB per octave (long-window FFT) before trusting band-by-band advice."
+about = ["tonal balance", "pop"]
+who = "Pestana, Ma, Reiss, Barbosa and Black, 2013"
+source = "https://joshreiss.github.io/documents/2013/Pestana Ma Reiss - AES135.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Among those number ones the genres differ by more than 10 dB in the top octaves. Spectral centroid runs from 603 Hz (folk) and 662 Hz (hip-hop) to 868 Hz (pop) and 963 Hz (disco)."
+use = "Compare the top end only with the same genre. Never use one all-genre curve above 6 kHz."
+about = ["tonal balance", "genre"]
+who = "Pestana and others, 2013"
+source = "https://joshreiss.github.io/documents/2013/Pestana Ma Reiss - AES135.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Listeners who set bass and treble themselves wanted about 2 dB more of both on loudspeakers than on headphones equalised to the same response, and settings varied a lot with taste and training."
+use = "If the user judges on headphones, treat bass and treble wishes under 2 dB as within the playback difference and confirm on speakers or by measurement."
+about = ["tonal balance", "headphones"]
+who = "Olive, Welti and McMullin, 2013"
+source = "https://aes.org/publications/elibrary-page/?id=17042"
+sure = "yes"
+
+[[fact]]
+says = "In tests with 130 listeners over 31 headphone models, trained and untrained people both preferred the Harman target over 28 of the models. Younger and less experienced listeners wanted more bass and treble; people over 55 wanted more treble and less bass."
+use = "Aim at one well-supported balance per genre and treat age or taste as a small bass and treble tweak on top."
+about = ["tonal balance", "listeners", "age"]
+who = "Olive, 2022"
+source = "https://acousticstoday.org/issues/2022AT/Spring2022/files/basic-html/page62.html"
+sure = "yes"
+
+[[fact]]
+says = "A trained listener is said to notice an overall level change of about 1 dB and an untrained one needs 2 to 3 dB, while a skilled ear can catch about 0.25 dB in the balance between two parts of a mix."
+use = "Do not ask for listening on overall level changes under 1 dB."
+about = ["level"]
+who = "Hugh Robjohns, 2019"
+source = "https://www.soundonsound.com/sound-advice/q-whats-smallest-audible-change-level"
+sure = "likely"
+
+[[fact]]
+says = "Norcross and colleagues measured just-noticeable loudness differences of 0.5 dB inside the same program and 1.24 dB between different programs."
+use = "Match A/B versions of the same song to well under 0.5 dB. When sequencing an album, treat gaps under about 1.2 LU as inaudible."
+about = ["level", "album sequencing"]
+who = "Norcross et al., as cited by Ronan, Sazdov and Ward, 2014"
+source = "https://speech.di.uoa.gr/ICMC-SMC-2014/images/VOL_2/0920.pdf"
+sure = "likely"
+
+[[fact]]
+says = "Listeners describe a program as noticeably louder at about +2.9 dB and noticeably quieter at -3.8 dB, and as too loud at +6.2 dB or too quiet at -9.2 dB."
+use = "Warn if a track sits more than about 3 dB away from its neighbours without an artistic reason."
+about = ["level", "streaming", "album sequencing"]
+who = "Benjamin, as cited by Ronan, Sazdov and Ward, 2014"
+source = "https://speech.di.uoa.gr/ICMC-SMC-2014/images/VOL_2/0920.pdf"
+sure = "likely"
+
+[[fact]]
+says = "For running speech, 41 older hearing-aid users needed a median 2.0 dB when all bands changed together, 3.7-3.8 dB for a two-octave change in the lows or mids, 6.8 dB for the two highest octaves, and 6.3-9.6 dB for a single octave."
+use = "Expect untrained ears to need several dB for a one-octave change. Do not send small bell moves to them for approval."
+about = ["EQ", "speech", "hearing loss"]
+who = "Caswell-Midwinter and Whitmer, 2019"
+source = "https://pmc.ncbi.nlm.nih.gov/articles/PMC6862772"
+sure = "yes"
+
+[[fact]]
+says = "Young normal-hearing listeners needed 3.5 to 6.5 dB to reliably hear a two-octave-wide gain increase centred at 150, 600 or 4800 Hz in noise or a sentence. A single word needed over 9.5 dB."
+use = "Give the listener continuous music, not a single hit or word, when a tone change needs judging."
+about = ["EQ", "speech", "noise"]
+who = "Ohlmann and Kollmeier, 2026"
+source = "https://books.publisso.de/en/journals/zaud/volume8/zaud000090"
+sure = "yes"
+
+[[fact]]
+says = "Published thresholds put spectral peaks at about 1-2 dB and notches at 7-10 dB, so a narrow bump is far easier to hear than an equally narrow hole."
+use = "Prefer cutting to boosting for narrow moves. Flag narrow peaks over 2 dB above the smooth curve, and ignore narrow dips under about 6 dB."
+about = ["EQ", "bells"]
+who = "Moore et al., as cited by Ohlmann and Kollmeier, 2026"
+source = "https://books.publisso.de/en/journals/zaud/volume8/zaud000090"
+sure = "likely"
+
+[[fact]]
+says = "A punch measure built from loudness of transients only, weighted by octave band and read at the 95th percentile (PM95), followed listeners' punch ratings with Pearson r 0.849 and Spearman rho 0.833, and beat every other measure tried."
+use = "Measure punch from separated transients over octave bands at the 95th percentile, not from crest factor or PLR alone."
+about = ["punch", "features"]
+who = "Fenton and Lee, 2019"
+source = "https://pure.hud.ac.uk/en/publications/a-perceptual-model-of-punch-based-on-weighted-transient-loudness/"
+sure = "yes"
+
+[[fact]]
+says = "On sounds from many sources, the AudioCommons models matched listeners best for depth (r 0.93) and brightness (0.81), less for hardness (0.76) and poorly for roughness (0.56). Checked separately, warmth reached 0.79, sharpness 0.78 and boominess 0.67."
+use = "Trust brightness and depth style features to steer moves on their own. Use roughness and boominess only as hints."
+about = ["features", "words"]
+who = "Pearce, Brookes and Mason, Surrey, 2018-19"
+source = "https://audiocommons.github.io/assets/files/AC-WP5-Surrey-D5.7%20Evaluation%20report%20on%20the%20second%20prototypes%20of%20the%20timbral%20characterisation%20tools.pdf"
+sure = "yes"
+
+[[fact]]
+says = "Across 14 listening tests on coding and source separation, the 2f-model agreed best with listeners (r 0.90 for coding, 0.86 for separation), and it held up better than PEAQ's own grade when the kind of damage changed. PEMO-Q was in the 0.72 to 0.77 range."
+use = "For a full-reference damage score, prefer the 2f-model over PEAQ's ODG. None of these tests covered limiting, so check it on limited music first."
+about = ["quality models"]
+who = "Torcoli, Kastner and Herre, 2021"
+source = "https://www.arxiv.org/pdf/2110.11438"
+sure = "yes"

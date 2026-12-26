@@ -83,6 +83,16 @@ The first looks up how a famous record sounds and how it was made, with sources.
 
 It helps your agent understand what you mean. It can't turn a song into that record, because most of a record's sound comes from the playing, the recording and the mix.
 
+### Look something up
+
+```sh
+lastfader facts vinyl bass
+lastfader facts "can people hear limiting"
+lastfader facts motown
+```
+
+About 800 facts with sources: how records were made and mastered since the 1920s, what engineers do, what services and plants ask for, and what people can hear. [Add or fix one](crates/lastfader/facts/README.md).
+
 ### What's normal for a style
 
 ```sh

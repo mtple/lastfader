@@ -42,6 +42,10 @@ Do as little as the song needs, and say why. If a note says a move is better mad
 - **Split it into what mastering can do and what it can't.** Overall tone, density, loudness and width are mastering. Dry vocals, deadened drums and panning are the mix or the recording. Say which is which, and offer to help with the mix too.
 - Aim for the feel. Don't try to copy the record.
 
+## Facts
+
+`lastfader facts "vinyl bass" --json` searches about 800 facts with sources: how records were made and mastered since the 1920s, what engineers do, what services and plants ask for, and what people can hear. Look there before you explain something from memory, and say who said it. The advice in `use` is ours. Some of it is for the mix, or needs things Last Fader can't do.
+
 ## Styles
 
 `lastfader styles "psychedelic rock" --json` says how loud and dense released records are in a style, and what to protect and avoid. A year works too, such as `1994`. Add `--style` to `analyze` or `start` to see where the song sits. It describes other records. It isn't a target.

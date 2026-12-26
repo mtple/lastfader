@@ -137,6 +137,10 @@ On four synthetic songs in 106 versions, it reported only files that really were
 - **Which file to upload:** songs picked inside the apps come from the distributor, for [Instagram](https://developers.secure.facebook.com/docs/music-rights-manager/ddex-documentation/), [TikTok](https://help.awal.com/hc/en-us/articles/7880034367379-How-can-I-set-the-preview-time-for-my-releases-on-TikTok) and [Shorts](https://support.google.com/youtube/answer/12815646?hl=en).
 - **Preview:** some distributors [let you choose the start](https://support.distrokid.com/hc/en-us/articles/360040206913-Can-I-Choose-the-Start-Time-for-Audio-Previews-in-Streaming-Services). The loudest 30 seconds is only a guess at the hook.
 
+## Facts
+
+`facts/` holds about 800 claims from public sources, collected in December 2026: papers, standards, interviews with mastering engineers, plants' and services' own pages, and measured releases. Most pages were read through a tool that summarizes them, so a number can be wrong, and the advice next to each fact is ours. Search counts what a fact is about first, then who says it, then its text, and rare words count more.
+
 ## Same mix or a different one
 
 Mastering changes everything playing at a moment together. Turning up one instrument only moves the frequencies it uses, while it plays. `relate.rs` measures 19 narrow ranges 20 times a second in both files, takes out one EQ for the whole song and one level for each moment, and looks at what's left.
