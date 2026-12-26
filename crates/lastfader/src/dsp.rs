@@ -1,5 +1,6 @@
 //! Small native effects and filters.
 use crate::audio::{db_to_gain, Audio};
+use crate::describe::EDGES;
 use crate::recipe::{Band, Clipper, Compressor, Eq, Ride, Shape};
 use crate::resample::channel;
 use std::f64::consts::{FRAC_1_SQRT_2, TAU};
@@ -156,6 +157,30 @@ pub fn widened(audio: &Audio, side_gain_db: f64) -> Audio {
         })
         .collect();
     Audio::new(audio.rate(), out).expect("gain stays finite")
+}
+
+/// Where the ranges start whose sides can be changed on their own. The bass below stays where it is.
+pub const WIDTHS: [f64; 4] = [150.0, EDGES[1], EDGES[2], EDGES[3]];
+
+/// The same, but each range above the bass gets its own share of the change.
+pub fn widened_in(audio: &Audio, side_gain_db: f64, ranges: &[f64]) -> Audio {
+    // Each shelf adds the step from the range below it.
+    let mut below = 0.0;
+    let mut shelves: Vec<Biquad> = Vec::new();
+    for (hz, share) in WIDTHS.iter().zip(ranges) {
+        shelves.push(Biquad::high_shelf(*hz, (share - below) * side_gain_db, audio.rate()));
+        below = *share;
+    }
+    let out = audio
+        .samples()
+        .chunks_exact(2)
+        .flat_map(|s| {
+            let (m, d) = ((s[0] as f64 + s[1] as f64) / 2.0, (s[0] as f64 - s[1] as f64) / 2.0);
+            let d = shelves.iter_mut().fold(d, |v, f| f.run(v));
+            [(m + d) as f32, (m - d) as f32]
+        })
+        .collect();
+    Audio::new(audio.rate(), out).expect("filters stay finite")
 }
 
 /// A compressor with a soft knee. One gain for both channels, read from the louder one.

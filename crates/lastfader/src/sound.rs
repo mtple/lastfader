@@ -1,10 +1,11 @@
 //! Turns plain sound words into small setting changes. One step is meant to be
 //! a modest change that's possible to hear. The shapes of the tone words follow what
 //! listeners did with an EQ when given the word (see docs/m0-notes.md). The sizes are ours.
-//! A tone word without a number is fitted to the song instead. See `tone.rs`.
+//! Without a number, most words are fitted to the song instead. See `tone.rs` and `fit.rs`.
 use crate::describe::{BANDS, EDGES};
 use crate::dsp::eq_filters;
 use crate::error::{Error, Result};
+use crate::fit;
 use crate::recipe::{Adapt, Eq, Recipe, Ride};
 use crate::render::Report;
 use crate::tone::{self, Curve};
@@ -36,16 +37,24 @@ pub const WORDS: [(&str, &str); 21] = [
 /// "Just a little" and "a lot", as a part of the usual move.
 const HOW_MUCH: [(&str, f64); 2] = [("little", 0.5), ("lot", 1.5)];
 
-/// Applies a word the way it was written. A tone word without a number is fitted to the song,
-/// and so is one with "=little" or "=lot". `song` is the untouched mix.
+/// Applies a word the way it was written. Without a number, or with "=little" or "=lot", words that
+/// can be fitted to the song are. The tone words only need `song`, the untouched mix's tone. The
+/// others wait for `resolve`, which has the sound itself.
 pub fn ask(recipe: &mut Recipe, text: &str, song: &Curve, now: Option<&Report>) -> Result<()> {
     let (word, steps) = parse(text)?;
-    let exact = text.split_once('=').is_some_and(|(_, n)| HOW_MUCH.iter().all(|h| h.0 != n.trim()));
-    if exact || !tone::fits(word) {
+    if text.split_once('=').is_some_and(|(_, n)| HOW_MUCH.iter().all(|h| h.0 != n.trim())) {
         return apply(recipe, word, steps, now);
     }
-    tone::ask(recipe, word, steps, song);
-    recipe.validate()
+    if tone::fits(word) {
+        tone::ask(recipe, word, steps, song);
+        return recipe.validate();
+    }
+    if fit::fits(recipe, word) {
+        let part = text.split_once('=').map_or(String::new(), |(_, n)| format!("={}", n.trim()));
+        recipe.adapt.get_or_insert_with(Adapt::default).words.push(format!("{word}{part}"));
+        return Ok(());
+    }
+    apply(recipe, word, steps, now)
 }
 
 /// Reads "warmer", "warmer=2" or "warmer=little". Steps run from 0.5 to 3.
@@ -92,11 +101,17 @@ pub fn apply(recipe: &mut Recipe, word: &str, steps: f64, now: Option<&Report>) 
             let had = if r.tame.enabled { r.tame.max_cut_db } else { 0.0 };
             r.tame.enabled = true;
             r.tame.max_cut_db = round((had + 2.0 * steps).min(6.0));
+            // Once it's fitted to the song, a step also takes a bigger share of each jump.
+            r.tame.ranges.iter_mut().for_each(|s| *s = round((*s * (1.0 + steps)).min(0.8)));
         }
         "wider" | "narrower" => {
             r.width.enabled = true;
             let d = if word == "wider" { steps } else { -steps };
             r.width.side_gain_db = round(r.width.side_gain_db + d);
+            if r.width.side_gain_db < 0.0 {
+                // The shares say where there was room to go wider. Narrowing has room everywhere.
+                r.width.ranges.clear();
+            }
         }
         "punchier" => {
             r.punch.enabled = true;
@@ -112,10 +127,8 @@ pub fn apply(recipe: &mut Recipe, word: &str, steps: f64, now: Option<&Report>) 
                 (c.enabled, c.ratio, c.attack_ms, c.release_ms) = (true, 1.5, 10.0, 80.0);
                 c.keep_sections = true;
             }
-            r.adapt = Some(Adapt {
-                compressor_p95_reduction_db: Some((had + 1.5 * steps).min(10.0)),
-                ..Adapt::default()
-            });
+            let target = Some((had + 1.5 * steps).min(10.0));
+            r.adapt.get_or_insert_with(Adapt::default).compressor_p95_reduction_db = target;
         }
         "looser" => {
             let c = &mut r.compressor;

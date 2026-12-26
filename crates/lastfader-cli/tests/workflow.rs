@@ -729,3 +729,23 @@ mod with_effects {
         assert!((same - chosen).abs() < 0.3 && louder > chosen + 1.0, "{chosen} {same} {louder}");
     }
 }
+
+#[test]
+fn what_a_plain_word_decided_stays_decided() {
+    let t = tempfile::tempdir().unwrap();
+    save_mix(&t.path().join("mix.wav"), 48_000);
+    ok(t.path(), &["start", "mix.wav", "--out", "song", "--sound", "smoother,wider,tighter"]);
+    ok(t.path(), &["change", "song", "--sound", "louder=0.5"]);
+    ok(t.path(), &["render", "mix.wav", "--recipe", "song/v1/recipes/0001.toml", "--out", "again"]);
+    let file = |name: &str| std::fs::read(t.path().join(name)).unwrap();
+    assert!(file("song/v1/audio/0001.wav") == file("again/audio/0001.wav"));
+    let recipe = |v: &str| {
+        let text = String::from_utf8(file(&format!("song/{v}/recipes/0001.toml"))).unwrap();
+        lastfader::Recipe::from_toml(&text).unwrap()
+    };
+    let (first, second) = (recipe("v1"), recipe("v2"));
+    assert!(!first.tame.ranges.is_empty() && first.width.side_gain_db > 0.0 && first.compressor.ratio == 1.2);
+    assert!(
+        first.tame == second.tame && first.width == second.width && first.compressor == second.compressor
+    );
+}

@@ -762,7 +762,7 @@ source = "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics
 says = ["make it wider", "more stereo", "spread it out", "it sounds narrow"]
 means = "More level at the sides, above the low end."
 check = "Width, and what's lost in mono."
-first = "`wider=0.5`."
+first = "`wider`."
 or_else = "Everything is panned to the middle. If there's almost nothing at the sides, widening does nothing."
 fix = "partly"
 mix = "Pan guitars, keys and backing vocals apart."

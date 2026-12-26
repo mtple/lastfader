@@ -407,6 +407,11 @@ fn noise_with(hz: f64, db: f64) -> Audio {
     filtered(&Audio::new(48_000, noise).unwrap(), &shape)
 }
 
+/// A tone curve for words that don't need one.
+fn silence() -> Curve {
+    Curve::read(&Audio::new(48_000, vec![0.0; 9_600]).unwrap())
+}
+
 fn asked(words: &str, song: &Curve) -> Recipe {
     let mut r = Recipe::from_toml("schema_version = 1").unwrap();
     words.split(',').for_each(|w| ask(&mut r, w, song, None).unwrap());
@@ -425,7 +430,7 @@ fn a_plain_tone_word_fits_the_song() {
     let cut = |song: &Curve| -one("less-harsh", song).1;
     assert!(cut(&low) > cut(&even) && cut(&even) > cut(&dip), "a bigger bump gets a bigger cut");
     assert!(one("less-harsh", &low).0 + 300.0 < one("less-harsh", &high).0, "the cut goes to the bump");
-    let deaf = Curve::read(&Audio::new(48_000, vec![0.0; 9_600]).unwrap());
+    let deaf = silence();
     for (word, _) in WORDS.iter().filter(|w| fits(w.0)) {
         for song in [&even, &low, &high, &dip, &deaf] {
             let size = one(word, song).1.abs();
@@ -1023,7 +1028,10 @@ mod native {
             })
             .collect();
         let a = Audio::new(48_000, s).unwrap();
-        let out = lastfader::tame::tame(&a, &Tame { enabled: true, max_cut_db: 4.0, margin_db: 3.0 });
+        let out = lastfader::tame::tame(
+            &a,
+            &Tame { enabled: true, max_cut_db: 4.0, margin_db: 3.0, ..Tame::default() },
+        );
         let level = |x: &Audio, from: usize, len: usize| {
             let part = x.slice(from, len);
             let mut f = lastfader::dsp::Biquad::bell(4000.0, 8.0, 40.0, 48_000);
@@ -1063,7 +1071,10 @@ fn a_lifted_part_and_softer_spikes_are_named() {
     let ride = Ride { start_seconds: s.start_seconds, end_seconds: s.end_seconds, gain_db: 1.5 };
     assert!(says(&lastfader::dsp::ridden(&song, &[ride])).contains(&"section_level".to_string()));
     // Softer spikes aren't the same as a darker song.
-    let tamed = lastfader::tame::tame(&song, &Tame { enabled: true, max_cut_db: 4.0, margin_db: 3.0 });
+    let tamed = lastfader::tame::tame(
+        &song,
+        &Tame { enabled: true, max_cut_db: 4.0, margin_db: 3.0, ..Tame::default() },
+    );
     let kinds = says(&tamed);
     assert!(kinds.contains(&"spikes".to_string()) && !kinds.contains(&"tone".to_string()), "{kinds:?}");
 }
@@ -1173,4 +1184,136 @@ fn tighter_evens_out_moments_and_keeps_the_sections_apart() {
     let mut saved = Recipe::from_toml(&tight.0.to_toml()).unwrap();
     assert_eq!(saved.compressor.restore, tight.0.compressor.restore);
     assert!(!saved.compressor.restore.is_empty() && saved.set("compressor.restore", "1").is_err());
+}
+
+/// A chord over a bass note, with the sides `side_db` down and a burst every second at `burst_hz`.
+fn bursts(side_db: f64, burst_hz: f64, burst: f64, seconds: f64) -> Audio {
+    let mut rng = lastfader::audio::Rng::new(5);
+    let side = 10f64.powf(side_db / 20.0);
+    let s = (0..48_000 * 12)
+        .flat_map(|i| {
+            let sine = |hz: f64| (std::f64::consts::TAU * hz * i as f64 / 48_000.0).sin();
+            let swell = 0.6 + 0.4 * (std::f64::consts::TAU * i as f64 / 24_000.0).sin();
+            let hit = if ((i % 48_000) as f64) < seconds * 48_000.0 { burst * sine(burst_hz) } else { 0.0 };
+            let middle = 0.2 * sine(60.0) + 0.1 * swell * (sine(330.0) + sine(1100.0) + sine(4200.0)) + hit;
+            let middle = middle + 0.02 * (rng.unit() - 0.5);
+            let apart = side * (0.1 * sine(70.0) + 0.1 * (sine(440.0) + sine(1500.0) + sine(3300.0)));
+            [(middle + apart) as f32, (middle - apart) as f32]
+        })
+        .collect();
+    Audio::new(48_000, s).unwrap()
+}
+
+fn level(a: &Audio, from: usize) -> f64 {
+    let part = a.slice(from, 3_000);
+    10.0 * (part.samples().iter().map(|s| (*s as f64).powi(2)).sum::<f64>()).log10()
+}
+
+/// The recipe that a word ends up as on this mix.
+fn fitted(mix: &Audio, words: &[&str]) -> Recipe {
+    let mut r = Recipe::from_toml("schema_version = 1\n").unwrap();
+    for w in words {
+        ask(&mut r, w, &silence(), None).unwrap();
+        r = lastfader::render::resolve(&lastfader::Native, mix, &r).unwrap().0;
+    }
+    assert_eq!(Recipe::from_toml(&r.to_toml()).unwrap(), r, "what was decided is saved");
+    r
+}
+
+#[test]
+fn a_word_with_a_number_does_what_it_always_did() {
+    for (text, word, steps) in
+        [("smoother=1", "smoother", 1.0), ("tighter=2", "tighter", 2.0), ("wider=0.5", "wider", 0.5)]
+    {
+        let fresh = || Recipe::from_toml("schema_version = 1\n").unwrap();
+        let (mut a, mut b) = (fresh(), fresh());
+        ask(&mut a, text, &silence(), None).unwrap();
+        apply(&mut b, word, steps, None).unwrap();
+        assert_eq!(a, b);
+        assert!(
+            a.adapt.is_none_or(|t| t.words.is_empty())
+                && a.tame.ranges.is_empty()
+                && a.width.ranges.is_empty()
+        );
+    }
+}
+
+#[test]
+fn smoother_works_where_the_song_jumps_out() {
+    let watched = lastfader::tame::RANGES;
+    let most = |hz: f64| {
+        let r = fitted(&bursts(-6.0, hz, 0.2, 0.2), &["smoother"]).tame.ranges;
+        watched[(0..r.len()).max_by(|a, b| r[*a].total_cmp(&r[*b])).unwrap()]
+    };
+    let (low, high) = (most(3175.0), most(8000.0));
+    assert!((2000.0..=4000.0).contains(&low) && (6350.0..=10_080.0).contains(&high), "{low} {high}");
+    // The burst comes down, by less than the most it may, and the music between bursts stays put.
+    let mix = bursts(-6.0, 4000.0, 0.2, 0.08);
+    let r = fitted(&mix, &["smoother"]);
+    let out = lastfader::tame::tame(&mix, &r.tame);
+    let change = |from: usize| level(&out, from) - level(&mix, from);
+    assert!((-4.0..-0.5).contains(&change(48_500)), "{}", change(48_500));
+    assert!(change(70_000).abs() < 0.05, "{}", change(70_000));
+    // Asking again goes further. So does a number.
+    let sum = |r: &Recipe| r.tame.ranges.iter().sum::<f64>();
+    let twice = fitted(&mix, &["smoother", "smoother"]);
+    assert!(sum(&twice) > 1.5 * sum(&r) && twice.tame.max_cut_db > r.tame.max_cut_db);
+    assert!(sum(&fitted(&mix, &["smoother", "smoother=1"])) > 1.5 * sum(&r));
+}
+
+#[test]
+fn wider_leaves_the_bass_and_stops_before_mono_suffers() {
+    // How far each range moves, from the low-mids to the highs.
+    let moves = |side_db: f64| {
+        let w = fitted(&bursts(side_db, 4000.0, 0.0, 0.0), &["wider"]).width;
+        w.ranges.iter().map(|r| r * w.side_gain_db).collect::<Vec<_>>()
+    };
+    let (narrow, usual, wide) = (moves(-16.0)[1], moves(-6.0)[1], moves(4.0));
+    assert!(narrow > usual + 0.5 && usual > 0.4 && narrow <= 4.0, "{narrow} {usual}");
+    assert_eq!(wide[..3], [0.0; 3], "the sides are louder than the middle already");
+    let mix = bursts(-16.0, 4000.0, 0.0, 0.0);
+    let r = fitted(&mix, &["wider"]);
+    let out = lastfader::Backend::shape(&lastfader::Native, &mix, &r).unwrap();
+    let sides = |a: &Audio, low: bool| {
+        let f = if low { lastfader::dsp::Biquad::low_pass } else { lastfader::dsp::Biquad::high_pass };
+        let mut f = vec![f(if low { 80.0 } else { 300.0 }, 48_000); 3];
+        let all = a.samples().chunks_exact(2).map(|s| (s[0] - s[1]) as f64);
+        10.0 * all.map(|v| f.iter_mut().fold(v, |v, q| q.run(v)).powi(2)).sum::<f64>().log10()
+    };
+    assert!((sides(&out, false) - sides(&mix, false) - r.width.side_gain_db).abs() < 0.2);
+    assert!(sides(&out, true) - sides(&mix, true) < 0.4 * r.width.side_gain_db);
+    // A range that's already wide is left alone while the others open up.
+    let one_wide = Audio::new(
+        48_000,
+        mix.samples()
+            .chunks_exact(2)
+            .enumerate()
+            .flat_map(|(i, s)| {
+                let v = 0.1 * (std::f64::consts::TAU * 9000.0 * i as f64 / 48_000.0).sin() as f32;
+                [s[0] + v, s[1] - v]
+            })
+            .collect(),
+    )
+    .unwrap();
+    let ranges = fitted(&one_wide, &["wider"]).width.ranges;
+    assert!(ranges[1] > 0.9 && ranges[3] == 0.0, "{ranges:?}");
+    // Narrower goes the other way, and more so for a wide song.
+    let less = |side_db: f64| fitted(&bursts(side_db, 4000.0, 0.0, 0.0), &["narrower"]).width.side_gain_db;
+    assert!(less(0.0) < less(-12.0) && less(-12.0) < 0.0);
+}
+
+#[test]
+fn tighter_by_itself_works_under_the_quiet_moments() {
+    let mix = fixtures::song(48_000, 42);
+    let r = fitted(&mix, &["tighter"]);
+    let c = &r.compressor;
+    assert!(c.enabled && c.keep_sections && c.ratio == 1.2 && c.threshold_db < -25.0, "{c:?}");
+    let more = fitted(&mix, &["tighter", "tighter"]);
+    assert!(more.compressor.ratio > 1.4 && more.compressor.threshold_db == c.threshold_db);
+    // Silence has nothing to go by, and says so.
+    let silent = Audio::new(48_000, vec![0.0; 48_000 * 4]).unwrap();
+    let mut r = Recipe::from_toml("schema_version = 1\n").unwrap();
+    ["smoother", "wider", "tighter"].iter().for_each(|w| ask(&mut r, w, &silence(), None).unwrap());
+    let e = lastfader::render::resolve(&lastfader::Native, &silent, &r).unwrap_err();
+    assert_eq!(e.code, "silent_audio");
 }

@@ -19,7 +19,7 @@ None of these have been tuned on real music.
 - The size of one step for each sound word, in `sound.rs`, and of the fitted moves, in `tone.rs`
 - Stopping at 6 dB of limiting on the busiest 1% of moments. Engineers we read about stay between 0 and 6.
 - How much of the limiter counts as hidden, slight, noticeable or heavy, in `harm.rs`
-- How far something has to jump out before `smoother` touches it, in `tame.rs`
+- How far something has to jump out before `smoother` touches it, in `tame.rs`, and how much `smoother`, `tighter` and `wider` do without a number, in `fit.rs`
 - Loudness for CD, club and download
 - When a change is big enough to mention, in `describe.rs`
 - When an EQ move is big enough to mention, in `song.rs`
@@ -94,6 +94,19 @@ The shapes come from two public sets of EQ settings that people saved under a wo
 Small moves the other way keep each word close to level: within about 0.5 dB on a song with the tone of the average hit. Saved recipes hold settings, not words, so songs made before this sound the same.
 
 The table is what a word with a number does, such as `brighter=1`. Without a number, `tone.rs` fits the word to the song.
+
+## Fitting smoother, tighter and wider to the song
+
+With a number these are fixed steps, as before. Without one, `fit.rs` works them out from the song and saves the result in the recipe, so a later change or a new render keeps it.
+
+**The size can't be read off a song.** We measured 195 finished recordings, four seconds each. How far the upper range jumps differs by about 5 dB between them, and 3 dB spikes change it by 1. Width differs by 4 to 5 dB, and loud and quiet moments are anything from 3 to 12 dB apart. So each rule starts from a modest size, and the song decides where it goes and what's safe.
+
+- **`smoother`** takes half off whatever a range does above the level it passes a tenth of the time, 4 dB at most. It leans toward 4 kHz, where ears are most sensitive, and toward ranges that grow more than their neighbours when they're loud, compared with those recordings. The old step called the loudest fifth of any song too much, so it always found something: it took 0.4 dB off finished songs on average, and now it's 0.1 or less. It takes a third off spikes of 4 dB and a quarter off spikes of 8 dB, and saying it again takes more.
+- **`tighter`** is 1.2:1 from just under the quiet moments, at 30 and 150 ms. An engineer in our facts did a live jazz album that way, at 1.1:1 to 1.2:1 with very low thresholds. The old step only pushed down the loudest moments. When loud and quiet moments had been stretched apart, it repaired 22% of that, and this repairs 44%, for the same amount of change to a finished song.
+- **`wider`** adds 1.5 dB at the sides, plus 0.2 for each dB the song is narrower than usual (less if it's wider), between 0.5 and 4. Bass under 150 Hz stays put. Each of four ranges stops when its sides are 1 dB under the middle, like the widest tenth of finished music, because past that it fades on a single speaker. `narrower` is the same thing backwards, without that stop.
+
+These come from songs spoiled on purpose, in several ways each. Nobody has judged them by ear yet.
+
 
 ## Fitting a tone word to the song
 

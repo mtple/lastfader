@@ -104,6 +104,7 @@ pub fn resolve(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<(R
         restore_sections(backend, mix, &mut r)?;
         return Ok((r, None));
     }
+    crate::fit::fit(backend, mix, &mut r, &targets.words)?;
     let (start, len) = loudest_passage(mix, PASSAGE_SECONDS)?;
     let shaped = shape(backend, &mix.slice(start, len), &r)?;
     let peak = shaped.sample_peak_db();
@@ -214,6 +215,11 @@ fn before_limiter(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result
     let compressor = trace.as_ref().map(|t| t.summary());
     if compressor.as_ref().is_some_and(|c| c.average_db.is_none()) {
         warnings.push("The compressor never engaged. Lower the threshold to hear it.".into());
+    }
+    if recipe.width.enabled && !recipe.width.ranges.is_empty() && recipe.width.side_gain_db == 0.0 {
+        warnings.push(
+            "It's as wide as it can go. Any wider, and it would start to fade on a single speaker.".into(),
+        );
     }
     if recipe.punch.enabled {
         audio = punch(&audio, recipe.punch.amount_db);

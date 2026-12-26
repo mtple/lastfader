@@ -68,9 +68,13 @@ If they also have a master, or an earlier version of the mix, compare them:
 
 warmer, brighter, airier, darker, fuller, heavier, leaner, clearer, forward, less-harsh, less-boxy, less-nasal, smoother, punchier, tighter, looser, open, wider, narrower, louder, quieter
 
-**Tone words**, from warmer to less-nasal, work best without a number. Last Fader then reads the song and decides how far to go and where, usually about 2.5 dB and never more than 3 at first. If they say "just a little" or "a bit", ask for `less-boxy=little`, which goes half as far. For "way too much", `=lot` goes half as far again. Use the same word again to go further, a bit less each time. The opposite word, such as darker after brighter, takes back half of the last move. Each complaint gets its own filter, listed in `tone_moves`, so one doesn't undo another. To set one yourself, use `--set eq.less-boxy=-1.5`.
+**Tone words**, from warmer to less-nasal, work best without a number. Last Fader then reads the song and decides how far to go and where, usually about 2.5 dB and never more than 3 at first. Use the same word again to go further, a bit less each time. The opposite word, such as darker after brighter, takes back half of the last move. Each complaint gets its own filter, listed in `tone_moves`, so one doesn't undo another. To set one yourself, use `--set eq.less-boxy=-1.5`.
 
 With a number, a tone word is a fixed step of about 1 dB: `warmer=0.5` for a touch. **The other words** are small steps too, so `punchier=2` does more. For anything else, use `--set`, such as `--set compressor.attack_ms=40`.
+
+**smoother, tighter, wider and narrower** work best without a number, because then they fit themselves to the song. `smoother` finds the part of the upper range that jumps out and takes about half off each jump. `tighter` draws all moments together a little (1.2:1, from under the quiet ones up) and leaves the sections as far apart as they were. `wider` adds about 1 to 3 dB at the sides, leaves the bass alone, and holds back where the sound would fade on a single speaker. Say the same word again to go further. With a number, they're fixed steps.
+
+**How much:** if they say "just a little" or "a bit", use `less-boxy=little` or `wider=little`, which goes half as far. For "way too much", `=lot` goes half as far again. This works for the tone words and for these four.
 
 **Only one part of the song:** add `--at` with a section number or times, for louder and quieter. To lift the chorus in section 4 by half a dB:
 

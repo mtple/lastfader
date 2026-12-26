@@ -1,4 +1,5 @@
 use crate::audio::Format;
+use crate::dsp::WIDTHS;
 use crate::error::{Error, Result};
 use serde::{Deserialize, Serialize};
 
@@ -128,10 +129,18 @@ Tame {
     max_cut_db: f64 = 2.0,
     /// How far over its usual loud level a range has to jump first.
     margin_db: f64 = 1.0,
+    /// How much of a jump each range gives up, from 0 to 1, for the ranges in `tame.rs`.
+    /// Worked out from the song. Empty is the older way, which treats every range alike.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    ranges: Vec<f64> = Vec::new(),
 });
 stage!(Width {
     enabled: bool = false,
     side_gain_db: f64 = 0.0,
+    /// How much of that each range above 150 Hz gets, from 0 to 1. The bass gets none. Worked out
+    /// from the song. Empty changes the sides everywhere.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    ranges: Vec<f64> = Vec::new(),
     /// Narrow everything below this toward mono. 0 leaves the bass alone.
     mono_below_hz: f64 = 0.0,
 });
@@ -213,6 +222,9 @@ pub struct Adapt {
     /// Drive the clipper until it shaves this much off the busiest passage's peak.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub clipper_shave_db: Option<f64>,
+    /// Sound words whose size comes from the song. See `fit.rs`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub words: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -308,6 +320,15 @@ impl Recipe {
         }
         range("tame.max_cut_db", self.tame.max_cut_db, 0.0, 9.0)?;
         range("tame.margin_db", self.tame.margin_db, 0.0, 12.0)?;
+        let (tame, width) = (&self.tame.ranges, &self.width.ranges);
+        if ![0, crate::tame::RANGES.len()].contains(&tame.len()) || ![0, WIDTHS.len()].contains(&width.len())
+        {
+            return Err(Error::invalid(
+                "bad_recipe",
+                "tame.ranges and width.ranges need a number for each range",
+            ));
+        }
+        tame.iter().chain(width).try_for_each(|r| range("ranges", *r, 0.0, 1.0))?;
         range("width.side_gain_db", self.width.side_gain_db, -24.0, 6.0)?;
         range("width.mono_below_hz", self.width.mono_below_hz, 0.0, 300.0)?;
         range("compressor.threshold_db", self.compressor.threshold_db, -60.0, 0.0)?;
@@ -434,7 +455,7 @@ pub fn differences(a: &Recipe, b: &Recipe) -> Vec<(String, serde_json::Value, se
         for k in keys {
             let null = serde_json::Value::Null;
             let (f, t) = (x.get(k).unwrap_or(&null), y.get(k).unwrap_or(&null));
-            if f != t && k != "restore" {
+            if f != t && k != "restore" && k != "ranges" {
                 out.push((format!("{stage}.{k}"), f.clone(), t.clone()));
             }
         }
