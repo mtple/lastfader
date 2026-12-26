@@ -249,7 +249,7 @@ impl<'a> Profile<'a> {
         for i in r.clone().step_by(5) {
             spikes.push(db(self.sum(i..i + 5, |w| w.bands[3]) / 5.0) - db(upper));
         }
-        let lows: Vec<f64> = self.windows[r.clone()].iter().map(|w| db(w.deep)).collect();
+        let lows: Vec<f64> = playing.iter().map(|w| db(w.deep)).collect();
         let deep_enough = db(self.sum(r.clone(), |w| w.deep)) - db(self.sum(r.clone(), |w| w.total)) > -30.0;
         let peak = cut.sample_peak_db();
         let ratio = |s: f64, m: f64| r1((db(s) - db(m)).max(-60.0));
@@ -494,10 +494,12 @@ pub fn findings(
         if most <= -0.4 {
             // Those moments hold a lot of the energy up there, so the average falls a little too.
             let average = (a.tone_db[3] - b.tone_db[3]).min(a.tone_db[4] - b.tone_db[4]);
-            let text = format!(
-                "Moments that jump out in the upper-mids and highs are softer than in {before_name}. That takes {:.1} dB off the average level up there.",
-                -average
+            let mut text = format!(
+                "Moments that jump out in the upper-mids and highs are softer than in {before_name}."
             );
+            if average <= -0.2 {
+                text.push_str(&format!(" That takes {:.1} dB off the average level up there.", -average));
+            }
             out.push(Finding::new("spikes", most, text));
         }
     }

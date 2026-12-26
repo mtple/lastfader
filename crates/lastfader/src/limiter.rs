@@ -145,35 +145,38 @@ fn smooth(need: &[f32], rate: u32, l: &Limiter) -> Vec<f32> {
     out
 }
 
-/// How far the wave between samples goes over `top`, for each sample next to it.
+/// How far the wave between samples goes over `top`, for each sample next to it. Uses the same
+/// filter as the peak meter, so both agree on what counts as over.
 fn between_samples(x: &Pair, top: f32) -> Vec<f32> {
-    const REACH: usize = 16;
-    const STEPS: usize = 8;
-    let phases: Vec<Vec<f32>> = (0..STEPS)
-        .map(|p| {
-            let taps: Vec<f64> = (0..2 * REACH)
-                .map(|k| {
-                    let t = k as f64 - (REACH - 1) as f64 - p as f64 / STEPS as f64;
-                    let window = 0.5 + 0.5 * (TAU / 2.0 * t / (REACH as f64 + 0.5)).cos();
-                    window * if t == 0.0 { 1.0 } else { (TAU / 2.0 * t).sin() / (TAU / 2.0 * t) }
-                })
-                .collect();
-            let sum: f64 = taps.iter().sum();
-            taps.iter().map(|v| (v / sum) as f32).collect()
-        })
-        .collect();
-    let mut need = vec![0f32; x[0].len()];
+    const STEPS: usize = 4;
+    const TAPS: usize = 12;
+    let tap = |i: usize| {
+        let whole = (STEPS * TAPS) as f64;
+        let t = (i as f64 - whole / 2.0) * TAU / 2.0 / STEPS as f64;
+        let window = 0.5 - 0.5 * (TAU * i as f64 / whole).cos();
+        (window * if t == 0.0 { 1.0 } else { t.sin() / t }) as f32
+    };
+    let steps: [[f32; TAPS]; STEPS] = std::array::from_fn(|s| std::array::from_fn(|k| tap(s + STEPS * k)));
+    let len = x[0].len();
+    let mut need = vec![0f32; len];
     for c in x {
-        for i in REACH..c.len().saturating_sub(REACH) {
+        // A file that starts or stops on a loud sample rings there too.
+        let c: Vec<f32> = [&[0f32; TAPS][..], c, &[0f32; TAPS][..]].concat();
+        // The filter's middle sits just before `at`.
+        for (at, w) in c.windows(TAPS).enumerate() {
+            let middle = at + TAPS / 2 - 1;
             // Only worth checking close to the limit.
-            if c[i].abs().max(c[i + 1].abs()) < top * 0.7 {
+            if c[middle].abs().max(c[middle + 1].abs()) < top * 0.6 {
                 continue;
             }
-            for p in &phases {
-                let s: f32 = p.iter().zip(&c[i + 1 - REACH..]).map(|(a, b)| a * b).sum();
-                let n = over(s.abs(), top);
-                need[i] = need[i].max(n);
-                need[i + 1] = need[i + 1].max(n);
+            for s in &steps {
+                let v: f32 = s.iter().zip(w.iter().rev()).map(|(a, b)| a * b).sum();
+                let n = over(v.abs(), top);
+                for i in [middle, middle + 1] {
+                    if let Some(at) = i.checked_sub(TAPS).filter(|i| *i < len) {
+                        need[at] = need[at].max(n);
+                    }
+                }
             }
         }
     }

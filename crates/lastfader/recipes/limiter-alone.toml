@@ -3,7 +3,6 @@ name = "Limiter alone"
 
 [limiter]
 enabled = true
-release_ms = 120.0
 
 [adapt]
 limiter_push_db = 3.0

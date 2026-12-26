@@ -599,6 +599,11 @@ mod with_effects {
         assert_eq!((code, v["error"]["code"].as_str()), (2, Some("bad_place")));
         let (code, v) = run(d, &["change", "nd", "--at", "2", "--sound", "warmer"]);
         assert_eq!((code, v["error"]["code"].as_str()), (2, Some("whole_song_only")));
+        let mastered = ["--starting-point", "mastered", "--sound", "quieter"];
+        let start =
+            ["start", "Night Drive.wav", "--out", "no", mastered[0], mastered[1], mastered[2], mastered[3]];
+        let (code, v) = run(d, &start);
+        assert_eq!((code, v["error"]["code"].as_str()), (2, Some("level_stays")));
 
         // Their own master can come later, and its faults are named.
         let mix = read_wav(&d.join("Night Drive.wav")).unwrap().0;

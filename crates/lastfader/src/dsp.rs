@@ -73,6 +73,11 @@ impl Biquad {
         let y = self.b[0] * x + self.z[0];
         self.z[0] = self.b[1] * x - self.a[0] * y + self.z[1];
         self.z[1] = self.b[2] * x - self.a[1] * y;
+        for z in &mut self.z {
+            if z.abs() < 1e-25 {
+                *z = 0.0;
+            }
+        }
         y
     }
 }
@@ -185,7 +190,7 @@ pub fn clipped(audio: &Audio, c: &Clipper) -> Audio {
         let x: Vec<f32> = x.iter().map(|s| s * drive).collect();
         // Only the stretches near a clipped peak need the higher rate.
         let mut out: Vec<f32> = x.clone();
-        let (reach, mut i) = (256, 0);
+        let (reach, mut i, mut split) = (256, 0, false);
         while i < x.len() {
             if x[i].abs() < 0.7 {
                 i += 1;
@@ -199,11 +204,15 @@ pub fn clipped(audio: &Audio, c: &Clipper) -> Audio {
                 j += 1;
             }
             let (from, to) = (i.saturating_sub(reach), (last + reach).min(x.len()));
+            // A long stretch is worked on in pieces. Each piece only changes its own samples.
+            let skip = if split { i - from } else { 0 };
+            split = j < x.len() && j - last <= 2 * reach;
+            let keep = if split { last + 1 - from } else { to - from };
             let fine = channel(&x[from..to], rate, rate * 8);
             let cut: Vec<f32> = fine.iter().map(|s| s.clamp(-1.0, 1.0) - s).collect();
             if cut.iter().any(|v| *v != 0.0) {
                 let cut = channel(&cut, rate * 8, rate);
-                out[from..to].iter_mut().zip(cut).for_each(|(o, v)| *o += v);
+                out[from..to].iter_mut().zip(cut).take(keep).skip(skip).for_each(|(o, v)| *o += v);
             }
             i = last + 1;
         }
@@ -228,9 +237,11 @@ pub fn ridden(audio: &Audio, rides: &[Ride]) -> Audio {
             let db: f64 = rides
                 .iter()
                 .map(|r| {
-                    let inside =
-                        ease((t - r.start_seconds + IN) / IN) * ease((r.end_seconds + OUT - t) / OUT);
-                    r.gain_db * inside
+                    let coming = |r: &Ride| ease((t - r.start_seconds + IN) / IN);
+                    // A part that starts right where this one ends takes over from it.
+                    let next = rides.iter().find(|n| (n.start_seconds - r.end_seconds).abs() < 0.01);
+                    let going = next.map_or(ease((r.end_seconds + OUT - t) / OUT), |n| 1.0 - coming(n));
+                    r.gain_db * coming(r) * going
                 })
                 .sum();
             let g = if db == 0.0 { 1.0 } else { db_to_gain(db) as f32 };

@@ -106,8 +106,8 @@ This gives the loudness and density of released records in a style or from a yea
 
 | Destination | Loudness | Peaks | File | Also checked |
 |---|---|---|---|---|
-| streaming | at least −14 LUFS | −1 dB, or −2 dB if louder | 24-bit, 44.1 or 48 kHz | Ogg Vorbis and AAC copies |
-| social | at least −14 LUFS | −1 dB | 24-bit, 48 kHz | AAC copy, mono, phone speakers |
+| streaming | about −14 LUFS or louder | −1 dB, or −2 dB if louder | 24-bit, 44.1 or 48 kHz | Ogg Vorbis and AAC copies |
+| social | about −14 LUFS or louder | −1 dB | 24-bit, 48 kHz | AAC copy, mono, phone speakers |
 | cd | at least −11 LUFS | −0.3 dB | 16-bit, 44.1 kHz | |
 | vinyl | left alone, no limiter | −3 dB | 24-bit, 44.1 or 48 kHz | bass that cancels, S sounds, side length, earlier limiting |
 | club | −9 LUFS | −0.3 dB | 24-bit, 44.1 or 48 kHz | mono |

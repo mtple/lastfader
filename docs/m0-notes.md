@@ -100,7 +100,7 @@ None of this is a target. It answers "is this usual?"
 
 ## What people mean
 
-`phrases.toml` has 179 complaints and requests with 580 wordings, in English, Spanish, French and Portuguese. Each has a source for the meaning, and `sure` says how good it is. The moves are ours, use only what Last Fader can do, and haven't been tested by ear. When something needs a change to one section, one instrument or a bit of distortion, it says to do it in the mix.
+`phrases.toml` has 186 complaints and requests with 604 wordings, in English, Spanish, French and Portuguese. Each has a source for the meaning, and `sure` says how good it is. The moves are ours, use only what Last Fader can do, and haven't been tested by ear. When something needs a change to one section, one instrument or a bit of distortion, it says to do it in the mix.
 
 Matching is by shared words, so rare words count more, small typos are forgiven, and asking for more isn't taken for a complaint about too much. If nothing is close, it says so. The Spanish, French and Portuguese entries are the weakest part, because few real requests are published.
 
@@ -224,7 +224,7 @@ The suggested pass mark is 12 of 15 across three songs. Guessing gets there abou
 
 ## Speed
 
-About 25 seconds for a new version of a five-minute song, and under two minutes for finished files for all six destinations, on a 2-core cloud machine. Most of it is trying the limiter at different levels.
+About 25 seconds for a new version of a five-minute song, and about two minutes for finished files for all six destinations, on a 2-core cloud machine. Songs over five minutes are finished one or two files at a time to save memory. Most of it is trying the limiter at different levels.
 
 ## Listening evidence
 

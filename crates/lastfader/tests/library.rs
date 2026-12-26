@@ -905,3 +905,64 @@ fn facts_are_found_by_subject_and_have_sources() {
     assert!(s.iter().any(|f| format!("{f:?}").to_lowercase().contains("sibilan")), "{s:?}");
     assert!(facts::about("sandwich", 3).is_err());
 }
+
+#[test]
+fn neighbouring_rides_meet_without_a_bump() {
+    use lastfader::recipe::Ride;
+    let flat = Audio::new(48_000, vec![0.1; 48_000 * 20]).unwrap();
+    let ride = |start_seconds, end_seconds| Ride { start_seconds, end_seconds, gain_db: 2.0 };
+    let out = lastfader::dsp::ridden(&flat, &[ride(2.0, 5.0), ride(5.0, 8.0)]);
+    let most = out.sample_peak_db() - flat.sample_peak_db();
+    assert!((most - 2.0).abs() < 0.01, "{most}");
+}
+
+#[test]
+fn dense_clipping_has_no_seams() {
+    use lastfader::recipe::Clipper;
+    // Over the top all the way through, so it's worked on in pieces.
+    let wave = |i: usize| (std::f64::consts::TAU * 200.0 * i as f64 / 48_000.0).sin() as f32;
+    let tone = Audio::new(48_000, (0..48_000 * 10).flat_map(|i| [wave(i); 2]).collect()).unwrap();
+    let c = Clipper { enabled: true, drive_db: 6.0, compensation_db: 0.0 };
+    let out = lastfader::dsp::clipped(&tone, &c);
+    let tops: Vec<f32> = (out.samples()[9600..out.samples().len() - 9600].chunks(960))
+        .map(|w| w.iter().fold(0f32, |m, s| m.max(s.abs())))
+        .collect();
+    let (low, high) = tops.iter().fold((9f32, 0f32), |(l, h), t| (l.min(*t), h.max(*t)));
+    assert!(high - low < 0.02, "{low} to {high}");
+}
+
+#[test]
+fn the_limiter_and_the_peak_meter_agree() {
+    use lastfader::limiter::limit;
+    use lastfader::recipe::Limiter;
+    // Starting on a loud sample, which rings before the file begins.
+    let mix = fixtures::song(48_000, 42).slice(48_000 * 21, 48_000 * 6);
+    let peak = measure(&mix).unwrap().true_peak_dbtp.unwrap();
+    let l = Limiter { enabled: true, drive_db: 5.0 - peak, ..Limiter::default() };
+    let out = measure(&limit(&mix, &l, -1.0)).unwrap().true_peak_dbtp.unwrap();
+    assert!((-1.6..-0.9).contains(&out), "{out}");
+}
+
+#[test]
+fn old_recipes_get_the_new_limiter_timing() {
+    let old = "schema_version = 1\n[limiter]\nenabled = true\nattack_ms = 5.0\nrelease_ms = 120.0\n";
+    let r = Recipe::from_toml(old).unwrap();
+    assert_eq!((r.limiter.attack_ms, r.limiter.release_ms), (1.0, 10.0));
+    let chosen = Recipe::from_toml(&format!("{old}hide_db = 3.0\n")).unwrap();
+    assert_eq!(chosen.limiter.release_ms, 120.0, "someone picked this one");
+}
+
+#[test]
+fn asking_for_too_much_is_remembered_as_what_was_reached() {
+    use lastfader::render::fit_level;
+    let mix = fixtures::song(48_000, 42).slice(48_000 * 20, 48_000 * 25);
+    let club = lastfader::destination::find("club").unwrap();
+    let mut r = club.apply(&Recipe::from_toml("schema_version = 1\n").unwrap(), false, None, 48_000);
+    r.delivery.loudness_offset_lu = 3.0;
+    let (loud, stopped) = fit_level(&lastfader::Native, &mix, &r).unwrap();
+    assert!(stopped.is_some() && loud.delivery.loudness_offset_lu < 2.7, "{:?}", loud.delivery);
+    let mut less = loud.clone();
+    less.delivery.loudness_offset_lu -= 1.0;
+    let (less, _) = fit_level(&lastfader::Native, &mix, &less).unwrap();
+    assert!(less.limiter.drive_db < loud.limiter.drive_db - 0.4, "quieter has to be quieter");
+}

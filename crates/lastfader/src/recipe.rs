@@ -221,8 +221,13 @@ pub fn presets() -> Vec<Recipe> {
 
 impl Recipe {
     pub fn from_toml(text: &str) -> Result<Recipe> {
-        let r: Recipe = toml::from_str(text)
+        let mut r: Recipe = toml::from_str(text)
             .map_err(|e| Error::invalid("bad_recipe", format!("recipe: {}", e.message())))?;
+        // Before `hide_db`, recipes held FFmpeg's times. They'd make this limiter pump.
+        let now = Limiter::default();
+        if !text.contains("hide_db") && (r.limiter.attack_ms, r.limiter.release_ms) == (5.0, 120.0) {
+            (r.limiter.attack_ms, r.limiter.release_ms) = (now.attack_ms, now.release_ms);
+        }
         r.validate()?;
         Ok(r)
     }

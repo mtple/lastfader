@@ -193,7 +193,8 @@ pub struct ChangeArgs {
     /// An exact setting, such as compressor.attack_ms=40. Repeatable.
     #[arg(long, value_name = "SETTING=VALUE")]
     pub set: Vec<String>,
-    /// Only this part of the song: section numbers, or times such as 2:10-2:45. For louder and quieter.
+    /// Only this part of the song: sections such as 4 or 2-3, or times such as 2:10-2:45. For louder
+    /// and quieter.
     #[arg(long, value_delimiter = ',', conflicts_with = "set")]
     pub at: Vec<String>,
     /// The version to change, or "original" to start over from the mix. Default: the newest.

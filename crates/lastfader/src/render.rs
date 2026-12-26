@@ -258,7 +258,10 @@ pub fn fit_level(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<
     let audio = before_limiter(backend, mix, &r)?.audio;
     let m = measure(&audio)?;
     let (Some(start), Some(peak)) = (m.integrated_lufs, m.true_peak_dbtp) else {
-        return Err(Error::invalid("silent_audio", "the mix is silent, so there is no loudness to set"));
+        return Err(Error::invalid(
+            "silent_audio",
+            "the mix is silent or shorter than half a second, so there is no loudness to set",
+        ));
     };
     if !r.limiter.enabled {
         // No limiter: only ever turn down, and only enough to clear the ceiling.
@@ -286,7 +289,7 @@ pub fn fit_level(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<
     // The drive that reaches a loudness. Loudness grows more slowly the harder the limiter works,
     // so it takes a few steps, each as long as the last ones suggest.
     let reach = |target: f64| -> Result<f64> {
-        let mut drive = target - start;
+        let mut drive = (target - start).min(MOST_DRIVE);
         let mut slope = 1.0;
         for _ in 0..8 {
             let got = try_at(drive)?.0;
@@ -294,7 +297,10 @@ pub fn fit_level(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<
             if short.abs() <= 0.04 {
                 break;
             }
-            let next = drive + (short / slope).clamp(-3.0, 3.0);
+            let next = (drive + (short / slope).clamp(-3.0, 3.0)).min(MOST_DRIVE);
+            if next == drive {
+                break;
+            }
             let moved = try_at(next)?.0 - got;
             slope = (moved / (next - drive)).clamp(0.3, 1.0);
             drive = next;
@@ -344,6 +350,11 @@ pub fn fit_level(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<
     }
     let short = goal - try_at(drive)?.0;
     if short > 0.3 {
+        // Remember what was reached, not what was asked, or "quieter" would start from too high.
+        r.delivery.loudness_offset_lu = match r.delivery.loudness_offset_lu {
+            o if o > 0.0 => round2((o - short).max(0.0)),
+            o => o,
+        };
         r.limiter.drive_db = round2(drive);
         return Ok((r, Some(goal)));
     }
@@ -357,6 +368,8 @@ pub fn fit_level(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<
     Ok((r, None))
 }
 
+/// More than this only raises noise.
+const MOST_DRIVE: f64 = 40.0;
 /// However loud someone asks for, the limiter stops here. Past it, `harm` calls it heavy.
 const TOO_MUCH: f64 = 0.08;
 /// Below this, `harm` finds nothing a listener would notice. A quarter of what one careful

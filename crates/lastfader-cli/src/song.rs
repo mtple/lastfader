@@ -245,6 +245,13 @@ fn from_original(words: &[(&'static str, f64)], dest: &Destination, song: &Song)
     }
     let adapt = recipe.adapt.take();
     let mut recipe = dest.apply(&recipe, song.hands_off(), usual_loudness(song), WORK_RATE);
+    if recipe.delivery.loudness_offset_lu != 0.0 && !recipe.limiter.enabled {
+        let why = if song.hands_off() { "a finished master" } else { "a vinyl master" };
+        return Err(Error::invalid(
+            "level_stays",
+            format!("{why} keeps its own level, so louder, quieter and open do nothing here"),
+        ));
+    }
     recipe.adapt = adapt;
     recipe.delivery.format = lastfader::Format::Pcm24;
     Ok(recipe)
@@ -545,6 +552,8 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     if recipe.adapt.is_none() && differences(&old, &recipe).is_empty() {
         return Err(Error::invalid("nothing_changed", "that wouldn't change anything"));
     }
+    // The page needs their master too. Find out before saving anything.
+    master_ready(&song)?;
     let b = backend()?;
     let mix = open_source(&a.song, &song, &*b)?;
     let base = if afresh { song.version(None)?.name.clone() } else { from.clone() };
@@ -564,7 +573,7 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     Ok(done(&a.song, body, &made))
 }
 
-/// Reads "4" as section 4, and "2:10-2:45" or "130-165" as times.
+/// Reads "4" as section 4, "2-3" as sections 2 to 3, and "2:10-2:45" or "130-165" as times.
 fn part(text: &str, sections: &[Section]) -> Result<(f64, f64)> {
     let end = sections.last().map_or(0.0, |s| s.end_seconds);
     let bad = || {
@@ -574,11 +583,17 @@ fn part(text: &str, sections: &[Section]) -> Result<(f64, f64)> {
     let time = |t: &str| -> Option<f64> {
         t.trim().split(':').try_fold(0.0, |sum, n| Some(sum * 60.0 + n.parse::<f64>().ok()?))
     };
+    let section = |t: &str| {
+        let n: usize = t.trim().parse().ok()?;
+        sections.iter().find(|s| s.number == n)
+    };
     let (from, to) = match text.split_once('-') {
+        Some((a, b)) if section(a).is_some() && section(b).is_some() => {
+            (section(a).map_or(0.0, |s| s.start_seconds), section(b).map_or(0.0, |s| s.end_seconds))
+        }
         Some((a, b)) => (time(a).ok_or_else(bad)?, time(b).ok_or_else(bad)?.min(end)),
         None => {
-            let n: usize = text.trim().parse().map_err(|_| bad())?;
-            let s = sections.iter().find(|s| s.number == n).ok_or_else(bad)?;
+            let s = section(text).ok_or_else(bad)?;
             (s.start_seconds, s.end_seconds)
         }
     };
@@ -718,6 +733,17 @@ pub fn listen(a: &ListenArgs) -> Result<Outcome> {
     })
 }
 
+/// Their own master has to be where it was, and the same file.
+fn master_ready(song: &Song) -> Result<()> {
+    match &song.my_master {
+        Some(m) if file_sha256(&m.path)? != m.sha256 => {
+            Err(Error::invalid("master_changed", "your master has changed since it was added to this song")
+                .hint("Add the new one with: lastfader listen mysong --my-master mine.wav"))
+        }
+        _ => Ok(()),
+    }
+}
+
 /// Writes the player: the original, their own master if there is one, then versions.
 fn write_page(dir: &Path, song: &Song, b: &dyn Backend, versions: Option<&[String]>) -> Result<()> {
     let run: Run = session::read_json(&dir.join("v1/run.json"))?;
@@ -727,13 +753,8 @@ fn write_page(dir: &Path, song: &Song, b: &dyn Backend, versions: Option<&[Strin
     let first = if song.hands_off() { "Your master" } else { "Original" };
     let mut pads = vec![json!({"title": first, "note": null})];
     let mut audio = vec![original];
+    master_ready(song)?;
     if let Some(m) = &song.my_master {
-        if file_sha256(&m.path)? != m.sha256 {
-            return Err(Error::invalid(
-                "master_changed",
-                "your master has changed since this song was started",
-            ));
-        }
         audio.push(prepare(b, &read_wav(&m.path)?.0)?.with_frames(frames));
         pads.push(json!({"title": "Your master", "note": null}));
     }
@@ -820,6 +841,9 @@ fn center_bass(
     // At 3 dB, half the bass would go. That has to be fixed in the mix.
     let helps = found.lost_db <= 3.0;
     if helps {
+        if !r.width.enabled {
+            r.width.side_gain_db = 0.0;
+        }
         r.width.enabled = true;
         r.width.mono_below_hz = r.width.mono_below_hz.max(BASS_HZ);
     }
@@ -943,8 +967,12 @@ fn against_chosen(f: &Finishing, out: &Rendered) -> Result<Vec<Check>> {
 /// Makes and checks one destination's file. Returns its result and the lines to print.
 fn finish_one(f: &Finishing, b: &dyn Backend, d: &Destination, dir: &Path) -> Result<(Value, String)> {
     let (a, song, mix) = (f.a, f.song, f.mix);
-    let stem: String =
-        song.title.chars().map(|c| if c.is_alphanumeric() || " ._-".contains(c) { c } else { '-' }).collect();
+    let stem: String = song
+        .title
+        .chars()
+        .take(60)
+        .map(|c| if c.is_alphanumeric() || " ._-".contains(c) { c } else { '-' })
+        .collect();
     let file = format!("{stem}-{}.wav", d.key);
     let path = dir.join(&file);
     let source_hz = mix.source.format.sample_rate_hz;
@@ -952,7 +980,8 @@ fn finish_one(f: &Finishing, b: &dyn Backend, d: &Destination, dir: &Path) -> Re
     let chosen = f.chosen.overall.loudness_lufs;
     if let Some(l) = chosen.filter(|_| a.no_louder) {
         let d = &mut r.delivery;
-        d.target_lufs = d.target_lufs.map(|t| t.min(l));
+        d.target_lufs = d.target_lufs.map(|_| l);
+        d.raise_only = false;
         (d.free_to_lufs, d.loudness_offset_lu) = (None, 0.0);
     }
     if let Some(c) = a.ceiling {
@@ -973,7 +1002,9 @@ fn finish_one(f: &Finishing, b: &dyn Backend, d: &Destination, dir: &Path) -> Re
         lossy = lossy_peaks(b, d, audio, &lossy)?;
         let worst = lossy.iter().map(|l| l.1).fold(f64::NEG_INFINITY, f64::max);
         // After that, a short overshoot in a lossy copy costs less than a quieter song.
-        let down = (worst + 0.1).min(peak - ROOM_ENOUGH);
+        // Nor is it worth going under the level services play songs at.
+        let spare = if level >= PLAYBACK_LUFS - 0.5 { level - PLAYBACK_LUFS } else { f64::INFINITY };
+        let down = (worst + 0.1).min(peak - ROOM_ENOUGH).min(spare);
         if worst <= 0.0 || a.ceiling.is_some() || down < 0.05 {
             return Ok(0.0);
         }
@@ -1091,7 +1122,8 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
         already_mastered: point.already_mastered,
     };
     // A few at a time: each one holds several copies of the song in memory.
-    let at_once = std::thread::available_parallelism().map_or(1, |n| n.get()).min(3);
+    let room = (1000.0 / mix.audio.seconds().max(1.0)) as usize;
+    let at_once = std::thread::available_parallelism().map_or(1, |n| n.get()).min(3).min(room.max(1));
     let (mut files, mut text) = (Vec::new(), String::new());
     for some in dests.chunks(at_once) {
         let made: Vec<Result<(Value, String)>> = std::thread::scope(|s| {
@@ -1151,7 +1183,12 @@ fn checks(
             ),
         ),
         (None, Some(_)) if song.hands_off() => {
-            add("loudness", "ok", format!("{level:.1} LUFS. Your sound and dynamics are unchanged."))
+            let same = if version.active_effects().is_empty() {
+                " Your sound and dynamics are unchanged."
+            } else {
+                ""
+            };
+            add("loudness", "ok", format!("{level:.1} LUFS.{same}"))
         }
         (None, Some(_)) => add("loudness", "ok", format!("{level:.1} LUFS.")),
     }
@@ -1161,14 +1198,14 @@ fn checks(
     for (codec, p) in lossy {
         let (result, detail) = if *p > 0.0 {
             // The odd peak a little over is hard to hear, and they may have chosen it.
-            let small = *p <= 1.5 || their_ceiling.is_some();
+            let small = *p <= 1.5;
             let more = if small {
                 "You're unlikely to hear it."
             } else {
                 "It may distort. Use --ceiling -3 for more room."
             };
             (
-                if small { "note" } else { "warning" },
+                if small || their_ceiling.is_some() { "note" } else { "warning" },
                 format!("After {}, the highest peaks go {p:.1} dB over full scale. {more}", codec.name()),
             )
         } else {
