@@ -1,6 +1,6 @@
 //! Estimates how much of a limiter's work can be heard. It lines a file up with what it was made
 //! from, takes away EQ, level and slow gain moves, and asks how much of the rest the music covers.
-//! It's a model, not a listener. The words in `verdict` come from one listener and nine songs.
+//! It's a model, not a listener. The words in `verdict` come from one listener and one song.
 use crate::audio::Audio;
 use rustfft::{num_complex::Complex, FftPlanner};
 use serde::{Deserialize, Serialize};

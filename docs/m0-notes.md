@@ -162,7 +162,7 @@ All effects are Last Fader's own, so there's nothing to install and the same inp
 
 - **EQ:** standard filters. The shelves are a little steeper than the textbook ones, because early versions of songs were made with FFmpeg's shelves and should keep their sound.
 - **Compressor:** one gain for both sides, a soft knee, and bass below 80 Hz counts for less, so a kick doesn't pump the song. It's off unless someone asks. In a [blind test with 130 people](https://repository.uwl.ac.uk/3324/), light compression at 1.8:1 was picked more often than chance and hard limiting less. `tighter` is lighter still, at 1.5:1, with a 10 ms attack and an 80 ms release. It gives every section back the level it lost, so moments get more even and the chorus still lifts.
-- **`smoother`:** watches nine narrow ranges from 2 to 12.7 kHz and turns one down only while it's louder than it is in four moments out of five. On nine songs, one step took 1 to 2 dB off the harshest moments, and ordinary moments stayed as sharp as before, within 1%. The average level of the highs still fell by 0.3 to 1.7 dB, because those moments hold much of it. An earlier version was a plain EQ cut, which made everything darker.
+- **`smoother`:** watches nine narrow ranges from 2 to 12.7 kHz and turns one down only while it's louder than it is in four moments out of five. On nine mixes ([the test songs](#the-test-songs)), one step took 1 to 2 dB off the harshest moments, and ordinary moments stayed as sharp as before, within 1%. The average level of the highs still fell by 0.3 to 1.7 dB, because those moments hold much of it. An earlier version was a plain EQ cut, which made everything darker.
 - **`--at`:** moves are in place before their part starts and let go over 0.8 seconds.
 - **Changing the sample rate:** flat to 20 kHz. A trip to 44.1 kHz and back leaves an error more than 100 dB down.
 
@@ -172,7 +172,7 @@ Making a song louder means holding its peaks down. A normal limiter turns everyt
 
 `limiter.rs` does two things. Peaks more than 3 dB over the limit get a quick, smooth gain change. The rest is reshaped: out of every change that keeps the wave under the limit, it finds the one whose difference sits where the music already covers it, and puts nothing above 20 kHz. The idea is perception-based clipping, from [Defraene and others, 2012](https://doi.org/10.1109/TASL.2012.2210875). They solved it in short blocks for live use. This isn't live, so it solves whole passages.
 
-Eight mixes, 16 seconds each, pushed to between −8 and −10 LUFS with peaks at −1 dBTP:
+Eight mixes, 16 seconds each, four of them real songs by one musician and four made by computer, pushed to between −8 and −10 LUFS with peaks at −1 dBTP:
 
 | | FFmpeg `alimiter`, as we had it | Last Fader |
 |---|---|---|
@@ -226,13 +226,17 @@ The suggested pass mark is 12 of 15 across three songs. Guessing gets there abou
 
 About 25 seconds for a new version of a five-minute song, and about two minutes for finished files for all six destinations, on a 2-core cloud machine. Songs over five minutes are finished one or two files at a time to save memory. Most of it is trying the limiter at different levels.
 
+## The test songs
+
+Nearly all the measurements here come from the same short list: four songs by one musician, one of them in two different mixes, and four songs made by computer. Most readings use 16 to 30 seconds of each. That's enough to find mistakes, but not to say how Last Fader does on music in general. It hasn't been compared with professional masters of the same mixes, or with other mastering tools.
+
 ## Listening evidence
 
-One musician has compared a few versions of one song. He has done one blind test, on 22 seconds at matched volume: no limiting, FFmpeg's limiter and Last Fader's, the last two pushed 6.5 dB louder. Asked which was smoothest, he picked FFmpeg's.
+One musician has compared a few versions of one song. Those versions were made with FFmpeg's effects, before Last Fader had its own. From the current effects he has only heard the limiter, on one clip. He has done one blind test, on 22 seconds at matched volume: no limiting, FFmpeg's limiter and Last Fader's, the last two pushed 6.5 dB louder. Asked which was smoothest, he picked FFmpeg's.
 
 A guess would land there one time in three, so it settles nothing. It does go against our estimate, which scored FFmpeg's 0.043 and ours 0.010. So we looked for what the estimate had missed.
 
-FFmpeg's limiter recovers slowly, so it also works as a gentle compressor. On nine songs pushed loud, it brought loud and quiet moments 3 dB closer together on average. Ours did 0.5 dB. That evenness may be what sounded smooth. It has a price: on his song, FFmpeg's limiter also pulled the quiet and loud sections 0.8 LU closer.
+FFmpeg's limiter recovers slowly, so it also works as a gentle compressor. On nine mixes pushed loud ([the test songs](#the-test-songs)), it brought loud and quiet moments 3 dB closer together on average. Ours did 0.5 dB. That evenness may be what sounded smooth. It has a price: on his song, FFmpeg's limiter also pulled the quiet and loud sections 0.8 LU closer.
 
 `tighter` now gives the evenness on its own. On the same song at the same loudness:
 

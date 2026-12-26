@@ -12,7 +12,7 @@ Last Fader is an open-source audio mastering library and command-line tool for m
 >
 > **Agent:** The limiter was holding the chorus back. I eased it off. Here's the new one next to the last one.
 
-**Status: early prototype (M0).** It has been measured on synthetic audio and a few unreleased songs. The sound of its masters hasn't been judged in proper listening tests yet.
+**Status: early prototype (M0).** It has been measured on four real songs, all by one musician, and four made by computer. Nobody has judged a whole master from the current version by ear, or compared one with a professional master or another tool.
 
 ## Set up
 
@@ -140,7 +140,7 @@ lastfader reveal mysong/blind-1 --pick 2
 
 ## The limiter
 
-A limiter makes a song louder by holding its peaks down, and that's usually where a master loses its smoothness. Last Fader's own limiter looks for the change that the music hides best. On eight mixes pushed to the loudness of a loud release, our estimate of what can be heard was about a fifth of what FFmpeg's limiter left at the same loudness, and hits lost less than half as much of their edge. A separate model from Google preferred it on all eight. Those are measurements, and the first blind listen went the other way: one musician compared no limiting, FFmpeg's limiter and this one, and picked FFmpeg's. One pick out of three can be chance, but don't take the numbers as proof. FFmpeg's also evens out the level as it works, which may be what he liked. `tighter` adds that on purpose. [How it works](docs/m0-notes.md#the-limiter).
+A limiter makes a song louder by holding its peaks down, and that's usually where a master loses its smoothness. Last Fader's own limiter looks for the change that the music hides best. On eight mixes, half of them made by computer, pushed to the loudness of a loud release, our estimate of what can be heard was about a fifth of what FFmpeg's limiter left at the same loudness, and hits lost less than half as much of their edge. A separate model from Google preferred it on all eight. Those are measurements, and the first blind listen went the other way: one musician compared no limiting, FFmpeg's limiter and this one, and picked FFmpeg's. One pick out of three can be chance, but don't take the numbers as proof. FFmpeg's also evens out the level as it works, which may be what he liked. `tighter` adds that on purpose. [How it works](docs/m0-notes.md#the-limiter).
 
 ## Your music stays yours
 
