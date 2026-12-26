@@ -2072,3 +2072,25 @@ mix = "Remove the limiter from the mix's own master channel and export again."
 sure = "likely"
 source = "https://www.soundonsound.com/techniques/mix-rescue-richard-wilkinson"
 language = "pt"
+
+[[phrase]]
+says = ["there's a hiss", "I hear a hum", "background noise", "there's a buzz"]
+means = "Noise in the recording, which limiting brings up."
+check = "Quiet parts, and whether the mix has it too."
+first = "Take it out at the source, or cut the silence between phrases. Leave the master alone."
+or_else = "It's the top of the cymbals. If the highs are high and it's only there when they play, `darker`."
+fix = "no"
+mix = "Clean the noisy track, and mute it where nothing is playing."
+sure = "likely"
+source = "https://discuss.cakewalk.com/topic/54589-my-recordings-always-sound-bad"
+
+[[phrase]]
+says = ["the timing is off", "the singing is off key", "someone is out of time", "it's pitchy"]
+means = "The performance, not the sound."
+check = "Nothing here measures timing or pitch."
+first = "Say that it has to be edited or played again. Leave the master alone."
+or_else = "They mean it feels stiff. If there's compression, `looser`."
+fix = "no"
+mix = "Edit the timing, tune the voice, or record the part again."
+sure = "likely"
+source = "https://www.musicradar.com/how-to/fix-an-amatuer-sounding-mix-to-sound-pro"

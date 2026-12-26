@@ -22,7 +22,7 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 
 When they say what they hear:
 
-1. **Look up what they said, then check the readings.** `lastfader means "the chorus feels small" --json` gives the usual meaning, what to check, a first move, the other likely meaning, and whether it's a mix fix. Spanish, French and Portuguese work too. Let the readings decide: `findings` compares versions in plain words, `readings` has every section, and `limiter` says whether the limiter can be heard and where. That last one is an estimate. `streaming_playback` says what Spotify and others will do to the level.
+1. **Go by what they said first.** You understand a musician better than a lookup does, so decide which way they want it to move before anything else: "it's dark" is a complaint, and "make it darker" is a wish for the opposite. `lastfader means "it's dark" --song mysong --json` is a second opinion. It gives a first move, the other likely meaning, whether it's a mix fix, and whether the song's readings back it up. If it disagrees with you, trust yourself, and if `sure` is false, it only found shared words, so go by your own reading. Readings can support a meaning, but they rarely pick between two, because songs differ more than most problems do. After a change, `findings` compares versions in plain words, `readings` has every section, and `limiter` says whether the limiter can be heard and where. That last one is an estimate. `streaming_playback` says what Spotify and others will do to the level.
 2. **Interpret vague requests. Don't ask first.** Make your best guess, then say what you took it to mean, so they can correct you.
 3. **Change one idea at a time.** One or two sound words per version.
 

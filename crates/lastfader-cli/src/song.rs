@@ -608,6 +608,16 @@ fn part(text: &str, sections: &[Section]) -> Result<(f64, f64)> {
     }
 }
 
+/// Whole-song readings of the newest version in a song folder, or of one audio file.
+pub fn overall(path: &Path) -> Result<Reading> {
+    if path.is_dir() {
+        let song = load(path)?;
+        let heard: Heard = session::read_json(&path.join(&song.version(None)?.name).join("heard.json"))?;
+        return Ok(heard.this.overall);
+    }
+    Ok(describe(&read_wav(path)?.0, &[], &Reductions::default())?.overall)
+}
+
 pub fn status(dir: &Path) -> Result<Outcome> {
     let song = load(dir)?;
     let newest = song.version(None)?;

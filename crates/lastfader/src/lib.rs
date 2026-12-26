@@ -12,6 +12,7 @@ pub mod facts;
 pub mod faults;
 pub mod fixtures;
 pub mod harm;
+pub mod heard;
 pub mod limiter;
 pub mod meter;
 pub mod mono;

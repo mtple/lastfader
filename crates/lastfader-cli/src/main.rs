@@ -82,12 +82,15 @@ enum Cmd {
     },
     /// Look up what musicians usually mean by something, and what to try first.
     #[command(
-        after_help = "Examples:\n  lastfader means \"the chorus feels small\" --json\n  lastfader means \"que suene más cálido\" --json\n\nEnglish, Spanish, French and Portuguese. It gives the three closest, or says that nothing is close."
+        after_help = "Examples:\n  lastfader means \"the chorus feels small\" --json\n  lastfader means \"it's dark\" --song mysong --json\n  lastfader means \"que suene más cálido\" --json\n\nEnglish, Spanish, French and Portuguese. It gives up to three, or says that it isn't sure. If you already\nunderstand them, trust that over the lookup."
     )]
     Means {
         /// The musician's own words.
         #[arg(required = true)]
         said: Vec<String>,
+        /// The song they said it about: a song folder or a mix. Adds what its readings say.
+        #[arg(long, value_name = "FOLDER OR WAV")]
+        song: Option<PathBuf>,
     },
     /// What's normal for a style or a year: loudness, density, and what to look after.
     #[command(
@@ -425,9 +428,33 @@ fn facts(about: &str, most: usize) -> Result<Outcome> {
     Ok(Outcome { body: json!({ "facts": found, "note": note }), text, partial: false })
 }
 
-fn means(said: &str) -> Result<Outcome> {
+fn means(said: &str, song: Option<&std::path::Path>) -> Result<Outcome> {
     let found = lastfader::phrases::means(said)?;
+    let sure = lastfader::phrases::sure(said, &found);
     let mut text = String::new();
+    if !sure {
+        text.push_str(
+            "Not sure. These only share words with it, so go by your own reading of what they said.\n\n",
+        );
+    }
+    let settled = match song {
+        Some(p) => lastfader::phrases::settle(said, &found, &song::overall(p)?),
+        None => None,
+    };
+    if let Some(s) = &settled {
+        text.push_str(&format!(
+            "Try         {}\n  {}\n",
+            s.recommend.as_deref().unwrap_or("the mix"),
+            s.because
+        ));
+        for m in s.meanings.iter().skip(1) {
+            text.push_str(&format!(
+                "  Or they mean {}: {} ({})\n",
+                m.reads.problem, m.reads.text, m.reads.verdict
+            ));
+        }
+        text.push('\n');
+    }
     for m in &found {
         let p = &m.phrase;
         text.push_str(&format!("\"{}\"\n", m.like));
@@ -447,9 +474,13 @@ fn means(said: &str) -> Result<Outcome> {
         }
         text.push('\n');
     }
-    let note = "The readings decide between these. The first moves are starting guesses.";
+    let note = "Go by what they said. Readings can back a meaning up, but they rarely settle one. The first moves are starting guesses.";
     text.push_str(note);
-    Ok(Outcome { text, body: json!({"said": said, "matches": found, "note": note}), partial: false })
+    Ok(Outcome {
+        text,
+        body: json!({"said": said, "sure": sure, "song": settled, "matches": found, "note": note}),
+        partial: false,
+    })
 }
 
 fn all_styles() -> Outcome {
@@ -532,7 +563,7 @@ fn main() {
             ("analyze", takes::analyze(input, reference.as_deref(), against.as_deref(), style.as_deref()))
         }
         Cmd::Facts { about, most } => ("facts", facts(&about.join(" "), *most)),
-        Cmd::Means { said } => ("means", means(&said.join(" "))),
+        Cmd::Means { said, song } => ("means", means(&said.join(" "), song.as_deref())),
         Cmd::Styles { name } => ("styles", styles(&name.join(" "))),
         Cmd::Like { name, sounds } => ("like", like(&name.join(" "), sounds.as_deref())),
         Cmd::Start(a) => ("start", song::start(a)),

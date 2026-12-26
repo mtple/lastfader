@@ -112,9 +112,13 @@ None of this is a target. It answers "is this usual?"
 
 ## What people mean
 
-`phrases.toml` has 186 complaints and requests with 604 wordings, in English, Spanish, French and Portuguese. Each has a source for the meaning, and `sure` says how good it is. The moves are ours, use only what Last Fader can do, and haven't been tested by ear. When something needs a change to one section, one instrument or a bit of distortion, it says to do it in the mix.
+`phrases.toml` has 188 complaints and requests with 612 wordings, in English, Spanish, French and Portuguese. Each has a source for the meaning, and `sure` says how good it is. The moves are ours, use only what Last Fader can do, and haven't been tested by ear. When something needs a change to one section, one instrument or a bit of distortion, it says to do it in the mix.
 
-Matching is by shared words, so rare words count more, small typos are forgiven, and asking for more isn't taken for a complaint about too much. If nothing is close, it says so. The Spanish, French and Portuguese entries are the weakest part, because few real requests are published.
+"It's dark" and "make it darker" share a word and want opposite moves, so `heard.rs` reads which way a sentence points before any wording is compared, and a wording that points the other way is never offered. After that, matching is by shared words. When no sound word says which way it points, the answer is marked as not sure, because those matches were right about half the time.
+
+On 195 sentences built from words in forum threads, articles and studies, and kept aside while we tuned, the first move went the right way for 64% and the wrong way for 4%. Before, it was 42% and 9%. On 40 harder ones about direction, it was 72% and 12%, up from 50% and 25%. Claude wrote and labelled the sentences, so these compare versions. They don't say how often a musician would agree.
+
+`--song` adds what the song's readings say, but the words pick the move. We spoiled 12 songs in known ways and tried to tell two meanings apart by the readings. For boomy against muddy, and steady against momentary harshness, that was no better than a coin. Songs differ from each other more than most problems change them. The Spanish, French and Portuguese entries are the weakest part, because few real requests are published.
 
 ## Files in and out
 

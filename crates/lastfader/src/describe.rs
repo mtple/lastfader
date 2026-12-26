@@ -557,7 +557,7 @@ fn capital(text: &str) -> String {
 pub const AVERAGE_HIT_DB: [f64; 5] = [-5.9, -4.4, -8.8, -14.6, -22.0];
 /// How far each band can sit from that and still be ordinary. Genres and decades alone move
 /// the highs by about 5 dB.
-const ORDINARY_DB: [f64; 5] = [4.0, 3.0, 4.0, 4.0, 5.0];
+pub(crate) const ORDINARY_DB: [f64; 5] = [4.0, 3.0, 4.0, 4.0, 5.0];
 
 /// Where the overall tone is far from the average hit. A place to start, not a target.
 pub fn against_hits(overall: &Reading) -> Vec<Finding> {

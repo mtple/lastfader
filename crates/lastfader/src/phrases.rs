@@ -1,5 +1,8 @@
 //! What musicians usually mean by what they say, and what to try first. See `phrases.toml`.
+use crate::describe::Reading;
 use crate::error::{Error, Result};
+use crate::heard::{heard, opposed, reads, Problem, Reads};
+use crate::sound::WORDS;
 use crate::words::{respell, same, words};
 use serde::{Deserialize, Serialize};
 
@@ -41,10 +44,40 @@ pub struct Match {
 
 /// Below this, a shared word or two is more likely chance.
 const CLOSE: f64 = 0.52;
+/// The same when no sound word says which way it points. A wrong move is worse than no answer.
+const CLOSE_ENOUGH_ALONE: f64 = 0.62;
+/// The wording that stands for each problem, for when the direction is clear and no wording is close.
+const LEADS: [(Problem, &str); 25] = [
+    ("dull", "it's dull"),
+    ("bright", "it's too bright"),
+    ("muddy", "it's muddy"),
+    ("thin", "it's thin"),
+    ("cold", "it's cold"),
+    ("boomy", "it's boomy"),
+    ("light", "more bass"),
+    ("harsh", "it's harsh"),
+    ("spiky", "the S sounds are too sharp"),
+    ("buried", "it sounds distant"),
+    ("nasal", "nasal"),
+    ("hollow", "it's hollow"),
+    ("soft", "more punch"),
+    ("squashed", "it's squashed"),
+    ("uneven", "glue it together"),
+    ("wide", "it's too wide"),
+    ("narrow", "it sounds narrow"),
+    ("loud", "it's too loud"),
+    ("quiet", "it's not loud enough"),
+    ("wet", "too much reverb"),
+    ("dry", "it's too dry"),
+    ("vocal", "the vocal is too loud"),
+    ("one part", "the synth is too loud"),
+    ("distorted", "I hear distortion"),
+    ("noise", "there's a hiss"),
+];
 /// Words that fill out a sentence in the four languages. They count for little.
 const FILLER: &str = "a an and are as at be bit but do does doesnt dont feel feels for from get gets got hear i if \
     im in is isnt it its just kinda like little make me much my now of on or out really so some sound sounds still \
-    that thats the then there theres this to turn very should quero quiero want wants was when with you your \
+    that thats the thing things then there theres this to turn very should quero quiero want wants was when with you your \
     con de el en es esta estan la las lo los me mi no para por que se suena suene sea son su tan un una y \
     au c ca cest dans des du elle est et fait il je le les ma mon ne pas pour qu sa sonne une veux \
     ao com da do e ela ele estao eu meu minha na nao o os som uma";
@@ -130,6 +163,14 @@ pub fn all() -> Vec<Phrase> {
 /// The phrases closest to what someone said, best first, three at most.
 pub fn means(said: &str) -> Result<Vec<Match>> {
     let all = all();
+    let hears = heard(said);
+    if hears.content {
+        return Err(Error::no_result(
+            "no_complaint",
+            format!("'{said}' sounds like they're happy with that"),
+        )
+        .hint("Leave that part alone. If they want something else changed, go by that."));
+    }
     let known: Vec<(usize, &String, Vec<String>)> =
         (all.iter().enumerate()).flat_map(|(i, p)| p.says.iter().map(move |s| (i, s, tokens(s)))).collect();
     let every = || known.iter().flat_map(|k| &k.2).map(String::as_str);
@@ -154,29 +195,161 @@ pub fn means(said: &str) -> Result<Vec<Match>> {
             .filter(|t| asked.iter().any(|a| same(a, t) && telling(a) == telling(t)))
             .cloned()
             .collect();
-        let shared = total(&both);
+        // A corrected typo is a guess, and "blur" isn't "blue", so on its own it isn't enough.
+        let typed = words(said);
+        let sure = |t: &String| typed.iter().any(|w| same(w, t)) || tokens(said).contains(t);
+        let shared = both.iter().map(|t| weigh(t) * if sure(t) { 1.0 } else { 0.7 }).sum::<f64>();
         // "Too much" by itself is about the last change. With more to go on, it isn't.
         if asked.iter().any(|w| telling(w)) != both.iter().any(|w| telling(w)) {
             continue;
         }
         // Theirs counts for more, because a long complaint can hold a short one.
         let mut closeness = 0.6 * shared / total(theirs) + 0.4 * (shared / asked_total).min(1.0);
+        let points = heard(says).problems;
+        let agrees = points.iter().any(|p| hears.problems.contains(p));
+        // Never offer a move that points the other way, however many words it shares.
+        if !agrees && points.iter().any(|p| hears.problems.iter().any(|h| opposed(p, h))) {
+            continue;
+        }
         closeness *= match (way(&asked), way(theirs)) {
+            _ if agrees => 1.0,
             (a, b) if a * b < 0 => 0.6,
             (a, b) if a != b => 0.95,
             _ => 1.0,
         };
-        if closeness >= CLOSE && found[*i].as_ref().is_none_or(|m| closeness > m.closeness) {
+        // What they hear first counts for more than which other words are shared.
+        closeness = match hears.problems.first() {
+            // "Dark and painful" says more than "dark".
+            Some(first) if points.contains(first) => {
+                let extra = points.iter().filter(|p| !hears.problems.contains(p)).count() as f64;
+                0.7 * closeness + 0.3 - 0.2 * extra
+            }
+            Some(_) => 0.8 * closeness,
+            None => closeness,
+        };
+        let enough = match hears.problems.is_empty() {
+            true if hears.unclear => 0.75,
+            true => CLOSE_ENOUGH_ALONE,
+            false => CLOSE,
+        };
+        if closeness >= enough && found[*i].as_ref().is_none_or(|m| closeness > m.closeness) {
             found[*i] = Some(Match { closeness, like: says.to_string(), phrase: all[*i].clone() });
         }
     }
     let mut found: Vec<Match> = found.into_iter().flatten().collect();
-    found.sort_by(|a, b| b.closeness.total_cmp(&a.closeness));
+    if let Some(lead) = hears.problems.first().and_then(|p| LEADS.iter().find(|l| l.0 == *p)) {
+        // The same problem and nothing more.
+        let agrees = |m: &Match| {
+            let p = heard(&m.like).problems;
+            p.contains(&lead.0) && p.iter().all(|x| hears.problems.contains(x))
+        };
+        if !found.iter().any(agrees) {
+            let phrase =
+                all.iter().find(|p| p.says.iter().any(|s| s == lead.1)).expect("every lead is a wording");
+            found.push(Match { closeness: CLOSE, like: lead.1.into(), phrase: phrase.clone() });
+            // The direction is surer than a few shared words.
+            found
+                .iter_mut()
+                .filter(|m| m.like != lead.1)
+                .for_each(|m| m.closeness = m.closeness.min(CLOSE - 0.01));
+        }
+    }
+    // Pointing the right way matters more than sharing more words.
+    let points = |m: &Match| {
+        let p = heard(&m.like).problems;
+        hears.problems.first().is_some_and(|f| p.contains(f)) && p.iter().all(|x| hears.problems.contains(x))
+    };
+    found.sort_by(|a, b| {
+        (points(b), b.closeness).partial_cmp(&(points(a), a.closeness)).expect("closeness is a number")
+    });
     found.truncate(3);
     found.iter_mut().for_each(|m| m.closeness = (m.closeness * 100.0).round() / 100.0);
     if found.is_empty() {
         return Err(Error::no_result("nothing_close", format!("nothing here is close to '{said}'"))
-            .hint("Go by the readings, make your best guess, and say what you took it to mean. If they named a record, try `lastfader like`."));
+            .hint("Go by your own reading of what they said, and say what you took it to mean. If they named a record, try `lastfader like`."));
     }
     Ok(found)
+}
+
+/// What people often mean instead. Too little punch can be a squashed master, and so on.
+const INSTEAD: [(Problem, Problem); 14] = [
+    ("dull", "muddy"),
+    ("bright", "harsh"),
+    ("harsh", "spiky"),
+    ("spiky", "harsh"),
+    ("muddy", "boomy"),
+    ("boomy", "muddy"),
+    ("thin", "light"),
+    ("light", "thin"),
+    ("cold", "thin"),
+    ("nasal", "muddy"),
+    ("buried", "dull"),
+    ("soft", "squashed"),
+    ("squashed", "soft"),
+    ("quiet", "thin"),
+];
+
+/// One thing they might mean, held up against the song.
+#[derive(Debug, Clone, Serialize)]
+pub struct Meaning {
+    #[serde(flatten)]
+    pub reads: Reads,
+    /// The sound word that eases it. Missing when it has to be fixed in the mix.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sound: Option<String>,
+}
+
+/// The likely meaning first, the other one second, and one move to make.
+#[derive(Debug, Clone, Serialize)]
+pub struct Settled {
+    pub recommend: Option<String>,
+    pub because: String,
+    pub meanings: Vec<Meaning>,
+}
+
+/// Whether the answer rests on more than shared words: a sound word that says which way it points,
+/// or nearly the same wording. Without either, a match is about as often off the mark as on it.
+pub fn sure(said: &str, found: &[Match]) -> bool {
+    !heard(said).problems.is_empty() || found.first().is_some_and(|m| m.closeness >= 0.8)
+}
+
+/// The first sound word in an entry's first move, so new sound words work as soon as the table uses them.
+fn first_sound(phrase: &Phrase) -> Option<String> {
+    let word = |t: &str| t.split('=').next().unwrap_or(t).to_string();
+    let known = |t: &&str| WORDS.iter().any(|w| w.0 == word(t));
+    phrase.first.split('`').skip(1).step_by(2).find(known).map(word)
+}
+
+/// Holds what they said up against the song. The words pick the move. The readings can back it up
+/// or speak against it, but they can't pick: on songs we spoiled ourselves, choosing by the readings
+/// was no better than going by the words alone. None when no sound word says which way it points.
+pub fn settle(said: &str, found: &[Match], song: &Reading) -> Option<Settled> {
+    let hears = heard(said).problems;
+    let first = *hears.first()?;
+    let second = hears.get(1).copied().or_else(|| INSTEAD.iter().find(|i| i.0 == first).map(|i| i.1));
+    let all = all();
+    let lead = |p: Problem| {
+        let says = LEADS.iter().find(|l| l.0 == p)?.1;
+        all.iter().find(|x| x.says.iter().any(|s| s == says)).and_then(first_sound)
+    };
+    let mut meanings = vec![Meaning {
+        reads: reads(first, song),
+        sound: found.first().and_then(|m| first_sound(&m.phrase)),
+    }];
+    meanings.extend(second.map(|p| Meaning { reads: reads(p, song), sound: lead(p) }));
+    let (top, recommend) = (&meanings[0], meanings[0].sound.clone());
+    let because = match (&recommend, top.reads.verdict, meanings.get(1)) {
+        (None, ..) => format!("They most likely mean {first}, which is for the mix."),
+        (Some(_), "backs it up", _) => format!("They most likely mean {first}, and the song backs it up. {}", top.reads.text),
+        (Some(a), "points the other way", Some(Meaning { sound: Some(b), reads })) if a != b => format!(
+            "They most likely mean {first}, but the song points the other way. {} Make `{a}` and `{b}` (for {}), and ask which is closer.",
+            top.reads.text, reads.problem
+        ),
+        (Some(_), "points the other way", _) => format!(
+            "They most likely mean {first}, but the song points the other way. {} Go by their ears, and ask where they hear it.",
+            top.reads.text
+        ),
+        _ => format!("They most likely mean {first}. The readings can't tell, so go by their words. {}", top.reads.text),
+    };
+    Some(Settled { recommend, because, meanings })
 }

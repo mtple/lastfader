@@ -674,6 +674,49 @@ fn looks_up_what_people_mean() {
 }
 
 #[test]
+fn a_complaint_and_a_wish_point_opposite_ways() {
+    use lastfader::heard::heard;
+    for (said, problem) in [
+        ("it's dim and dark", "dull"),
+        ("make it a little darker", "bright"),
+        ("it's brighter than the reference", "bright"),
+        ("the reference is brighter", "dull"),
+        ("the treble is gone", "dull"),
+        ("someone turned the bass down", "light"),
+        ("turn the bass down", "boomy"),
+        ("the bass is drowning out the singer", "boomy"),
+        ("it's not wide enough", "narrow"),
+        ("open it out left and right", "narrow"),
+        ("it's murky in the middle", "muddy"),
+        ("it's shrill when it gets loud", "spiky"),
+        ("the volume jumps about", "uneven"),
+    ] {
+        assert_eq!(heard(said).problems.first(), Some(&problem), "{said}");
+    }
+    for said in ["it isn't muddy anymore", "I don't want it brighter", "I love how warm it is"] {
+        assert_eq!(means(said).unwrap_err().code, "no_complaint", "{said}");
+    }
+    // Real words aren't typos of sound words.
+    for said in ["it could be the whole thing", "a blur"] {
+        assert!(heard(said).problems.is_empty(), "{said}");
+    }
+}
+
+#[test]
+fn the_words_pick_the_move_and_the_song_only_backs_it_up() {
+    use lastfader::phrases::settle;
+    let settled = |said: &str, highs: f64| {
+        let song = Reading { tone_db: [-5.9, -4.4, -8.8, -14.6, highs], ..Reading::default() };
+        settle(said, &means(said).unwrap(), &song).unwrap()
+    };
+    for (highs, verdict) in [(-30.0, "backs it up"), (-22.0, "can't tell"), (-12.0, "points the other way")] {
+        let s = settled("it's dull", highs);
+        assert_eq!((s.recommend.as_deref(), s.meanings[0].reads.verdict), (Some("brighter"), verdict));
+    }
+    assert!(settled("it's dull", -12.0).because.contains("`clearer`"), "offers the other meaning too");
+}
+
+#[test]
 fn every_phrase_can_be_acted_on() {
     let everything_on =
         "schema_version = 1\n[eq]\nenabled = true\n[width]\nenabled = true\n[punch]\nenabled = true\n";
