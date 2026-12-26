@@ -94,7 +94,32 @@ stage!(Eq {
     low_shelf_gain_db: f64 = 0.0,
     high_shelf_hz: f64 = 7000.0,
     high_shelf_gain_db: f64 = 0.0,
+    /// More filters, each at its own place. Tone words without a number make these.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    bands: Vec<Band> = Vec::new(),
 });
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Shape {
+    Bell,
+    LowShelf,
+    HighShelf,
+}
+/// One filter of an EQ.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Band {
+    pub shape: Shape,
+    pub hz: f64,
+    pub q: f64,
+    pub gain_db: f64,
+    /// The sound word that made it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub word: Option<String>,
+    /// How far the last plain word moved it, so the next one knows how far to go.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_move_db: Option<f64>,
+}
 stage!(
 /// Turns down moments when part of the upper range jumps out. The rest is left alone.
 Tame {
@@ -276,6 +301,11 @@ impl Recipe {
         range("eq.low_shelf_gain_db", self.eq.low_shelf_gain_db, -12.0, 12.0)?;
         range("eq.high_shelf_hz", self.eq.high_shelf_hz, 1000.0, 20000.0)?;
         range("eq.high_shelf_gain_db", self.eq.high_shelf_gain_db, -12.0, 12.0)?;
+        for b in &self.eq.bands {
+            range("eq.bands.hz", b.hz, 20.0, 20000.0)?;
+            range("eq.bands.q", b.q, 0.1, 10.0)?;
+            range("eq.bands.gain_db", b.gain_db, -12.0, 12.0)?;
+        }
         range("tame.max_cut_db", self.tame.max_cut_db, 0.0, 9.0)?;
         range("tame.margin_db", self.tame.margin_db, 0.0, 12.0)?;
         range("width.side_gain_db", self.width.side_gain_db, -24.0, 6.0)?;
@@ -335,13 +365,27 @@ impl Recipe {
                 format!("'{key}' is not a setting you can change"),
             ));
         }
+        // A filter that a sound word made goes by that word, such as eq.less-boxy.
+        let made = |b: &Band| stage == "eq" && b.word.as_deref() == Some(field);
+        if let Some(i) = self.eq.bands.iter().position(made) {
+            let mut next = self.clone();
+            let gain_db = value.parse().map_err(|_| {
+                Error::invalid("bad_setting", format!("'{value}' is not a valid value for {key}"))
+            })?;
+            (next.eq.bands[i].gain_db, next.eq.bands[i].last_move_db) = (gain_db, None);
+            next.validate()?;
+            let old = std::mem::replace(self, next).eq.bands[i].gain_db;
+            return Ok(old.into());
+        }
         let mut doc = toml::Value::try_from(&*self).expect("recipes always serialize");
         let table = doc[stage].as_table_mut().expect("stages are tables");
-        let old = table.get(field).filter(|_| field != "restore").cloned().ok_or_else(|| {
-            let known: Vec<_> = table.keys().map(|k| format!("{stage}.{k}")).collect();
-            Error::invalid("unknown_setting", format!("'{key}' is not a setting"))
-                .hint(format!("Available: {}", known.join(", ")))
-        })?;
+        let old = table.get(field).filter(|_| !["restore", "bands"].contains(&field)).cloned().ok_or_else(
+            || {
+                let known: Vec<_> = table.keys().map(|k| format!("{stage}.{k}")).collect();
+                Error::invalid("unknown_setting", format!("'{key}' is not a setting"))
+                    .hint(format!("Available: {}", known.join(", ")))
+            },
+        )?;
         let bad = || Error::invalid("bad_setting", format!("'{value}' is not a valid value for {key}"));
         let new = match old {
             toml::Value::Boolean(_) => toml::Value::Boolean(value.parse().map_err(|_| bad())?),

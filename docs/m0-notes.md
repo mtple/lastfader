@@ -16,7 +16,7 @@ The conversation is the interface. The musician listens and talks, the agent int
 
 None of these have been tuned on real music.
 
-- The size of one step for each sound word, in `sound.rs`
+- The size of one step for each sound word, in `sound.rs`, and of the fitted moves, in `tone.rs`
 - Stopping at 6 dB of limiting on the busiest 1% of moments. Engineers we read about stay between 0 and 6.
 - How much of the limiter counts as hidden, slight, noticeable or heavy, in `harm.rs`
 - How far something has to jump out before `smoother` touches it, in `tame.rs`
@@ -76,6 +76,18 @@ The shapes come from two public sets of EQ settings that people saved under a wo
 | heavier | Raised everything below 500 Hz | 40 people in SocialEQ. In SAFE, the nearest words barely agree |
 
 Small moves the other way keep each word close to level: within about 0.5 dB on a song with the tone of the average hit. Saved recipes hold settings, not words, so songs made before this sound the same.
+
+The table is what a word with a number does, such as `brighter=1`. Without a number, `tone.rs` fits the word to the song.
+
+## Fitting a tone word to the song
+
+- **Size:** about 2.5 dB at first, never less than 1.5 or more than 3. That comes from spoiling finished songs by 1.2 to 7 dB in one range and seeing which size repairs the most: always 1 dB repaired 29%, 2 dB 48%, 2.5 dB 52% and 3 dB 51%. In a trial run with five songs, the accepted moves were about 2 to 3.3 dB. 3 dB is also where the engineers below stop.
+- **What the song adds:** its average tone is compared with its own neighbouring ranges and with the usual slope of 65 finished songs. A bump where the word cuts means a bigger cut, placed closer to the bump. This adds only about 2 points, because finished songs differ from each other nearly as much as rough ones do. A full statistical model of those songs did no better, and neither did loud against quiet moments or how much each range moves.
+- **Asking again** goes 0.7 as far as the last time, on the same filter: about 2.5, 4.3 and 5.5 dB in total after one, two and three requests. **The opposite word** takes back half of the last move.
+- **Each word gets its own filter,** in `eq.bands`, so one complaint doesn't undo another. The recipe holds the frequency and size, not the word's meaning, so a saved song keeps its sound if the rule changes.
+- **`less-boxy` and `less-nasal` are separate** because charts put boxy at about 300 to 600 Hz ([iZotope](https://www.izotope.com/en/learn/eq-cheat-sheet)) and nasal at about 500 Hz to 1.5 kHz, or higher ([Sound on Sound](https://www.soundonsound.com/techniques/using-eq)). They don't all agree, so each word covers a range and the song picks the spot.
+
+Nobody has judged these moves by ear yet.
 
 ## When an EQ move is too big
 

@@ -1,9 +1,9 @@
-use lastfader::audio::{encode_wav, read_wav, write_wav, Audio, Format};
+use lastfader::audio::{encode_wav, read_wav, write_wav, Audio, Format, Rng};
 use lastfader::describe::{
     against_hits, describe, findings, stands_out, starting_point_in, Finding, Profile, Reading, Reductions,
     AVERAGE_HIT_DB,
 };
-use lastfader::dsp::{mono_below, punch};
+use lastfader::dsp::{filtered, mono_below, punch, Biquad};
 use lastfader::faults::faults;
 use lastfader::meter::{loudest_passage, measure, GainTrace};
 use lastfader::phrases::means;
@@ -11,7 +11,8 @@ use lastfader::preview::{level_difference_db, match_passage, spread_lu};
 use lastfader::recipe::{presets, Recipe};
 use lastfader::records::{all, find, sounding, Record};
 use lastfader::relate::{ending, relate};
-use lastfader::sound::{apply, big_move, eq_gain_db, parse};
+use lastfader::sound::{apply, ask, big_move, eq_gain_db, parse, WORDS};
+use lastfader::tone::{fits, Curve};
 use lastfader::{fixtures, styles, Error};
 use std::path::PathBuf;
 
@@ -394,6 +395,94 @@ fn tone_words_do_what_people_mean_by_them() {
     }
 }
 
+/// Noise that falls off the way finished songs do, with a bump or dip of `db` at `hz`.
+fn noise_with(hz: f64, db: f64) -> Audio {
+    let mut rng = Rng::new(7);
+    let noise: Vec<f32> = (0..48_000 * 12).map(|_| (rng.unit() - 0.5) as f32 * 0.1).collect();
+    // White noise rises 3 dB an octave in equal parts of an octave. These bring it to about -3.
+    let mut shape: Vec<Biquad> =
+        [100.0, 400.0, 1600.0, 6400.0].iter().map(|f| Biquad::high_shelf(*f, -11.0, 48_000)).collect();
+    shape.push(Biquad::bell(hz, 1.0, db, 48_000));
+    filtered(&Audio::new(48_000, noise).unwrap(), &shape)
+}
+
+fn asked(words: &str, song: &Curve) -> Recipe {
+    let mut r = Recipe::from_toml("schema_version = 1").unwrap();
+    words.split(',').for_each(|w| ask(&mut r, w, song, None).unwrap());
+    r
+}
+
+#[test]
+fn a_plain_tone_word_fits_the_song() {
+    let one = |word: &str, song: &Curve| {
+        let bands = asked(word, song).eq.bands;
+        (bands[0].hz, bands[0].gain_db)
+    };
+    let even = Curve::read(&noise_with(3000.0, 0.0));
+    let (low, high) = (Curve::read(&noise_with(2300.0, 7.0)), Curve::read(&noise_with(4200.0, 7.0)));
+    let dip = Curve::read(&noise_with(3000.0, -7.0));
+    let cut = |song: &Curve| -one("less-harsh", song).1;
+    assert!(cut(&low) > cut(&even) && cut(&even) > cut(&dip), "a bigger bump gets a bigger cut");
+    assert!(one("less-harsh", &low).0 + 300.0 < one("less-harsh", &high).0, "the cut goes to the bump");
+    let deaf = Curve::read(&Audio::new(48_000, vec![0.0; 9_600]).unwrap());
+    for (word, _) in WORDS.iter().filter(|w| fits(w.0)) {
+        for song in [&even, &low, &high, &dip, &deaf] {
+            let size = one(word, song).1.abs();
+            assert!((1.5..=3.0).contains(&size), "{word} moved {size} dB");
+        }
+    }
+}
+
+#[test]
+fn tone_words_go_on_from_each_other() {
+    let song = Curve::read(&noise_with(3000.0, 0.0));
+    let gains = |words: &str| asked(words, &song).eq.bands.iter().map(|b| b.gain_db).collect::<Vec<_>>();
+    let first = gains("brighter")[0];
+    // The same again goes further on the same filter, a bit less each time.
+    let (two, three) = (gains("brighter,brighter"), gains("brighter,brighter,brighter"));
+    assert!((two[0] - 1.7 * first).abs() < 0.02 && (three[0] - 2.19 * first).abs() < 0.02, "{three:?}");
+    // The opposite takes back half, and turning again lands between the two.
+    let (back, between) = (gains("brighter,darker"), gains("brighter,darker,brighter"));
+    assert!(back.len() == 1 && (back[0] - first / 2.0).abs() < 0.02, "{back:?}");
+    assert!(back[0] < between[0] && between[0] < first && between.len() == 1, "{between:?}");
+    assert!((gains("forward,less-harsh")[0] - gains("forward")[0] / 2.0).abs() < 0.02);
+    // Another complaint gets its own filter and leaves the first alone.
+    let both = asked("less-boxy,warmer,less-nasal", &song).eq.bands;
+    let made: Vec<_> = both.iter().map(|b| b.word.as_deref().unwrap()).collect();
+    assert_eq!(made, ["less-boxy", "warmer", "warmer", "less-nasal"]);
+    assert_eq!(both[0], asked("less-boxy", &song).eq.bands[0]);
+    assert_eq!(gains("brighter,warmer")[0], first, "warmer adds body and leaves the top they asked for");
+}
+
+#[test]
+fn a_fitted_filter_is_saved_and_can_be_set() {
+    let song = Curve::read(&noise_with(3000.0, 0.0));
+    let mut r = asked("less-boxy,less-harsh", &song);
+    let saved = Recipe::from_toml(&r.to_toml()).unwrap();
+    assert_eq!(saved, r, "the recipe holds the sound, not the word");
+    let at = |r: &Recipe| eq_gain_db(&r.eq, r.eq.bands[0].hz);
+    assert_eq!(at(&saved), at(&r));
+    assert!(r.set("eq.less-boxy", "-1.2").unwrap().as_f64().unwrap() < -1.4);
+    assert_eq!((r.eq.bands[0].gain_db, r.eq.bands.len()), (-1.2, 2));
+    assert_eq!(r.set("eq.less-boxy", "-40").unwrap_err().code, "out_of_range");
+    assert_eq!(r.set("eq.less-nasal", "-1").unwrap_err().code, "unknown_setting");
+    // Recipes from before these filters existed say nothing about them, and still don't.
+    let old = "schema_version = 1\n[eq]\nenabled = true\nbell_gain_db = 1.0\n";
+    assert!(!Recipe::from_toml(old).unwrap().to_toml().contains("bands"));
+}
+
+#[test]
+fn a_number_keeps_the_fixed_step() {
+    let song = Curve::read(&noise_with(3000.0, 7.0));
+    let mut fixed = Recipe::from_toml("schema_version = 1").unwrap();
+    apply(&mut fixed, "brighter", 1.0, None).unwrap();
+    assert_eq!(asked("brighter=1", &song), fixed);
+    assert_eq!((fixed.eq.bell_gain_db, fixed.eq.high_shelf_gain_db, fixed.eq.bands.len()), (0.8, 0.8, 0));
+    let exact = asked("less-harsh=1,less-harsh=0.5", &song).eq.bands;
+    assert_eq!((exact.len(), exact[0].gain_db), (1, -1.5));
+    assert_eq!(parse("Less harsh").unwrap().0, "less-harsh");
+}
+
 #[test]
 fn says_when_an_eq_move_belongs_in_the_mix() {
     let note = |set: &[(&str, &str)]| {
@@ -572,6 +661,9 @@ fn looks_up_what_people_mean() {
         ("que suene mas calido", "`warmer`"),
         ("c'est trop agressif", "`smoother`"),
         ("está muito abafado", "`brighter`"),
+        ("the whole thing is harsh", "`less-harsh`"),
+        ("it's harsh when it gets loud", "`smoother`"),
+        ("sounds a bit boxy", "`less-boxy`"),
     ] {
         assert!(first(said).phrase.first.contains(word), "{said}: {:?}", first(said));
     }

@@ -221,11 +221,22 @@ source = "https://stereophile.com/content/sounds-audio-glossary-glossary-b-c"
 says = ["it's harsh", "it hurts", "abrasive", "it's piercing", "grating"]
 means = "Too much at 2 to 4 kHz, often with thin low end or heavy limiting."
 check = "Upper-mids, their spikes, and limiting."
-first = "`smoother`."
+first = "`less-harsh`. If it only hurts at moments and the spikes are high, `smoother`."
 or_else = "It's distortion. If the tone is normal and the limiter is working hard, `open`."
 fix = "partly"
 mix = "Cut 2 to 5 kHz on the parts that compete, not everywhere."
 sure = "yes"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+
+[[phrase]]
+says = ["harsh at times", "some notes are harsh", "the loud moments are harsh", "piercing when it gets loud", "a few moments hurt"]
+means = "Single moments jump out at 2 to 6 kHz. The rest of the song is fine."
+check = "Upper-mid spikes, against the average upper-mids."
+first = "`smoother`."
+or_else = "The whole song is harsh. If the upper-mids are high all the way through, `less-harsh`."
+fix = "partly"
+mix = "Turn down or de-ess the voice, guitar or cymbal that jumps out."
+sure = "likely"
 source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
 
 [[phrase]]
@@ -274,7 +285,7 @@ source = "https://archives.ismir.net/ismir2013/paper/000173.pdf"
 says = ["boxy", "sounds like it's in a box", "cardboard", "closed up in the middle"]
 means = "Too much at 300 to 900 Hz, with less at both ends."
 check = "Low-mids and mids. Boxy sits at about 300 to 600 Hz."
-first = "`clearer`, aimed higher with `--set eq.low_mid_hz=450`."
+first = "`less-boxy`."
 or_else = "Something cancels in mono. If the mono warning shows up, check the effects on the voice."
 fix = "partly"
 mix = "Cut 300 to 600 Hz on the drums or voice that causes it."
@@ -285,7 +296,7 @@ source = "https://core.ac.uk/download/159076804.pdf"
 says = ["nasal", "honky", "sounds pinched", "like singing through a peg"]
 means = "A peak between about 500 Hz and 1.5 kHz, usually from one voice or guitar."
 check = "Mids. It's usually one voice or guitar."
-first = "Cut it on that part in the mix. Here, a small dip: `--set eq.enabled=true`, `--set eq.bell_hz=1000`, `--set eq.bell_gain_db=-1`."
+first = "`less-nasal`. Cutting it on that part in the mix is better, if the mix can change."
 or_else = "It's the room or the mic. If it's only there when they sing, treat the voice in the mix."
 fix = "partly"
 mix = "Cut the peak on that voice or guitar."

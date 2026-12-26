@@ -1,6 +1,6 @@
 //! Small native effects and filters.
 use crate::audio::{db_to_gain, Audio};
-use crate::recipe::{Clipper, Compressor, Eq, Ride};
+use crate::recipe::{Band, Clipper, Compressor, Eq, Ride, Shape};
 use crate::resample::channel;
 use std::f64::consts::{FRAC_1_SQRT_2, TAU};
 
@@ -43,18 +43,24 @@ impl Biquad {
         )
     }
     pub fn low_shelf(hz: f64, gain_db: f64, rate: u32) -> Self {
+        Self::low_shelf_q(hz, SHELF_Q, gain_db, rate)
+    }
+    fn low_shelf_q(hz: f64, q: f64, gain_db: f64, rate: u32) -> Self {
         let (s, c) = (TAU * hz / rate as f64).sin_cos();
         let g = 10f64.powf(gain_db / 40.0);
-        let (up, down, slope) = (g + 1.0, g - 1.0, g.sqrt() * s / SHELF_Q);
+        let (up, down, slope) = (g + 1.0, g - 1.0, g.sqrt() * s / q);
         Self::shaped(
             [g * (up - down * c + slope), 2.0 * g * (down - up * c), g * (up - down * c - slope)],
             [up + down * c + slope, -2.0 * (down + up * c), up + down * c - slope],
         )
     }
     pub fn high_shelf(hz: f64, gain_db: f64, rate: u32) -> Self {
+        Self::high_shelf_q(hz, SHELF_Q, gain_db, rate)
+    }
+    fn high_shelf_q(hz: f64, q: f64, gain_db: f64, rate: u32) -> Self {
         let (s, c) = (TAU * hz / rate as f64).sin_cos();
         let g = 10f64.powf(gain_db / 40.0);
-        let (up, down, slope) = (g + 1.0, g - 1.0, g.sqrt() * s / SHELF_Q);
+        let (up, down, slope) = (g + 1.0, g - 1.0, g.sqrt() * s / q);
         Self::shaped(
             [g * (up + down * c + slope), -2.0 * g * (down + up * c), g * (up + down * c - slope)],
             [up - down * c + slope, 2.0 * (down - up * c), up - down * c - slope],
@@ -259,5 +265,14 @@ pub fn eq_filters(e: &Eq, rate: u32) -> Vec<Biquad> {
         (e.low_shelf_gain_db, Biquad::low_shelf(e.low_shelf_hz, e.low_shelf_gain_db, rate)),
         (e.high_shelf_gain_db, Biquad::high_shelf(e.high_shelf_hz, e.high_shelf_gain_db, rate)),
     ];
-    filters.into_iter().filter(|f| e.enabled && f.0 != 0.0).map(|f| f.1).collect()
+    let more = e.bands.iter().map(|b| (b.gain_db, band_filter(b, rate)));
+    filters.into_iter().chain(more).filter(|f| e.enabled && f.0 != 0.0).map(|f| f.1).collect()
+}
+
+pub fn band_filter(b: &Band, rate: u32) -> Biquad {
+    match b.shape {
+        Shape::Bell => Biquad::bell(b.hz, b.q, b.gain_db, rate),
+        Shape::LowShelf => Biquad::low_shelf_q(b.hz, b.q, b.gain_db, rate),
+        Shape::HighShelf => Biquad::high_shelf_q(b.hz, b.q, b.gain_db, rate),
+    }
 }

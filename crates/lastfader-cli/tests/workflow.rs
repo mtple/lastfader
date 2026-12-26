@@ -393,7 +393,7 @@ mod with_effects {
 
         // Starting over from the mix drops what earlier versions did.
         let big = ["--set", "eq.low_mid_gain_db=-4"];
-        let v4 = ok(d, &["change", "nd", "--from", "original", "--sound", "brighter", big[0], big[1]]);
+        let v4 = ok(d, &["change", "nd", "--from", "original", "--sound", "brighter=1", big[0], big[1]]);
         assert_eq!(v4["version"]["from"], "original");
         let recipe = std::fs::read_to_string(d.join("nd/v4/recipes/0001.toml")).unwrap();
         let recipe: toml::Value = toml::from_str(&recipe).unwrap();
@@ -429,6 +429,25 @@ mod with_effects {
         assert_eq!(again["run_dir"], "nd/final-2", "earlier files are never replaced");
         assert_eq!(again["files"][0]["pcm_sha256"], files[0]["pcm_sha256"], "same version, same file");
         assert_eq!(std::fs::read(d.join("Night Drive.wav")).unwrap(), original);
+    }
+
+    #[test]
+    fn a_plain_tone_word_can_be_asked_for_again() {
+        let t = tempfile::tempdir().unwrap();
+        let d = t.path();
+        let song = fixtures::song(48_000, 42).slice(14 * 48_000, 12 * 48_000);
+        write_wav(&d.join("mix.wav"), &song, Format::Pcm24, 1).unwrap();
+        let v1 = ok(d, &["start", "mix.wav", "--out", "s", "--sound", "less boxy"]);
+        let v2 = ok(d, &["change", "s", "--sound", "less-boxy"]);
+        let v3 = ok(d, &["change", "s", "--from", "v1", "--set", "eq.less-boxy=-1"]);
+        let cut = |v: &Value| v["tone_moves"][0]["gain_db"].as_f64().unwrap();
+        assert!((-3.0..=-1.5).contains(&cut(&v1)) && cut(&v2) < cut(&v1) - 1.0, "{}", v2["tone_moves"]);
+        assert_eq!((cut(&v3), v3["tone_moves"].as_array().unwrap().len()), (-1.0, 1));
+        assert_eq!(v2["changes"][0]["setting"], "eq.bands");
+        // The recipe alone gives the same file again.
+        let r = ok(d, &["render", "mix.wav", "--recipe", "s/v1/recipes/0001.toml", "--out", "again"]);
+        let run: Value = serde_json::from_slice(&std::fs::read(d.join("s/v1/run.json")).unwrap()).unwrap();
+        assert_eq!(r["candidates"][0]["pcm_sha256"], run["candidates"][0]["pcm_sha256"]);
     }
 
     /// A 24-bit mono file: a stereo one whose header says each pair is two moments.

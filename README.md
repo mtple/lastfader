@@ -67,9 +67,9 @@ Add `--style` to see how loud and dense it is next to released records in that s
 
 ### Sound words
 
-warmer, brighter, airier, darker, fuller, heavier, leaner, clearer, forward, smoother, punchier, tighter, looser, open, wider, narrower, louder, quieter
+warmer, brighter, airier, darker, fuller, heavier, leaner, clearer, forward, less-harsh, less-boxy, less-nasal, smoother, punchier, tighter, looser, open, wider, narrower, louder, quieter
 
-Each is a small step. `punchier=2` is a bigger one. `--at` makes only one part of the song louder or quieter. Use `--set compressor.attack_ms=40` for exact control. The tone words follow what listeners did with an EQ when given the word. If the EQ adds up to more than mastering usually does, a note says it may be better made in the mix.
+Tone words, from warmer to less-nasal, read the song and decide how far to go and where, usually about 2.5 dB. With a number, such as `warmer=0.5`, they're a fixed step of about 1 dB. The other words are small steps, and `punchier=2` is a bigger one. `--at` makes only one part of the song louder or quieter. Use `--set compressor.attack_ms=40` for exact control. The tone words follow what listeners did with an EQ when given the word. If the EQ adds up to more than mastering usually does, a note says it may be better made in the mix.
 
 ### Where the song starts
 

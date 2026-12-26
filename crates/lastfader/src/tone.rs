@@ -1,0 +1,206 @@
+//! Fits a plain tone word, such as "brighter", to the song: how far to go and where.
+//!
+//! Most of the answer is a sensible size. The song's own tone moves it a little, because finished
+//! songs differ from each other nearly as much as rough ones do. See docs/m0-notes.md.
+use crate::audio::Audio;
+use crate::dsp::band_filter;
+use crate::recipe::{Band, Eq, Recipe, Shape};
+use crate::sound::eq_gain_db;
+use rustfft::{num_complex::Complex, FftPlanner};
+use std::f64::consts::TAU;
+
+/// The usual first move, and the least and most it can be. Mastering engineers rarely go past 3 dB.
+const FIRST_DB: f64 = 2.5;
+const LEAST_DB: f64 = 1.5;
+const MOST_DB: f64 = 3.0;
+/// Asking again goes a bit less far than last time. Turning back goes half as far.
+const AGAIN: f64 = 0.7;
+const BACK: f64 = 0.5;
+/// How far problems tend to be from the usual size.
+const SPREAD_DB: f64 = 1.6;
+/// How far a finished song's tone drifts from the usual slope with each third of an octave.
+const DRIFT_DB: f64 = 2.5;
+/// A steeper step than this is a cutoff or a gap in the arrangement, so it says no more than this.
+const CLIFF_DB: f64 = 6.0;
+
+/// One filter that a word moves.
+struct Move {
+    word: &'static str,
+    shape: Shape,
+    /// Where it may sit. Without a hint from the song, it goes in the middle.
+    from_hz: f64,
+    to_hz: f64,
+    q: f64,
+    /// Up or down, and how much of the full size.
+    way: f64,
+}
+
+const fn mv(word: &'static str, shape: Shape, from_hz: f64, to_hz: f64, q: f64, way: f64) -> Move {
+    Move { word, shape, from_hz, to_hz, q, way }
+}
+
+/// Every word gets its own filter, so the next one doesn't undo it.
+const MOVES: [Move; 13] = [
+    mv("warmer", Shape::Bell, 150.0, 350.0, 0.7, 1.0),
+    mv("warmer", Shape::HighShelf, 3500.0, 7000.0, 0.7, -0.4),
+    mv("brighter", Shape::HighShelf, 3500.0, 9000.0, 0.7, 1.0),
+    mv("airier", Shape::HighShelf, 8000.0, 14000.0, 0.7, 1.0),
+    mv("darker", Shape::HighShelf, 3500.0, 9000.0, 0.7, -1.0),
+    mv("fuller", Shape::LowShelf, 120.0, 300.0, 0.7, 1.0),
+    mv("heavier", Shape::LowShelf, 60.0, 140.0, 0.7, 1.0),
+    mv("leaner", Shape::LowShelf, 80.0, 180.0, 0.7, -1.0),
+    mv("clearer", Shape::Bell, 180.0, 450.0, 0.8, -1.0),
+    mv("forward", Shape::Bell, 1600.0, 3300.0, 0.8, 1.0),
+    mv("less-harsh", Shape::Bell, 2100.0, 4500.0, 1.0, -1.0),
+    // Narrow, and clear of warmer's range, to leave the body below it alone.
+    mv("less-boxy", Shape::Bell, 350.0, 800.0, 1.2, -1.0),
+    mv("less-nasal", Shape::Bell, 600.0, 1500.0, 1.2, -1.0),
+];
+
+/// Whether a word can be fitted to the song.
+pub fn fits(word: &str) -> bool {
+    MOVES.iter().any(|m| m.word == word)
+}
+
+/// Thirds of an octave from 50 Hz to 13 kHz.
+const THIRDS: usize = 24;
+fn edge(i: usize) -> f64 {
+    20.0 * 2f64.powf((i + 4) as f64 / 3.0)
+}
+fn middle(i: usize) -> f64 {
+    (edge(i) * edge(i + 1)).sqrt()
+}
+
+/// How finished songs fall from low to high, in dB: a gentle curve through 65 songs in 13 genres.
+fn usual(hz: f64) -> f64 {
+    let octaves = (hz / 1000.0).log2();
+    -2.8 * octaves - 0.36 * octaves * octaves
+}
+
+/// A song's average tone, in thirds of an octave.
+#[derive(Debug, Clone)]
+pub struct Curve([f64; THIRDS]);
+
+impl Curve {
+    pub fn read(audio: &Audio) -> Self {
+        const SIZE: usize = 8192;
+        let fft = FftPlanner::new().plan_fft_forward(SIZE);
+        let window: Vec<f64> = (0..SIZE).map(|i| 0.5 - 0.5 * (TAU * i as f64 / SIZE as f64).cos()).collect();
+        let mut scratch = vec![Complex::default(); fft.get_inplace_scratch_len()];
+        let mut buf = vec![Complex::default(); SIZE];
+        let mut power = vec![0f64; SIZE / 2];
+        for from in (0..audio.frames().max(1)).step_by(SIZE / 2) {
+            // Left and right travel as one complex signal. Their powers add up across both halves.
+            let mut frames = audio.samples()[from * 2..].chunks_exact(2);
+            for (v, w) in buf.iter_mut().zip(&window) {
+                *v = frames.next().map_or(Complex::default(), |s| Complex::new(s[0] as f64, s[1] as f64) * w);
+            }
+            fft.process_with_scratch(&mut buf, &mut scratch);
+            for (k, p) in power.iter_mut().enumerate().skip(1) {
+                *p += buf[k].norm_sqr() + buf[SIZE - k].norm_sqr();
+            }
+        }
+        let width = audio.rate() as f64 / SIZE as f64;
+        Self(std::array::from_fn(|i| {
+            let (lo, hi) = (edge(i) / width, edge(i + 1) / width);
+            let inside = |k: usize| ((k as f64 + 0.5).min(hi) - (k as f64 - 0.5).max(lo)).max(0.0);
+            let sum: f64 = power.iter().enumerate().map(|(k, p)| p * inside(k)).sum();
+            10.0 * sum.max(1e-12).log10()
+        }))
+    }
+
+    /// The same song after an EQ.
+    fn after(&self, eq: &Eq) -> Self {
+        Self(std::array::from_fn(|i| self.0[i] + eq_gain_db(eq, middle(i))))
+    }
+
+    /// How far to move a filter and where to put it, when someone says the song needs it.
+    ///
+    /// Each place is a possible cause of what they heard. The more the song's curve bends there,
+    /// against its own neighbours and the usual slope, the likelier that place and the bigger the move.
+    fn fit(&self, m: &Move) -> (f64, f64) {
+        const PLACES: usize = 7;
+        let steps =
+            |f: &dyn Fn(usize) -> f64| -> Vec<f64> { (0..THIRDS - 1).map(|i| f(i + 1) - f(i)).collect() };
+        let bends: Vec<f64> =
+            (steps(&|i| self.0[i] - usual(middle(i))).iter()).map(|b| b.clamp(-CLIFF_DB, CLIFF_DB)).collect();
+        let spread = SPREAD_DB * SPREAD_DB;
+        // For each place: how likely it is, the size there, and the frequency.
+        let tried: Vec<(f64, f64, f64)> = (0..PLACES)
+            .map(|p| {
+                let hz = m.from_hz * (m.to_hz / m.from_hz).powf(p as f64 / (PLACES - 1) as f64);
+                // The problem looks like this filter upside down, 1 dB of it.
+                let filter = band_filter(&band(m, hz, -FIRST_DB * m.way.signum()), crate::WORK_RATE);
+                let shape = steps(&|i| filter.gain_db(middle(i), crate::WORK_RATE) / FIRST_DB);
+                let strength: f64 = shape.iter().map(|s| s * s).sum();
+                let seen = bends.iter().zip(&shape).map(|(b, s)| b * s).sum::<f64>() / strength;
+                let doubt = DRIFT_DB * DRIFT_DB / strength;
+                let size = (seen / doubt + FIRST_DB / spread) / (1.0 / doubt + 1.0 / spread);
+                let likely = 0.5 * seen * seen / doubt
+                    - 0.5 * (seen - FIRST_DB).powi(2) / (doubt + spread)
+                    - 0.5 * ((doubt + spread) / doubt).ln();
+                (likely, size, hz)
+            })
+            .collect();
+        let best = tried.iter().map(|t| t.0).fold(f64::NEG_INFINITY, f64::max);
+        let weigh = |of: &dyn Fn(&(f64, f64, f64)) -> f64| -> f64 {
+            let w = |t: &(f64, f64, f64)| (t.0 - best).exp();
+            tried.iter().map(|t| w(t) * of(t)).sum::<f64>() / tried.iter().map(w).sum::<f64>()
+        };
+        (weigh(&|t| t.1).clamp(LEAST_DB, MOST_DB), weigh(&|t| t.2.ln()).exp())
+    }
+}
+
+fn band(m: &Move, hz: f64, gain_db: f64) -> Band {
+    Band { shape: m.shape, hz, q: m.q, gain_db, word: Some(m.word.into()), last_move_db: None }
+}
+
+fn round(v: f64) -> f64 {
+    (v * 100.0).round() / 100.0
+}
+
+/// The filter an earlier word left for this one to go on with: its own, or one that pushes the
+/// same place the other way.
+fn earlier<'a>(eq: &'a mut Eq, m: &Move) -> Option<&'a mut Band> {
+    let own = eq.bands.iter().position(|b| b.shape == m.shape && b.word.as_deref() == Some(m.word));
+    let against = |b: &Band| {
+        let here = m.shape != Shape::Bell || (m.from_hz..=m.to_hz).contains(&b.hz);
+        b.shape == m.shape && here && b.gain_db * m.way < 0.0
+    };
+    let i = own.or_else(|| eq.bands.iter().rposition(against))?;
+    eq.bands.get_mut(i)
+}
+
+/// Applies a plain tone word. `song` is the untouched mix.
+pub fn ask(recipe: &mut Recipe, word: &str, song: &Curve) {
+    let eq = &mut recipe.eq;
+    eq.enabled = true;
+    let now = song.after(eq);
+    for m in MOVES.iter().filter(|m| m.word == word) {
+        if let Some(b) = earlier(eq, m) {
+            // A side move doesn't take back what another word did.
+            if m.way.abs() < 1.0 && b.word.as_deref() != Some(word) {
+                continue;
+            }
+            let last = b.last_move_db.unwrap_or(FIRST_DB * m.way);
+            let part = if last * m.way > 0.0 { AGAIN } else { BACK };
+            let step = round(last.abs() * part * m.way.signum());
+            (b.gain_db, b.last_move_db) = (round(b.gain_db + step), Some(step));
+        } else {
+            let (size, hz) = now.fit(m);
+            let gain_db = round(size * m.way);
+            eq.bands.push(Band { last_move_db: Some(gain_db), ..band(m, hz.round(), gain_db) });
+        }
+    }
+}
+
+/// Moves a word's own filter by an exact amount, for words that only exist as one filter.
+pub(crate) fn nudge(eq: &mut Eq, word: &str, db: f64) {
+    eq.enabled = true;
+    for m in MOVES.iter().filter(|m| m.word == word) {
+        match eq.bands.iter_mut().find(|b| b.word.as_deref() == Some(word)) {
+            Some(b) => (b.gain_db, b.last_move_db) = (round(b.gain_db + db * m.way), None),
+            None => eq.bands.push(band(m, (m.from_hz * m.to_hz).sqrt().round(), round(db * m.way))),
+        }
+    }
+}

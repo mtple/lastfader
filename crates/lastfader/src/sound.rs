@@ -1,13 +1,15 @@
 //! Turns plain sound words into small setting changes. One step is meant to be
 //! a modest change that's possible to hear. The shapes of the tone words follow what
 //! listeners did with an EQ when given the word (see docs/m0-notes.md). The sizes are ours.
+//! A tone word without a number is fitted to the song instead. See `tone.rs`.
 use crate::describe::{BANDS, EDGES};
 use crate::dsp::eq_filters;
 use crate::error::{Error, Result};
 use crate::recipe::{Adapt, Eq, Recipe, Ride};
 use crate::render::Report;
+use crate::tone::{self, Curve};
 
-pub const WORDS: [(&str, &str); 18] = [
+pub const WORDS: [(&str, &str); 21] = [
     ("warmer", "more low-mids and a softer top, with the deep bass left alone"),
     ("brighter", "more upper-mids and highs, and a little less low end"),
     ("airier", "more of the very top"),
@@ -17,6 +19,9 @@ pub const WORDS: [(&str, &str); 18] = [
     ("leaner", "less low end"),
     ("clearer", "less low-mid mud, and a touch more upper-mids"),
     ("forward", "more upper-mids, where voices and guitars cut through"),
+    ("less-harsh", "less of the upper-mids that make a whole song sting"),
+    ("less-boxy", "less at about 350 to 800 Hz, where a song sounds like it's in a box"),
+    ("less-nasal", "less at about 600 Hz to 1.5 kHz, where voices and guitars honk"),
     ("smoother", "takes the edge off moments that jump out, without darkening the rest"),
     ("punchier", "lifts the start of each hit"),
     ("tighter", "light compression that brings loud and quiet moments closer together"),
@@ -28,10 +33,21 @@ pub const WORDS: [(&str, &str); 18] = [
     ("quieter", "1 LU quieter per step"),
 ];
 
+/// Applies a word the way it was written. A tone word without a number is fitted to the song.
+/// `song` is the untouched mix.
+pub fn ask(recipe: &mut Recipe, text: &str, song: &Curve, now: Option<&Report>) -> Result<()> {
+    let (word, steps) = parse(text)?;
+    if text.contains('=') || !tone::fits(word) {
+        return apply(recipe, word, steps, now);
+    }
+    tone::ask(recipe, word, song);
+    recipe.validate()
+}
+
 /// Reads "warmer" or "warmer=2". Steps run from 0.5 to 3.
 pub fn parse(text: &str) -> Result<(&'static str, f64)> {
     let (word, steps) = text.split_once('=').unwrap_or((text, "1"));
-    let word = word.trim().to_lowercase();
+    let word = word.trim().to_lowercase().replace(' ', "-");
     let known = WORDS.iter().find(|(w, _)| *w == word).ok_or_else(|| {
         Error::invalid("unknown_sound", format!("'{word}' is not a sound word"))
             .hint(format!("Use: {}", WORDS.map(|w| w.0).join(", ")))
@@ -63,6 +79,7 @@ pub fn apply(recipe: &mut Recipe, word: &str, steps: f64, now: Option<&Report>) 
         "leaner" => eq(-1.0, 0.0, 0.0, 0.0),
         "clearer" => eq(0.0, -1.1, 0.4, 0.0),
         "forward" => eq(0.0, 0.0, 1.0, 0.0),
+        "less-harsh" | "less-boxy" | "less-nasal" => tone::nudge(&mut r.eq, word, steps),
         "smoother" => {
             let had = if r.tame.enabled { r.tame.max_cut_db } else { 0.0 };
             r.tame.enabled = true;

@@ -65,9 +65,11 @@ If they also have a master, or an earlier version of the mix, compare them:
 
 ## Sound words
 
-warmer, brighter, airier, darker, fuller, heavier, leaner, clearer, forward, smoother, punchier, tighter, looser, open, wider, narrower, louder, quieter
+warmer, brighter, airier, darker, fuller, heavier, leaner, clearer, forward, less-harsh, less-boxy, less-nasal, smoother, punchier, tighter, looser, open, wider, narrower, louder, quieter
 
-Each is a small step. Use `punchier=2` for more or `warmer=0.5` for less. For anything else, use `--set`, such as `--set compressor.attack_ms=40`.
+**Tone words**, from warmer to less-nasal, work best without a number. Last Fader then reads the song and decides how far to go and where, usually about 2.5 dB and never more than 3 at first. Use the same word again to go further, a bit less each time. The opposite word, such as darker after brighter, takes back half of the last move. Each complaint gets its own filter, listed in `tone_moves`, so one doesn't undo another. To set one yourself, use `--set eq.less-boxy=-1.5`.
+
+With a number, a tone word is a fixed step of about 1 dB: `warmer=0.5` for a touch. **The other words** are small steps too, so `punchier=2` does more. For anything else, use `--set`, such as `--set compressor.attack_ms=40`.
 
 **Only one part of the song:** add `--at` with a section number or times, for louder and quieter. To lift the chorus in section 4 by half a dB:
 
@@ -81,7 +83,8 @@ The most common cases:
 - **It should be smoother:** that can mean two things. If moments jump out up high, `smoother`. If the level jumps about, `tighter`, which brings loud and quiet moments closer together. When the readings don't settle it, make both from the same version.
 - **It should be loud and still smooth:** `tighter` before `louder`. The limiter keeps every small jump in level, so it won't even the song out by itself.
 - **It's muddy:** `clearer`.
-- **It's harsh:** `smoother`. It turns down moments that jump out and leaves ordinary ones alone, so it darkens the song much less than `darker`. If the limiter can be heard, `open` first. `upper_mid_spikes_db` over 6 is high.
+- **It's harsh:** all the time, `less-harsh`. Only at moments, `smoother`, which turns down what jumps out and leaves the rest alone. `upper_mid_spikes_db` over 6 is high. If the limiter can be heard, `open` first.
+- **It's boxy or honky:** `less-boxy` for a cardboard sound, `less-nasal` for a pinched voice or guitar.
 
 In the readings, `level_swing_db` is how far apart loud and quiet moments are, so lower is more even. `tone_db` is the average, where loud moments count most, and `usual_tone_db` is an ordinary moment.
 

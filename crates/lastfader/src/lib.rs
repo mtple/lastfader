@@ -26,6 +26,7 @@ pub mod resample;
 pub mod sound;
 pub mod styles;
 pub mod tame;
+pub mod tone;
 pub mod vinyl;
 pub mod words;
 
