@@ -93,12 +93,12 @@ This gives the loudness and density of released records in a style or from a yea
 
 | Destination | Loudness | Peaks | File | Also checked |
 |---|---|---|---|---|
-| streaming | −14 LUFS | −1 dB | 24-bit, 48 kHz | Ogg Vorbis and AAC copies |
+| streaming | −14 LUFS | −1 dB, or −2 dB if louder | 24-bit, 44.1 or 48 kHz | Ogg Vorbis and AAC copies |
 | social | −14 LUFS | −1 dB | 24-bit, 48 kHz | AAC copy, mono, phone speakers |
 | cd | up to −11 LUFS | −0.3 dB | 16-bit, 44.1 kHz | |
-| vinyl | left alone, no limiter | −3 dB | 24-bit, 48 kHz | bass width, earlier limiting |
-| club | up to −9 LUFS | −0.3 dB | 24-bit, 48 kHz | mono |
-| download | up to −11 LUFS | −1 dB | 24-bit, 48 kHz | MP3 copy |
+| vinyl | left alone, no limiter | −3 dB | 24-bit, 44.1 or 48 kHz | bass that cancels, S sounds, side length, earlier limiting |
+| club | up to −9 LUFS | −0.3 dB | 24-bit, 44.1 or 48 kHz | mono |
+| download | up to −11 LUFS | −1 dB | 24-bit, 44.1 or 48 kHz | MP3 copies |
 
 The streaming numbers follow [Spotify's guidance](https://support.spotify.com/artists/article/loudness-normalization/). The other loudness figures are starting points. If reaching one would take too much limiting, Last Fader stops short and says so.
 

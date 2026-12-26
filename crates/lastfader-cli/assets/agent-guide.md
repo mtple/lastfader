@@ -7,7 +7,7 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 ## Start
 
 1. Find out where the song is going: streaming, social, cd, vinyl, club or download. If they don't say, use streaming.
-2. Run `lastfader analyze mix.wav --json`. `stands_out` lists places where the song differs from itself. They're places to listen, not faults. Ask about the one or two that matter most: "The highs build up from 3:00. Is that on purpose?" Then look at `starting_point`.
+2. Run `lastfader analyze mix.wav --json`. `stands_out` lists places where the song differs from itself. They're places to listen, not faults. Ask about the one or two that matter most: "The highs build up from 3:00. Is that on purpose?" `faults` is different: those are problems in the file itself, such as clipping, a gap or an upside-down side, and mastering can't fix them. It's usually empty. If it isn't, bring it up first, with the times, and offer to wait for a new export. It can be wrong, so ask them to check. Then look at `starting_point`.
    - **Likely mastered:** ask if this is the sound they want. If so, use `--starting-point mastered`, which leaves the sound alone. A version without the limiter is better to work from, with their master added as `--my-master`. Ask if they have one. If there's `advice`, the file is already denser than nine in ten records, so ask before anything else.
    - **Not mastered:** the readings can't tell a rough mix from a finished one. Go by what they've said. For a rough mix, use `--starting-point rough` and also mention what would be better fixed in the mix.
 3. Start the song:
@@ -88,4 +88,12 @@ When they say it's done:
 
     lastfader finish mysong --json
 
-This makes one file for each destination and checks it. Pass on every warning in plain words, and the `listen_for` line. If there's a long silence at the end, offer `--trim-silence`. If a file stopped short of its loudness target, that was to protect the sound. `louder` is there if they want it.
+This makes one file for each destination and checks it. Pass on every warning in plain words, and the `listen_for` line. Pass on a note if it changes what they'd do next.
+
+- **Long silence at the end:** offer `--trim-silence`.
+- **Stopped short of its loudness target:** that was to protect the sound. `louder` is there if they want it.
+- **Turned down:** either Spotify's advice for loud songs or a lossy copy that was clipping. Only the level changed, not the sound.
+- **Peaks:** the ceiling is a safe choice, not a law. If they want their peaks somewhere else, use `--ceiling -0.5`, up to 0. Lossy copies may then clip, and you'll get a note saying so.
+- **Vinyl:** ask how long the longest side will be and add `--side-minutes 18`. If the bass cancels between the sides, you'll get the times. Fixing it in the mix is better than centering it.
+- **Uploading:** the streaming file goes to their distributor, and that's also what people hear when they pick the song inside Instagram, TikTok or Shorts. The social file is for videos they post themselves.
+- **Preview:** if you get a start time for the loudest 30 seconds, ask if that's the hook.

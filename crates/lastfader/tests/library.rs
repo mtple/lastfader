@@ -81,6 +81,10 @@ fn opens_mono_and_high_rate_files() {
     assert_eq!((a.rate(), a.frames(), info.frames, info.channels), (96_000, 12, 12, 1));
     assert!(a.samples().chunks_exact(2).all(|f| f[0] == f[1]), "mono plays from both sides");
     assert_eq!(a.samples()[4], 2000.0 / 32768.0);
+    assert!(faults(&a, 1).is_empty(), "a tiny file is no trouble");
+    let saved = r#"{"sample_rate_hz":48000,"bits":24,"float":false,"frames":1}"#;
+    let saved: lastfader::WavInfo = serde_json::from_str(saved).unwrap();
+    assert_eq!(saved.channels, 2, "songs saved by older builds still open");
     write_small(&p, 2, 176_400);
     assert_eq!(read_wav(&p).unwrap().1.channels, 2);
     std::fs::remove_file(p).unwrap();

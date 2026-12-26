@@ -22,10 +22,9 @@ None of these have been tuned on real music.
 - When a change is big enough to mention, in `describe.rs`
 - When an EQ move is big enough to belong in the mix, in `sound.rs`
 - The first moves in `phrases.toml`, and how close a phrase has to be to count
-- The warnings for wide bass on vinyl, mono and phone speakers
+- The warnings for vinyl, mono and phone speakers
+- What counts as a fault, in `faults.rs`
 - When a file counts as already mastered
-
-Bass width on vinyl is measured and flagged, not changed, because mastering engineers [disagree about centering it](https://www.soundonsound.com/sound-advice/q-how-does-mastering-differ-vinyl-and-digital-releases).
 
 ## Where this build differs from the coding handoff
 
@@ -102,6 +101,39 @@ None of this is a target. It answers "is this usual?"
 
 Matching is by shared words, so rare words count more, small typos are forgiven, and asking for more isn't taken for a complaint about too much. If nothing is close, it says so. The Spanish, French and Portuguese entries are the weakest part, because few real requests are published.
 
+## Files in and out
+
+- **Header:** Spotify [only takes WAV files with the plain header](https://support.spotify.com/artists/article/audio-file-formats/). Most libraries write another one for 24-bit, so Last Fader writes its own.
+- **Sample rate:** Spotify also asks for the rate you mixed at, so a 44.1 kHz mix stays at 44.1. Work happens at 48 kHz, so higher rates come out at 48. Nothing we've read shows that anyone can hear the difference.
+- **Peaks on loud songs:** [Spotify](https://support.spotify.com/artists/article/loudness-normalization/) and [SoundCloud](https://help.soundcloud.com/hc/en-us/articles/360053660014-Will-SoundCloud-play-my-track-at-the-level-it-s-mastered) ask for −2 dBTP when a song is louder than −14 LUFS. `finish` measures the finished file and turns it down. `--ceiling` skips that. In [54 hits from 2024](https://www.izotope.com/community/blog/mastering-trends), 43 went over 0 dBTP, so higher peaks get a note, not a refusal.
+- **Lossy copies:** the low bit rates are what people hear for free: [Vorbis 160 and AAC 128](https://support.spotify.com/ie/article/audio-quality/) on Spotify, [MP3 128](https://get.bandcamp.help/en/articles/15263076-what-format-quality-are-the-streams-on-bandcamp) on Bandcamp and [AAC 128](https://docs.x.com/x-api/media/quickstart/best-practices) in videos on X. If a copy clips, the file is turned down, which is [how Bob Ludwig did it](https://performermag.com/new-music-and-video/interviews-and-features/interview-with-mastering-engineer-bob-ludwig/). FFmpeg's AAC encoder isn't Apple's, so results elsewhere can differ.
+
+## Faults in a file
+
+`faults.rs` looks at the file as it was exported. All of its limits are judgement, and it's set to miss things rather than raise false alarms.
+
+| Fault | What it takes |
+|---|---|
+| Upside down | Sides that oppose each other above 300 Hz and strongly in the bass, or in the bass alone |
+| Missing side | A side that stops dead for half a second or more while the other plays on, in up to 4 places |
+| Dropout | A gap of 1 to 60 ms with the same level on both sides of it. Longer gaps are usually on purpose |
+| Click | A jump at least 8 to 20 times bigger than anything near it, in up to 8 places. More than that is crackle or a buzzy synth |
+| Clipping | Flat tops at the file's highest level, one of them at least 0.25 ms long. A very fast limiter leaves shorter ones |
+| Offset | At least 1% of full scale, steady from start to end |
+| Lossy copy | A drop of 30 dB or more within about 600 Hz, somewhere from 16 to 19 kHz |
+
+On four synthetic songs in 106 versions, it reported only files that really were clipped. It was also quiet on dark, very wide, sparse and hard-limited signals. It hasn't been tried on real songs yet. It misses mild clipping, clicks under bright drums, a side that's missing from the very start, MP3 at 320 and some AAC.
+
+## Checks in `finish`
+
+- **Vinyl bass:** only bass that cancels counts, because [Rashad Becker](https://roberthenke.com/interviews/mastering.html) and [Scott Hull](https://reverb.com/news/what-artists-get-wrong-with-their-vinyl-releases-a-conversation-with-masterdisks-scott-hull) worry about phase, not width. Hull says it matters under about 200 Hz, and [Hanaton](https://hanaton.hu/en/audio/) and [Zwart Goud](https://zwartgoud.squarespace.com/resources) ask for mono below there. Our choices: a warning at 3 dB more side than middle, and centering only when it costs less than half of the song's bass.
+- **S sounds:** three times to listen to and no verdict, because no source gives a limit.
+- **Side length:** 18 and 22 minutes sit in the middle of what plants and cutters say, such as [Gotta Groove](https://www.gottagrooverecords.com/vinyl-mastering), [United](https://www.urpressing.com/client-resources/faq/audio/) and [Chicago Mastering](https://chicagomasteringservice.com/?p=29).
+- **Playback level:** Spotify [says](https://support.spotify.com/artists/article/loudness-normalization/) how it raises and lowers songs. [YouTube](https://www.meterplugs.com/blog/2019/09/18/youtube-changes-loudness-reference-to-14-lufs.html) and [Tidal](https://meterplugs.com/blog/2016/10/07/tidal-adds-loudness-normalization.html) were measured by others, Tidal back in 2016.
+- **Mono by band:** many clubs [play in mono](https://www.redbullmusicacademy.com/lectures/mike-grinser/). A part panned to one side loses 3 dB, so a note starts above that. The warning at 6 dB is judgement.
+- **Which file to upload:** songs picked inside the apps come from the distributor, for [Instagram](https://developers.secure.facebook.com/docs/music-rights-manager/ddex-documentation/), [TikTok](https://help.awal.com/hc/en-us/articles/7880034367379-How-can-I-set-the-preview-time-for-my-releases-on-TikTok) and [Shorts](https://support.google.com/youtube/answer/12815646?hl=en).
+- **Preview:** some distributors [let you choose the start](https://support.distrokid.com/hc/en-us/articles/360040206913-Can-I-Choose-the-Start-Time-for-Audio-Previews-in-Streaming-Services). The loudest 30 seconds is only a guess at the hook.
+
 ## Same mix or a different one
 
 Mastering changes everything playing at a moment together. Turning up one instrument only moves the frequencies it uses, while it plays. `relate.rs` measures 19 narrow ranges 20 times a second in both files, takes out one EQ for the whole song and one level for each moment, and looks at what's left.
@@ -137,7 +169,8 @@ The suggested pass mark is 12 of 15 across three songs. Guessing gets there abou
 - Native EQ, compression, clipping and limiting. Punch, mono bass and output gain are native already.
 - Changing one section on its own, such as lifting just the chorus
 - Matching a reference automatically. It's measured, and the agent decides what to do with it.
-- Finding harsh S sounds. `finish` reminds people to listen for them on vinyl.
+- Telling harsh S sounds from cymbals. `finish` lists the strongest bursts of highs on vinyl.
+- Finished files above 48 kHz, FLAC, and trimming silence at the start
 - DDP images, album sequencing and song spacing
 - Saturation and unlinked channels
 - A published JSON Schema
