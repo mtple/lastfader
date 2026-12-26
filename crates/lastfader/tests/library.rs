@@ -254,6 +254,28 @@ fn vinyl_minds_bass_that_cancels_and_not_bass_that_is_wide() {
 }
 
 #[test]
+fn knows_what_players_do_to_the_level() {
+    use lastfader::destination::playback_change;
+    assert_eq!(playback_change(-9.0, -2.0), (-5.0, -5.0));
+    // Spotify's own example: -20 LUFS with peaks at -5 dB is raised to -16.
+    assert_eq!(playback_change(-20.0, -5.0), (4.0, 0.0));
+    assert_eq!(playback_change(-15.0, -5.0), (1.0, 0.0));
+    assert_eq!(playback_change(-16.0, -0.3), (0.0, 0.0));
+}
+
+#[test]
+fn finds_the_band_that_cancels_in_mono() {
+    use lastfader::mono::lost_in_mono;
+    let song = lost_in_mono(&changed(|_, l, r| [l, r]));
+    assert!(!song.is_empty() && song.iter().all(|b| b.1 <= 3.0), "{song:?}");
+    // A 1 kHz part that's upside down on one side.
+    let part = |i: usize| 0.2 * (std::f32::consts::TAU * 1000.0 * (i % RATE) as f32 / RATE as f32).sin();
+    let lost = lost_in_mono(&changed(|i, l, r| [l + part(i), r - part(i)]));
+    let worst: Vec<_> = lost.iter().filter(|b| b.1 >= 6.0).map(|b| b.0).collect();
+    assert_eq!(worst, ["mids"], "{lost:?}");
+}
+
+#[test]
 fn loud_streaming_files_get_more_room() {
     let down = |key: &str, lufs, peak| lastfader::destination::find(key).unwrap().turn_down(lufs, peak);
     assert_eq!(down("streaming", -9.0, -1.0), 1.0);

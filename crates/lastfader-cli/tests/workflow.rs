@@ -397,6 +397,8 @@ mod with_effects {
                 .iter()
                 .all(|c| c["what"] != "peaks" || c["result"] == "ok"));
         }
+        assert!(texts_of(&files[0], "playback level").contains("own level"), "{}", files[0]);
+        assert!(texts_of(&files[1], "which file to use").contains("streaming master"), "{}", files[1]);
         let vinyl = std::fs::read_to_string(d.join("nd/final/recipes/vinyl.toml")).unwrap();
         assert!(!lastfader::Recipe::from_toml(&vinyl).unwrap().limiter.enabled, "vinyl gets no limiter");
         let again = ok(d, &["finish", "nd", "--version", "v1", "--for", "streaming"]);
@@ -503,6 +505,7 @@ mod with_effects {
         assert!(number(&f, "integrated_lufs") > -14.0 && number(&f, "true_peak_dbtp") <= -2.0, "{f}");
         assert!(texts_of(&f["files"][0], "headroom").contains("Turned it down"), "{f}");
         assert!(!texts_of(&f["files"][0], "lossy copy").contains("distort"), "{f}");
+        assert!(texts_of(&f["files"][0], "playback level").contains("turn it down"), "{f}");
         // They can have their peaks where they want them.
         let hot = ok(d, &["finish", "mine", "--for", "streaming", "--ceiling", "0"]);
         assert!((-0.2..=0.0).contains(&number(&hot, "true_peak_dbtp")), "{hot}");

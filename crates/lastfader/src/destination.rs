@@ -25,6 +25,13 @@ impl Codec {
 /// Where Spotify, YouTube and Tidal play songs, in LUFS.
 pub const PLAYBACK_LUFS: f64 = -14.0;
 
+/// How many dB Spotify changes a file's level, then YouTube and Tidal. All three turn loud
+/// songs down. Only Spotify raises quiet ones, until their peaks reach -1 dBTP.
+pub fn playback_change(lufs: f64, peak_dbtp: f64) -> (f64, f64) {
+    let gap = PLAYBACK_LUFS - lufs;
+    (gap.min((-1.0 - peak_dbtp).max(0.0)), gap.min(0.0))
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Destination {
     pub key: &'static str,

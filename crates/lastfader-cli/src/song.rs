@@ -10,10 +10,11 @@ use lastfader::describe::{
     clock, describe, findings, list, starting_point, starting_point_in, Description, Profile, Reading,
     Reductions, Section, BANDS,
 };
-use lastfader::destination::{self, Codec, Destination};
+use lastfader::destination::{self, playback_change, Codec, Destination, PLAYBACK_LUFS};
 use lastfader::dsp::{folded_to_mono, high_passed};
 use lastfader::faults::faults;
 use lastfader::meter::{loudest_passage, loudness};
+use lastfader::mono::lost_in_mono;
 use lastfader::preview::{match_passage, FORMAT};
 use lastfader::recipe::differences;
 use lastfader::relate::{ending, relate, Relation};
@@ -727,6 +728,27 @@ struct Check {
     detail: String,
 }
 
+/// What the big services will do to a streaming file's level.
+fn playback(lufs: f64, peak: f64) -> (&'static str, String) {
+    let (spotify, others) = playback_change(lufs, peak);
+    let gap = PLAYBACK_LUFS - lufs;
+    if others <= -1.0 {
+        let down = -others;
+        return ("note", format!("Spotify, YouTube and Tidal will turn it down about {down:.1} dB, so it won't play louder than other songs there."));
+    }
+    if gap < 1.0 {
+        return ("ok", "Spotify, YouTube and Tidal will play it at about its own level.".into());
+    }
+    let raised = if spotify >= gap - 0.1 {
+        "Spotify will raise it to match.".into()
+    } else if spotify >= 0.5 {
+        format!("Spotify will raise it {spotify:.1} dB, as far as its peaks allow.")
+    } else {
+        "Spotify can't raise it either, because its peaks are in the way.".into()
+    };
+    ("note", format!("YouTube and Tidal never raise quiet songs, so it'll play about {gap:.1} dB under most others there. {raised}"))
+}
+
 /// Looks for bass that's out of phase on a vinyl file, and centers it when that would help.
 /// Returns what was wrong and whether it was centered.
 fn center_bass(
@@ -879,6 +901,11 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
         if d.key == "vinyl" {
             checks.extend(vinyl_checks(&out.audio, phase, a.side_minutes));
         }
+        if d.key == "streaming" && out.audio.seconds() >= 60.0 {
+            let start = loudest_passage(&out.audio, 30.0)?.0 as f64 / out.audio.rate() as f64;
+            let detail = format!("The loudest 30 seconds start at {}. If that's the hook, give your distributor that time as the preview start.", clock(start));
+            checks.push(Check { what: "preview", result: "note", detail });
+        }
         if silence >= 3.0 {
             let detail = if a.trim_silence {
                 format!("Cut {:.0} seconds of silence from the end.", silence - 1.0)
@@ -986,17 +1013,31 @@ fn checks(
     if ["social", "club"].contains(&d.key) {
         let mono = loudness(&folded_to_mono(&out.audio))?.unwrap_or(f64::NEG_INFINITY);
         let lost = level - mono;
-        if lost > 3.0 {
-            add(
-                "mono",
-                "warning",
-                format!("It gets {lost:.1} LU quieter on one speaker, so something may vanish in mono."),
-            );
+        // Anything panned hard loses 3 dB. Losing more means the sides cancel.
+        let bands: Vec<_> = lost_in_mono(&out.audio).into_iter().filter(|b| b.1 > 3.0).collect();
+        let parts = list(bands.iter().map(|(name, db)| format!("the {name} by {db:.1} dB")));
+        let result = match lost > 3.0 || bands.iter().any(|b| b.1 >= 6.0) {
+            true => "warning",
+            false if bands.is_empty() => "ok",
+            false => "note",
+        };
+        let detail = if bands.is_empty() {
+            format!("It loses {:.1} LU on one speaker.", lost.max(0.0))
         } else {
-            add("mono", "ok", format!("It loses {:.1} LU on one speaker.", lost.max(0.0)));
-        }
+            format!("On one speaker, some of the sound cancels: {parts}. Listen in mono for a part that goes missing.")
+        };
+        add("mono", result, detail);
+    }
+    if d.key == "streaming" {
+        let (result, detail) = playback(level, peak);
+        add("playback level", result, detail);
     }
     if d.key == "social" {
+        add(
+            "which file to use",
+            "note",
+            "This file is for videos you upload yourself. The song people pick inside Instagram, TikTok or Shorts is your streaming master, sent by your distributor.".into(),
+        );
         let small = high_passed(&high_passed(&out.audio, 200.0), 200.0);
         let lost = level - loudness(&small)?.unwrap_or(f64::NEG_INFINITY);
         if lost > 3.0 {
