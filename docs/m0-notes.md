@@ -161,7 +161,7 @@ What it misses: changes under about 1 dB, single drum hits, timing changes and e
 All effects are Last Fader's own, so there's nothing to install and the same input gives the same output.
 
 - **EQ:** standard filters. The shelves are a little steeper than the textbook ones, because early versions of songs were made with FFmpeg's shelves and should keep their sound.
-- **Compressor:** one gain for both sides, a soft knee, and bass below 80 Hz counts for less, so a kick doesn't pump the song. It's off unless someone asks. In a [blind test with 130 people](https://repository.uwl.ac.uk/3324/), light compression at 1.8:1 was picked more often than chance and hard limiting less, so `tighter` starts at 1.8:1.
+- **Compressor:** one gain for both sides, a soft knee, and bass below 80 Hz counts for less, so a kick doesn't pump the song. It's off unless someone asks. In a [blind test with 130 people](https://repository.uwl.ac.uk/3324/), light compression at 1.8:1 was picked more often than chance and hard limiting less. `tighter` is lighter still, at 1.5:1, with a 10 ms attack and an 80 ms release. It gives every section back the level it lost, so moments get more even and the chorus still lifts.
 - **`smoother`:** watches nine narrow ranges from 2 to 12.7 kHz and turns one down only while it's louder than it is in four moments out of five. On nine songs, one step took 1 to 2 dB off the harshest moments, and ordinary moments stayed as sharp as before, within 1%. The average level of the highs still fell by 0.3 to 1.7 dB, because those moments hold much of it. An earlier version was a plain EQ cut, which made everything darker.
 - **`--at`:** moves are in place before their part starts and let go over 0.8 seconds.
 - **Changing the sample rate:** flat to 20 kHz. A trip to 44.1 kHz and back leaves an error more than 100 dB down.
@@ -195,7 +195,7 @@ What didn't help: slower release times, turning the bass down on its own, a phas
 | Under 0.08 | noticeable |
 | Above | heavy |
 
-The scale hangs on one musician, who thought a version at 0.011 was a little less smooth than one at 0. He knew which was which, so that's weak evidence. It doesn't notice a loss of contrast between sections, which `findings` reports separately. It also ignores slow level moves on purpose, so it can't tell when a limiter evens a song out in a way people like.
+The scale hangs on one musician, who thought a version at 0.011 was a little less smooth than one at 0. He knew which was which, so that's weak evidence. It doesn't notice a loss of contrast between sections, which `findings` reports separately. It also ignores slow level moves on purpose, because they aren't damage. Some people like them, so `level_swing_db` and the "evenness" finding report those: how far apart loud and quiet moments are inside a section, a tenth of a second at a time.
 
 ## How loud to go
 
@@ -230,4 +230,16 @@ About 25 seconds for a new version of a five-minute song, and about two minutes 
 
 One musician has compared a few versions of one song. He has done one blind test, on 22 seconds at matched volume: no limiting, FFmpeg's limiter and Last Fader's, the last two pushed 6.5 dB louder. Asked which was smoothest, he picked FFmpeg's.
 
-A guess would land there one time in three, so it settles nothing. It does go against our estimate, which scored FFmpeg's 0.043 and ours 0.010. One likely reason: FFmpeg's limiter recovers slowly, so it also works as a gentle compressor. It narrowed the gap between loud and quiet moments by 1 dB, and took 0.6 dB off the bass. Ours leaves both almost alone. Light compression at 1.8:1, with a 10 ms attack and an 80 ms release, ahead of our limiter gives most of that evenness with about a third of the estimated damage. Nobody has listened to that yet.
+A guess would land there one time in three, so it settles nothing. It does go against our estimate, which scored FFmpeg's 0.043 and ours 0.010. So we looked for what the estimate had missed.
+
+FFmpeg's limiter recovers slowly, so it also works as a gentle compressor. On nine songs pushed loud, it brought loud and quiet moments 3 dB closer together on average. Ours did 0.5 dB. That evenness may be what sounded smooth. It has a price: on his song, FFmpeg's limiter also pulled the quiet and loud sections 0.8 LU closer.
+
+`tighter` now gives the evenness on its own. On the same song at the same loudness:
+
+| | Moments closer by | Sections closer by | Damage, by our estimate |
+|---|---|---|---|
+| FFmpeg's limiter | 0.8 dB | 0.8 LU | 0.043 |
+| Last Fader's | under 0.4 dB | under 0.5 LU | 0.010 |
+| Last Fader's with `tighter` | 0.7 dB | under 0.5 LU | 0.014 |
+
+Nobody has listened to the last one yet, and nothing turns it on by default.

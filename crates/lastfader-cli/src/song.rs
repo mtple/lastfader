@@ -957,7 +957,7 @@ fn against_chosen(f: &Finishing, out: &Rendered) -> Result<Vec<Check>> {
     let work = Reductions { limiter: limiter.as_deref(), compressor: compressor.as_deref() };
     let now = describe(&out.audio, &f.song.sections, &work)?;
     for change in findings(&f.song.sections, (f.version, &f.chosen), ("this file", &now)) {
-        if ["contrast", "hits", "section_level"].contains(&change.kind.as_str()) {
+        if ["contrast", "evenness", "hits", "section_level"].contains(&change.kind.as_str()) {
             checks.push(Check { what: "sound change", result: "note", detail: change.text });
         }
     }

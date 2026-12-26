@@ -78,10 +78,12 @@ Each is a small step. Use `punchier=2` for more or `warmer=0.5` for less. For an
 The most common cases:
 
 - **The chorus feels small, or the snare got soft:** if `limiter` says it can be heard, `open`. If not, lift the chorus with `--at`.
+- **It should be smoother:** that can mean two things. If moments jump out up high, `smoother`. If the level jumps about, `tighter`, which brings loud and quiet moments closer together. When the readings don't settle it, make both from the same version.
+- **It should be loud and still smooth:** `tighter` before `louder`. The limiter keeps every small jump in level, so it won't even the song out by itself.
 - **It's muddy:** `clearer`.
 - **It's harsh:** `smoother`. It turns down moments that jump out and leaves ordinary ones alone, so it darkens the song much less than `darker`. If the limiter can be heard, `open` first. `upper_mid_spikes_db` over 6 is high.
 
-In the readings, `tone_db` is the average, where loud moments count most, and `usual_tone_db` is an ordinary moment.
+In the readings, `level_swing_db` is how far apart loud and quiet moments are, so lower is more even. `tone_db` is the average, where loud moments count most, and `usual_tone_db` is an ordinary moment.
 
 ## Their own master
 

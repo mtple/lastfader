@@ -1,11 +1,11 @@
 use crate::audio::{read_wav, write_wav, Audio, Format};
-use crate::describe::percentile;
+use crate::describe::{percentile, Profile};
 use crate::destination::Codec;
 use crate::dsp::{mono_below, punch, ridden};
 use crate::error::{Error, Result};
 use crate::harm::{harm, Harm};
 use crate::meter::{loudest_passage, loudness, measure, GainSummary, GainTrace, Measurement};
-use crate::recipe::{Adapt, Adapted, Clipper, Compressor, Limiter, Recipe};
+use crate::recipe::{Adapt, Adapted, Clipper, Compressor, Limiter, Recipe, Ride};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -99,8 +99,9 @@ pub fn prepare(backend: &dyn Backend, source: &Audio) -> Result<Audio> {
 /// Replaces a preset's targets with exact settings for this mix.
 pub fn resolve(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<(Recipe, Option<Adapted>)> {
     let mut r = recipe.clone();
-    let Some(targets) = r.adapt.take() else { return Ok((r, None)) };
+    let targets = r.adapt.take().unwrap_or_default();
     if targets == Adapt::default() {
+        restore_sections(backend, mix, &mut r)?;
         return Ok((r, None));
     }
     let (start, len) = loudest_passage(mix, PASSAGE_SECONDS)?;
@@ -131,6 +132,7 @@ pub fn resolve(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<(R
         r.clipper.drive_db = round2(shave - peak);
         r.clipper.compensation_db = -r.clipper.drive_db;
     }
+    restore_sections(backend, mix, &mut r)?;
     r.validate()?;
     let rate = mix.rate() as f64;
     Ok((
@@ -142,6 +144,36 @@ pub fn resolve(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<(R
             targets,
         }),
     ))
+}
+
+/// Works out how much level the compressor takes from each section, for giving it back.
+fn restore_sections(backend: &dyn Backend, mix: &Audio, r: &mut Recipe) -> Result<()> {
+    r.compressor.restore.clear();
+    if !(r.compressor.enabled && r.compressor.keep_sections) {
+        return Ok(());
+    }
+    let before = shape(backend, mix, r)?;
+    let after = backend.compress(&before, &r.compressor)?;
+    let rate = mix.rate() as f64;
+    let mut lost = Vec::new();
+    for s in Profile::new(mix).sections() {
+        let level = |a: &Audio| {
+            let from = (s.start_seconds * rate) as usize;
+            loudness(&a.slice(from, ((s.end_seconds - s.start_seconds) * rate) as usize))
+        };
+        let drop = level(&before)?.zip(level(&after)?).map_or(0.0, |(b, a)| b - a);
+        lost.push((s, drop));
+    }
+    // Only the differences matter, because the overall level is set later.
+    let least = lost.iter().map(|l| l.1).fold(f64::INFINITY, f64::min);
+    for (s, drop) in lost {
+        let gain_db = round2((drop - least).min(6.0));
+        if gain_db > 0.0 {
+            let (start_seconds, end_seconds) = (s.start_seconds, s.end_seconds);
+            r.compressor.restore.push(Ride { start_seconds, end_seconds, gain_db });
+        }
+    }
+    Ok(())
 }
 
 fn round2(v: f64) -> f64 {
@@ -172,6 +204,9 @@ fn before_limiter(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result
         let out = backend.compress(&audio, &recipe.compressor)?;
         let t = GainTrace::from_stage(&audio, &out, recipe.compressor.makeup_db);
         audio = out;
+        if !recipe.compressor.restore.is_empty() {
+            audio = ridden(&audio, &recipe.compressor.restore);
+        }
         Some(t)
     } else {
         None

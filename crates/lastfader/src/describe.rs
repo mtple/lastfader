@@ -52,6 +52,9 @@ pub struct Reading {
     /// How far peaks rise above the loudness. Lower is denser.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub peaks_over_loudness_db: Option<f64>,
+    /// How far apart loud and quiet moments are, a tenth of a second at a time. Lower is more even.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub level_swing_db: Option<f64>,
     /// Each band against the song's loudness: low end, low-mids, mids, upper-mids, highs.
     pub tone_db: [f64; 5],
     /// The same for an ordinary moment, so a few harsh hits don't count as brightness.
@@ -245,6 +248,17 @@ impl<'a> Profile<'a> {
                 rises.push(db(w.total) - db(self.sum(near, |w| w.total) / len as f64));
             }
         }
+        // Weighted roughly the way loudness is, so the kick doesn't decide it.
+        let tenths: Vec<f64> = (r.clone().step_by(10).filter(|i| i + 10 <= r.end))
+            .map(|i| {
+                db(self.sum(i..i + 10, |w| {
+                    w.bands.iter().zip([0.6, 1.0, 1.1, 2.0, 2.5]).map(|(e, k)| e * k).sum()
+                }))
+            })
+            .collect();
+        let top = percentile(&tenths, 0.95);
+        let heard: Vec<f64> = tenths.into_iter().filter(|t| *t > top - 20.0).collect();
+        let swing = percentile(&heard, 0.95) - percentile(&heard, 0.1);
         let upper = self.sum(r.clone(), |w| w.bands[3]) / r.len().max(1) as f64;
         for i in r.clone().step_by(5) {
             spikes.push(db(self.sum(i..i + 5, |w| w.bands[3]) / 5.0) - db(upper));
@@ -258,6 +272,7 @@ impl<'a> Profile<'a> {
             punch_db: r1(percentile(&rises, 0.95)),
             low_hits_db: deep_enough.then(|| r1(percentile(&lows, 0.95) - percentile(&lows, 0.5))),
             peaks_over_loudness_db: level.filter(|_| peak.is_finite()).map(|l| r1(peak - l)),
+            level_swing_db: (heard.len() >= 20).then(|| r1(swing)),
             tone_db,
             usual_tone_db,
             upper_mid_spikes_db: r1(percentile(&spikes, 0.95)),
@@ -322,7 +337,7 @@ fn describe_profile(p: &Profile, sections: &[Section], work: &Reductions) -> Res
 /// One difference worth mentioning.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Finding {
-    /// contrast, limiting, hits, low_hits, density, tone, place, spikes, width or fault.
+    /// contrast, evenness, limiting, hits, low_hits, density, tone, place, spikes, width or fault.
     pub kind: String,
     /// Which fault, such as "clipping" or "upside down".
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -380,6 +395,24 @@ pub fn findings(
             );
             out.push(Finding::new("contrast", y - x, text));
         }
+    }
+    // Judged inside each section, because the contrast above already covers the gaps between them.
+    let swings: Vec<f64> = (sections.iter().zip(before.sections.iter().zip(&after.sections)))
+        .filter(|(_, (x, _))| x.loudness_lufs > b.loudness_lufs.map(|l| l - 15.0))
+        .filter_map(|(s, (x, y))| {
+            let seconds = (s.end_seconds - s.start_seconds).ceil() as usize;
+            Some(vec![y.level_swing_db? - x.level_swing_db?; seconds])
+        })
+        .flatten()
+        .collect();
+    let swing = percentile(&swings, 0.5);
+    if swing.abs() >= 0.4 {
+        let text = if swing < 0.0 {
+            format!("Loud and quiet moments are {:.1} dB closer together than in {before_name}. That can sound smoother, or flat if it goes too far.", -swing)
+        } else {
+            format!("Loud and quiet moments are {swing:.1} dB further apart than in {before_name}. That can sound livelier, or less smooth.")
+        };
+        out.push(Finding::new("evenness", swing, text));
     }
     // A part that moved on its own, such as a lifted chorus.
     let shifts: Vec<(usize, f64)> = (before.sections.iter().zip(&after.sections).enumerate())

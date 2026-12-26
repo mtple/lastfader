@@ -19,7 +19,7 @@ pub const WORDS: [(&str, &str); 18] = [
     ("forward", "more upper-mids, where voices and guitars cut through"),
     ("smoother", "takes the edge off moments that jump out, without darkening the rest"),
     ("punchier", "lifts the start of each hit"),
-    ("tighter", "more compression, for a more even sound"),
+    ("tighter", "light compression that brings loud and quiet moments closer together"),
     ("looser", "less compression"),
     ("open", "less limiting and 1 LU quieter per step, so loud moments can stand out"),
     ("wider", "more stereo width"),
@@ -83,7 +83,9 @@ pub fn apply(recipe: &mut Recipe, word: &str, steps: f64, now: Option<&Report>) 
             if c.enabled {
                 had = now.and_then(|n| n.compressor.as_ref()).map_or(0.0, |g| g.p95_db);
             } else {
-                (c.enabled, c.ratio, c.attack_ms, c.release_ms) = (true, 1.8, 30.0, 200.0);
+                // Quick enough to even out moments, slow enough to leave the start of a hit alone.
+                (c.enabled, c.ratio, c.attack_ms, c.release_ms) = (true, 1.5, 10.0, 80.0);
+                c.keep_sections = true;
             }
             r.adapt = Some(Adapt {
                 compressor_p95_reduction_db: Some((had + 1.5 * steps).min(10.0)),

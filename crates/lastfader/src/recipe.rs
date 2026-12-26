@@ -119,6 +119,11 @@ stage!(Compressor {
     release_ms: f64 = 120.0,
     makeup_db: f64 = 0.0,
     link_channels: bool = true,
+    /// Even out moments, but give every section back the level it lost, so a chorus still lifts.
+    keep_sections: bool = false,
+    /// What each section gets back. Worked out for the mix when `keep_sections` is on.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    restore: Vec<Ride> = Vec::new(),
 });
 stage!(
     /// Lifts the start of each hit. Negative values soften it.
@@ -332,7 +337,7 @@ impl Recipe {
         }
         let mut doc = toml::Value::try_from(&*self).expect("recipes always serialize");
         let table = doc[stage].as_table_mut().expect("stages are tables");
-        let old = table.get(field).cloned().ok_or_else(|| {
+        let old = table.get(field).filter(|_| field != "restore").cloned().ok_or_else(|| {
             let known: Vec<_> = table.keys().map(|k| format!("{stage}.{k}")).collect();
             Error::invalid("unknown_setting", format!("'{key}' is not a setting"))
                 .hint(format!("Available: {}", known.join(", ")))
@@ -385,7 +390,7 @@ pub fn differences(a: &Recipe, b: &Recipe) -> Vec<(String, serde_json::Value, se
         for k in keys {
             let null = serde_json::Value::Null;
             let (f, t) = (x.get(k).unwrap_or(&null), y.get(k).unwrap_or(&null));
-            if f != t {
+            if f != t && k != "restore" {
                 out.push((format!("{stage}.{k}"), f.clone(), t.clone()));
             }
         }

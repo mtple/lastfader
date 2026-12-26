@@ -966,3 +966,32 @@ fn asking_for_too_much_is_remembered_as_what_was_reached() {
     let (less, _) = fit_level(&lastfader::Native, &mix, &less).unwrap();
     assert!(less.limiter.drive_db < loud.limiter.drive_db - 0.4, "quieter has to be quieter");
 }
+
+#[test]
+fn tighter_evens_out_moments_and_keeps_the_sections_apart() {
+    use lastfader::render::{fit_level, render, resolve};
+    let mix = fixtures::song(48_000, 42);
+    let sections = Profile::new(&mix).sections();
+    let place = temp("tighter.wav");
+    let made = |word: Option<&str>| {
+        let mut r = Recipe::from_toml("schema_version = 1\n[limiter]\nenabled = true\n").unwrap();
+        r.delivery.target_lufs = Some(-16.0);
+        if let Some(w) = word {
+            apply(&mut r, w, 2.0, None).unwrap();
+        }
+        let r = resolve(&lastfader::Native, &mix, &r).unwrap().0;
+        let r = fit_level(&lastfader::Native, &mix, &r).unwrap().0;
+        let out = render(&lastfader::Native, &mix, &r, &place).unwrap();
+        (r, describe(&out.audio, &sections, &Reductions::default()).unwrap())
+    };
+    let (plain, tight) = (made(None).1, made(Some("tighter")));
+    std::fs::remove_file(&place).unwrap();
+    let found = findings(&sections, ("v1", &plain), ("v2", &tight.1));
+    let has = |kind: &str| found.iter().find(|f| f.kind == kind);
+    assert!(has("evenness").is_some_and(|f| f.change_db < 0.0), "{found:?}");
+    assert!(has("contrast").is_none() && has("section_level").is_none(), "{found:?}");
+    // What each section gets back is saved, and changing it by hand isn't offered.
+    let mut saved = Recipe::from_toml(&tight.0.to_toml()).unwrap();
+    assert_eq!(saved.compressor.restore, tight.0.compressor.restore);
+    assert!(!saved.compressor.restore.is_empty() && saved.set("compressor.restore", "1").is_err());
+}
