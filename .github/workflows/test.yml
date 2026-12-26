@@ -1,0 +1,39 @@
+name: Test
+on:
+  push:
+    branches: [main]
+    paths: ["crates/**", "Cargo.*", "install.sh", ".github/workflows/test.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo test --release --workspace --locked
+      - run: cargo build --release --locked -p lastfader-cli
+      # The same steps a musician's agent takes, with no FFmpeg around.
+      - name: Install it and master a song
+        run: |
+          tar -czf lastfader.tar.gz -C target/release lastfader
+          LASTFADER_ARCHIVE="$PWD/lastfader.tar.gz" LASTFADER_BIN="$RUNNER_TEMP/bin" sh install.sh
+          export PATH="$RUNNER_TEMP/bin:$PATH"
+          cd "$RUNNER_TEMP"
+          lastfader skill --install skills
+          test -s skills/lastfader/SKILL.md
+          lastfader fixtures --out songs
+          lastfader start songs/song.wav --out mysong --title "Test Song" --sound warmer
+          lastfader change mysong --sound tighter,louder
+          lastfader finish mysong
+          ls -l mysong/final

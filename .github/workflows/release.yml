@@ -1,0 +1,63 @@
+# Builds the downloads for a version tag such as v0.1.0, and puts them in a draft release.
+# Nobody sees the draft until someone publishes it.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo test --release --workspace --locked
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      # One file that runs on both kinds of Mac.
+      - run: |
+          for t in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --release --locked -p lastfader-cli --target "$t"
+          done
+          mkdir out
+          lipo -create -output out/lastfader target/*-apple-darwin/release/lastfader
+          codesign --force --sign - out/lastfader
+          out/lastfader --version
+          tar -czf lastfader-macos.tar.gz -C out lastfader
+          shasum -a 256 lastfader-macos.tar.gz > lastfader-macos.tar.gz.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mac
+          path: lastfader-macos.tar.gz*
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup target add x86_64-unknown-linux-musl
+      - run: |
+          cargo build --release --locked -p lastfader-cli --target x86_64-unknown-linux-musl
+          target/x86_64-unknown-linux-musl/release/lastfader --version
+          tar -czf lastfader-linux-x86_64.tar.gz -C target/x86_64-unknown-linux-musl/release lastfader
+          sha256sum lastfader-linux-x86_64.tar.gz > lastfader-linux-x86_64.tar.gz.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux
+          path: lastfader-linux-x86_64.tar.gz*
+  draft:
+    needs: [mac, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          merge-multiple: true
+      - run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "Last Fader $TAG" --generate-notes lastfader-*
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
