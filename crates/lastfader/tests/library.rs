@@ -657,7 +657,7 @@ fn looks_up_what_people_mean() {
         ("its mudy", "`clearer`"),
         ("there's too much bass", "`leaner`"),
         ("there isn't enough bass", "`heavier`"),
-        ("the vocal is too quiet", "`forward=0.5`"),
+        ("the vocal is too quiet", "`forward`"),
         ("que suene mas calido", "`warmer`"),
         ("c'est trop agressif", "`smoother`"),
         ("está muito abafado", "`brighter`"),
