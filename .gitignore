@@ -7,3 +7,4 @@
 /gentler
 /review
 *.partial-*
+__pycache__

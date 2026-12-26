@@ -153,7 +153,7 @@ cargo build --release --locked
 cargo test --release --workspace --locked
 ```
 
-See [docs/m0-notes.md](docs/m0-notes.md) for how it works, where the numbers come from and what's missing.
+See [docs/m0-notes.md](docs/m0-notes.md) for how it works, where the numbers come from and what's missing. [climb/](climb/README.md) measures whether a change really makes it better.
 
 ## License
 
