@@ -33,18 +33,22 @@ pub const WORDS: [(&str, &str); 21] = [
     ("quieter", "1 LU quieter per step"),
 ];
 
-/// Applies a word the way it was written. A tone word without a number is fitted to the song.
-/// `song` is the untouched mix.
+/// "Just a little" and "a lot", as a part of the usual move.
+const HOW_MUCH: [(&str, f64); 2] = [("little", 0.5), ("lot", 1.5)];
+
+/// Applies a word the way it was written. A tone word without a number is fitted to the song,
+/// and so is one with "=little" or "=lot". `song` is the untouched mix.
 pub fn ask(recipe: &mut Recipe, text: &str, song: &Curve, now: Option<&Report>) -> Result<()> {
     let (word, steps) = parse(text)?;
-    if text.contains('=') || !tone::fits(word) {
+    let exact = text.split_once('=').is_some_and(|(_, n)| HOW_MUCH.iter().all(|h| h.0 != n.trim()));
+    if exact || !tone::fits(word) {
         return apply(recipe, word, steps, now);
     }
-    tone::ask(recipe, word, song);
+    tone::ask(recipe, word, steps, song);
     recipe.validate()
 }
 
-/// Reads "warmer" or "warmer=2". Steps run from 0.5 to 3.
+/// Reads "warmer", "warmer=2" or "warmer=little". Steps run from 0.5 to 3.
 pub fn parse(text: &str) -> Result<(&'static str, f64)> {
     let (word, steps) = text.split_once('=').unwrap_or((text, "1"));
     let word = word.trim().to_lowercase().replace(' ', "-");
@@ -52,9 +56,13 @@ pub fn parse(text: &str) -> Result<(&'static str, f64)> {
         Error::invalid("unknown_sound", format!("'{word}' is not a sound word"))
             .hint(format!("Use: {}", WORDS.map(|w| w.0).join(", ")))
     })?;
-    let steps: f64 = steps.trim().parse().ok().filter(|s| (0.5..=3.0).contains(s)).ok_or_else(|| {
-        Error::invalid("bad_steps", format!("'{text}': use 0.5 to 3 steps, such as {word}=2"))
-    })?;
+    let steps = steps.trim();
+    let named = HOW_MUCH.iter().find(|h| h.0 == steps).map(|h| h.1);
+    let steps =
+        named.or_else(|| steps.parse().ok().filter(|s| (0.5..=3.0).contains(s))).ok_or_else(|| {
+            let hint = format!("'{text}': use little, lot, or 0.5 to 3 steps, such as {word}=2");
+            Error::invalid("bad_steps", hint)
+        })?;
     Ok((known.0, steps))
 }
 

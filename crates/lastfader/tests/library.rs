@@ -432,6 +432,10 @@ fn a_plain_tone_word_fits_the_song() {
             assert!((1.5..=3.0).contains(&size), "{word} moved {size} dB");
         }
     }
+    let size = |word: &str| one(word, &even);
+    let (whole, little, lot) = (size("less-boxy"), size("less-boxy=little"), size("less-boxy=lot"));
+    assert_eq!(whole.0, little.0, "a little goes to the same place");
+    assert!((little.1 - 0.5 * whole.1).abs() < 0.02 && (lot.1 - 1.5 * whole.1).abs() < 0.02);
 }
 
 #[test]

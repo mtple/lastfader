@@ -9,6 +9,7 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 1. Find out where the song is going: streaming, social, cd, vinyl, club or download. If they don't say, use streaming.
 2. Run `lastfader analyze mix.wav --json`. `stands_out` lists places where the song differs from itself. They're places to listen, not faults. Ask about the one or two that matter most: "The highs build up from 3:00. Is that on purpose?" `against_finished` shows how unusual the song is, which isn't the same as wrong (see [Reading the numbers](#reading-the-numbers)). `faults` is different: those are problems in the file itself, such as clipping, a gap or an upside-down side, and mastering can't fix them. It's usually empty. If it isn't, bring it up first, with the times, and offer to wait for a new export. It can be wrong, so ask them to check. A lossy copy is milder: ask once if there's a WAV, and carry on if there isn't. Then look at `starting_point`.
    - **Likely mastered:** ask if this is the sound they want. If so, use `--starting-point mastered`, which leaves the sound alone. A version without the limiter is better to work from, with their master added as `--my-master`. Ask if they have one. If there's `advice`, the file is already denser than nine in ten records, so ask before anything else.
+   - **Possibly mastered:** ask in one line whether it's been through a limiter. If they don't know, treat it as a mix.
    - **Not mastered:** the readings can't tell a rough mix from a finished one. Go by what they've said. For a rough mix, use `--starting-point rough` and also mention what would be better fixed in the mix.
 3. Start the song:
 
@@ -67,7 +68,7 @@ If they also have a master, or an earlier version of the mix, compare them:
 
 warmer, brighter, airier, darker, fuller, heavier, leaner, clearer, forward, less-harsh, less-boxy, less-nasal, smoother, punchier, tighter, looser, open, wider, narrower, louder, quieter
 
-**Tone words**, from warmer to less-nasal, work best without a number. Last Fader then reads the song and decides how far to go and where, usually about 2.5 dB and never more than 3 at first. Use the same word again to go further, a bit less each time. The opposite word, such as darker after brighter, takes back half of the last move. Each complaint gets its own filter, listed in `tone_moves`, so one doesn't undo another. To set one yourself, use `--set eq.less-boxy=-1.5`.
+**Tone words**, from warmer to less-nasal, work best without a number. Last Fader then reads the song and decides how far to go and where, usually about 2.5 dB and never more than 3 at first. If they say "just a little" or "a bit", ask for `less-boxy=little`, which goes half as far. For "way too much", `=lot` goes half as far again. Use the same word again to go further, a bit less each time. The opposite word, such as darker after brighter, takes back half of the last move. Each complaint gets its own filter, listed in `tone_moves`, so one doesn't undo another. To set one yourself, use `--set eq.less-boxy=-1.5`.
 
 With a number, a tone word is a fixed step of about 1 dB: `warmer=0.5` for a touch. **The other words** are small steps too, so `punchier=2` does more. For anything else, use `--set`, such as `--set compressor.attack_ms=40`.
 
@@ -84,7 +85,7 @@ The most common cases:
 - **It should be loud and still smooth:** `tighter` before `louder`. The limiter keeps every small jump in level, so it won't even the song out by itself.
 - **It's muddy:** `clearer`.
 - **It's harsh:** all the time, `less-harsh`. Only at moments, `smoother`, which turns down what jumps out and leaves the rest alone. The spikes reading rarely shows which it is, so ask if you can't tell. If the limiter can be heard, `open` first.
-- **It's boxy or honky:** `less-boxy` for a cardboard sound, `less-nasal` for a pinched voice or guitar.
+- **It's boxy or honky:** `less-boxy` for a cardboard sound, `less-nasal` for a pinched voice or guitar. If they say both, go by the image they use, such as the cardboard box.
 
 ## Reading the numbers
 
@@ -136,7 +137,7 @@ This makes one file for each destination and checks it. Pass on every warning in
 - **Different from the version they chose:** each destination sets its own level, so a file can be louder or denser than what they heard. The notes say by how much and whether the limiter can be heard. Tell them, and offer `--no-louder` to keep the level they chose.
 - **Long silence at the end:** offer `--trim-silence`.
 - **Stopped short of its loudness target:** that was to protect the sound. `louder` is there if they want it.
-- **Turned down:** either Spotify's advice for loud songs or a lossy copy that was clipping. Only the level changed, not the sound.
+- **Turned down:** either Spotify's advice for loud songs or a lossy copy that was clipping. The streaming file is often about 1 dB quieter than the version they chose. Only the level changed, not the sound.
 - **Lossy copies weren't checked:** that needs FFmpeg. Everything else works without it.
 - **Peaks:** the ceiling is a safe choice, not a law. If they want their peaks somewhere else, use `--ceiling -0.5`, up to 0. Lossy copies may then clip, and you'll get a note saying so.
 - **Vinyl:** ask how long the longest side will be and add `--side-minutes 18`. If the bass cancels between the sides, you'll get the times. Fixing it in the mix is better than centering it.

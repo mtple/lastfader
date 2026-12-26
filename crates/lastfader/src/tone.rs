@@ -171,8 +171,8 @@ fn earlier<'a>(eq: &'a mut Eq, m: &Move) -> Option<&'a mut Band> {
     eq.bands.get_mut(i)
 }
 
-/// Applies a plain tone word. `song` is the untouched mix.
-pub fn ask(recipe: &mut Recipe, word: &str, song: &Curve) {
+/// Applies a plain tone word. `part` is how much of the usual move, and `song` is the untouched mix.
+pub fn ask(recipe: &mut Recipe, word: &str, part: f64, song: &Curve) {
     let eq = &mut recipe.eq;
     eq.enabled = true;
     let now = song.after(eq);
@@ -183,12 +183,12 @@ pub fn ask(recipe: &mut Recipe, word: &str, song: &Curve) {
                 continue;
             }
             let last = b.last_move_db.unwrap_or(FIRST_DB * m.way);
-            let part = if last * m.way > 0.0 { AGAIN } else { BACK };
-            let step = round(last.abs() * part * m.way.signum());
+            let share = if last * m.way > 0.0 { AGAIN } else { BACK };
+            let step = round(last.abs() * share * part * m.way.signum());
             (b.gain_db, b.last_move_db) = (round(b.gain_db + step), Some(step));
         } else {
             let (size, hz) = now.fit(m);
-            let gain_db = round(size * m.way);
+            let gain_db = round(size * part * m.way);
             eq.bands.push(Band { last_move_db: Some(gain_db), ..band(m, hz.round(), gain_db) });
         }
     }
