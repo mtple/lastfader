@@ -392,15 +392,15 @@ mod with_effects {
         assert!(real.iter().all(|r| *r > -0.01) && real.iter().any(|r| *r < 0.01), "{real:?}");
 
         // Starting over from the mix drops what earlier versions did.
-        let big = ["--set", "eq.low_mid_gain_db=-4"];
+        let big = ["--set", "eq.low_mid_gain_db=-6"];
         let v4 = ok(d, &["change", "nd", "--from", "original", "--sound", "brighter=1", big[0], big[1]]);
         assert_eq!(v4["version"]["from"], "original");
         let recipe = std::fs::read_to_string(d.join("nd/v4/recipes/0001.toml")).unwrap();
         let recipe: toml::Value = toml::from_str(&recipe).unwrap();
         assert_eq!(recipe["punch"]["enabled"].as_bool(), Some(false));
         assert_eq!(recipe["eq"]["high_shelf_gain_db"].as_float(), Some(0.8));
-        assert!(texts(&v4["warnings"]).contains("cuts the low-mids by up to 4"), "{}", v4["warnings"]);
-        assert!(!texts(&v2["warnings"]).contains("better made in the mix"), "{}", v2["warnings"]);
+        assert!(texts(&v4["warnings"]).contains("The EQ now cuts the "), "{}", v4["warnings"]);
+        assert!(!texts(&v2["warnings"]).contains("The EQ now"), "{}", v2["warnings"]);
 
         // Versions work with the blind test too.
         let c = ok(d, &["compare", "nd/v1", "nd/v3", "--blind", "--duration", "5", "--out", "nd/blind-1"]);
@@ -586,6 +586,72 @@ mod with_effects {
         ok(d, &["start", "Night Drive.wav", "--out", "s", "--my-master", "silence.wav"]);
         let (_, v) = run(d, &["start", "Night Drive.wav", "--out", "m", "--my-master", "music.wav"]);
         assert_eq!(v["error"]["code"], "different_length");
+    }
+
+    #[test]
+    fn another_agent_can_see_exact_settings_and_old_folders_still_open() {
+        let t = song(48_000);
+        let d = t.path();
+        let mut mix = read_wav(&d.join("Night Drive.wav")).unwrap().0;
+        mix = mix.slice(0, 12 * 48_000);
+        write_wav(&d.join("clip.wav"), &mix, Format::Pcm24, 1).unwrap();
+        let v = ok(d, &["analyze", "clip.wav"]);
+        let rows = v["against_finished"]["rows"].as_array().unwrap();
+        assert!(rows.iter().any(|r| r["reading"] == "boxy range" && r["span_db"][0].is_number()), "{v}");
+        ok(d, &["start", "clip.wav", "--out", "s", "--sound", "warmer"]);
+
+        // One correction with three settings is one idea, and a small move needs no warning.
+        let bell = ["eq.bell_hz=1000", "eq.bell_q=1.2", "eq.bell_gain_db=-2"];
+        let set = ["change", "s", "--set", bell[0], "--set", bell[1], "--set", bell[2], "--sound", "heavier"];
+        let v2 = ok(d, &set);
+        let notes = texts(&v2["warnings"]);
+        assert!(!notes.contains("This changes") && !notes.contains("The EQ now"), "{notes}");
+        assert!(v2["against_finished"]["rows"][0]["original_db"].is_number(), "{v2}");
+        // Four are too many to tell apart.
+        let four = ["change", "s", "--from", "v1", "--sound", "wider,punchier,brighter", "--set", bell[2]];
+        let notes = texts(&ok(d, &four)["warnings"]);
+        assert!(notes.contains("4 things: wider, punchier, brighter and eq bell"), "{notes}");
+        // A move this big is mentioned once, not on every version after it.
+        let v4 = ok(d, &["change", "s", "--from", "v1", "--set", "eq.high_shelf_gain_db=6"]);
+        assert!(texts(&v4["warnings"]).contains("The EQ now lifts the air"), "{}", v4["warnings"]);
+        let v5 = ok(d, &["change", "s", "--from", "v4", "--sound", "wider"]);
+        assert!(!texts(&v5["warnings"]).contains("The EQ now"), "{}", v5["warnings"]);
+
+        let set_in = |v: &Value, i: usize| v["versions"][i]["set"].to_string();
+        let s = ok(d, &["status", "s"]);
+        assert!(set_in(&s, 1).contains("eq.bell_gain_db=-2") && set_in(&s, 4) == "[]", "{s}");
+
+        // A folder from before these readings and settings were saved.
+        let edit = |file: &str, change: &dyn Fn(&mut Value)| {
+            let path = d.join("s").join(file);
+            let mut v: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+            change(&mut v);
+            std::fs::write(&path, v.to_string()).unwrap();
+        };
+        edit("song.json", &|v| {
+            for version in v["versions"].as_array_mut().unwrap() {
+                version.as_object_mut().unwrap().remove("set");
+            }
+        });
+        let forget = |part: &mut Value| {
+            for key in ["ranges_db", "usual_ranges_db"] {
+                part.as_object_mut().unwrap().remove(key).expect("saved now");
+            }
+        };
+        for n in 1..=5 {
+            edit(&format!("v{n}/heard.json"), &|v| {
+                for which in ["original", "this"] {
+                    v[which].as_object_mut().unwrap().remove("typical").expect("saved now");
+                    v[which]["sections"].as_array_mut().unwrap().iter_mut().for_each(forget);
+                    forget(&mut v[which]["overall"]);
+                }
+            });
+        }
+        let s = ok(d, &["status", "s"]);
+        assert!(set_in(&s, 1).contains("eq.bell_gain_db=-2"), "read from the recipes: {s}");
+        let v6 = ok(d, &["change", "s", "--from", "v2", "--sound", "darker=2"]);
+        assert!(texts(&v6["findings"]["since_previous"]).contains("highs are down"), "{}", v6["findings"]);
+        ok(d, &["finish", "s", "--for", "cd"]);
     }
 
     #[test]

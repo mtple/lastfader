@@ -1,6 +1,7 @@
 //! Which way a sentence points. "It's dark" and "make it darker" share a word and want opposite
 //! moves, so every sound word here has two meanings: too much of it, and too little.
-use crate::describe::{Reading, AVERAGE_HIT_DB, BANDS, ORDINARY_DB};
+use crate::describe::Description;
+use crate::finished::against_finished;
 use crate::words::{same, typos, words};
 use serde::Serialize;
 
@@ -382,36 +383,48 @@ pub struct Reads {
     pub text: String,
 }
 
-/// Where a problem would show in the tone: which band, and whether it's too strong or too weak.
-const BAND: [(Problem, usize, f64); 9] = [
-    ("dull", 4, -1.0),
-    ("bright", 4, 1.0),
-    ("harsh", 3, 1.0),
-    ("buried", 3, -1.0),
-    ("nasal", 2, 1.0),
-    ("hollow", 2, -1.0),
-    ("muddy", 1, 1.0),
-    ("boomy", 0, 1.0),
-    ("light", 0, -1.0),
+/// Which reading would show a problem, and whether it would be high or low.
+const SHOWS: [(Problem, &str, bool); 15] = [
+    ("dull", "sizzle", false),
+    ("bright", "sizzle", true),
+    ("harsh", "bite", true),
+    ("buried", "bite", false),
+    ("nasal", "nasal range", true),
+    ("hollow", "boxy range", false),
+    ("muddy", "body", true),
+    ("thin", "body", false),
+    ("boomy", "low end", true),
+    ("light", "low end", false),
+    ("spiky", "spikes", true),
+    ("uneven", "swing", true),
+    ("squashed", "peaks", false),
+    ("wide", "width", true),
+    ("narrow", "width", false),
 ];
 
 /// Holds one song up against a problem. Songs differ from each other more than most problems change
-/// them, so this only speaks when a band is outside the ordinary, and it never overrules the words.
-pub fn reads(problem: Problem, song: &Reading) -> Reads {
-    let Some((_, band, side)) = BAND.iter().find(|b| b.0 == problem) else {
+/// them, so this only speaks when a reading is unusual, and it never overrules the words.
+pub fn reads(problem: Problem, song: &Description) -> Reads {
+    let shows = SHOWS.iter().find(|s| s.0 == problem);
+    let rows = against_finished(song);
+    let Some((row, high)) = shows.and_then(|s| Some((rows.iter().find(|r| r.reading == s.1)?, s.2))) else {
         let text = "No reading here tells this apart from an ordinary song.".into();
         return Reads { problem, verdict: "can't tell", text };
     };
-    let off = song.tone_db[*band] - AVERAGE_HIT_DB[*band];
-    let verdict = match off * side {
-        d if d >= ORDINARY_DB[*band] => "backs it up",
-        d if d <= -ORDINARY_DB[*band] => "points the other way",
-        _ => "can't tell",
+    let verdict = match row.how_unusual {
+        "usual" => "can't tell",
+        _ if (row.this_db > 0.0) == high => "backs it up",
+        _ => "points the other way",
     };
-    let (name, much) = (BANDS[*band], off.abs());
-    let verb = if name.ends_with('s') { "are" } else { "is" };
-    let than = if off > 0.0 { "stronger" } else { "weaker" };
-    let usual = if verdict == "can't tell" { ", which is ordinary" } else { "" };
-    let text = format!("The {name} {verb} {much:.1} dB {than} than on the average number-one hit{usual}.");
+    let than = if row.this_db > 0.0 { "above" } else { "below" };
+    let how = match row.how_unusual {
+        "usual" => "which is ordinary".into(),
+        rare => format!("and {rare} go that far"),
+    };
+    let text = format!(
+        "The {} reading is {:.1} dB {than} the middle of finished songs, {how}.",
+        row.reading,
+        row.this_db.abs()
+    );
     Reads { problem, verdict, text }
 }

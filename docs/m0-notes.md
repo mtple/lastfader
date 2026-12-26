@@ -22,7 +22,7 @@ None of these have been tuned on real music.
 - How far something has to jump out before `smoother` touches it, in `tame.rs`
 - Loudness for CD, club and download
 - When a change is big enough to mention, in `describe.rs`
-- When an EQ move is big enough to belong in the mix, in `sound.rs`
+- When an EQ move is big enough to mention, in `song.rs`
 - The first moves in `phrases.toml`, and how close a phrase has to be to count
 - The warnings for vinyl, mono and phone speakers
 - What counts as a fault, in `faults.rs`
@@ -43,15 +43,31 @@ The handoff and the later plan disagreed in places. This build follows the later
 
 ## What stands out in one mix
 
-`stands_out` judges a song only against itself: its loudest part, tone that builds up or thins out in places, upper-mid spikes, a few peaks far above the rest, a lean to one side, and what's lost in mono. The limits for mentioning something are guesses, checked by reading the output for ten mixes.
+`stands_out` judges a song only against itself: its loudest part, tone that builds up or thins out in places, upper-mid spikes, a few peaks far above the rest, a lean to one side, and what's lost in mono. The limits for mentioning something are guesses, checked by reading the output for ten mixes. Two of them now come from [65 finished songs](#next-to-finished-songs): a lean to one side is mentioned from 1.5 dB, which one song in ten has, and mono from 1.7 dB lost, which fewer than one in twenty have. They used to fire on a quarter and a third of those songs.
 
-## Tone against hit records
+Tone in one place is read in the seven ranges below. On three whole finished songs, sections differ from the rest of the song by 3 dB or more in up to 22 places, so only the three biggest are shown.
 
-`against_hits` compares a song with the average of 772 US and UK number ones from the 1950s to about 2010, from [Pestana and others, 2013](https://joshreiss.github.io/documents/2013/Pestana%20Ma%20Reiss%20-%20AES135.pdf). The paper only shows the curve as a picture, so the points were traced, with about 1 dB of reading error, then converted to Last Fader's five bands. Noise shaped like the curve reads within 0.1 dB of the converted numbers.
+## Next to finished songs
 
-It's a place to start, not a target. The paper gives no spread between songs, so the limits for mentioning a difference come from how far genres and decades differ. The paper's own figures disagree by about 2 dB below 120 Hz. In the same study, hits around 1970 were clearly darker than the average, and hits after 1980 a little brighter.
+`against_finished` puts a song beside 65 finished songs in 13 genres, five from each. The songs are the undamaged ones in the [Perceived Music Quality Dataset](https://github.com/carlthome/pmqd), which has three clips of about 4 seconds from each. Last Fader measured them itself, so the numbers compare.
 
-Measuring a few hundred legally owned tracks with Last Fader itself would give real ranges.
+**The ranges.** Five bands couldn't tell body from boxy, or nasal from piercing. The seven ranges follow where books and engineers in `facts/` put the words: muddy around 200 to 350 Hz, boxy at 300 to 600, honky from 550 Hz to 1 kHz, harsh at 2 to 4 kHz, S sounds at 5 to 10. The sources overlap, so an edge can be off by a third of an octave. The other four are width, spikes, swing and peaks over loudness. Punch and bass width are left out, because they mostly move with spikes and width.
+
+**How sure the numbers are.** Reshuffling the songs moves the middle by 0.3 to 0.8 dB, and by 1.2 dB above 10 kHz. The edges of the span move by 0.2 to 1 dB, except the low edge of the top three ranges, which moves by 2 to 3. So the output only says "usual", "1 in 6" or "1 in 20". On 12 other finished songs, 73% of the readings were inside a span that should hold 68%. The five older bands agree with the average of 772 number ones, from [Pestana and others, 2013](https://joshreiss.github.io/documents/2013/Pestana%20Ma%20Reiss%20-%20AES135.pdf), within 1.7 dB.
+
+**What it can't do.** Two songs in three are within 2 to 4 dB of the middle below 5 kHz, and within 6 to 9 dB above that. Most complaints are about 2 to 4 dB, so they fit inside the normal spread. We spoiled 12 finished songs in 12 ways, 1.2 to 7 dB each:
+
+| | New table | Before |
+|---|---|---|
+| The most unusual reading was the real problem | 12% | 10% |
+| The right reading stood out, in the right direction | 33% | 16% |
+| Reading only the numbers, Claude named the problem out of 13, 40 files each | 8 | 3 |
+
+The same readings stand out on 16% of the undamaged songs, so 33% is twice the usual rate. Guessing gets about 8% in the first row and 3 of 40 in the last, and the gap between 8 and 3 can be luck. Even a model that knew exactly how each song was spoiled named the right one of eight only 23% of the time from average tone. So the musician's words come first, and the output says so.
+
+What we tried that wasn't better: judging a range against its neighbours or against what the other ranges predict, comparing with songs in the same genre (four songs each is too few), and naming the frequency that stands out most.
+
+`AVERAGE_HIT_DB` stays, because the size of the tone words was checked with it.
 
 ## Loudness on social media
 
@@ -81,7 +97,7 @@ The table is what a word with a number does, such as `brighter=1`. Without a num
 
 ## Fitting a tone word to the song
 
-- **Size:** about 2.5 dB at first, never less than 1.5 or more than 3. That comes from spoiling finished songs by 1.2 to 7 dB in one range and seeing which size repairs the most: always 1 dB repaired 29%, 2 dB 48%, 2.5 dB 52% and 3 dB 51%. In a trial run with five songs, the accepted moves were about 2 to 3.3 dB. 3 dB is also where the engineers below stop.
+- **Size:** about 2.5 dB at first, never less than 1.5 or more than 3. That comes from spoiling finished songs by 1.2 to 7 dB in one range and seeing which size repairs the most: always 1 dB repaired 29%, 2 dB 48%, 2.5 dB 52% and 3 dB 51%. In a trial with five songs and a scripted musician, the accepted moves were about 2 to 3.3 dB. 3 dB is also where the engineers below stop.
 - **What the song adds:** its average tone is compared with its own neighbouring ranges and with the usual slope of 65 finished songs. A bump where the word cuts means a bigger cut, placed closer to the bump. This adds only about 2 points, because finished songs differ from each other nearly as much as rough ones do. A full statistical model of those songs did no better, and neither did loud against quiet moments or how much each range moves.
 - **Asking again** goes 0.7 as far as the last time, on the same filter: about 2.5, 4.3 and 5.5 dB in total after one, two and three requests. **The opposite word** takes back half of the last move.
 - **Each word gets its own filter,** in `eq.bands`, so one complaint doesn't undo another. The recipe holds the frequency and size, not the word's meaning, so a saved song keeps its sound if the rule changes.
@@ -89,11 +105,15 @@ The table is what a word with a number does, such as `brighter=1`. Without a num
 
 Nobody has judged these moves by ear yet.
 
-## When an EQ move is too big
+## When a change is worth a note
 
-Every version starts from the original mix, so its EQ is the whole change. A note appears when any band moves by more than 3 dB, or when two bands end up 4 dB or more apart. It never stops anything.
+**A big EQ move.** Every version starts from the original mix, so its EQ is the whole change. A note appears when any part of the curve is more than 4 dB from its own middle, once, and again only if it grows by another 1 dB. It never stops anything.
 
-Bob Ludwig [calls 3 dB a lot](https://glidemagazine.com/142887/interview-bob-ludwig-master/), Brian Lucey [rarely goes past it](https://www.puremix.com/blog/brian-lucey-limiting-and-saturation), and Jesse Skeens and Mark Mynett [send bigger problems back to the mix](https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf). In 21 published figures from new masters, the middle one was 1.3 dB. The 4 dB is our guess.
+- Bob Ludwig [calls 3 dB a lot](https://glidemagazine.com/142887/interview-bob-ludwig-master/), Brian Lucey [rarely goes past it](https://www.puremix.com/blog/brian-lucey-limiting-and-saturation), and Jesse Skeens and Mark Mynett [send bigger problems back to the mix](https://www.routledge.com/rsc/downloads/The_Art_of_Mastering_in_Music_-_Final.pdf). In 21 published figures from new masters, the middle one was 1.3 dB.
+- Stuart Hawkes [added 3 dB and 1 dB near 10 kHz](https://www.musicradar.com/how-to/watch-a-track-being-mastered-by-a-pro-from-start-to-finish) to a dull mix. It's the biggest we've found, so the note starts there.
+- It used to start at 3 dB and say the move was better made in the mix. In a trial with five songs and a scripted musician it fired on two, both on moves that were asked for and kept. The sources say that 3 dB is a lot. They don't say it's wrong when it was asked for.
+
+**A lot of changes at once.** The note counts ideas: each sound word is one, and so is each effect or EQ band, however many of its settings move. It fires at four. It used to count settings, so one dip with a frequency, a width and a gain counted as three. In the same trial, versions with up to three ideas all went well. That's five songs, so four is still our guess.
 
 ## Styles and years
 
@@ -141,7 +161,11 @@ On 195 sentences built from words in forum threads, articles and studies, and ke
 | Offset | At least 1% of full scale, steady from start to end |
 | Lossy copy | A drop of 30 dB or more within about 600 Hz, somewhere from 16 to 19 kHz |
 
-On four synthetic songs in 106 versions, it reported only files that really were clipped. It was also quiet on dark, very wide, sparse and hard-limited signals. It hasn't been tried on real songs yet. It misses mild clipping, clicks under bright drums, a side that's missing from the very start, MP3 at 320 and some AAC.
+**On real songs:** lossy copy was right on all seven files it named, which stop dead at 15 to 16 kHz by 34 to 61 dB. It missed two from the same source, with softer walls of 27 and 28 dB, and named none of 65 other finished songs. It's worded as something to ask about, since a lossy copy can still be mastered.
+
+**Endings** aren't faults, but get a note when the last moment is less than 30 dB under the song's loudness. The old limit was -60 dB for every song, and it fired on a real fade that ended 33 dB under. When the last moment is within 15 dB, the music is still playing, which is normal for a clip, and the note says so.
+
+On four synthetic songs in 106 versions, it reported only files that really were clipped. It was also quiet on dark, very wide, sparse and hard-limited signals. It misses mild clipping, clicks under bright drums, a side that's missing from the very start, MP3 at 320 and some AAC.
 
 ## Checks in `finish`
 

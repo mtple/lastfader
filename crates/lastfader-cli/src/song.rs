@@ -2,13 +2,15 @@
 //! Every version is a normal run folder, so compare and reveal work on them too.
 use crate::compare::page_html;
 use crate::session::{self, Run, Staging};
-use crate::takes::{against_style, open_mix, save_run, save_take, source_warnings, unit, Job, Mix};
+use crate::takes::{
+    against_style, brief, finished_table, open_mix, save_run, save_take, source_warnings, unit, Job, Mix,
+};
 use crate::{backend, ChangeArgs, FinishArgs, ListenArgs, Outcome, StartArgs, StartingPoint};
 use base64::Engine;
 use lastfader::audio::{encode_wav, file_sha256};
 use lastfader::describe::{
-    clock, describe, findings, list, starting_point, starting_point_in, Description, Profile, Reading,
-    Reductions, Section, BANDS,
+    clock, describe, findings, list, percentile, starting_point, starting_point_in, Description, Profile,
+    Reading, Reductions, Section, RANGES,
 };
 use lastfader::destination::{self, playback_change, Codec, Destination, PLAYBACK_LUFS};
 use lastfader::dsp::{folded_to_mono, high_passed};
@@ -16,7 +18,7 @@ use lastfader::faults::faults;
 use lastfader::meter::{loudest_passage, loudness};
 use lastfader::mono::lost_in_mono;
 use lastfader::preview::{match_passage, FORMAT};
-use lastfader::recipe::differences;
+use lastfader::recipe::{differences, Eq};
 use lastfader::relate::{ending, relate, Relation};
 use lastfader::render::{fit_level, format_name, prepare, render, render_until, resolve, Rendered};
 use lastfader::styles::{self, Style, ABOUT};
@@ -65,6 +67,9 @@ struct Version {
     said: Option<String>,
     meant: Option<String>,
     sound: Vec<String>,
+    /// Exact settings, from `--set`. Folders from before this was saved don't have it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    set: Option<Vec<String>>,
     /// The parts of the song it changed. Empty means all of it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     at: Vec<String>,
@@ -198,7 +203,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         versions: vec![],
         finished: vec![],
     };
-    let mut warnings = source_warnings(&mix.audio, &format);
+    let mut warnings = source_warnings(&mix.audio, &format, mix.source.measured.integrated_lufs);
     if let Some((p, r)) = a.my_master.as_ref().zip(song.my_master_relation.as_ref()) {
         warnings.extend(master_notes(p, r)?);
     }
@@ -216,7 +221,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         );
     }
     let recipe = from_original(&a.sound, &Curve::read(&mix.audio), &dests[0], &song)?;
-    let say = Say { from: "original", said: &a.said, meant: &a.meant, sound: &a.sound, at: &[] };
+    let say = Say { from: "original", said: &a.said, meant: &a.meant, sound: &a.sound, set: &[], at: &[] };
     let made = make_version(&*b, st.path(), &mut song, &mix, &original, recipe, say)?;
     let mut body = report(&song, &made, None, &original, warnings);
     body["faults"] = json!(faults);
@@ -307,6 +312,7 @@ struct Say<'a> {
     said: &'a Option<String>,
     meant: &'a Option<String>,
     sound: &'a [String],
+    set: &'a [String],
     at: &'a [String],
 }
 
@@ -353,6 +359,7 @@ fn make_version(
             said: say.said.clone(),
             meant: say.meant.clone(),
             sound: say.sound.to_vec(),
+            set: Some(say.set.to_vec()),
             at: say.at.to_vec(),
             created_unix: session::now(),
         },
@@ -409,7 +416,7 @@ fn report(
     mut warnings: Vec<String>,
 ) -> Value {
     warnings.extend(made.warnings.iter().cloned());
-    warnings.extend(sound::big_move(&made.recipe.eq));
+    warnings.extend(big_move(before.map(|b| &b.recipe.eq), &made.recipe.eq));
     let name = &made.version.name;
     let rows: Vec<Value> = song
         .sections
@@ -418,13 +425,18 @@ fn report(
         .map(|(i, s)| {
             json!({
                 "section": s,
-                "original": original.sections[i],
-                "my_master": song.my_master_heard.as_ref().map(|m| &m.sections[i]),
-                "previous": before.map(|b| &b.heard.sections[i]),
-                "this": made.heard.sections[i],
+                "original": brief(&original.sections[i], &original.overall),
+                "my_master": song.my_master_heard.as_ref().map(|m| brief(&m.sections[i], &m.overall)),
+                "previous": before.map(|b| brief(&b.heard.sections[i], &b.heard.overall)),
+                "this": brief(&made.heard.sections[i], &made.heard.overall),
             })
         })
         .collect();
+    let mut beside = vec![("original", original)];
+    beside.extend(song.my_master_heard.as_ref().map(|m| ("my_master", m)));
+    let reference =
+        song.reference.clone().map(|overall| Description { overall, typical: None, sections: vec![] });
+    beside.extend(reference.as_ref().map(|r| ("reference", r)));
     let changes: Vec<Value> = before.map_or(vec![], |b| {
         differences(&b.recipe, &made.recipe)
             .into_iter()
@@ -452,9 +464,12 @@ fn report(
             }),
         },
         "against_style": in_style(song).map(|s| against_style(&s, &made.heard.overall)),
+        "against_finished": finished_table(&made.heard, &beside),
         "readings": rows,
-        "tone_order": BANDS,
-        "reference": song.reference,
+        "tone_order": RANGES.map(|r| r.0),
+        "reference": song.reference.as_ref().map(|r| {
+            json!({"loudness_lufs": r.loudness_lufs, "peaks_over_loudness_db": r.peaks_over_loudness_db})
+        }),
         "my_master_relation": song.my_master_relation,
         "page": "listen.html",
         "artifacts": {
@@ -476,6 +491,58 @@ fn in_style(song: &Song) -> Option<Style> {
     song.style.as_deref().and_then(|s| styles::find(s).ok())
 }
 
+/// The biggest tone move we've found on a published master: Stuart Hawkes put 3 dB and 1 dB near
+/// 10 kHz on a dull mix. Bob Ludwig already calls 3 dB a lot.
+const BIGGEST_MOVE_DB: f64 = 4.0;
+
+/// Speaks up when the EQ first goes past what's been done on finished masters. Every version
+/// starts from the original mix, so the recipe's EQ is the whole change.
+fn big_move(before: Option<&Eq>, now: &Eq) -> Option<String> {
+    let furthest = |eq: &Eq| -> (f64, f64) {
+        let at = |i: i32| 30.0 * 2f64.powf(i as f64 / 8.0);
+        let curve: Vec<(f64, f64)> = (0..=72).map(|i| (at(i), sound::eq_gain_db(eq, at(i)))).collect();
+        // A lift everywhere is only level, so measure from the middle of the curve.
+        let middle = percentile(&curve.iter().map(|c| c.1).collect::<Vec<_>>(), 0.5);
+        let from_middle = curve.into_iter().map(|(hz, db)| (hz, db - middle));
+        from_middle.max_by(|a, b| a.1.abs().total_cmp(&b.1.abs())).unwrap_or_default()
+    };
+    let (hz, most) = furthest(now);
+    let was = before.map_or(0.0, |e| furthest(e).1.abs()).max(BIGGEST_MOVE_DB);
+    // Once is enough, unless it keeps growing.
+    if most.abs() <= was + if was > BIGGEST_MOVE_DB { 1.0 } else { 0.05 } {
+        return None;
+    }
+    let place = RANGES.iter().find(|r| hz < r.2).map_or("air", |r| r.0);
+    let way = if most > 0.0 { "lifts" } else { "cuts" };
+    Some(format!(
+        "The EQ now {way} the {place} by up to {:.1} dB from the original mix. The biggest move we've found on a published master is about 4. If they like it, keep it. If they can still open the mix, look for one instrument that needs it instead.",
+        most.abs()
+    ))
+}
+
+/// The separate ideas in a change. Each sound word is one, and so is each effect or EQ band,
+/// however many of its settings moved.
+fn ideas(words: &[(&'static str, f64)], set: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = words.iter().map(|w| w.0.to_string()).collect();
+    for s in set {
+        let key = s.split('=').next().unwrap_or(s).trim();
+        let name = match key.split_once('.') {
+            Some(("eq", "enabled")) => continue,
+            Some(("eq", part)) => {
+                let band =
+                    ["low_shelf", "low_mid", "bell", "high_shelf"].iter().find(|b| part.starts_with(**b));
+                format!("eq {}", band.unwrap_or(&part)).replace('_', " ")
+            }
+            Some((effect, _)) => effect.into(),
+            None => key.into(),
+        };
+        if !out.contains(&name) {
+            out.push(name);
+        }
+    }
+    out
+}
+
 fn done(dir: &Path, mut body: Value, made: &Made) -> Outcome {
     let mut text = format!("{} ({})\n", made.version.name, unit(made.loudness, "LUFS"));
     if made.limiter["verdict"].as_str().is_some_and(|v| v != "hidden") {
@@ -487,7 +554,7 @@ fn done(dir: &Path, mut body: Value, made: &Made) -> Outcome {
         text.push_str(&format!("  {}\n", f["text"].as_str().unwrap_or("")));
     }
     for f in body["faults"].as_array().into_iter().flatten() {
-        text.push_str(&format!("Fault: {}\n", f["text"].as_str().unwrap_or("")));
+        text.push_str(&format!("Check the file: {}\n", f["text"].as_str().unwrap_or("")));
     }
     let style = &body["against_style"];
     if let Some(name) = style["style"].as_str() {
@@ -563,12 +630,15 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     let base = if afresh { song.version(None)?.name.clone() } else { from.clone() };
     let heard: Heard = session::read_json(&a.song.join(base).join("heard.json"))?;
     let mut warnings = Vec::new();
-    if words.len() + a.set.len() > 3 {
-        warnings.push(
-            "That's a lot of changes at once. If they don't like it, it'll be hard to tell why.".to_string(),
-        );
+    let ideas = ideas(&words, &a.set);
+    if ideas.len() > 3 {
+        warnings.push(format!(
+            "This changes {} things: {}. If they only like part of it, nobody will know which. Two smaller versions from {from} would show it.",
+            ideas.len(),
+            list(ideas.iter().cloned())
+        ));
     }
-    let say = Say { from: &from, said: &a.said, meant: &a.meant, sound: &a.sound, at: &a.at };
+    let say = Say { from: &from, said: &a.said, meant: &a.meant, sound: &a.sound, set: &a.set, at: &a.at };
     let made = make_version(&*b, &a.song, &mut song, &mix, &heard.original, recipe, say)?;
     let before = (!afresh).then_some(Before { name: from, recipe: old, heard: heard.this });
     let body = report(&song, &made, before.as_ref(), &heard.original, warnings);
@@ -609,13 +679,28 @@ fn part(text: &str, sections: &[Section]) -> Result<(f64, f64)> {
 }
 
 /// Whole-song readings of the newest version in a song folder, or of one audio file.
-pub fn overall(path: &Path) -> Result<Reading> {
+pub fn readings(path: &Path) -> Result<Description> {
     if path.is_dir() {
         let song = load(path)?;
         let heard: Heard = session::read_json(&path.join(&song.version(None)?.name).join("heard.json"))?;
-        return Ok(heard.this.overall);
+        return Ok(heard.this);
     }
-    Ok(describe(&read_wav(path)?.0, &[], &Reductions::default())?.overall)
+    describe(&read_wav(path)?.0, &[], &Reductions::default())
+}
+
+/// Older folders didn't save what `--set` changed. Their recipes still show it, along with
+/// whatever the sound words set.
+fn with_settings(dir: &Path, v: &Version) -> Version {
+    let mut v = v.clone();
+    if v.set.is_none() {
+        let recipes = version_recipe(dir, &v.from).and_then(|a| Ok((a.1, version_recipe(dir, &v.name)?.1)));
+        v.set = recipes.ok().map(|(a, b)| {
+            // The drive follows from the loudness, so nobody set it.
+            let set = differences(&a, &b).into_iter().filter(|d| d.0 != "limiter.drive_db");
+            set.map(|(key, _, to)| format!("{key}={to}")).collect()
+        });
+    }
+    v
 }
 
 pub fn status(dir: &Path) -> Result<Outcome> {
@@ -629,11 +714,13 @@ pub fn status(dir: &Path) -> Result<Outcome> {
         .collect();
     let found = song.source.path.is_file();
     let against = findings(&song.sections, ("the original", &heard.original), (&newest.name, &heard.this));
+    let versions: Vec<Version> = song.versions.iter().map(|v| with_settings(dir, v)).collect();
     let mut text = format!("{} for {}\n", song.title, song.destinations.join(", "));
-    for v in &song.versions {
+    for v in &versions {
         text.push_str(&format!("{} from {}", v.name, v.from));
-        if !v.sound.is_empty() {
-            text.push_str(&format!(": {}", v.sound.join(", ")));
+        let did: Vec<&str> = v.sound.iter().chain(v.set.iter().flatten()).map(String::as_str).collect();
+        if !did.is_empty() {
+            text.push_str(&format!(": {}", did.join(", ")));
             if !v.at.is_empty() {
                 text.push_str(&format!(" at {}", v.at.join(", ")));
             }
@@ -642,6 +729,12 @@ pub fn status(dir: &Path) -> Result<Outcome> {
             text.push_str(&format!("  \"{s}\""));
         }
         text.push('\n');
+    }
+    if !against.is_empty() {
+        text.push_str(&format!("{} against the original:\n", newest.name));
+    }
+    for f in &against {
+        text.push_str(&format!("  {}\n", f.text));
     }
     if !found {
         text.push_str("Note: the original mix has moved, so new versions can't be made until it's back.\n");
@@ -657,7 +750,7 @@ pub fn status(dir: &Path) -> Result<Outcome> {
             "style": song.style,
             "original_found": found,
             "my_master_relation": song.my_master_relation,
-            "versions": song.versions,
+            "versions": versions,
             "what_their_words_meant": words,
             "newest": newest.name,
             "findings": {

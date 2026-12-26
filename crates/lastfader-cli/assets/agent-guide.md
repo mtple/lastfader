@@ -7,7 +7,7 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 ## Start
 
 1. Find out where the song is going: streaming, social, cd, vinyl, club or download. If they don't say, use streaming.
-2. Run `lastfader analyze mix.wav --json`. `stands_out` lists places where the song differs from itself. They're places to listen, not faults. Ask about the one or two that matter most: "The highs build up from 3:00. Is that on purpose?" `faults` is different: those are problems in the file itself, such as clipping, a gap or an upside-down side, and mastering can't fix them. It's usually empty. If it isn't, bring it up first, with the times, and offer to wait for a new export. It can be wrong, so ask them to check. Then look at `starting_point`.
+2. Run `lastfader analyze mix.wav --json`. `stands_out` lists places where the song differs from itself. They're places to listen, not faults. Ask about the one or two that matter most: "The highs build up from 3:00. Is that on purpose?" `against_finished` shows how unusual the song is, which isn't the same as wrong (see [Reading the numbers](#reading-the-numbers)). `faults` is different: those are problems in the file itself, such as clipping, a gap or an upside-down side, and mastering can't fix them. It's usually empty. If it isn't, bring it up first, with the times, and offer to wait for a new export. It can be wrong, so ask them to check. A lossy copy is milder: ask once if there's a WAV, and carry on if there isn't. Then look at `starting_point`.
    - **Likely mastered:** ask if this is the sound they want. If so, use `--starting-point mastered`, which leaves the sound alone. A version without the limiter is better to work from, with their master added as `--my-master`. Ask if they have one. If there's `advice`, the file is already denser than nine in ten records, so ask before anything else.
    - **Not mastered:** the readings can't tell a rough mix from a finished one. Go by what they've said. For a rough mix, use `--starting-point rough` and also mention what would be better fixed in the mix.
 3. Start the song:
@@ -22,7 +22,7 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 
 When they say what they hear:
 
-1. **Go by what they said first.** You understand a musician better than a lookup does, so decide which way they want it to move before anything else: "it's dark" is a complaint, and "make it darker" is a wish for the opposite. `lastfader means "it's dark" --song mysong --json` is a second opinion. It gives a first move, the other likely meaning, whether it's a mix fix, and whether the song's readings back it up. If it disagrees with you, trust yourself, and if `sure` is false, it only found shared words, so go by your own reading. Readings can support a meaning, but they rarely pick between two, because songs differ more than most problems do. After a change, `findings` compares versions in plain words, `readings` has every section, and `limiter` says whether the limiter can be heard and where. That last one is an estimate. `streaming_playback` says what Spotify and others will do to the level.
+1. **Go by what they said first.** You understand a musician better than a lookup does, so decide which way they want it to move before anything else: "it's dark" is a complaint, and "make it darker" is a wish for the opposite. `lastfader means "it's dark" --song mysong --json` is a second opinion. It gives a first move, the other likely meaning, whether it's a mix fix, and whether the song's readings back it up. If it disagrees with you, trust yourself, and if `sure` is false, it only found shared words, so go by your own reading. The readings can back a meaning up, but they rarely find the problem by themselves, because songs differ more than most problems do. After a change, `findings` compares versions in plain words, `readings` has the level, hits and tone of every section, and `limiter` says whether the limiter can be heard and where. That last one is an estimate. `streaming_playback` says what Spotify and others will do to the level.
 2. **Interpret vague requests. Don't ask first.** Make your best guess, then say what you took it to mean, so they can correct you.
 3. **Change one idea at a time.** One or two sound words per version.
 
@@ -32,13 +32,13 @@ When they say what they hear:
 5. **If the readings don't explain what they hear, say so.** Don't invent a reason. Their ears win. Try something, or ask which instrument it is.
 6. **Going back is free.** Use `--from v1` to branch from an earlier version, or `--from original` to start over from the mix.
 
-Do as little as the song needs, and say why. If a note says a move is better made in the mix, pass it on.
+Do as little as the song needs, and say why. If a note says the EQ has gone further than published masters do, and they can still open the mix, ask if one instrument needs it instead. If they love how it sounds, that settles it.
 
 ## When they name a record they love
 
 - **Look it up:** `lastfader like "come together" --json` says how a record sounds, how it was made, and what mastering and the mix could each do. `lastfader like --sounds "dry, warm"` finds records described that way. If a record isn't there, look it up elsewhere.
 - **If they have the file,** also add `--reference song.wav` and compare the readings. Otherwise say that you're going by descriptions, not measurements.
-- **Check where the song already is first.** `against_hits` in `analyze` compares its tone with the average number-one hit. If the song is already darker than most, `darker` may move it away from a dark record. Around 1970, hits had less top than the average.
+- **Check where the song already is first.** `against_finished` in `analyze` compares its tone with 65 finished songs, and with `--reference`, shows their record beside it. If the song is already darker than most, `darker` may move it away from a dark record. Around 1970, hits had less top than the average.
 - **Split it into what mastering can do and what it can't.** Overall tone, density, loudness and width are mastering. Dry vocals, deadened drums and panning are the mix or the recording. Say which is which, and offer to help with the mix too.
 - Aim for the feel. Don't try to copy the record.
 
@@ -61,7 +61,7 @@ If they also have a master, or an earlier version of the mix, compare them:
 - What most of the song does counts as normal. If a part is louder for most of the song, you'll see the rest reported as quieter.
 - Changes under about 1 dB can go unnoticed.
 
-`lastfader status mysong --json` has everything said so far, including what their words turned out to mean. Read it first when you pick up someone else's session.
+`lastfader status mysong --json` has everything said so far, what each version changed (`sound` and `set`), and what their words turned out to mean. Read it first when you pick up someone else's session.
 
 ## Sound words
 
@@ -83,10 +83,34 @@ The most common cases:
 - **It should be smoother:** that can mean two things. If moments jump out up high, `smoother`. If the level jumps about, `tighter`, which brings loud and quiet moments closer together. When the readings don't settle it, make both from the same version.
 - **It should be loud and still smooth:** `tighter` before `louder`. The limiter keeps every small jump in level, so it won't even the song out by itself.
 - **It's muddy:** `clearer`.
-- **It's harsh:** all the time, `less-harsh`. Only at moments, `smoother`, which turns down what jumps out and leaves the rest alone. `upper_mid_spikes_db` over 6 is high. If the limiter can be heard, `open` first.
+- **It's harsh:** all the time, `less-harsh`. Only at moments, `smoother`, which turns down what jumps out and leaves the rest alone. The spikes reading rarely shows which it is, so ask if you can't tell. If the limiter can be heard, `open` first.
 - **It's boxy or honky:** `less-boxy` for a cardboard sound, `less-nasal` for a pinched voice or guitar.
 
-In the readings, `level_swing_db` is how far apart loud and quiet moments are, so lower is more even. `tone_db` is the average, where loud moments count most, and `usual_tone_db` is an ordinary moment.
+## Reading the numbers
+
+`against_finished` puts eleven readings next to 65 finished songs in 13 genres. Zero is the middle song, and two songs in three are inside `span_db`. `how_unusual` says how many go at least that far: "usual", "1 in 6" or "1 in 20".
+
+| Reading | Where | A lot can sound | A little can sound |
+|---|---|---|---|
+| low end | under 120 Hz | boomy | light, no weight |
+| body | 120 to 300 Hz | muddy | thin, cold |
+| boxy range | 300 to 700 Hz | boxy | hollow |
+| nasal range | 700 Hz to 2 kHz | nasal, honky | distant |
+| bite | 2 to 5 kHz | harsh, piercing | buried, dull |
+| sizzle | 5 to 10 kHz | too bright, sharp S sounds | dull, dark |
+| air | over 10 kHz | fizzy | closed in |
+| width | sides against the middle | too wide | narrow, mono |
+| spikes | how far 2 to 6 kHz jumps out | harsh when it's loud | smooth |
+| swing | loud moments against quiet ones | jumpy, not glued | flat |
+| peaks | peaks above the loudness | spiky, quiet | squashed |
+
+- **Finished songs differ a lot.** Most have 1 to 6 of the 11 outside the span, and nothing's wrong with them. Never tell a musician that a reading is a fault.
+- **It can't find the problem for you.** On songs we spoiled on purpose, the most unusual reading was the real problem 1 time in 8. The right reading was outside the span, in the right direction, 1 time in 3.
+- **Use it to back up what they said.** If they say boxy and the boxy range is outside the span on the high side, that's a good sign. If it isn't, try what they said anyway, with a small step.
+- **Follow their answer, not the table.** `findings` shows how far each range really moved. If they say "better, but still", go further the same way. If a new complaint appears, look at what else moved: a cut at 450 Hz takes body with it.
+- **The words in `means` are wider.** Low-mids are the body and boxy ranges, mids are mostly the nasal range, upper-mids are bite, and highs are sizzle and air.
+
+The table is measured on 65 songs, so it's rough: the middle can be off by about half a dB, and the top two ranges by more. For spikes, swing and peaks it uses a typical 4 seconds, so songs of any length compare.
 
 ## Their own master
 

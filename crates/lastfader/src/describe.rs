@@ -5,12 +5,26 @@ use crate::dsp::Biquad;
 use crate::error::Result;
 use crate::meter::loudness;
 use crate::styles::Style;
+use rustfft::{num_complex::Complex, FftPlanner};
 use serde::{Deserialize, Serialize};
 
 /// Band edges in Hz: low, low-mids, mids, upper-mids and highs.
 pub(crate) const EDGES: [f64; 4] = [120.0, 500.0, 2000.0, 6000.0];
 pub const BANDS: [&str; 5] = ["low end", "low-mids", "mids", "upper-mids", "highs"];
+/// Narrower ranges in Hz, each about one thing people hear. Musicians call too much body muddy
+/// and too much of the next one up boxy, and the five bands above can't tell those apart.
+pub const RANGES: [(&str, f64, f64); 7] = [
+    ("low end", 20.0, 120.0),
+    ("body", 120.0, 300.0),
+    ("boxy range", 300.0, 700.0),
+    ("nasal range", 700.0, 2000.0),
+    ("bite", 2000.0, 5000.0),
+    ("sizzle", 5000.0, 10_000.0),
+    ("air", 10_000.0, 20_000.0),
+];
 const WINDOWS_PER_SECOND: usize = 100;
+/// `RANGES` are read half as often.
+const RANGE_WINDOWS: usize = 2;
 const MIN_SECTION_SECONDS: usize = 8;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -60,6 +74,12 @@ pub struct Reading {
     /// The same for an ordinary moment, so a few harsh hits don't count as brightness.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usual_tone_db: Option<[f64; 5]>,
+    /// Like `tone_db`, in `RANGES`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ranges_db: Option<[f64; 7]>,
+    /// The same for an ordinary moment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usual_ranges_db: Option<[f64; 7]>,
     /// How far the upper-mids jump above their own average. High values can sound harsh.
     pub upper_mid_spikes_db: f64,
     /// Side level against mid level above 150 Hz. Closer to 0 is wider.
@@ -102,6 +122,46 @@ struct Window {
 pub struct Profile<'a> {
     audio: &'a Audio,
     windows: Vec<Window>,
+    ranges: Vec<[f64; 7]>,
+}
+
+/// Energy in some of `RANGES`, for every second window. Low sounds need a long look to tell them
+/// apart. High ones need a short one, or a cymbal spreads into the quiet moments around it.
+fn ranges(audio: &Audio, which: std::ops::Range<usize>) -> Vec<[f64; 7]> {
+    let rate = audio.rate() as usize;
+    let look = if which.start == 0 { rate / 12 } else { rate / 47 };
+    let (size, hop) = (look.next_power_of_two(), rate / WINDOWS_PER_SECOND * RANGE_WINDOWS);
+    let fft = FftPlanner::<f32>::new().plan_fft_forward(size);
+    let shape: Vec<f32> =
+        (0..size).map(|i| 0.5 - 0.5 * (std::f32::consts::TAU * i as f32 / size as f32).cos()).collect();
+    let scale = 1.0 / (size as f64 * shape.iter().map(|w| (*w as f64).powi(2)).sum::<f64>());
+    let bins: Vec<Option<usize>> = (0..size)
+        .map(|k| {
+            let hz = k.min(size - k) as f64 * rate as f64 / size as f64;
+            which.clone().find(|i| (RANGES[*i].1..RANGES[*i].2).contains(&hz))
+        })
+        .collect();
+    let mut buffer = vec![Complex::default(); size];
+    let mut work = vec![Complex::default(); fft.get_inplace_scratch_len()];
+    (0..audio.frames().div_ceil(hop))
+        .map(|t| {
+            // Left and right as one complex signal, centered on the window.
+            let first = (t * hop + hop / 2) as isize - (size / 2) as isize;
+            for (i, (c, w)) in buffer.iter_mut().zip(&shape).enumerate() {
+                let at = first + i as isize;
+                let frame = usize::try_from(at).ok().and_then(|a| audio.samples().get(a * 2..a * 2 + 2));
+                *c = frame.map_or(Complex::default(), |s| Complex::new(s[0] * w, s[1] * w));
+            }
+            fft.process_with_scratch(&mut buffer, &mut work);
+            let mut e = [0.0; 7];
+            for (c, bin) in buffer.iter().zip(&bins) {
+                if let Some(b) = bin {
+                    e[*b] += c.norm_sqr() as f64 * scale;
+                }
+            }
+            e
+        })
+        .collect()
 }
 
 impl<'a> Profile<'a> {
@@ -147,16 +207,20 @@ impl<'a> Profile<'a> {
             audio.samples().chunks(size).map(window).collect()
         };
         // The filters are slow and don't depend on each other.
-        let windows = std::thread::scope(|s| {
+        let (windows, ranges) = std::thread::scope(|s| {
             let bands: Vec<_> = (0..5).map(|b| s.spawn(move || band(b))).collect();
+            let split = 3; // 700 Hz
+            let ranges = [0..split, split..RANGES.len()].map(|r| s.spawn(move || ranges(audio, r)));
             let mut windows = rest();
             for (b, job) in bands.into_iter().enumerate() {
                 let energies = job.join().expect("band thread");
                 windows.iter_mut().zip(energies).for_each(|(w, e)| w.bands[b] = e);
             }
-            windows
+            let [mut low, high] = ranges.map(|job| job.join().expect("ranges thread"));
+            low.iter_mut().zip(&high).for_each(|(l, h)| l[split..].copy_from_slice(&h[split..]));
+            (windows, low)
         });
-        Self { audio, windows }
+        Self { audio, windows, ranges }
     }
 
     fn sum(&self, r: std::ops::Range<usize>, f: impl Fn(&Window) -> f64) -> f64 {
@@ -238,6 +302,18 @@ impl<'a> Profile<'a> {
                 r1(percentile(&bands, 0.5) - l)
             })
         });
+        // Only while something plays, so silence doesn't make a song look dull.
+        let tone_windows: Vec<&[f64; 7]> = (r.clone().step_by(RANGE_WINDOWS))
+            .filter(|i| self.windows[*i].total > loudest * 1e-3)
+            .filter_map(|i| self.ranges.get(i / RANGE_WINDOWS))
+            .collect();
+        let in_ranges = |of: &dyn Fn(Vec<f64>) -> f64| {
+            level
+                .filter(|_| !tone_windows.is_empty())
+                .map(|l| std::array::from_fn(|b| r1(of(tone_windows.iter().map(|e| e[b]).collect()) - l)))
+        };
+        let ranges_db = in_ranges(&|e| db(e.iter().sum::<f64>() / e.len() as f64));
+        let usual_ranges_db = in_ranges(&|e| db(percentile(&e, 0.5)));
         let mut rises = Vec::new();
         let mut spikes = Vec::new();
         for i in r.clone() {
@@ -275,6 +351,8 @@ impl<'a> Profile<'a> {
             level_swing_db: (heard.len() >= 20).then(|| r1(swing)),
             tone_db,
             usual_tone_db,
+            ranges_db,
+            usual_ranges_db,
             upper_mid_spikes_db: r1(percentile(&spikes, 0.95)),
             width_db: ratio(
                 self.sum(r.clone(), |w| (w.side - w.bass_side).max(0.0)),
@@ -291,7 +369,19 @@ impl<'a> Profile<'a> {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Description {
     pub overall: Reading,
+    /// Missing in folders from before finished songs were measured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub typical: Option<Typical>,
     pub sections: Vec<Reading>,
+}
+
+/// A few readings in a typical four seconds. Over a whole song they grow with its length, so
+/// only these can be compared between songs.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+pub struct Typical {
+    pub upper_mid_spikes_db: f64,
+    pub level_swing_db: f64,
+    pub peaks_over_loudness_db: f64,
 }
 
 /// Reduction by the limiter and compressor, one value per 10 ms.
@@ -306,6 +396,28 @@ pub fn describe(audio: &Audio, sections: &[Section], work: &Reductions) -> Resul
 }
 
 impl Profile<'_> {
+    fn typical(&self, loudness: Option<f64>) -> Result<Option<Typical>> {
+        let end = self.audio.seconds();
+        let n = (end / 4.0).round().max(1.0);
+        let parts = (0..n as usize)
+            .map(|i| self.read(end / n * i as f64, end / n * (i + 1) as f64))
+            .collect::<Result<Vec<_>>>()?;
+        // Leave out fades and pauses.
+        let full: Vec<&Reading> =
+            parts.iter().filter(|r| r.loudness_lufs > loudness.map(|l| l - 10.0)).collect();
+        let middle = |of: &dyn Fn(&Reading) -> Option<f64>| {
+            let all: Vec<f64> = full.iter().filter_map(|r| of(r)).collect();
+            (!all.is_empty()).then(|| percentile(&all, 0.5))
+        };
+        Ok((|| {
+            Some(Typical {
+                upper_mid_spikes_db: middle(&|r| Some(r.upper_mid_spikes_db))?,
+                level_swing_db: middle(&|r| r.level_swing_db)?,
+                peaks_over_loudness_db: middle(&|r| r.peaks_over_loudness_db)?,
+            })
+        })())
+    }
+
     pub fn describe(&self, sections: &[Section], work: &Reductions) -> Result<Description> {
         describe_profile(self, sections, work)
     }
@@ -327,11 +439,12 @@ fn describe_profile(p: &Profile, sections: &[Section], work: &Reductions) -> Res
     };
     let end = p.audio.seconds();
     let overall = add(p.read(0.0, end)?, 0.0, end);
+    let typical = p.typical(overall.loudness_lufs)?;
     let sections = sections
         .iter()
         .map(|s| Ok(add(p.read(s.start_seconds, s.end_seconds)?, s.start_seconds, s.end_seconds)))
         .collect::<Result<_>>()?;
-    Ok(Description { overall, sections })
+    Ok(Description { overall, typical, sections })
 }
 
 /// One difference worth mentioning.
@@ -495,13 +608,17 @@ pub fn findings(
         }
     }
     // Judge each band against the middle of the pack, so a bass boost reads as more bass.
-    let (was, now) = match (b.usual_tone_db, a.usual_tone_db) {
-        (Some(b), Some(a)) => (b, a),
-        _ => (b.tone_db, a.tone_db),
+    // Readings saved by an earlier version only have the five bands.
+    let gaps = |was: &[f64], now: &[f64]| -> Vec<f64> { was.iter().zip(now).map(|(b, a)| a - b).collect() };
+    let (names, moved): (Vec<&str>, Vec<f64>) = match (b.usual_ranges_db, a.usual_ranges_db) {
+        (Some(b), Some(a)) => (RANGES.map(|r| r.0).to_vec(), gaps(&b, &a)),
+        _ => (
+            BANDS.to_vec(),
+            gaps(&b.usual_tone_db.unwrap_or(b.tone_db), &a.usual_tone_db.unwrap_or(a.tone_db)),
+        ),
     };
-    let moved: Vec<f64> = (0..5).map(|i| now[i] - was[i]).collect();
     let usual = percentile(&moved, 0.5);
-    for (band, d) in BANDS.iter().zip(moved.iter().map(|m| m - usual)) {
+    for (band, d) in names.into_iter().zip(moved.iter().map(|m| m - usual)) {
         if d.abs() >= 0.5 {
             let verb = if band.ends_with('s') { "are" } else { "is" };
             let word = if d > 0.0 { "up" } else { "down" };
@@ -554,26 +671,8 @@ fn capital(text: &str) -> String {
 
 /// Tone of the average US or UK number one, 1950s to about 2010, read the way `tone_db` is.
 /// Worked out from a curve in Pestana et al. (AES 2013), 772 songs. See docs/m0-notes.md.
+/// The 65 songs behind `finished.rs` agree with it within 1.7 dB in every band.
 pub const AVERAGE_HIT_DB: [f64; 5] = [-5.9, -4.4, -8.8, -14.6, -22.0];
-/// How far each band can sit from that and still be ordinary. Genres and decades alone move
-/// the highs by about 5 dB.
-pub(crate) const ORDINARY_DB: [f64; 5] = [4.0, 3.0, 4.0, 4.0, 5.0];
-
-/// Where the overall tone is far from the average hit. A place to start, not a target.
-pub fn against_hits(overall: &Reading) -> Vec<Finding> {
-    let mut out = Vec::new();
-    for (b, band) in BANDS.iter().enumerate() {
-        let d = overall.tone_db[b] - AVERAGE_HIT_DB[b];
-        if d.abs() >= ORDINARY_DB[b] {
-            let verb = if band.ends_with('s') { "are" } else { "is" };
-            let word = if d > 0.0 { "stronger" } else { "weaker" };
-            let text =
-                format!("The {band} {verb} {:.1} dB {word} than on the average number-one hit.", d.abs());
-            out.push(Finding::new("against_hits", d, text).on(&[band]));
-        }
-    }
-    out
-}
 
 /// What stands out in one mix, judged against the rest of the same song. These are places
 /// to listen, not faults: many are just the arrangement.
@@ -608,31 +707,27 @@ pub fn stands_out(audio: &Audio, sections: &[Section], d: &Description) -> Vec<F
     };
     // Tone that builds up or thins out in some places.
     let mut places: Vec<(f64, Finding)> = Vec::new();
-    for (b, band) in BANDS.iter().enumerate() {
+    let tone = |r: &Reading, b: usize| r.ranges_db.map_or(0.0, |t| t[b]);
+    for (b, (band, ..)) in RANGES.iter().enumerate() {
         // Compare with the typical section. An average would lean toward the loudest one.
-        let usual = usual(&|r| r.tone_db[b]);
+        let usual = usual(&|r| tone(r, b));
         let shift = |i: usize| match full.iter().any(|f| f.0 == i) {
-            true => d.sections[i].tone_db[b] - usual,
+            true => tone(&d.sections[i], b) - usual,
             false => 0.0,
         };
         let mut i = 0;
         while i < sections.len() {
             let first = shift(i);
             let mut j = i;
-            while first.abs() >= 2.0 && j + 1 < sections.len() && shift(j + 1) * first.signum() >= 2.0 {
+            while first.abs() >= 3.0 && j + 1 < sections.len() && shift(j + 1) * first.signum() >= 3.0 {
                 j += 1;
             }
             let most = (i..=j).map(shift).max_by(|x, y| x.abs().total_cmp(&y.abs())).unwrap_or(0.0);
             // Something dropping out is usually the arrangement, so it takes more to mention,
             // and intros and endings are nearly always thinner.
             let inside = i > 0 && j + 1 < sections.len();
-            if most >= 2.0 || (most <= -4.0 && inside) {
-                let verb = match (most > 0.0, band.ends_with('s')) {
-                    (true, true) => "build up",
-                    (true, false) => "builds up",
-                    (false, true) => "thin out",
-                    (false, false) => "thins out",
-                };
+            if most >= 3.0 || (most <= -6.0 && inside) {
+                let verb = if most > 0.0 { "builds up" } else { "thins out" };
                 let (start, end) = (sections[i].start_seconds, sections[j].end_seconds);
                 let text = format!(
                     "The {band} {verb} from {} to {}: {:.1} dB {} than in most of the song.",
@@ -648,7 +743,7 @@ pub fn stands_out(audio: &Audio, sections: &[Section], d: &Description) -> Vec<F
         }
     }
     places.sort_by(|a, b| b.0.total_cmp(&a.0));
-    out.extend(places.into_iter().take(4).map(|p| p.1));
+    out.extend(places.into_iter().take(3).map(|p| p.1));
 
     let spikes = usual(&|r| r.upper_mid_spikes_db);
     let sharp = full.iter().map(|f| (f.0, d.sections[f.0].upper_mid_spikes_db - spikes));
@@ -691,7 +786,8 @@ pub fn stands_out(audio: &Audio, sections: &[Section], d: &Description) -> Vec<F
 
     let side = |c: usize| audio.samples().iter().skip(c).step_by(2).map(|s| (*s as f64).powi(2)).sum::<f64>();
     let lean = db(side(0)) - db(side(1));
-    if lean.abs() >= 1.0 {
+    // On 65 finished songs, one in ten leans this far.
+    if lean.abs() >= 1.5 {
         let text = format!(
             "The {} side is {:.1} dB louder overall.",
             if lean > 0.0 { "left" } else { "right" },
@@ -701,7 +797,8 @@ pub fn stands_out(audio: &Audio, sections: &[Section], d: &Description) -> Vec<F
     }
     // The sides cancel when a phone or club system plays in mono.
     let lost = db(1.0 + 10f64.powf(all.width_db / 10.0));
-    if lost >= 1.0 {
+    // More than on 19 finished songs in 20.
+    if lost >= 1.7 {
         let text =
             format!("It loses {lost:.1} dB when played in mono, so parts at the sides will fade there.");
         out.push(Finding::new("mono", -lost, text));

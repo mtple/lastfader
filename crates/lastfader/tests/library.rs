@@ -1,10 +1,11 @@
 use lastfader::audio::{encode_wav, read_wav, write_wav, Audio, Format, Rng};
 use lastfader::describe::{
-    against_hits, describe, findings, stands_out, starting_point_in, Finding, Profile, Reading, Reductions,
+    describe, findings, stands_out, starting_point_in, Description, Finding, Profile, Reading, Reductions,
     AVERAGE_HIT_DB,
 };
 use lastfader::dsp::{filtered, mono_below, punch, Biquad};
 use lastfader::faults::faults;
+use lastfader::finished::{against_finished, how_much_it_means};
 use lastfader::meter::{loudest_passage, measure, GainTrace};
 use lastfader::phrases::means;
 use lastfader::preview::{level_difference_db, match_passage, spread_lu};
@@ -642,7 +643,7 @@ fn says_what_stands_out_in_one_mix() {
     let bright = look(&with_part(9000.0, -20.0, 80.0, 92.0));
     let highs = bright
         .iter()
-        .find(|f| f.range == ["highs"] && f.change_db > 2.0)
+        .find(|f| f.range == ["sizzle"] && f.change_db > 2.0)
         .unwrap_or_else(|| panic!("{bright:?}"));
     assert!((highs.start_seconds.unwrap() - 80.0).abs() <= 2.0, "{bright:?}");
 }
@@ -705,15 +706,17 @@ fn a_complaint_and_a_wish_point_opposite_ways() {
 #[test]
 fn the_words_pick_the_move_and_the_song_only_backs_it_up() {
     use lastfader::phrases::settle;
-    let settled = |said: &str, highs: f64| {
-        let song = Reading { tone_db: [-5.9, -4.4, -8.8, -14.6, highs], ..Reading::default() };
+    let settled = |said: &str, sizzle: f64| {
+        let overall =
+            Reading { ranges_db: Some([-3.7, -5.8, -7.1, -9.6, -14.0, sizzle, -29.5]), ..Reading::default() };
+        let song = Description { overall, sections: vec![], typical: None };
         settle(said, &means(said).unwrap(), &song).unwrap()
     };
-    for (highs, verdict) in [(-30.0, "backs it up"), (-22.0, "can't tell"), (-12.0, "points the other way")] {
+    for (highs, verdict) in [(-31.0, "backs it up"), (-21.0, "can't tell"), (-14.0, "points the other way")] {
         let s = settled("it's dull", highs);
         assert_eq!((s.recommend.as_deref(), s.meanings[0].reads.verdict), (Some("brighter"), verdict));
     }
-    assert!(settled("it's dull", -12.0).because.contains("`clearer`"), "offers the other meaning too");
+    assert!(settled("it's dull", -14.0).because.contains("`clearer`"), "offers the other meaning too");
 }
 
 #[test]
@@ -850,17 +853,54 @@ fn finds_records_by_how_they_sound() {
 }
 
 #[test]
-fn compares_tone_with_the_average_hit() {
-    let mut r = read_all(&fixtures::song(48_000, 42));
-    r.tone_db = AVERAGE_HIT_DB;
-    assert!(against_hits(&r).is_empty());
-    r.tone_db[4] -= 10.0;
-    let found = against_hits(&r);
-    assert_eq!((found.len(), found[0].range.join(","), found[0].change_db), (1, "highs".into(), -10.0));
+fn says_how_unusual_a_song_is_and_not_what_is_wrong() {
+    let song = fixtures::song(48_000, 42);
+    let table = |a: &Audio| against_finished(&describe(a, &[], &Reductions::default()).unwrap());
+    let plain = table(&song);
+    assert_eq!(plain.len(), 11);
+    for r in &plain {
+        assert!(r.span_db[0] < 0.0 && r.span_db[1] > 0.0, "zero is the middle song: {r:?}");
+        let inside = (r.span_db[0]..=r.span_db[1]).contains(&r.this_db);
+        assert!(inside == (r.how_unusual == "usual") || (r.this_db - r.span_db[0]).abs() < 0.11, "{r:?}");
+    }
+    // Volume alone changes nothing, and silence at the end doesn't make a song look dull.
+    let mut longer = song.gained(-6.0).samples().to_vec();
+    longer.extend(vec![0.0; 40 * 96_000]);
+    for (a, b) in plain.iter().zip(table(&Audio::new(48_000, longer).unwrap())) {
+        assert!((a.this_db - b.this_db).abs() < 0.35, "{a:?} {b:?}");
+    }
+    // Each range moves when something is added inside it, more than any other.
+    for (i, hz) in [60.0, 190.0, 450.0, 1200.0, 3200.0, 7000.0, 13_000.0].into_iter().enumerate() {
+        let lifted = lastfader::dsp::filtered(&song, &[Biquad::bell(hz, 1.0, 8.0, 48_000)]);
+        let moved: Vec<f64> = table(&lifted).iter().zip(&plain).map(|(a, b)| a.this_db - b.this_db).collect();
+        let most = (0..7).max_by(|a, b| moved[*a].total_cmp(&moved[*b])).unwrap();
+        assert_eq!(most, i, "{hz} Hz moved {moved:?}");
+    }
+    let text = how_much_it_means(&plain);
+    assert!(text.contains("isn't a fault"), "{text}");
+    // Mono has no width to compare.
+    assert!(table(&fixtures::tone(48_000, 300.0, -12.0, 8.0)).iter().all(|r| r.reading != "width"));
 }
 
-fn read_all(a: &Audio) -> lastfader::describe::Reading {
-    describe(a, &[], &Reductions::default()).unwrap().overall
+#[test]
+fn readings_saved_by_an_earlier_version_still_compare() {
+    let song = fixtures::song(48_000, 42);
+    let now = describe(&song, &[], &Reductions::default()).unwrap();
+    let mut saved = serde_json::to_value(&now).unwrap();
+    saved.as_object_mut().unwrap().remove("typical");
+    for key in ["ranges_db", "usual_ranges_db"] {
+        saved["overall"].as_object_mut().unwrap().remove(key);
+    }
+    let old: lastfader::describe::Description = serde_json::from_value(saved).unwrap();
+    assert!(old.typical.is_none() && old.overall.ranges_db.is_none());
+    let darker = lastfader::dsp::filtered(&song, &[Biquad::high_shelf(6000.0, -4.0, 48_000)]);
+    let after = describe(&darker, &[], &Reductions::default()).unwrap();
+    let tone = |before| -> Vec<String> {
+        let found = findings(&[], ("v1", before), ("v2", &after));
+        found.into_iter().filter(|f| f.kind == "tone").flat_map(|f| f.range).collect()
+    };
+    assert!(tone(&old).contains(&"highs".to_string()), "{:?}", tone(&old));
+    assert!(tone(&now).contains(&"sizzle".to_string()), "{:?}", tone(&now));
 }
 
 #[test]

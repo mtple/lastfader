@@ -438,7 +438,7 @@ fn means(said: &str, song: Option<&std::path::Path>) -> Result<Outcome> {
         );
     }
     let settled = match song {
-        Some(p) => lastfader::phrases::settle(said, &found, &song::overall(p)?),
+        Some(p) => lastfader::phrases::settle(said, &found, &song::readings(p)?),
         None => None,
     };
     if let Some(s) = &settled {

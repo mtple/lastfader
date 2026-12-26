@@ -375,7 +375,7 @@ fn lossy(audio: &Audio) -> Option<Finding> {
     let falling = part(edge - 1800.0, edge - 1200.0, 0.5) - part(edge - 900.0, edge - 300.0, 0.5);
     (most >= DROP_DB && falling < 10.0).then(|| {
         let text = format!(
-            "It looks like it came from an MP3 or another lossy copy: the highs stop dead at about {:.0} kHz. Use the WAV exported from the mix session, if there is one.",
+            "The highs stop dead at about {:.0} kHz, as they do in an MP3 or another lossy copy. If there's a WAV from the mix session, use that. If not, carry on, and don't expect much from lifting the very top.",
             edge / 1000.0
         );
         fault("lossy copy", text)

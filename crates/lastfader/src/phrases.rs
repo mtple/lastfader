@@ -1,5 +1,5 @@
 //! What musicians usually mean by what they say, and what to try first. See `phrases.toml`.
-use crate::describe::Reading;
+use crate::describe::Description;
 use crate::error::{Error, Result};
 use crate::heard::{heard, opposed, reads, Problem, Reads};
 use crate::sound::WORDS;
@@ -323,7 +323,7 @@ fn first_sound(phrase: &Phrase) -> Option<String> {
 /// Holds what they said up against the song. The words pick the move. The readings can back it up
 /// or speak against it, but they can't pick: on songs we spoiled ourselves, choosing by the readings
 /// was no better than going by the words alone. None when no sound word says which way it points.
-pub fn settle(said: &str, found: &[Match], song: &Reading) -> Option<Settled> {
+pub fn settle(said: &str, found: &[Match], song: &Description) -> Option<Settled> {
     let hears = heard(said).problems;
     let first = *hears.first()?;
     let second = hears.get(1).copied().or_else(|| INSTEAD.iter().find(|i| i.0 == first).map(|i| i.1));

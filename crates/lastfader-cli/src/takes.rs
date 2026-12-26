@@ -3,9 +3,10 @@ use crate::session::{self, Candidate, Run, Source, Staging};
 use crate::{backend, Outcome, RenderArgs, ReviseArgs};
 use lastfader::audio::file_sha256;
 use lastfader::describe::{
-    against_hits, describe, findings, stands_out, starting_point_in, Profile, Reading, Reductions, BANDS,
+    describe, findings, stands_out, starting_point_in, Description, Profile, Reading, Reductions, RANGES,
 };
 use lastfader::faults::faults;
+use lastfader::finished::{against_finished, how_much_it_means};
 use lastfader::meter::{loudest_passage, GainTrace, METER};
 use lastfader::recipe::{presets, Adapted, Provenance};
 use lastfader::relate::{ending, relate};
@@ -23,6 +24,79 @@ pub fn against_style(style: &Style, heard: &Reading) -> Value {
     json!({"style": style.name, "findings": style.compare(heard), "about": ABOUT})
 }
 
+/// A song next to finished songs, as one short table. `beside` adds the same readings from other
+/// versions or songs, under their own names.
+pub fn finished_table(d: &Description, beside: &[(&str, &Description)]) -> Value {
+    let rows = against_finished(d);
+    let others: Vec<_> = beside.iter().map(|(name, d)| (*name, against_finished(d))).collect();
+    let lines: Vec<Value> = (rows.iter())
+        .map(|r| {
+            let mut line = json!(r);
+            for (name, theirs) in &others {
+                let same = theirs.iter().find(|t| t.reading == r.reading);
+                line[format!("{name}_db")] = json!(same.map(|t| t.this_db));
+            }
+            line
+        })
+        .collect();
+    json!({
+        "about": "Zero is the middle of 65 finished songs in 13 genres. Two in three are inside the span.",
+        "rows": lines,
+        "worth": how_much_it_means(&rows),
+    })
+}
+
+/// The table as text. The words are what people call a lot of it and a little.
+fn finished_text(d: &Description, reference: Option<&Description>) -> String {
+    let rows = against_finished(d);
+    let theirs = reference.map(against_finished);
+    let mut text = format!(
+        "\nAgainst 65 finished songs, in dB. Zero is the middle one, and two in three are inside the span.\n{:<41}{:>5}{:>16}{}  {:<8} a lot / a little\n",
+        "",
+        "this",
+        "span",
+        if theirs.is_some() { "  reference" } else { "" },
+        "as far"
+    );
+    for r in &rows {
+        let unusual = if r.how_unusual == "usual" { "" } else { r.how_unusual };
+        let other = theirs.iter().flatten().find(|t| t.reading == r.reading);
+        text.push_str(&format!(
+            "  {:<12} {:<26}{:>+5.1}{:>16}{}  {unusual:<8} {} / {}\n",
+            r.reading,
+            r.what,
+            r.this_db,
+            format!("{:+.1} to {:+.1}", r.span_db[0], r.span_db[1]),
+            other.map_or(String::new(), |t| format!("{:>+11.1}", t.this_db)),
+            r.words[0],
+            r.words[1],
+        ));
+    }
+    if !rows.is_empty() {
+        text.push_str(&format!("  {}\n", how_much_it_means(&rows)));
+    }
+    text
+}
+
+/// One section in a few numbers: its level and hits, and its tone against the whole song's.
+pub fn brief(part: &Reading, whole: &Reading) -> Value {
+    let tone = part.ranges_db.zip(whole.ranges_db).map(|(p, w)| -> Vec<f64> {
+        p.iter().zip(w).map(|(p, w)| ((p - w) * 10.0).round() / 10.0 + 0.0).collect()
+    });
+    let mut all = json!({
+        "loudness_lufs": part.loudness_lufs,
+        "punch_db": part.punch_db,
+        "width_db": part.width_db,
+        "limiting_db": part.limiting_db,
+        "compression_db": part.compression_db,
+        "tone_against_song_db": tone,
+    });
+    if let Some(o) = all.as_object_mut() {
+        o.retain(|_, v| !v.is_null());
+    }
+    all
+}
+
 pub fn analyze(
     input: &Path,
     reference: Option<&Path>,
@@ -36,7 +110,7 @@ pub fn analyze(
     let audio = audible(native)?;
     let (start, len) = loudest_passage(&audio, 30.0)?;
     let rate = audio.rate() as f64;
-    let warnings = source_warnings(&audio, &info);
+    let warnings = source_warnings(&audio, &info, m.integrated_lufs);
     let usual = style.clone().unwrap_or_else(Style::any);
     let point = starting_point_in(&usual, &audio, m.integrated_lufs, m.true_peak_dbtp);
     let profile = Profile::new(&audio);
@@ -45,7 +119,7 @@ pub fn analyze(
     let reference = match reference {
         Some(p) => {
             let (r, _) = read_wav(p)?;
-            Some(describe(&audible(r)?, &[], &Reductions::default())?.overall)
+            Some(describe(&audible(r)?, &[], &Reductions::default())?)
         }
         None => None,
     };
@@ -67,7 +141,7 @@ pub fn analyze(
         ));
     }
     if !faults.is_empty() {
-        text.push_str("\nLooks like a fault in the file:\n");
+        text.push_str("\nCheck the file:\n");
     }
     for f in &faults {
         text.push_str(&format!("  {}\n", f.text));
@@ -80,14 +154,7 @@ pub fn analyze(
     if stands_out.is_empty() {
         text.push_str("  Nothing. It's even from start to finish.\n");
     }
-    let hits = against_hits(&d.overall);
-    text.push_str("\nOverall tone, against the average number-one hit:\n");
-    for f in &hits {
-        text.push_str(&format!("  {}\n", f.text));
-    }
-    if hits.is_empty() {
-        text.push_str("  Within the usual spread of genres and decades.\n");
-    }
+    text.push_str(&finished_text(&d, reference.as_ref()));
     let in_style = style.as_ref().map(|s| {
         let mut body = against_style(s, &d.overall);
         text.push_str(&format!("\nAgainst released records ({}):\n", s.name));
@@ -119,17 +186,20 @@ pub fn analyze(
             for f in &found {
                 text.push_str(&format!("  {}\n", f.text));
             }
-            Some(
-                json!({"relation": relation, "findings": found, "overall": other.overall, "sections": other.sections}),
-            )
+            Some(json!({
+                "relation": relation,
+                "findings": found,
+                "against_finished": finished_table(&other, &[("this_file", &d)]),
+            }))
         }
         None => None,
     };
     for w in &warnings {
         text.push_str(&format!("Note: {w}\n"));
     }
-    let rows: Vec<Value> =
-        sections.iter().zip(&d.sections).map(|(s, r)| json!({"section": s, "reading": r})).collect();
+    let rows: Vec<Value> = (sections.iter().zip(&d.sections))
+        .map(|(s, r)| json!({"section": s, "reading": brief(r, &d.overall)}))
+        .collect();
     Ok(Outcome {
         body: json!({
             "source_sha256": file_sha256(input)?,
@@ -139,12 +209,10 @@ pub fn analyze(
             "starting_point": point,
             "faults": faults,
             "stands_out": stands_out,
-            "against_hits": hits,
+            "against_finished": finished_table(&d, &reference.iter().map(|r| ("reference", r)).collect::<Vec<_>>()),
             "against_style": in_style,
-            "overall": d.overall,
             "sections": rows,
-            "tone_order": BANDS,
-            "reference": reference,
+            "tone_order": RANGES.map(|r| r.0),
             "against": against,
             "loudest_passage": {"start_seconds": start as f64 / rate, "seconds": len as f64 / rate},
             "warnings": warnings,
@@ -167,7 +235,12 @@ fn audible(audio: Audio) -> Result<Audio> {
     backend().map_or(Ok(audio.clone()), |b| prepare(&*b, &audio))
 }
 
-pub fn source_warnings(a: &Audio, format: &WavInfo) -> Vec<String> {
+/// Sound this far under the song's loudness when the file stops isn't missed.
+const FADED_DB: f64 = 30.0;
+/// Closer than this, the music itself is still going.
+const PLAYING_DB: f64 = 15.0;
+
+pub fn source_warnings(a: &Audio, format: &WavInfo, lufs: Option<f64>) -> Vec<String> {
     let mut w = Vec::new();
     if format.channels == 1 {
         w.push("This is a mono file, so it plays the same from both sides.".into());
@@ -176,8 +249,13 @@ pub fn source_warnings(a: &Audio, format: &WavInfo) -> Vec<String> {
     if end.silence_seconds >= 3.0 {
         w.push(format!("There are {:.0} seconds of silence at the end.", end.silence_seconds));
     }
-    if let Some(db) = end.cut_off_at_db {
-        w.push(format!("The ending is cut off: it's still at {db:.0} dB when the file stops."));
+    // How far the last moment's peak is under the song's loudness.
+    if let Some(under) = end.cut_off_at_db.zip(lufs).map(|(db, l)| l - db).filter(|u| *u < FADED_DB) {
+        w.push(if under < PLAYING_DB {
+            "The music is still playing when the file stops. That's normal for a clip. If this is the whole song, the export ended early.".into()
+        } else {
+            format!("The last sound stops {under:.0} dB under the song's level, before it has faded out. Ask if that's on purpose.")
+        });
     }
     w
 }
@@ -300,7 +378,7 @@ pub fn render(a: &RenderArgs) -> Result<Outcome> {
     let (native, format) = read_wav(&a.input)?;
     let b = backend()?;
     let mix = open_mix(&*b, &a.input)?;
-    let mut warnings = source_warnings(&mix.audio, &format);
+    let mut warnings = source_warnings(&mix.audio, &format, mix.source.measured.integrated_lufs);
     warnings.extend(faults(&native, format.channels).into_iter().map(|f| f.text));
     let (mut done, mut attempts, mut failures) = (Vec::new(), Vec::new(), Vec::new());
     for (i, recipe) in recipes.into_iter().enumerate() {
