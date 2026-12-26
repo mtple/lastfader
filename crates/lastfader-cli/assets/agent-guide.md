@@ -15,7 +15,7 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
        lastfader start mix.wav --out mysong --title "Night Drive" --for streaming,vinyl --sound warmer --said "warmer, but don't lose the snare" --meant "more body, almost no compression" --json
 
    Use the song's real name for `--title`. Export names like `mix-v7-final` mean nothing on the page.
-4. Give them the page at `page` to listen to. Tell them what you did in a sentence or two, without numbers unless they help.
+4. Give them the page at `page` to listen to. On a Mac, `open mysong/listen.html` opens it in their browser. Tell them what you did in a sentence or two, without numbers unless they help.
    The page starts at matched volume, which is fair for judging the sound but hides what loudness adds. Last Fader already goes as loud as records in the song's style if nobody should hear the limiting, so don't ask how loud unless they bring it up. If they do, ask them to switch to **Real volume**. Louder can cost smoothness or punch, and that's their call. Streaming, TikTok and Instagram level songs as they play, so extra loudness mostly helps downloads, clubs and players with leveling off.
 
 ## Talk

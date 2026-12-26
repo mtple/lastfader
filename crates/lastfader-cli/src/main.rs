@@ -9,7 +9,7 @@ use clap::{Args, Parser, Subcommand};
 use lastfader::error::Kind;
 use lastfader::records::Record;
 use lastfader::styles::{Range, ABOUT};
-use lastfader::{Backend, Result};
+use lastfader::{Backend, Error, Result};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
@@ -32,6 +32,15 @@ struct Cli {
 enum Cmd {
     /// How an agent should use Last Fader with a musician.
     Guide,
+    /// A skill that tells an agent when and how to use Last Fader.
+    #[command(
+        after_help = "Examples:\n  lastfader skill                       Print it\n  lastfader skill --install              Add it to Claude Code, in ~/.claude/skills\n  lastfader skill --install some/folder  Add it to another agent's skills folder"
+    )]
+    Skill {
+        /// Save it in a skills folder. Default: Claude Code's.
+        #[arg(long, value_name = "FOLDER")]
+        install: Option<Option<PathBuf>>,
+    },
     /// Describe a song section by section, and spot one that's already mastered.
     #[command(
         after_help = "Examples:\n  lastfader analyze mix.wav --json\n  lastfader analyze mix.wav --style \"psychedelic rock\" --json\n  lastfader analyze mix.wav --against master.wav --json\n\n--against also says whether both files come from the same mix."
@@ -369,6 +378,33 @@ fn like(name: &str, sounds: Option<&str>) -> Result<Outcome> {
     Ok(Outcome { text, body, partial: false })
 }
 
+/// Prints the skill, or saves it where an agent looks for skills.
+fn skill(install: Option<&Option<PathBuf>>) -> Result<Outcome> {
+    let text = include_str!("../assets/skill.md");
+    let Some(folder) = install else {
+        return Ok(Outcome { body: json!({ "skill": text }), text: text.trim_end().into(), partial: false });
+    };
+    let folder = match folder {
+        Some(f) => f.clone(),
+        None => std::env::var_os("HOME")
+            .or_else(|| std::env::var_os("USERPROFILE"))
+            .map(|h| PathBuf::from(h).join(".claude/skills"))
+            .ok_or_else(|| {
+                Error::invalid("no_home", "I can't find your home folder").hint("Name a skills folder.")
+            })?,
+    };
+    let folder = folder.join("lastfader");
+    let path = folder.join("SKILL.md");
+    let failed = |e: std::io::Error| Error::runtime("write_failed", format!("{}: {e}", path.display()));
+    std::fs::create_dir_all(&folder).map_err(failed)?;
+    std::fs::write(&path, text).map_err(failed)?;
+    Ok(Outcome {
+        body: json!({ "path": path }),
+        text: format!("Saved in {}. New conversations will find it.", path.display()),
+        partial: false,
+    })
+}
+
 fn facts(about: &str, most: usize) -> Result<Outcome> {
     let found = lastfader::facts::about(about, most)?;
     let mut text = String::new();
@@ -484,6 +520,7 @@ fn main() {
         Err(e) => e.exit(),
     };
     let (name, result) = match &cli.command {
+        Cmd::Skill { install } => ("skill", skill(install.as_ref())),
         Cmd::Guide => {
             let text = include_str!("../assets/agent-guide.md");
             (

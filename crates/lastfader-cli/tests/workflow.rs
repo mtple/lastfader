@@ -95,6 +95,30 @@ fn the_agent_guide_names_real_commands_and_words() {
     }
 }
 
+#[test]
+fn the_skill_can_be_installed_twice() {
+    let t = tempfile::tempdir().unwrap();
+    let skill = ok(t.path(), &["skill"])["skill"].as_str().unwrap().to_string();
+    assert!(skill.starts_with("---\nname: lastfader\ndescription: "));
+    // Agents ignore a skill whose description is longer than this.
+    let description = skill.lines().find_map(|l| l.strip_prefix("description: ")).unwrap();
+    assert!(description.len() < 1024 && !description.contains(": "), "{description}");
+
+    for _ in 0..2 {
+        let r = ok(t.path(), &["skill", "--install", "skills"]);
+        assert_eq!(r["path"], "skills/lastfader/SKILL.md");
+        assert_eq!(std::fs::read_to_string(t.path().join("skills/lastfader/SKILL.md")).unwrap(), skill);
+    }
+
+    let out = Command::new(env!("CARGO_BIN_EXE_lastfader"))
+        .args(["skill", "--install"])
+        .env("HOME", t.path())
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    assert!(t.path().join(".claude/skills/lastfader/SKILL.md").exists());
+}
+
 mod with_effects {
     use super::*;
     use lastfader::{read_wav, Audio};

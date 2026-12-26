@@ -16,16 +16,26 @@ Last Fader is an open-source audio mastering library and command-line tool for m
 
 ## Set up
 
-You need [Rust](https://rustup.rs).
+On a Mac or Linux:
 
 ```sh
-cargo build --locked --release -p lastfader-cli
-alias lastfader="$PWD/target/release/lastfader"
+curl -fsSL https://raw.githubusercontent.com/mtple/lastfader/main/install.sh | sh
 ```
 
-If [FFmpeg](https://ffmpeg.org) is installed too, `finish` also checks what streaming's lossy copies do to your master.
+This puts one file, `lastfader`, in `~/.local/bin`. It doesn't need an admin password. Until there's a ready-made download, it builds Last Fader on your computer, which needs [Rust](https://rustup.rs) and takes a few minutes. You can [read the script](install.sh) first.
 
-Then tell your agent: *"Run `lastfader guide`, then help me master mix.wav."* Any agent that can run commands will work.
+Then teach your agent about it:
+
+```sh
+lastfader skill --install                # Claude Code
+lastfader skill --install some/folder    # another agent's skills folder
+```
+
+Start a new conversation and say *"Help me master mix.wav."* An agent without skills works too: say *"Run `lastfader guide`, then help me master mix.wav."* It only has to be able to run commands on your computer.
+
+If [FFmpeg](https://ffmpeg.org) is installed, `finish` also checks what streaming's lossy copies do to your master.
+
+To remove everything, delete `~/.local/bin/lastfader` and `~/.claude/skills/lastfader`.
 
 ## What the agent runs
 
@@ -139,7 +149,8 @@ Nothing is uploaded, and your original is never changed. A song folder holds pla
 ## Development
 
 ```sh
-cargo test --workspace
+cargo build --release --locked
+cargo test --release --workspace --locked
 ```
 
 See [docs/m0-notes.md](docs/m0-notes.md) for how it works, where the numbers come from and what's missing.
