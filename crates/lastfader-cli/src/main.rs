@@ -423,6 +423,12 @@ fn envelope(command: &str, status: &str, body: Value) -> Value {
     v
 }
 
+/// Prints a result. Someone reading only the first lines, as `head` does, isn't an error.
+fn say(text: &impl std::fmt::Display) {
+    use std::io::Write;
+    let _ = writeln!(std::io::stdout(), "{text}");
+}
+
 fn main() {
     let wants_json = std::env::args_os().any(|a| a == "--json");
     let cli = match Cli::try_parse() {
@@ -433,7 +439,7 @@ fn main() {
             let first = first.split_whitespace().collect::<Vec<_>>().join(" ");
             let error =
                 json!({"code": "bad_arguments", "message": first, "hint": "Run the command with --help."});
-            println!("{}", envelope("unknown", "invalid", json!({ "error": error })));
+            say(&envelope("unknown", "invalid", json!({ "error": error })));
             std::process::exit(2);
         }
         Err(e) => e.exit(),
@@ -467,9 +473,9 @@ fn main() {
         Ok(o) => {
             let status = if o.partial { "partial" } else { "ok" };
             if cli.json {
-                println!("{}", envelope(name, status, o.body));
+                say(&envelope(name, status, o.body));
             } else {
-                println!("{}", o.text);
+                say(&o.text);
             }
             if o.partial {
                 5
@@ -485,7 +491,7 @@ fn main() {
             };
             if cli.json {
                 let error = json!({"code": e.code, "message": e.message, "hint": e.hint});
-                println!("{}", envelope(name, status, json!({ "error": error })));
+                say(&envelope(name, status, json!({ "error": error })));
             } else {
                 eprintln!("{}", e.message);
                 if let Some(h) = e.hint {

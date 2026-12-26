@@ -163,8 +163,9 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         Some(p) => Some(describe(&prepare(&*b, &read_wav(p)?.0)?, &[], &Reductions::default())?.overall),
         None => None,
     };
-    let sections = Profile::new(&mix.audio).sections();
-    let original = describe(&mix.audio, &sections, &Reductions::default())?;
+    let profile = Profile::new(&mix.audio);
+    let sections = profile.sections();
+    let original = profile.describe(&sections, &Reductions::default())?;
     let mut relation = None;
     let (my_master, my_master_heard) = match &a.my_master {
         Some(p) => {
@@ -720,6 +721,9 @@ fn write_page(dir: &Path, song: &Song, b: &dyn Backend, versions: Option<&[Strin
     replace(&dir.join("listen.html"), page_html(&data).as_bytes())
 }
 
+/// Peaks this low leave enough room for lossy copies. It's what Spotify asks of loud songs.
+const ROOM_ENOUGH: f64 = -2.0;
+
 #[derive(Serialize)]
 struct Check {
     what: &'static str,
@@ -817,15 +821,130 @@ fn vinyl_checks(audio: &Audio, phase: Option<(OutOfPhase, bool)>, side: Option<f
     c
 }
 
-/// The highest peak after each lossy format a destination uses.
-fn lossy_peaks(b: &dyn Backend, d: &Destination, audio: &Audio) -> Result<Vec<(Codec, f64)>> {
-    let mut peaks = Vec::new();
-    for c in d.codecs {
-        if let Some(back) = b.through_codec(audio, *c)? {
-            peaks.push((*c, measure(&back)?.true_peak_dbtp.unwrap_or(f64::NEG_INFINITY)));
+/// The highest peak after each lossy format a destination uses. Formats that were already fine
+/// before the file was turned down still are, so `known` ones are skipped.
+fn lossy_peaks(
+    b: &dyn Backend,
+    d: &Destination,
+    audio: &Audio,
+    known: &[(Codec, f64)],
+) -> Result<Vec<(Codec, f64)>> {
+    let check = |c: Codec| -> Result<Option<(Codec, f64)>> {
+        if let Some(fine) = known.iter().find(|k| k.0 == c && k.1 <= 0.0) {
+            return Ok(Some(*fine));
         }
+        let Some(back) = b.through_codec(audio, c)? else { return Ok(None) };
+        Ok(Some((c, measure(&back)?.true_peak_dbtp.unwrap_or(f64::NEG_INFINITY))))
+    };
+    let all: Vec<Result<_>> = std::thread::scope(|s| {
+        let jobs: Vec<_> = d.codecs.iter().map(|c| s.spawn(move || check(*c))).collect();
+        jobs.into_iter().map(|j| j.join().expect("codec thread")).collect()
+    });
+    Ok(all.into_iter().collect::<Result<Vec<_>>>()?.into_iter().flatten().collect())
+}
+
+/// What every finished file has in common.
+struct Finishing<'a> {
+    a: &'a FinishArgs,
+    song: &'a Song,
+    mix: &'a Mix,
+    recipe: &'a Recipe,
+    silence: f64,
+    already_mastered: String,
+}
+
+/// Makes and checks one destination's file. Returns its result and the lines to print.
+fn finish_one(f: &Finishing, b: &dyn Backend, d: &Destination, dir: &Path) -> Result<(Value, String)> {
+    let (a, song, mix) = (f.a, f.song, f.mix);
+    let stem: String =
+        song.title.chars().map(|c| if c.is_alphanumeric() || " ._-".contains(c) { c } else { '-' }).collect();
+    let file = format!("{stem}-{}.wav", d.key);
+    let path = dir.join(&file);
+    let source_hz = mix.source.format.sample_rate_hz;
+    let mut r = d.apply(f.recipe, song.hands_off(), usual_loudness(song), source_hz);
+    if let Some(c) = a.ceiling {
+        // Dither needs a hair of room under full scale.
+        r.delivery.ceiling_dbtp = c.min(-0.01);
     }
-    Ok(peaks)
+    let phase = if d.key == "vinyl" { center_bass(b, &mix.audio, &mut r, &path)? } else { None };
+    let (fitted, stopped) = fit_level(b, &mix.audio, &r)?;
+    let mut lossy = Vec::new();
+    let (mut for_level, mut for_codecs) = (0.0, 0.0);
+    let out = render_until(b, &mix.audio, &fitted, &path, &mut |audio, m| {
+        let (level, peak) = (m.integrated_lufs.unwrap_or(-70.0), m.true_peak_dbtp.unwrap_or(-70.0));
+        let down = if a.ceiling.is_none() { d.turn_down(level, peak) } else { 0.0 };
+        if down > 0.0 {
+            for_level += down;
+            return Ok(down);
+        }
+        lossy = lossy_peaks(b, d, audio, &lossy)?;
+        let worst = lossy.iter().map(|l| l.1).fold(f64::NEG_INFINITY, f64::max);
+        // After that, a short overshoot in a lossy copy costs less than a quieter song.
+        let down = (worst + 0.1).min(peak - ROOM_ENOUGH);
+        if worst <= 0.0 || a.ceiling.is_some() || down < 0.05 {
+            return Ok(0.0);
+        }
+        for_codecs += down;
+        Ok(down)
+    })?;
+    let level = out.report.output.integrated_lufs.map(|l| l + for_level + for_codecs);
+    let note = stopped.map(|t| short_of(t, level));
+    let mut checks = checks(d, song, f.recipe, &out, note, (&lossy, a.ceiling), &f.already_mastered)?;
+    if d.key == "vinyl" {
+        checks.extend(vinyl_checks(&out.audio, phase, a.side_minutes));
+    }
+    if d.key == "streaming" && out.audio.seconds() >= 60.0 {
+        let start = loudest_passage(&out.audio, 30.0)?.0 as f64 / out.audio.rate() as f64;
+        let detail = format!("The loudest 30 seconds start at {}. If that's the hook, give your distributor that time as the preview start.", clock(start));
+        checks.push(Check { what: "preview", result: "note", detail });
+    }
+    if f.silence >= 3.0 {
+        let detail = if a.trim_silence {
+            format!("Cut {:.0} seconds of silence from the end.", f.silence - 1.0)
+        } else {
+            format!("It ends with {:.0} seconds of silence. Add --trim-silence to cut it.", f.silence)
+        };
+        checks.push(Check { what: "ending", result: "note", detail });
+    }
+    if d.sample_rate_hz.is_none() && source_hz > WORK_RATE {
+        let detail = format!("Your mix is {} kHz and this file is 48 kHz.", source_hz as f64 / 1000.0);
+        checks.push(Check { what: "sample rate", result: "note", detail });
+    }
+    if for_level >= 0.2 {
+        let detail = format!("Turned it down {for_level:.1} dB. Spotify asks for peaks under -2 dB from songs louder than -14 LUFS. The sound is the same. Use --ceiling -1 to keep the level.");
+        checks.push(Check { what: "headroom", result: "note", detail });
+    }
+    if for_codecs > 0.0 {
+        let detail = format!("Turned it down {for_codecs:.1} dB, because a lossy copy was clipping. The sound is the same, only quieter.");
+        checks.push(Check { what: "headroom", result: "note", detail });
+    }
+    session::write(&dir.join(format!("recipes/{}.toml", d.key)), out.recipe.to_toml())?;
+    let o = &out.report.output;
+    let mut text = format!(
+        "{:<13} {:>11} {:>11}  {}\n",
+        d.name,
+        unit(o.integrated_lufs, "LUFS"),
+        unit(o.true_peak_dbtp, "dBTP"),
+        file
+    );
+    for c in checks.iter().filter(|c| c.result != "ok") {
+        text.push_str(&format!(
+            "  {}: {}\n",
+            if c.result == "warning" { "Warning" } else { "Note" },
+            c.detail
+        ));
+    }
+    let result = json!({
+            "destination": d.key,
+            "file": file,
+            "recipe": format!("recipes/{}.toml", d.key),
+            "measured": o,
+            "format": format!("{} at {} Hz", format_name(d.format), out.audio.rate()),
+            "pcm_sha256": out.audio.pcm_sha256(),
+            "checks": checks,
+            "listen_for": d.listen_for,
+    });
+    Ok((result, text))
 }
 
 pub fn finish(a: &FinishArgs) -> Result<Outcome> {
@@ -863,95 +982,29 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
         .find(|f| !a.song.join(f).exists())
         .expect("some name is free");
     let st = Staging::new(&a.song.join(&folder))?;
-    let recipes = st.dir("recipes")?;
-    let stem: String =
-        song.title.chars().map(|c| if c.is_alphanumeric() || " ._-".contains(c) { c } else { '-' }).collect();
+    st.dir("recipes")?;
+    let all = Finishing {
+        a,
+        song: &song,
+        mix: &mix,
+        recipe: &recipe,
+        silence,
+        already_mastered: point.already_mastered,
+    };
+    // A few at a time: each one holds several copies of the song in memory.
+    let at_once = std::thread::available_parallelism().map_or(1, |n| n.get()).min(3);
     let (mut files, mut text) = (Vec::new(), String::new());
-    for d in &dests {
-        let file = format!("{stem}-{}.wav", d.key);
-        let path = st.path().join(&file);
-        let source_hz = mix.source.format.sample_rate_hz;
-        let mut r = d.apply(&recipe, song.hands_off(), usual_loudness(&song), source_hz);
-        if let Some(c) = a.ceiling {
-            // Dither needs a hair of room under full scale.
-            r.delivery.ceiling_dbtp = c.min(-0.01);
+    for some in dests.chunks(at_once) {
+        let made: Vec<Result<(Value, String)>> = std::thread::scope(|s| {
+            let (all, b, dir) = (&all, &*b, st.path());
+            let jobs: Vec<_> = some.iter().map(|d| s.spawn(move || finish_one(all, b, d, dir))).collect();
+            jobs.into_iter().map(|j| j.join().expect("finishing thread")).collect()
+        });
+        for one in made {
+            let (file, lines) = one?;
+            files.push(file);
+            text.push_str(&lines);
         }
-        let phase = if d.key == "vinyl" { center_bass(&*b, &mix.audio, &mut r, &path)? } else { None };
-        let (fitted, stopped) = fit_level(&*b, &mix.audio, &r)?;
-        let mut lossy = Vec::new();
-        let (mut for_level, mut for_codecs) = (0.0, 0.0);
-        let out = render_until(&*b, &mix.audio, &fitted, &path, &mut |audio, m| {
-            let (level, peak) = (m.integrated_lufs.unwrap_or(-70.0), m.true_peak_dbtp.unwrap_or(-70.0));
-            let down = if a.ceiling.is_none() { d.turn_down(level, peak) } else { 0.0 };
-            if down > 0.0 {
-                for_level += down;
-                return Ok(down);
-            }
-            lossy = lossy_peaks(&*b, d, audio)?;
-            let worst = lossy.iter().map(|l| l.1).fold(f64::NEG_INFINITY, f64::max);
-            if worst <= 0.0 || a.ceiling.is_some() {
-                return Ok(0.0);
-            }
-            for_codecs += worst + 0.1;
-            Ok(worst + 0.1)
-        })?;
-        let level = out.report.output.integrated_lufs.map(|l| l + for_level + for_codecs);
-        let note = stopped.map(|t| short_of(t, level));
-        let mut checks = checks(d, &song, &recipe, &out, note, (&lossy, a.ceiling), &point.already_mastered)?;
-        if d.key == "vinyl" {
-            checks.extend(vinyl_checks(&out.audio, phase, a.side_minutes));
-        }
-        if d.key == "streaming" && out.audio.seconds() >= 60.0 {
-            let start = loudest_passage(&out.audio, 30.0)?.0 as f64 / out.audio.rate() as f64;
-            let detail = format!("The loudest 30 seconds start at {}. If that's the hook, give your distributor that time as the preview start.", clock(start));
-            checks.push(Check { what: "preview", result: "note", detail });
-        }
-        if silence >= 3.0 {
-            let detail = if a.trim_silence {
-                format!("Cut {:.0} seconds of silence from the end.", silence - 1.0)
-            } else {
-                format!("It ends with {silence:.0} seconds of silence. Add --trim-silence to cut it.")
-            };
-            checks.push(Check { what: "ending", result: "note", detail });
-        }
-        if d.sample_rate_hz.is_none() && source_hz > WORK_RATE {
-            let detail = format!("Your mix is {} kHz and this file is 48 kHz.", source_hz as f64 / 1000.0);
-            checks.push(Check { what: "sample rate", result: "note", detail });
-        }
-        if for_level >= 0.2 {
-            let detail = format!("Turned it down {for_level:.1} dB. Spotify asks for peaks under -2 dB from songs louder than -14 LUFS. The sound is the same. Use --ceiling -1 to keep the level.");
-            checks.push(Check { what: "headroom", result: "note", detail });
-        }
-        if for_codecs > 0.0 {
-            let detail = format!("Turned it down {for_codecs:.1} dB, because a lossy copy was clipping. The sound is the same, only quieter.");
-            checks.push(Check { what: "headroom", result: "note", detail });
-        }
-        session::write(&recipes.join(format!("{}.toml", d.key)), out.recipe.to_toml())?;
-        let o = &out.report.output;
-        text.push_str(&format!(
-            "{:<13} {:>11} {:>11}  {}\n",
-            d.name,
-            unit(o.integrated_lufs, "LUFS"),
-            unit(o.true_peak_dbtp, "dBTP"),
-            file
-        ));
-        for c in checks.iter().filter(|c| c.result != "ok") {
-            text.push_str(&format!(
-                "  {}: {}\n",
-                if c.result == "warning" { "Warning" } else { "Note" },
-                c.detail
-            ));
-        }
-        files.push(json!({
-            "destination": d.key,
-            "file": file,
-            "recipe": format!("recipes/{}.toml", d.key),
-            "measured": o,
-            "format": format!("{} at {} Hz", format_name(d.format), out.audio.rate()),
-            "pcm_sha256": out.audio.pcm_sha256(),
-            "checks": checks,
-            "listen_for": d.listen_for,
-        }));
     }
     let mut body = json!({
         "source_sha256": song.source.sha256,
@@ -1002,13 +1055,25 @@ fn checks(
     add("peaks", if fine { "ok" } else { "warning" }, format!("Highest peak is {peak:.1} dB."));
     for (codec, p) in lossy {
         let (result, detail) = if *p > 0.0 {
-            // They chose the peaks, so this is only for them to know.
-            let result = if their_ceiling.is_some() { "note" } else { "warning" };
-            (result, format!("After {}, peaks reach {p:.1} dB and may distort.", codec.name()))
+            // The odd peak a little over is hard to hear, and they may have chosen it.
+            let small = *p <= 1.5 || their_ceiling.is_some();
+            let more = if small {
+                "You're unlikely to hear it."
+            } else {
+                "It may distort. Use --ceiling -3 for more room."
+            };
+            (
+                if small { "note" } else { "warning" },
+                format!("After {}, the highest peaks go {p:.1} dB over full scale. {more}", codec.name()),
+            )
         } else {
             ("ok", format!("After {}, peaks reach {p:.1} dB.", codec.name()))
         };
         add("lossy copy", result, detail);
+    }
+    if lossy.is_empty() && !d.codecs.is_empty() {
+        let detail = "Lossy copies weren't checked, because that needs FFmpeg.".to_string();
+        add("lossy copy", "note", detail);
     }
     if ["social", "club"].contains(&d.key) {
         let mono = loudness(&folded_to_mono(&out.audio))?.unwrap_or(f64::NEG_INFINITY);

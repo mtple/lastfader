@@ -12,16 +12,18 @@ Last Fader is an open-source audio mastering library and command-line tool for m
 >
 > **Agent:** The limiter was holding the chorus back. I eased it off. Here's the new one next to the last one.
 
-**Status: early prototype (M0).** It has been measured on synthetic audio and a few unreleased songs. The sound of its masters hasn't been judged in proper listening tests yet. FFmpeg supplies most of the audio effects for now, behind a development feature.
+**Status: early prototype (M0).** It has been measured on synthetic audio and a few unreleased songs. The sound of its masters hasn't been judged in proper listening tests yet.
 
 ## Set up
 
-You need [Rust](https://rustup.rs) and [FFmpeg](https://ffmpeg.org).
+You need [Rust](https://rustup.rs).
 
 ```sh
-cargo build --locked --release -p lastfader-cli --features prototype-ffmpeg
+cargo build --locked --release -p lastfader-cli
 alias lastfader="$PWD/target/release/lastfader"
 ```
+
+If [FFmpeg](https://ffmpeg.org) is installed too, `finish` also checks what streaming's lossy copies do to your master.
 
 Then tell your agent: *"Run `lastfader guide`, then help me master mix.wav."* Any agent that can run commands will work.
 
@@ -32,6 +34,7 @@ lastfader analyze mix.wav --style "psychedelic rock"
 lastfader start mix.wav --out mysong --for streaming,vinyl --sound warmer
 lastfader means "the chorus feels small"
 lastfader change mysong --sound open --said "the chorus feels small" --meant "less limiting"
+lastfader change mysong --at 4 --sound louder=0.5 --said "the chorus should lift"
 lastfader status mysong
 lastfader finish mysong
 ```
@@ -46,7 +49,7 @@ Add `--style` to see how loud and dense it is next to released records in that s
 
 **`means`** looks up what musicians usually mean by something, in English, Spanish, French or Portuguese: what to check, what to try first, the other likely meaning, and whether it's really a mix fix.
 
-**`start`** and **`change`** each save a new version and say what changed in plain words, such as "The limiter takes 2.9 dB off the biggest moments in section 2 (0:20 to 0:51)." They also update `mysong/listen.html`, an offline player that switches between your original, the last version and the newest at matched volume.
+**`start`** and **`change`** each save a new version and say what changed in plain words, such as "The limiter takes 2.9 dB off the biggest moments in section 2 (0:20 to 0:51)" or "You can probably hear the limiter, most around 2:53." They also update `mysong/listen.html`, an offline player that switches between your original, the last version and the newest at matched volume.
 
 **`status`** has everything said so far, so a different agent can pick up the song tomorrow.
 
@@ -56,7 +59,7 @@ Add `--style` to see how loud and dense it is next to released records in that s
 
 warmer, brighter, airier, darker, fuller, heavier, leaner, clearer, forward, smoother, punchier, tighter, looser, open, wider, narrower, louder, quieter
 
-Each is a small step. `punchier=2` is a bigger one. Use `--set compressor.attack_ms=40` for exact control. The tone words follow what listeners did with an EQ when given the word. If the EQ adds up to more than mastering usually does, a note says it may be better made in the mix.
+Each is a small step. `punchier=2` is a bigger one. `--at` makes only one part of the song louder or quieter. Use `--set compressor.attack_ms=40` for exact control. The tone words follow what listeners did with an EQ when given the word. If the EQ adds up to more than mastering usually does, a note says it may be better made in the mix.
 
 ### Where the song starts
 
@@ -93,14 +96,16 @@ This gives the loudness and density of released records in a style or from a yea
 
 | Destination | Loudness | Peaks | File | Also checked |
 |---|---|---|---|---|
-| streaming | −14 LUFS | −1 dB, or −2 dB if louder | 24-bit, 44.1 or 48 kHz | Ogg Vorbis and AAC copies |
-| social | −14 LUFS | −1 dB | 24-bit, 48 kHz | AAC copy, mono, phone speakers |
-| cd | up to −11 LUFS | −0.3 dB | 16-bit, 44.1 kHz | |
+| streaming | at least −14 LUFS | −1 dB, or −2 dB if louder | 24-bit, 44.1 or 48 kHz | Ogg Vorbis and AAC copies |
+| social | at least −14 LUFS | −1 dB | 24-bit, 48 kHz | AAC copy, mono, phone speakers |
+| cd | at least −11 LUFS | −0.3 dB | 16-bit, 44.1 kHz | |
 | vinyl | left alone, no limiter | −3 dB | 24-bit, 44.1 or 48 kHz | bass that cancels, S sounds, side length, earlier limiting |
-| club | up to −9 LUFS | −0.3 dB | 24-bit, 44.1 or 48 kHz | mono |
-| download | up to −11 LUFS | −1 dB | 24-bit, 44.1 or 48 kHz | MP3 copies |
+| club | −9 LUFS | −0.3 dB | 24-bit, 44.1 or 48 kHz | mono |
+| download | at least −11 LUFS | −1 dB | 24-bit, 44.1 or 48 kHz | MP3 copies |
 
-The streaming numbers follow [Spotify's guidance](https://support.spotify.com/artists/article/loudness-normalization/). The other loudness figures are starting points. If reaching one would take too much limiting, Last Fader stops short and says so.
+The streaming numbers follow [Spotify's guidance](https://support.spotify.com/artists/article/loudness-normalization/). The other loudness figures are starting points. If the limiter would be heard before a master gets there, Last Fader stops short and says so.
+
+Where the table says "at least", a master goes further, up to the middle of released records in its style, as long as nobody should hear the limiting. Add `--sound louder` or `quieter` to decide for yourself.
 
 ## Is it really better?
 
@@ -113,6 +118,10 @@ lastfader reveal mysong/blind-1 --pick 2
 
 `render`, `revise` and `compare --identify` go further, with five fixed starting sounds and a five-round hearing test.
 
+## The limiter
+
+A limiter makes a song louder by holding its peaks down, and that's usually where a master loses its smoothness. Last Fader's own limiter looks for the change that the music hides best. On eight mixes pushed to the loudness of a loud release, our estimate of what can be heard was about a fifth of what FFmpeg's limiter left at the same loudness, and hits lost less than half as much of their edge. A separate model from Google preferred it on all eight. Those are measurements. Listening tests come next. [How it works](docs/m0-notes.md#the-limiter).
+
 ## Your music stays yours
 
 Nothing is uploaded, and your original is never changed. A song folder holds playable copies of your music and what you said about it, so treat it as private. Your agent's own settings decide what it sends to its provider.
@@ -120,10 +129,10 @@ Nothing is uploaded, and your original is never changed. A song folder holds pla
 ## Development
 
 ```sh
-cargo test --workspace --features lastfader-cli/prototype-ffmpeg
+cargo test --workspace
 ```
 
-See [docs/m0-notes.md](docs/m0-notes.md) for decisions, FFmpeg quirks and known gaps.
+See [docs/m0-notes.md](docs/m0-notes.md) for how it works, where the numbers come from and what's missing.
 
 ## License
 

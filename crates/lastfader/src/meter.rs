@@ -46,18 +46,34 @@ pub fn loudest_passage(audio: &Audio, seconds: f64) -> Result<(usize, usize)> {
     if audio.frames() <= len {
         return Ok((0, audio.frames()));
     }
-    let hop = audio.rate() as usize;
-    let mut best: Option<(f64, usize)> = None;
-    let mut start = 0;
-    while start + len <= audio.frames() {
-        if let Some(l) = loudness(&audio.slice(start, len))? {
-            if best.is_none_or(|(b, _)| l > b + 1e-9) {
-                best = Some((l, start));
-            }
-        }
-        start += hop;
+    // Loudness in 0.4 second blocks, one every 0.1 seconds, gated the way the meter does it.
+    let fail = |e| Error::runtime("meter_failed", format!("loudness meter failed: {e}"));
+    let mut m = EbuR128::new(2, audio.rate(), Mode::M).map_err(fail)?;
+    let mut blocks = Vec::new();
+    for tenth in audio.samples().chunks(audio.rate() as usize / 10 * 2) {
+        m.add_frames_f32(tenth).map_err(fail)?;
+        blocks.push(10f64.powf(m.loudness_momentary().map_err(fail)? / 10.0));
     }
-    Ok((best.map_or(0, |(_, s)| s), len))
+    let gated = |from: usize| -> f64 {
+        let mean = |floor: f64| {
+            let in_use = blocks[from + 3..from + (seconds * 10.0) as usize].iter().filter(|b| **b > floor);
+            let (sum, count) = in_use.fold((0.0, 0), |(s, n), b| (s + b, n + 1));
+            if count == 0 {
+                0.0
+            } else {
+                sum / count as f64
+            }
+        };
+        mean(mean(1e-7) * 0.1)
+    };
+    let mut best = (0.0, 0);
+    for second in 0..=(audio.frames() - len) / audio.rate() as usize {
+        let level = gated(second * 10);
+        if level > best.0 * 1.0001 {
+            best = (level, second);
+        }
+    }
+    Ok((best.1 * audio.rate() as usize, len))
 }
 
 pub fn loudness(audio: &Audio) -> Result<Option<f64>> {

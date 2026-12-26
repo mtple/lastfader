@@ -18,6 +18,8 @@ None of these have been tuned on real music.
 
 - The size of one step for each sound word, in `sound.rs`
 - Stopping at 4 dB of limiting on the busiest 1% of moments
+- How much of the limiter counts as hidden, slight, noticeable or heavy, in `harm.rs`
+- How far something has to jump out before `smoother` touches it, in `tame.rs`
 - Loudness for CD, club and download
 - When a change is big enough to mention, in `describe.rs`
 - When an EQ move is big enough to belong in the mix, in `sound.rs`
@@ -37,6 +39,7 @@ The handoff and the later plan disagreed in places. This build follows the later
 | Take B's compression | 1.5:1, 1 to 2 dB | 3:1, aiming for 6 dB on the loudest moments, so easing it can be heard |
 | Take A | No gain boost | Driven 3 dB into the limiter. Without drive it leaves a mix with headroom unchanged, so A would be a copy of the original |
 | Compressor gain record | Not available from FFmpeg | Measured by dividing the compressor's output by its input |
+| Effects | FFmpeg first, native later | All native now. FFmpeg is optional and only checks lossy copies |
 
 ## What stands out in one mix
 
@@ -149,14 +152,54 @@ Measured on known changes, with thresholds tuned on some songs and checked on tw
 
 What it misses: changes under about 1 dB, single drum hits, timing changes and effects such as tremolo. What fools it: extreme compression or saturation, and stereo widening, which really does lift instruments at the sides.
 
-## FFmpeg quirks the adapter handles
+## The effects
 
-- `alimiter` raises the level automatically unless `level=0`, and delays the audio by 5 ms unless `latency=1`.
-- `alimiter` only sees sample peaks. It runs at 192 kHz, starts 0.7 dB under the ceiling, and drops further if the finished file still measures over.
-- `asoftclip`'s own oversampling delays and smears the signal, so the adapter resamples around it instead.
-- `acompressor` smooths the waveform before measuring it. A steady sine reads about 1 dB below its peak. A native compressor with a true peak detector will need its threshold remapped to match.
-- `acompressor` attack and release times are roughly the time to finish 98% of a change, not one time constant.
-- Resampling to 192 kHz and back removes a little content just below 24 kHz. The limiter is skipped when there's nothing for it to catch.
+All effects are Last Fader's own, so there's nothing to install and the same input gives the same output.
+
+- **EQ:** standard filters. The shelves are a little steeper than the textbook ones, because early versions of songs were made with FFmpeg's shelves and should keep their sound.
+- **Compressor:** one gain for both sides, a soft knee, and bass below 80 Hz counts for less, so a kick doesn't pump the song. It's off unless someone asks. In a [blind test with 130 people](https://repository.uwl.ac.uk/3324/), light compression at 1.8:1 was picked more often than chance and hard limiting less, so `tighter` starts at 1.8:1.
+- **`smoother`:** listens to nine narrow ranges from 2 to 12.7 kHz and turns one down only while it's well above its own usual level. On nine songs, one step took 1 to 2 dB off the harshest moments. The sharpness of the whole song moved by about 1%. An earlier version was a plain EQ cut, which made everything darker.
+- **`--at`:** moves are in place before their part starts and let go over 0.8 seconds.
+- **Changing the sample rate:** flat to 20 kHz. A trip to 44.1 kHz and back leaves an error more than 100 dB down.
+
+## The limiter
+
+Making a song louder means holding its peaks down. A normal limiter turns everything down for a moment, so a kick can dull the voice under it. Clipping only touches the peak, but adds a buzz.
+
+`limiter.rs` does two things. Peaks more than 3 dB over the limit get a quick, smooth gain change. The rest is reshaped: out of every change that keeps the wave under the limit, it finds the one whose difference sits where the music already covers it, and puts nothing above 20 kHz. The idea is perception-based clipping, from [Defraene and others, 2012](https://doi.org/10.1109/TASL.2012.2210875). They solved it in short blocks for live use. This isn't live, so it solves whole passages.
+
+Eight mixes, 16 seconds each, pushed to between −8 and −10 LUFS with peaks at −1 dBTP:
+
+| | FFmpeg `alimiter`, as we had it | Last Fader |
+|---|---|---|
+| Heard, by our estimate | 0.097 | 0.021 |
+| Edge lost on hits | 2.9% | 1.3% |
+| [ViSQOL](https://github.com/google/visqol), a separate model of how people grade audio, in a [Python version](https://github.com/talker93/visqol-python) (5 is best) | 4.56 | 4.72 |
+
+It did better on all eight by our estimate and by ViSQOL. Our estimate uses the same idea of covering as the limiter does, so it flatters it. ViSQOL doesn't, but it hardly tells good limiting from plain clipping. Only listening settles it.
+
+What didn't help: slower release times, turning the bass down on its own, a phase shift to lower the peaks, and holding the gain between peaks. Some limiters pick the best of several gain curves for each moment by what the ear would notice. That's [patented](https://patents.google.com/patent/US9225310B1/en), so this one doesn't.
+
+## How audible the limiter is
+
+`harm.rs` compares the sound before and after limiting. It takes away EQ, level and slow gain moves, then asks how much of what's left the music covers.
+
+| Estimate | Word |
+|---|---|
+| Under 0.008 | hidden |
+| Under 0.03 | slight |
+| Under 0.08 | noticeable |
+| Above | heavy |
+
+The scale hangs on one musician, who thought a version at 0.011 was a little less smooth than one at 0. He knew which was which, so that's weak evidence. It doesn't notice a loss of contrast between sections, which `findings` reports separately.
+
+## How loud to go
+
+1. Reach the destination's loudness, as long as the estimate stays under 0.03.
+2. Go on to the middle of released records in the song's style, but only while the estimate stays under 0.004. That's loudness for free.
+3. Add what the musician asked for with `louder` or `quieter`. Asking for more allows the limiter to be heard more, up to heavy and no further.
+
+The limiter is judged on the loudest 20 seconds, where it works hardest.
 
 ## Hearing test
 
@@ -166,8 +209,7 @@ The suggested pass mark is 12 of 15 across three songs. Guessing gets there abou
 
 ## Not built yet
 
-- Native EQ, compression, clipping and limiting. Punch, mono bass and output gain are native already.
-- Changing one section on its own, such as lifting just the chorus
+- Changing the tone of one section on its own. Level works, with `--at`.
 - Matching a reference automatically. It's measured, and the agent decides what to do with it.
 - Telling harsh S sounds from cymbals. `finish` lists the strongest bursts of highs on vinyl.
 - Finished files above 48 kHz, FLAC, and trimming silence at the start
@@ -178,7 +220,7 @@ The suggested pass mark is 12 of 15 across three songs. Guessing gets there abou
 
 ## Speed
 
-About 10 seconds for a new version and 15 seconds per finished file, for a 100-second song on a 2-core cloud machine. Most of that is limiting at 192 kHz.
+About 25 seconds for a new version of a five-minute song, and under two minutes for finished files for all six destinations, on a 2-core cloud machine. Most of it is trying the limiter at different levels.
 
 ## Listening evidence
 

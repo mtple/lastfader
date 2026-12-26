@@ -114,6 +114,7 @@ pub fn harm(before: &Audio, after: &Audio) -> Harm {
     };
     let cover: Vec<Vec<f64>> = (0..BANDS).map(|t| (0..BANDS).map(|f| cover(t, f)).collect()).collect();
     let mut heard = Vec::with_capacity(frames);
+    #[allow(clippy::needless_range_loop)] // `f` is a place in both files, not only in `slow`.
     for f in 0..frames {
         let (a, b) = (spectrum(before, f), spectrum(after, f));
         let (mut sound, mut left) = ([0f64; BANDS], [0f64; BANDS]);

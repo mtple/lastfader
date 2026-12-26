@@ -151,13 +151,7 @@ impl Destination {
     /// `hands_off` is for songs that were already mastered: no limiting, only level.
     /// `usual_lufs` is how loud records in the song's style are. The master goes that loud if the
     /// limiting stays hidden.
-    pub fn apply(
-        &self,
-        sound: &Recipe,
-        hands_off: bool,
-        usual_lufs: Option<f64>,
-        source_hz: u32,
-    ) -> Recipe {
+    pub fn apply(&self, sound: &Recipe, hands_off: bool, usual_lufs: Option<f64>, source_hz: u32) -> Recipe {
         let mut r = sound.clone();
         r.adapt = None;
         r.provenance = None;

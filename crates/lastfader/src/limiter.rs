@@ -299,9 +299,9 @@ impl Shaper {
         }
         [0, 1].map(|c| {
             let mut weight = [0f32; COVER + 1];
-            for b in 0..COVER {
-                let cover: f32 = self.spread[b].iter().zip(&energy[c]).map(|(s, e)| s * e).sum();
-                weight[b] = (cover + most[c] * 3e-8).powf(-FAVOUR);
+            for (w, spread) in weight.iter_mut().zip(&self.spread) {
+                let cover: f32 = spread.iter().zip(&energy[c]).map(|(s, e)| s * e).sum();
+                *w = (cover + most[c] * 3e-8).powf(-FAVOUR);
             }
             // Scale by the typical weight, so loud and quiet frames settle equally fast.
             let bins = &self.band[..self.high];

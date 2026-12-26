@@ -11,7 +11,7 @@ use std::path::Path;
 
 /// What a processing engine has to provide. Each call takes float audio at the
 /// working rate and returns the same number of frames, time-aligned.
-pub trait Backend {
+pub trait Backend: Sync {
     fn name(&self) -> &str;
     fn version(&self) -> &str;
     fn resample(&self, audio: &Audio, rate: u32) -> Result<Audio>;
@@ -33,6 +33,8 @@ pub trait Backend {
 
 pub const ADAPT_RULE_VERSION: u32 = 1;
 const PASSAGE_SECONDS: f64 = 30.0;
+/// How much of the loudest part is enough to judge a limiter by.
+const LISTEN_SECONDS: f64 = 20.0;
 const LIMIT_MARGIN_DB: f64 = 0.05;
 const MAX_CEILING_TRIES: usize = 6;
 const MAX_TURNS_DOWN: usize = 4;
@@ -270,27 +272,37 @@ pub fn fit_level(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<
     r.limiter.internal_limit_db = None;
     let limit = r.delivery.ceiling_dbtp - LIMIT_MARGIN_DB;
     let with = |drive: f64| Limiter { drive_db: round2(drive), ..r.limiter.clone() };
+    let tried = std::cell::RefCell::new(Vec::<(f64, (f64, f64))>::new());
     let try_at = |drive: f64| -> Result<(f64, f64)> {
+        let drive = round2(drive);
+        if let Some((_, known)) = tried.borrow().iter().find(|t| t.0 == drive) {
+            return Ok(*known);
+        }
         let (out, drops) = run_limiter(backend, &audio, peak, &with(drive), limit, true)?;
-        Ok((loudness(&out)?.unwrap_or(f64::NEG_INFINITY), busiest(&drops)))
+        let got = (loudness(&out)?.unwrap_or(f64::NEG_INFINITY), busiest(&drops));
+        tried.borrow_mut().push((drive, got));
+        Ok(got)
     };
-    // The drive that reaches a loudness, and the loudness it really gets to. Loudness grows more
-    // slowly the harder the limiter works, so it takes a few steps.
-    let reach = |target: f64| -> Result<(f64, f64)> {
+    // The drive that reaches a loudness. Loudness grows more slowly the harder the limiter works,
+    // so it takes a few steps, each as long as the last ones suggest.
+    let reach = |target: f64| -> Result<f64> {
         let mut drive = target - start;
-        let mut got = try_at(drive)?.0;
+        let mut slope = 1.0;
         for _ in 0..8 {
+            let got = try_at(drive)?.0;
             let short = target - got;
-            if short.abs() <= 0.03 {
+            if short.abs() <= 0.04 {
                 break;
             }
-            drive += short.clamp(-3.0, 3.0);
-            got = try_at(drive)?.0;
+            let next = drive + (short / slope).clamp(-3.0, 3.0);
+            let moved = try_at(next)?.0 - got;
+            slope = (moved / (next - drive)).clamp(0.3, 1.0);
+            drive = next;
         }
-        Ok((drive, got))
+        Ok(drive)
     };
     // Judge the limiter where it works hardest. If it's fine there, it's fine everywhere.
-    let (from, length) = loudest_passage(&audio, PASSAGE_SECONDS)?;
+    let (from, length) = loudest_passage(&audio, LISTEN_SECONDS)?;
     let passage = audio.slice(from, length);
     let passage_peak = measure(&passage)?.true_peak_dbtp.unwrap_or(f64::NEG_INFINITY);
     let heard = |drive: f64| -> Result<f64> {
@@ -299,34 +311,36 @@ pub fn fit_level(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<
         }
         Ok(harm(&passage, &backend.limit(&passage, &with(drive), limit)?).heard)
     };
+    // As hard as it goes without being heard more than `most`, or taking more than the cap off.
+    let within = |fine: f64, wanted: f64, most: f64| -> Result<f64> {
+        let quiet = hardest(fine, wanted, |x| Ok(heard(x)? <= most))?;
+        hardest(fine, quiet, |x| Ok(try_at(x)?.1 <= r.delivery.max_limiting_db + 0.05))
+    };
     let free = limit - peak; // As far as it goes before the limiter does anything.
-    let (cap, d) = (r.delivery.max_limiting_db, &r.delivery);
+    let d = &r.delivery;
 
     // First the level the destination asks for, as long as that doesn't cost too much.
     let mut goal = base;
-    let mut drive = reach(base)?.0;
+    let mut drive = reach(base)?;
     if d.raise_only {
         drive = drive.max(0.0);
     }
     if drive > free {
-        drive = hardest(free, drive, |x| Ok(try_at(x)?.1 <= cap + 0.05 && heard(x)? <= d.max_heard))?;
+        drive = within(free, drive, d.max_heard)?;
     }
     // Then a bit further if nobody would hear the difference.
     if let Some(most) = d.free_to_lufs.filter(|f| *f > base) {
-        let further = reach(most)?.0;
+        let further = reach(most)?;
         if further > drive {
-            drive = hardest(drive, further, |x| Ok(try_at(x)?.1 <= cap + 0.05 && heard(x)? <= HIDDEN))?;
+            drive = within(drive, further, HIDDEN)?;
         }
     }
     // Last, what the musician asked for on top. That's their call, so it may be heard more.
     if d.loudness_offset_lu != 0.0 {
-        let now = try_at(drive)?.0;
-        goal = now + d.loudness_offset_lu;
-        let wanted = reach(goal)?.0;
+        goal = try_at(drive)?.0 + d.loudness_offset_lu;
+        let wanted = reach(goal)?;
         let extra = 2f64.powf(d.loudness_offset_lu.max(0.0));
-        drive = hardest(drive.min(wanted), wanted, |x| {
-            Ok(try_at(x)?.1 <= cap + 0.05 && heard(x)? <= d.max_heard * extra)
-        })?;
+        drive = within(drive.min(wanted), wanted, (d.max_heard * extra).min(TOO_MUCH))?;
     }
     let short = goal - try_at(drive)?.0;
     if short > 0.3 {
@@ -343,6 +357,8 @@ pub fn fit_level(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<
     Ok((r, None))
 }
 
+/// However loud someone asks for, the limiter stops here. Past it, `harm` calls it heavy.
+const TOO_MUCH: f64 = 0.08;
 /// Below this, `harm` finds nothing a listener would notice. A quarter of what one careful
 /// listener thought he heard.
 const HIDDEN: f64 = 0.004;
@@ -391,8 +407,6 @@ pub fn render_until(
             }
             _ => (sig.clone(), None),
         };
-        let busy = limit.is_some_and(|l| incoming_peak + recipe.limiter.drive_db > l);
-        let limited = drops.is_some().then(|| out.clone());
         if recipe.output.enabled && recipe.output.gain_db != 0.0 {
             out = out.gained(recipe.output.gain_db);
         }
@@ -405,7 +419,11 @@ pub fn render_until(
         };
         let adjustable = tries < MAX_CEILING_TRIES && (recipe.limiter.enabled || recipe.output.enabled);
         let mut lower = |over: f64| {
-            if recipe.limiter.enabled {
+            // A hair over isn't worth limiting again for. Nobody hears a quarter of a dB of level.
+            if over < 0.25 {
+                recipe.output.enabled = true;
+                recipe.output.gain_db = round2(recipe.output.gain_db - over - 0.02);
+            } else if recipe.limiter.enabled {
                 limit = limit.map(|l| round2(l - over - 0.05));
             } else {
                 recipe.output.gain_db = round2(recipe.output.gain_db - over - 0.02);
@@ -438,7 +456,8 @@ pub fn render_until(
         if recipe.limiter.enabled {
             recipe.limiter.internal_limit_db = limit;
         }
-        let heard = limited.filter(|_| busy).map(|l| harm(&sig, &l));
+        let worked = |l: &&(f64, Audio, Vec<f32>)| incoming_peak + recipe.limiter.drive_db > l.0;
+        let heard = limited.as_ref().filter(worked).map(|l| harm(&sig, &l.1));
         let limiter = drops.as_ref().map(|d| StageReduction {
             peak_db: d.iter().copied().fold(0f32, f32::max) as f64,
             busiest_db: busiest(d),

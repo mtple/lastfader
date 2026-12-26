@@ -16,13 +16,13 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 
    Use the song's real name for `--title`. Export names like `mix-v7-final` mean nothing on the page.
 4. Give them the page at `page` to listen to. Tell them what you did in a sentence or two, without numbers unless they help.
-   The page starts at matched volume, which is fair for judging the sound but hides what loudness adds. To decide how loud to go, ask them to switch to **Real volume**. Louder can cost smoothness or punch, and that's their call. Streaming, TikTok and Instagram level songs as they play, so extra loudness mostly helps downloads, clubs and players with leveling off.
+   The page starts at matched volume, which is fair for judging the sound but hides what loudness adds. Last Fader already goes as loud as records in the song's style if nobody should hear the limiting, so don't ask how loud unless they bring it up. If they do, ask them to switch to **Real volume**. Louder can cost smoothness or punch, and that's their call. Streaming, TikTok and Instagram level songs as they play, so extra loudness mostly helps downloads, clubs and players with leveling off.
 
 ## Talk
 
 When they say what they hear:
 
-1. **Look up what they said, then check the readings.** `lastfader means "the chorus feels small" --json` gives the usual meaning, what to check, a first move, the other likely meaning, and whether it's a mix fix. Spanish, French and Portuguese work too. Let the readings decide: `findings` compares versions in plain words, and `readings` has every section.
+1. **Look up what they said, then check the readings.** `lastfader means "the chorus feels small" --json` gives the usual meaning, what to check, a first move, the other likely meaning, and whether it's a mix fix. Spanish, French and Portuguese work too. Let the readings decide: `findings` compares versions in plain words, `readings` has every section, and `limiter` says whether the limiter can be heard and where. That last one is an estimate.
 2. **Interpret vague requests. Don't ask first.** Make your best guess, then say what you took it to mean, so they can correct you.
 3. **Change one idea at a time.** One or two sound words per version.
 
@@ -65,13 +65,17 @@ warmer, brighter, airier, darker, fuller, heavier, leaner, clearer, forward, smo
 
 Each is a small step. Use `punchier=2` for more or `warmer=0.5` for less. For anything else, use `--set`, such as `--set compressor.attack_ms=40`.
 
+**Only one part of the song:** add `--at` with a section number or times, for louder and quieter. To lift the chorus in section 4 by half a dB:
+
+    lastfader change mysong --at 4 --sound louder=0.5 --said "the chorus should lift" --json
+
 **warmer** adds body and softens the top, **fuller** adds body and bass, and **heavier** adds weight from the deep bass up. **brighter** lifts the upper-mids and highs, **airier** only the very top.
 
 The most common cases:
 
-- **The chorus feels small, or the snare got soft:** if the limiter is working hard there, `open`.
+- **The chorus feels small, or the snare got soft:** if `limiter` says it can be heard, `open`. If not, lift the chorus with `--at`.
 - **It's muddy:** `clearer`.
-- **It's harsh:** `smoother`, or `open` if the limiter causes it.
+- **It's harsh:** `smoother`. It only turns down moments that jump out, so the song doesn't get darker. If the limiter can be heard, `open` first.
 
 ## When they're not sure it's better
 
@@ -93,6 +97,7 @@ This makes one file for each destination and checks it. Pass on every warning in
 - **Long silence at the end:** offer `--trim-silence`.
 - **Stopped short of its loudness target:** that was to protect the sound. `louder` is there if they want it.
 - **Turned down:** either Spotify's advice for loud songs or a lossy copy that was clipping. Only the level changed, not the sound.
+- **Lossy copies weren't checked:** that needs FFmpeg. Everything else works without it.
 - **Peaks:** the ceiling is a safe choice, not a law. If they want their peaks somewhere else, use `--ceiling -0.5`, up to 0. Lossy copies may then clip, and you'll get a note saying so.
 - **Vinyl:** ask how long the longest side will be and add `--side-minutes 18`. If the bass cancels between the sides, you'll get the times. Fixing it in the mix is better than centering it.
 - **Uploading:** the streaming file goes to their distributor, and that's also what people hear when they pick the song inside Instagram, TikTok or Shorts. The social file is for videos they post themselves.

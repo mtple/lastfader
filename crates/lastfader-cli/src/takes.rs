@@ -39,8 +39,9 @@ pub fn analyze(
     let warnings = source_warnings(&audio, &info);
     let usual = style.clone().unwrap_or_else(Style::any);
     let point = starting_point_in(&usual, &audio, m.integrated_lufs, m.true_peak_dbtp);
-    let sections = Profile::new(&audio).sections();
-    let d = describe(&audio, &sections, &Reductions::default())?;
+    let profile = Profile::new(&audio);
+    let sections = profile.sections();
+    let d = profile.describe(&sections, &Reductions::default())?;
     let reference = match reference {
         Some(p) => {
             let (r, _) = read_wav(p)?;

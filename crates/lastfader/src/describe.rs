@@ -104,6 +104,7 @@ pub struct Profile<'a> {
 impl<'a> Profile<'a> {
     pub fn new(audio: &'a Audio) -> Self {
         let rate = audio.rate();
+        let size = rate as usize / WINDOWS_PER_SECOND * 2;
         // Two passes each way give clean band edges.
         let chain = |b: usize| -> Vec<Biquad> {
             let mut f = Vec::new();
@@ -115,15 +116,18 @@ impl<'a> Profile<'a> {
             }
             f
         };
-        let mut banks: Vec<[Vec<Biquad>; 2]> = (0..5).map(|b| [chain(b), chain(b)]).collect();
-        let mut bass = [vec![Biquad::low_pass(150.0, rate); 2], vec![Biquad::low_pass(150.0, rate); 2]];
-        let mut deep = vec![Biquad::low_pass(60.0, rate); 2];
         let through = |f: &mut Vec<Biquad>, x: f64| f.iter_mut().fold(x, |v, q| q.run(v));
-        let size = rate as usize / WINDOWS_PER_SECOND * 2;
-        let windows = audio
-            .samples()
-            .chunks(size)
-            .map(|w| {
+        let band = |b: usize| -> Vec<f64> {
+            let mut f = [chain(b), chain(b)];
+            let energy = |w: &[f32]| {
+                w.iter().enumerate().map(|(i, s)| through(&mut f[i % 2], *s as f64).powi(2)).sum::<f64>()
+            };
+            audio.samples().chunks(size).map(energy).collect()
+        };
+        let rest = || -> Vec<Window> {
+            let mut bass = [vec![Biquad::low_pass(150.0, rate); 2], vec![Biquad::low_pass(150.0, rate); 2]];
+            let mut deep = vec![Biquad::low_pass(60.0, rate); 2];
+            let window = |w: &[f32]| {
                 let mut e = Window::default();
                 for s in w.chunks_exact(2) {
                     let (l, r) = (s[0] as f64, s[1] as f64);
@@ -131,16 +135,24 @@ impl<'a> Profile<'a> {
                     e.total += l * l + r * r;
                     e.mid += m * m;
                     e.side += d * d;
-                    for (b, [fl, fr]) in banks.iter_mut().enumerate() {
-                        e.bands[b] += through(fl, l).powi(2) + through(fr, r).powi(2);
-                    }
                     e.bass_mid += through(&mut bass[0], m).powi(2);
                     e.deep += through(&mut deep, m).powi(2);
                     e.bass_side += through(&mut bass[1], d).powi(2);
                 }
                 e
-            })
-            .collect();
+            };
+            audio.samples().chunks(size).map(window).collect()
+        };
+        // The filters are slow and don't depend on each other.
+        let windows = std::thread::scope(|s| {
+            let bands: Vec<_> = (0..5).map(|b| s.spawn(move || band(b))).collect();
+            let mut windows = rest();
+            for (b, job) in bands.into_iter().enumerate() {
+                let energies = job.join().expect("band thread");
+                windows.iter_mut().zip(energies).for_each(|(w, e)| w.bands[b] = e);
+            }
+            windows
+        });
         Self { audio, windows }
     }
 
@@ -275,7 +287,16 @@ pub struct Reductions<'a> {
 }
 
 pub fn describe(audio: &Audio, sections: &[Section], work: &Reductions) -> Result<Description> {
-    let p = Profile::new(audio);
+    Profile::new(audio).describe(sections, work)
+}
+
+impl Profile<'_> {
+    pub fn describe(&self, sections: &[Section], work: &Reductions) -> Result<Description> {
+        describe_profile(self, sections, work)
+    }
+}
+
+fn describe_profile(p: &Profile, sections: &[Section], work: &Reductions) -> Result<Description> {
     let add = |mut r: Reading, from: f64, to: f64| {
         let cut = |t: &[f32]| -> Vec<f64> {
             let per = WINDOWS_PER_SECOND as f64;
@@ -289,7 +310,7 @@ pub fn describe(audio: &Audio, sections: &[Section], work: &Reductions) -> Resul
         });
         r
     };
-    let end = audio.seconds();
+    let end = p.audio.seconds();
     let overall = add(p.read(0.0, end)?, 0.0, end);
     let sections = sections
         .iter()
@@ -407,6 +428,8 @@ pub fn findings(
     let punch = sections
         .iter()
         .zip(before.sections.iter().zip(&after.sections))
+        // In a fade there are no hits, only noise.
+        .filter(|(_, (x, _))| x.loudness_lufs > b.loudness_lufs.map(|l| l - 15.0))
         .map(|(s, (x, y))| (s, x.punch_db, y.punch_db))
         .max_by(|x, y| (x.2 - x.1).abs().total_cmp(&(y.2 - y.1).abs()));
     if let Some((s, x, y)) = punch {
