@@ -180,7 +180,7 @@ Eight mixes, 16 seconds each, pushed to between −8 and −10 LUFS with peaks a
 | Edge lost on hits | 2.9% | 1.3% |
 | [ViSQOL](https://github.com/google/visqol), a separate model of how people grade audio, in a [Python version](https://github.com/talker93/visqol-python) (5 is best) | 4.56 | 4.72 |
 
-It did better on all eight by our estimate and by ViSQOL. Our estimate uses the same idea of covering as the limiter does, so it flatters it. ViSQOL doesn't, but it hardly tells good limiting from plain clipping. Only listening settles it.
+It did better on all eight by our estimate and by ViSQOL. Our estimate uses the same idea of covering as the limiter does, so it flatters it. ViSQOL doesn't, but it hardly tells good limiting from plain clipping. Only listening settles it, and the [first blind listen](#listening-evidence) didn't agree.
 
 What didn't help: slower release times, turning the bass down on its own, a phase shift to lower the peaks, and holding the gain between peaks. Some limiters pick the best of several gain curves for each moment by what the ear would notice. That's [patented](https://patents.google.com/patent/US9225310B1/en), so this one doesn't.
 
@@ -195,7 +195,7 @@ What didn't help: slower release times, turning the bass down on its own, a phas
 | Under 0.08 | noticeable |
 | Above | heavy |
 
-The scale hangs on one musician, who thought a version at 0.011 was a little less smooth than one at 0. He knew which was which, so that's weak evidence. It doesn't notice a loss of contrast between sections, which `findings` reports separately.
+The scale hangs on one musician, who thought a version at 0.011 was a little less smooth than one at 0. He knew which was which, so that's weak evidence. It doesn't notice a loss of contrast between sections, which `findings` reports separately. It also ignores slow level moves on purpose, so it can't tell when a limiter evens a song out in a way people like.
 
 ## How loud to go
 
@@ -228,4 +228,6 @@ About 25 seconds for a new version of a five-minute song, and about two minutes 
 
 ## Listening evidence
 
-One musician has compared a few versions of one song. No blind tests yet.
+One musician has compared a few versions of one song. He has done one blind test, on 22 seconds at matched volume: no limiting, FFmpeg's limiter and Last Fader's, the last two pushed 6.5 dB louder. Asked which was smoothest, he picked FFmpeg's.
+
+A guess would land there one time in three, so it settles nothing. It does go against our estimate, which scored FFmpeg's 0.043 and ours 0.010. One likely reason: FFmpeg's limiter recovers slowly, so it also works as a gentle compressor. It narrowed the gap between loud and quiet moments by 1 dB, and took 0.6 dB off the bass. Ours leaves both almost alone. Light compression at 1.8:1, with a 10 ms attack and an 80 ms release, ahead of our limiter gives most of that evenness with about a third of the estimated damage. Nobody has listened to that yet.

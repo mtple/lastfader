@@ -130,7 +130,7 @@ lastfader reveal mysong/blind-1 --pick 2
 
 ## The limiter
 
-A limiter makes a song louder by holding its peaks down, and that's usually where a master loses its smoothness. Last Fader's own limiter looks for the change that the music hides best. On eight mixes pushed to the loudness of a loud release, our estimate of what can be heard was about a fifth of what FFmpeg's limiter left at the same loudness, and hits lost less than half as much of their edge. A separate model from Google preferred it on all eight. Those are measurements. Listening tests come next. [How it works](docs/m0-notes.md#the-limiter).
+A limiter makes a song louder by holding its peaks down, and that's usually where a master loses its smoothness. Last Fader's own limiter looks for the change that the music hides best. On eight mixes pushed to the loudness of a loud release, our estimate of what can be heard was about a fifth of what FFmpeg's limiter left at the same loudness, and hits lost less than half as much of their edge. A separate model from Google preferred it on all eight. Those are measurements, and the first blind listen went the other way: one musician compared no limiting, FFmpeg's limiter and this one, and picked FFmpeg's. One pick out of three can be chance, but don't take the numbers as proof. [How it works](docs/m0-notes.md#the-limiter).
 
 ## Your music stays yours
 
