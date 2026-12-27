@@ -264,6 +264,8 @@ It did better on all eight by our estimate and by ViSQOL. Our estimate uses the 
 
 What didn't help: slower release times, turning the bass down on its own, a phase shift to lower the peaks, and holding the gain between peaks. Some limiters pick the best of several gain curves for each moment by what the ear would notice. That's [patented](https://patents.google.com/patent/US9225310B1/en), so this one doesn't.
 
+**Splitting the work doesn't help.** We tried 26 other ways to get seven real mixes as loud as their released masters: slow, fast and parallel compression, soft and hard clipping, two gain stages, turning the bass down first, and limiting lows and highs apart. For an ordinary mix, which needs about 3 dB off its peaks, none lost less than today's way by more than 0.01 steps, where one step is about the smallest change people hear. At 6 to 9 dB the best gained 0.2 steps. Compressing first loses more, and so does clipping. On mixes that arrive clipped, more clipping is the one thing to avoid.
+
 ## How audible the limiter is
 
 `harm.rs` compares the sound before and after limiting. It takes away EQ, level and slow gain moves, then asks how much of what's left the music covers.
@@ -276,6 +278,8 @@ What didn't help: slower release times, turning the bass down on its own, a phas
 | Above | heavy |
 
 The scale hangs on one musician, who thought a version at 0.011 was a little less smooth than one at 0. He knew which was which, so that's weak evidence. It doesn't notice a loss of contrast between sections, which `findings` reports separately. It also ignores slow level moves on purpose, because they aren't damage. Some people like them, so `level_swing_db` and the "evenness" finding report those: how far apart loud and quiet moments are inside a section, a tenth of a second at a time.
+
+**The scale is probably too strict.** One 256k AAC copy of a mix, which most people can't tell from the original, reads 0.14 on average, and 0.08 already counts as heavy. Our limiter at the loudness of seven released masters reads 0.07, and the masters themselves 0.40 to 0.97, part of it from file coding. So Last Fader may be stopping earlier than it needs to. Only listening can settle that, so the limits stay as they are for now.
 
 ## How loud to go
 

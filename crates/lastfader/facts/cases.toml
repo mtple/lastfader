@@ -73,12 +73,20 @@ source = "https://arxiv.org/abs/2412.03373"
 sure = "yes"
 
 [[fact]]
-says = "Uploaded masters are wider than uploaded mixes: 39 percent of masters rate as wide against 18 percent of mixes, and 16 percent rate as narrow against 39 percent."
-use = "If a mix measures narrow, a small width lift above the lows is a normal step, not an exotic one."
-about = ["streaming"]
-who = "RoEx dataset paper, 2024"
-source = "https://arxiv.org/abs/2412.03373"
+says = "Uploaded masters were labelled wide more often than mixes, 39 percent against 18, but that label follows loudness. At the same loudness, mixes and masters get it about equally often."
+use = "Don't widen a song because masters are said to be wider. Go by what they ask for."
+about = ["streaming", "home mixes"]
+who = "Our calculation from the RoEx dataset, 2024, CC BY 4.0"
+source = "https://zenodo.org/records/13683186"
 sure = "likely"
+
+[[fact]]
+says = "Half of 63,512 uploaded mixes sit between -20.3 and -12.8 LUFS, with peaks 12.2 to 16.1 dB over their loudness. Half of 137,560 uploaded masters sit between -13.6 and -9.2, with peaks 9.7 to 13.0 dB over."
+use = "A middle mix needs about 6 dB more loudness and 3 dB less peak. If a mix needs much more than that, say it's unusually spiky."
+about = ["streaming", "home mixes"]
+who = "Our calculation from the RoEx dataset, 2024, CC BY 4.0"
+source = "https://zenodo.org/records/13683186"
+sure = "yes"
 
 [[fact]]
 says = "46 percent of uploaded mixes were rated under-compressed and 52 percent of masters were rated about right by the same meter."

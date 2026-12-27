@@ -40,9 +40,18 @@ The number is the strict total on 33 public-domain songs, 132 tests.
 - **Readings can't find the problem alone.** The most unusual reading is the real problem about 1 time in 8. The musician's words have to lead.
 - **More limiting barely changed how people rated songs** in the public ratings, so the limiter isn't where the big gains are.
 
+## Real mixes and their released masters
+
+The second climb compares Last Fader with released masters of the same mixes: seven songs by one electronic act and five by four other artists, all openly licensed. With nothing asked for, it lands about as far from the master as the mix was, because the engineers changed little that anyone could guess.
+
+- **Edges help where averages mislead.** When a mix is outside nearly every finished song, the engineer usually moves it back: 8 of 9 readings, and none further out.
+- **Deep bass is the clearest case.** Two mixes had more under 35 Hz than any of 65 finished songs. Cutting back to the most any of them has brought one from 6.9 steps to 2.5 and the other from 4.0 to 3.3. On the five other pairs the rule never fired, and those masters didn't cut the bass either.
+- **Evening out and widening by default didn't help,** and no other way of getting loud beat the limiter.
+
 ## Not tested yet
 
-- Real mixes with tall peaks that have to reach a loudness, against their released masters
+- More kinds of real mixes next to their masters. Nearly all of ours are electronic
+- How loud people like it, which only listening can tell
 - Problems under 2 dB, where the first move is too big
 - Two problems at once, sharp S sounds, one bass note that's too loud, a mix that's too wide
 - Whether people prefer the result
