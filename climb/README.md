@@ -42,10 +42,10 @@ The number is the strict total on 33 public-domain songs, 132 tests.
 
 ## Real mixes and their released masters
 
-The second climb compares Last Fader with released masters of the same mixes: seven songs by one electronic act and five by four other artists, all openly licensed. With nothing asked for, it lands about as far from the master as the mix was, because the engineers changed little that anyone could guess.
+The second climb compares Last Fader with released masters of the same mixes: seven songs by one electronic act and seven by six other artists, all openly licensed. With nothing asked for, it lands about as far from the master as the mix was, because the engineers changed little that anyone could guess.
 
 - **Edges help where averages mislead.** When a mix is outside nearly every finished song, the engineer usually moves it back: 8 of 9 readings, and none further out.
-- **Deep bass is the clearest case.** Two mixes had more under 35 Hz than any of 65 finished songs. Cutting back to the most any of them has brought one from 6.9 steps to 2.5 and the other from 4.0 to 3.3. On the five other pairs the rule never fired, and those masters didn't cut the bass either.
+- **A rule that looked good failed on new songs.** Cutting deep bass that no finished song has brought two of the first seven mixes much closer to their masters. On the seven new pairs it fired once, on a bass note the master had kept, and made that one worse. It's now a question for the musician and not a default.
 - **Evening out and widening by default didn't help,** and no other way of getting loud beat the limiter.
 
 ## Not tested yet

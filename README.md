@@ -71,7 +71,7 @@ warmer, brighter, airier, darker, fuller, heavier, leaner, clearer, forward, les
 
 Tone words, from warmer to less-nasal, read the song and decide how far to go and where, usually about 2.5 dB. `brighter=little` goes half as far. With a number, such as `warmer=0.5`, they're a fixed step of about 1 dB. `smoother`, `tighter`, `wider` and `narrower` fit themselves to the song in the same way. The other words are small steps, and `punchier=2` is a bigger one. `--at` makes only one part of the song louder or quieter. Use `--set compressor.attack_ms=40` for exact control. The tone words follow what listeners did with an EQ when given the word. If the EQ adds up to more than mastering usually does, a note says it may be better made in the mix.
 
-Without any words, a mix only gets its loudness and peaks set. There's one exception: if it has more deep bass, under 35 Hz, than any of 65 finished songs, it also gets a low cut, and a note says so. `--set eq.low_cut_hz=0` takes it out.
+Without any words, a mix only gets its loudness and peaks set. If it has more deep bass, under 35 Hz, than any of 65 finished songs, a note says so and offers a cut.
 
 ### Where the song starts
 

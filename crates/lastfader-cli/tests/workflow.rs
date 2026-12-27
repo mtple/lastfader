@@ -751,7 +751,7 @@ fn what_a_plain_word_decided_stays_decided() {
 }
 
 #[test]
-fn too_much_deep_bass_is_cut_and_the_musician_can_have_it_back() {
+fn too_much_deep_bass_is_offered_as_a_cut_and_not_made() {
     let t = tempfile::tempdir().unwrap();
     let song = fixtures::song(48_000, 42).slice(14 * 48_000, 20 * 48_000);
     let low = fixtures::tone(48_000, 28.0, -20.0, song.seconds());
@@ -766,15 +766,14 @@ fn too_much_deep_bass_is_cut_and_the_musician_can_have_it_back() {
     let told = |v: &Value| v["warnings"].to_string().contains("deep bass");
 
     let v = ok(t.path(), &["start", "deep.wav", "--out", "a"]);
-    assert!(told(&v) && cut("a/v1") >= 20.0, "{v}");
-    assert!(!v["warnings"].to_string().contains("biggest move"), "{v}");
+    assert!(told(&v) && cut("a/v1") == 0.0, "{v}");
+    let text = v["warnings"].to_string();
+    let hz = text.split("eq.low_cut_hz=").nth(1).unwrap().split('.').next().unwrap();
+    let v =
+        ok(t.path(), &["change", "a", "--set", "eq.enabled=true", "--set", &format!("eq.low_cut_hz={hz}")]);
+    assert!(cut("a/v2") >= 20.0 && !v["warnings"].to_string().contains("biggest move"), "{v}");
     let v = ok(t.path(), &["change", "a", "--sound", "brighter"]);
-    assert_eq!((cut("a/v2"), told(&v)), (cut("a/v1"), false), "it stays, and it's said once");
-    ok(t.path(), &["change", "a", "--set", "eq.low_cut_hz=0"]);
-    assert_eq!(cut("a/v3"), 0.0);
-
-    let v = ok(t.path(), &["change", "a", "--from", "original", "--sound", "airier"]);
-    assert_eq!((cut("a/v4"), told(&v)), (cut("a/v1"), false), "starting over keeps what v1 settled");
+    assert_eq!((cut("a/v3"), told(&v)), (cut("a/v2"), false), "it stays, and it's said once");
 
     // Nothing for an ordinary mix, for someone who wants more weight, or for a finished master.
     for (file, more) in [("mix.wav", None), ("deep.wav", Some(["--sound", "heavier"]))]
@@ -795,8 +794,7 @@ fn too_much_deep_bass_is_cut_and_the_musician_can_have_it_back() {
     write_wav(&t.path().join("hot.wav"), &hot, Format::Pcm24, 1).unwrap();
     let v = ok(t.path(), &["start", "hot.wav", "--out", "c"]);
     let notes = v["warnings"].to_string();
-    assert!(notes.contains("exported too loud") && notes.contains("It's left alone"), "{notes}");
-    assert_eq!(cut("c/v1"), 0.0);
+    assert!(notes.contains("exported too loud") && told(&v), "{notes}");
     let v = ok(t.path(), &["start", "hot.wav", "--out", "d", "--starting-point", "mix"]);
-    assert!(cut("d/v1") >= 20.0 && !v["warnings"].to_string().contains("looks mastered"), "{v}");
+    assert!(told(&v) && !v["warnings"].to_string().contains("looks mastered"), "{v}");
 }

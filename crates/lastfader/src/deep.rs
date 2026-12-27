@@ -1,5 +1,5 @@
-//! Finds deep bass that hardly any finished song has, and the low cut that brings it back to where
-//! they are. Nobody asks for this, so it leaves every other song alone.
+//! Finds deep bass that hardly any finished song has, and the low cut that would bring it back to
+//! where they are. It can be rumble or a note they want, so this only finds it. They decide.
 use crate::audio::Audio;
 use crate::dsp::{filtered, low_cut};
 use crate::error::Result;

@@ -18,7 +18,7 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 
    Use the song's real name for `--title`. Export names like `mix-v7-final` mean nothing on the page.
 4. Give them the page at `page` to listen to. On a Mac, `open mysong/listen.html` opens it in their browser. Tell them what you did in a sentence or two, without numbers unless they help.
-   If a note says this version cuts the deep bass, nobody asked for that. Say so in one sentence, such as "I took out some very low rumble that most speakers can't play." If they want it back, or say the song lost its weight, use `--set eq.low_cut_hz=0`. If they can still open the mix, the best place to fix it is the kick or bass that makes it.
+   If a note says there's a lot of deep bass, ask in one sentence, such as "There's a very low note around 30 Hz that most speakers can't play. Is that on purpose?" If it isn't, or they want the song louder or tighter down low, make a version with the cut the note gives and let them compare on speakers that reach that low. If they can still open the mix, the best place to fix it is the kick or bass that makes it.
    The page starts at matched volume, which is fair for judging the sound but hides what loudness adds. Last Fader already goes as loud as records in the song's style if nobody should hear the limiting, so don't ask how loud unless they bring it up. If they do, ask them to switch to **Real volume**. Louder can cost smoothness or punch, and that's their call. Streaming, TikTok and Instagram level songs as they play, so extra loudness mostly helps downloads, clubs and players with leveling off.
 
 ## Talk

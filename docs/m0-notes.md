@@ -4,7 +4,7 @@
 
 The conversation is the interface. The musician listens and talks, the agent interprets, and Last Fader measures and makes the change.
 
-- **Do as little as the song needs, and say why.** With no sound words, the first version only sets loudness and peaks, unless there's [far too much deep bass](#too-much-deep-bass).
+- **Do as little as the song needs, and say why.** With no sound words, the first version only sets loudness and peaks.
 - **Interpret first.** The agent makes its best guess at a vague request and says what it took it to mean. `--said` and `--meant` save both.
 - **Say so when the readings don't explain it.** The musician's ears win.
 - **Two inputs.** Where the song is going sets loudness, peaks and file format. How it should sound sets everything else. `finish` keeps the second and swaps the first.
@@ -81,16 +81,14 @@ Neither company publishes the level. Those two developers assume −14 and −11
 
 ## Too much deep bass
 
-Apart from level and peaks, this is the only thing Last Fader changes without being asked. When a mix has more under 35 Hz than any of 65 finished songs, against its own loudness, `deep.rs` adds a low cut that brings it back to the most any of them has (12.5 dB under the loudness). The cut is 24 dB an octave and sits between 20 and 50 Hz. It's written in the recipe as `eq.low_cut_hz`, a note says so, and `--set eq.low_cut_hz=0` takes it out.
+When a mix has more under 35 Hz than any of 65 finished songs, against its own loudness, `deep.rs` finds the low cut that would bring it back to the most any of them has (12.5 dB under the loudness). The cut is 24 dB an octave and sits between 20 and 50 Hz. Last Fader only offers it, in a note.
 
-- **Why:** most speakers can't play it, but it counts towards loudness, so everything else ends up quieter. Greg Calbi's [main complaint about home mixes](https://tapeop.com/tutorials/68/mastering-focus) is too much of it.
-- **When it stays off:** with `--starting-point mastered`, when they ask for `heavier` or `fuller`, and on a file that shows signs of mastering, unless they've said it's a mix.
+- **Why it matters:** most speakers can't play it, but it counts towards loudness, so everything else ends up quieter. Greg Calbi's [main complaint about home mixes](https://tapeop.com/tutorials/68/mastering-focus) is too much of it.
+- **Why it isn't automatic:** we built it that way first, and it failed on a song kept out of the tuning. On the first seven real mixes, it brought one from 6.9 steps away from its released master to 2.5 and another from 4.0 to 3.3. Then came seven new pairs. It fired on one, where the deep bass was a note that the master had kept, and the cut took it from 4.2 steps to 5.1. In the file, the note it should keep and the ones it should cut look the same: both sit around 31 to 35 Hz, about as loud as each other. So the musician has to say.
+- **When there's no note:** with `--starting-point mastered`, or when they ask for `heavier` or `fuller`.
 - **A clipped mix shows the same signs as a master.** We exported seven mixes 3 to 6 dB too loud, and all of them read as likely mastered. In [218,000 files from a checking service](https://zenodo.org/records/13683186), 28% of mixes are louder than -13 LUFS or have peaks under 10.5 dB over the loudness. So the file can't settle it, and `--starting-point mix` does.
-- **What we measured:** seven real mixes by one act, next to the masters that were released. Two had far too much, and their masters cut it by 20 and 24 dB. With the cut, one goes from 6.9 steps away from its master to 2.5, and the other from 4.0 to 3.3. A third is just over the limit and doesn't change much. The other four aren't touched.
-- **How sure:** that's two songs. The limit comes from other people's songs, and limits from 20 to 7.5 dB under the loudness and three slopes all gave nearly the same result, so it isn't tuned to these. Of 108 free finished songs, about four would be cut.
-- **What could go wrong:** a song that's built on a very low note on purpose is cut too.
 
-**The edges tell more than the average.** On those seven pairs, the masters brought back 8 of the 9 tone and width readings that were outside the span of nearly all finished songs, and pushed none further out. Bringing back the treble or the width as well made almost no difference to the score, so only the deep bass is built in.
+**The edges tell more than the average.** On those seven pairs, the masters brought back 8 of the 9 tone and width readings that were outside the span of nearly all finished songs, and pushed none further out. Bringing back the treble or the width as well made almost no difference to the score, so nothing is brought back without asking.
 
 ## What tone and level changes real masters make
 

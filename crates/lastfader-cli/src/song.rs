@@ -226,20 +226,16 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
             if clipped { " It's also clipped, so it may be a mix that was exported too loud. If so, ask for a new export with the peaks under 0, or start again with --starting-point mix." } else { "" }
         ));
     }
-    let too_deep = if song.hands_off() || want_weight(&a.sound) { None } else { deep::cut_for(&mix.audio)? };
-    if let Some(hz) = too_deep {
-        let what = format!(
-            "There's more deep bass, under {:.0} Hz, than on any of 65 finished songs",
-            deep::DEEP_HZ
-        );
-        warnings.push(if unsure {
-            format!("{what}. It's left alone, because this file may be mastered already. If they say it's a mix, start again with --starting-point mix, and it gets a low cut.")
-        } else {
-            format!("{what}, so this version cuts it below about {hz:.0} Hz. Most speakers can't play it, and it takes level from everything else. Tell them. If they want it back, use change with --set eq.low_cut_hz=0.")
-        });
+    if !song.hands_off() && !want_weight(&a.sound) {
+        if let Some(hz) = deep::cut_for(&mix.audio)? {
+            // It can be rumble or the lowest note of the song, and the file doesn't say which.
+            warnings.push(format!(
+                "There's more deep bass, under {:.0} Hz, than on any of 65 finished songs. It's left as it is, because it can be a bass note they want or rumble they can't hear. Most speakers can't play it, and it takes level from everything else. Ask about it. To take it down, use change with --set eq.enabled=true --set eq.low_cut_hz={hz:.0}.",
+                deep::DEEP_HZ
+            ));
+        }
     }
-    let cut = too_deep.filter(|_| !unsure);
-    let recipe = from_original(&a.sound, &Curve::read(&mix.audio), cut, &dests[0], &song)?;
+    let recipe = from_original(&a.sound, &Curve::read(&mix.audio), &dests[0], &song)?;
     let say = Say { from: "original", said: &a.said, meant: &a.meant, sound: &a.sound, set: &[], at: &[] };
     let made = make_version(&*b, st.path(), &mut song, &mix, &original, recipe, say)?;
     let mut body = report(&song, &made, None, &original, warnings);
@@ -250,25 +246,15 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     Ok(done(&dir, body, &made))
 }
 
-/// Whether they asked for more low end. Then the deep bass stays, even when there's a lot of it.
+/// Whether they asked for more low end. Then a lot of deep bass isn't worth a note.
 fn want_weight(words: &[String]) -> bool {
     words.iter().any(|w| sound::parse(w).is_ok_and(|(w, _)| ["heavier", "fuller"].contains(&w)))
 }
 
-/// A recipe that starts from the untouched mix: the low cut if it needs one, the sound words, then
-/// what the destination needs.
-fn from_original(
-    words: &[String],
-    tone: &Curve,
-    cut: Option<f64>,
-    dest: &Destination,
-    song: &Song,
-) -> Result<Recipe> {
+/// A recipe that starts from the untouched mix: the sound words, then what the destination needs.
+fn from_original(words: &[String], tone: &Curve, dest: &Destination, song: &Song) -> Result<Recipe> {
     let mut recipe = Recipe::from_toml("schema_version = 1\n[saturation]\n")?;
     recipe.name = "v1".into();
-    if let Some(hz) = cut {
-        (recipe.eq.enabled, recipe.eq.low_cut_hz) = (true, hz);
-    }
     for text in words {
         let (w, steps) = sound::parse(text)?;
         sound::ask(&mut recipe, text, tone, None).or_else(|e| match e.code {
@@ -630,10 +616,7 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     let from = if afresh { "original".into() } else { song.version(a.from.as_deref())?.name.clone() };
     let (old, mut recipe) = if afresh {
         let dest = destination::find(&song.destinations[0])?;
-        // The first version already settled this for the same mix.
-        let had = version_recipe(&a.song, "v1")?.1.eq.low_cut_hz;
-        let cut = (had > 0.0 && !want_weight(&a.sound)).then_some(had);
-        let start = |w: &[_]| from_original(w, &tone, cut, &dest, &song);
+        let start = |w: &[_]| from_original(w, &tone, &dest, &song);
         (start(&[])?, start(if a.at.is_empty() { &a.sound } else { &[] })?)
     } else {
         let (run, old) = version_recipe(&a.song, &from)?;
