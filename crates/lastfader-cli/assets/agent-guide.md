@@ -17,6 +17,7 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 
    Use the song's real name for `--title`. Export names like `mix-v7-final` mean nothing on the page.
 4. Give them the page at `page` to listen to. On a Mac, `open mysong/listen.html` opens it in their browser. Tell them what you did in a sentence or two, without numbers unless they help.
+   If a note says there was too much deep bass, this version has a low cut that nobody asked for. Say so in one sentence, such as "I took out some very low rumble that most speakers can't play." If they want it back, or say the song lost its weight, use `--set eq.low_cut_hz=0`. If they can still open the mix, the best place to fix it is the kick or bass that makes it.
    The page starts at matched volume, which is fair for judging the sound but hides what loudness adds. Last Fader already goes as loud as records in the song's style if nobody should hear the limiting, so don't ask how loud unless they bring it up. If they do, ask them to switch to **Real volume**. Louder can cost smoothness or punch, and that's their call. Streaming, TikTok and Instagram level songs as they play, so extra loudness mostly helps downloads, clubs and players with leveling off.
 
 ## Talk
@@ -87,6 +88,7 @@ The most common cases:
 - **The chorus feels small, or the snare got soft:** if `limiter` says it can be heard, `open`. If not, lift the chorus with `--at`.
 - **It should be smoother:** that can mean two things. If moments jump out up high, `smoother`. If the level jumps about, `tighter`, which brings loud and quiet moments closer together. When the readings don't settle it, make both from the same version.
 - **It should be loud and still smooth:** `tighter` before `louder`. The limiter keeps every small jump in level, so it won't even the song out by itself.
+- **The quiet parts get lost:** lift them with `--at`. Or use `tighter`, then `--set compressor.keep_sections=false`, which brings the sections closer together too. On six real masters we measured, quiet sections came up by 1 to 2.5 dB against loud ones. It also makes the chorus lift less, so only do it when they ask.
 - **It's muddy:** `clearer`.
 - **It's harsh:** all the time, `less-harsh`. Only at moments, `smoother`, which turns down what jumps out and leaves the rest alone. The spikes reading rarely shows which it is, so ask if you can't tell. If the limiter can be heard, `open` first.
 - **It's boxy or honky:** `less-boxy` for a cardboard sound, `less-nasal` for a pinched voice or guitar. If they say both, go by the image they use, such as the cardboard box.

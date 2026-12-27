@@ -95,6 +95,8 @@ stage!(Eq {
     low_shelf_gain_db: f64 = 0.0,
     high_shelf_hz: f64 = 7000.0,
     high_shelf_gain_db: f64 = 0.0,
+    /// Takes away the deep bass: 6 dB down here, and another 24 for each octave below. 0 is off.
+    low_cut_hz: f64 = 0.0,
     /// More filters, each at its own place. Tone words without a number make these.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     bands: Vec<Band> = Vec::new(),
@@ -313,6 +315,7 @@ impl Recipe {
         range("eq.low_shelf_gain_db", self.eq.low_shelf_gain_db, -12.0, 12.0)?;
         range("eq.high_shelf_hz", self.eq.high_shelf_hz, 1000.0, 20000.0)?;
         range("eq.high_shelf_gain_db", self.eq.high_shelf_gain_db, -12.0, 12.0)?;
+        range("eq.low_cut_hz", self.eq.low_cut_hz, 0.0, 80.0)?;
         for b in &self.eq.bands {
             range("eq.bands.hz", b.hz, 20.0, 20000.0)?;
             range("eq.bands.q", b.q, 0.1, 10.0)?;

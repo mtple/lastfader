@@ -4,6 +4,7 @@
 //! The library never prints, never touches the network and never modifies its input.
 
 pub mod audio;
+pub mod deep;
 pub mod describe;
 pub mod destination;
 pub mod dsp;

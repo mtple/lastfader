@@ -291,7 +291,14 @@ pub fn eq_filters(e: &Eq, rate: u32) -> Vec<Biquad> {
         (e.high_shelf_gain_db, Biquad::high_shelf(e.high_shelf_hz, e.high_shelf_gain_db, rate)),
     ];
     let more = e.bands.iter().map(|b| (b.gain_db, band_filter(b, rate)));
-    filters.into_iter().chain(more).filter(|f| e.enabled && f.0 != 0.0).map(|f| f.1).collect()
+    let cut = if e.low_cut_hz > 0.0 { low_cut(e.low_cut_hz, rate).to_vec() } else { vec![] };
+    let rest = filters.into_iter().chain(more).filter(|f| f.0 != 0.0).map(|f| f.1);
+    cut.into_iter().chain(rest).filter(|_| e.enabled).collect()
+}
+
+/// Takes away what's below `hz`: 6 dB there, and another 24 for each octave down.
+pub fn low_cut(hz: f64, rate: u32) -> [Biquad; 2] {
+    [Biquad::high_pass(hz, rate), Biquad::high_pass(hz, rate)]
 }
 
 pub fn band_filter(b: &Band, rate: u32) -> Biquad {

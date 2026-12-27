@@ -4,7 +4,7 @@
 
 The conversation is the interface. The musician listens and talks, the agent interprets, and Last Fader measures and makes the change.
 
-- **Do as little as the song needs, and say why.** With no sound words, the first version only sets loudness and peaks.
+- **Do as little as the song needs, and say why.** With no sound words, the first version only sets loudness and peaks, unless there's [far too much deep bass](#too-much-deep-bass).
 - **Interpret first.** The agent makes its best guess at a vague request and says what it took it to mean. `--said` and `--meant` save both.
 - **Say so when the readings don't explain it.** The musician's ears win.
 - **Two inputs.** Where the song is going sets loudness, peaks and file format. How it should sound sets everything else. `finish` keeps the second and swaps the first.
@@ -18,6 +18,7 @@ None of these have been tuned on real music.
 
 - The size of one step for each sound word, in `sound.rs`, and of the fitted moves, in `tone.rs`
 - Stopping at 6 dB of limiting on the busiest 1% of moments. Engineers we read about stay between 0 and 6.
+- Where a low cut stops, 50 Hz, in `deep.rs`
 - How much of the limiter counts as hidden, slight, noticeable or heavy, in `harm.rs`
 - How far something has to jump out before `smoother` touches it, in `tame.rs`, and how much `smoother`, `tighter` and `wider` do without a number, in `fit.rs`
 - Loudness for CD, club and download
@@ -77,6 +78,29 @@ TikTok and Instagram level videos as they play, so a louder file doesn't stay lo
 - **TikTok:** each video carries a loudness reading, and developers who measured downloads ([one](https://github.com/jonatyum/telegram-downloader-bot/pull/42), [two](https://github.com/andersonrocharsrr-code/Clausclan/pull/296)) found that the app sets its volume from it. Both measured quiet videos being turned up. We haven't seen a measurement of a loud one being turned down.
 
 Neither company publishes the level. Those two developers assume −14 and −11 LUFS. Last Fader aims for −14 on social, and there's no reason to limit harder for it.
+
+## Too much deep bass
+
+Apart from level and peaks, this is the only thing Last Fader changes without being asked. When a mix has more under 35 Hz than any of 65 finished songs, against its own loudness, `deep.rs` adds a low cut that brings it back to the most any of them has (12.5 dB under the loudness). The cut is 24 dB an octave and sits between 20 and 50 Hz. It's written in the recipe as `eq.low_cut_hz`, a note says so, and `--set eq.low_cut_hz=0` takes it out.
+
+- **Why:** most speakers can't play it, but it counts towards loudness, so everything else ends up quieter. Greg Calbi's [main complaint about home mixes](https://tapeop.com/tutorials/68/mastering-focus) is too much of it.
+- **When it stays off:** on a file that may be mastered already, with `--starting-point mastered`, and when they ask for `heavier` or `fuller`.
+- **What we measured:** seven real mixes by one act, next to the masters that were released. Two had far too much, and their masters cut it by 20 and 24 dB. With the cut, one goes from 6.9 steps away from its master to 2.5, and the other from 4.0 to 3.3. A third is just over the limit and doesn't change much. The other four aren't touched.
+- **How sure:** that's two songs. The limit comes from other people's songs, and limits from 20 to 7.5 dB under the loudness and three slopes all gave nearly the same result, so it isn't tuned to these. Of 108 free finished songs, about four would be cut.
+- **What could go wrong:** a song that's built on a very low note on purpose is cut too.
+
+**The edges tell more than the average.** On those seven pairs, the masters brought back 8 of the 9 tone and width readings that were outside the span of nearly all finished songs, and pushed none further out. Bringing back the treble or the width as well made almost no difference to the score, so only the deep bass is built in.
+
+## What tone and level changes real masters make
+
+The same seven pairs, whole songs. One of them probably comes from a different mix, so the ranges below are for the other six.
+
+- **Tone:** between 80 Hz and 12 kHz, the usual change in a third of an octave is 0.1 to 0.3 dB. Three lost 1.4 to 2.5 dB above 8 kHz. The deep bass was cut on four.
+- **Level:** quiet sections came up 0.8 to 2.6 dB against loud ones. Inside sections, moments were evened out by about 1.15:1, and mostly slower than half a second.
+- **Width:** within about 1 dB above 200 Hz, except highs that were wider than the middle, which came down 3 to 4 dB. Nobody made the bass more mono.
+- **Loudness:** -9.5 to -13.3 LUFS. Last Fader stops 2.7 dB quieter, and 1.9 dB of that is because its peaks stay under -1 dB. Peaks over loudness are only 0.9 dB apart.
+
+**Evening out by default didn't hold up.** `tighter` and seven other gentle compressors brought movement no closer to the masters. Those that don't give sections their level back did bring the sections closer to where the masters have them, on six of seven songs, by a third of a dB on average. That's small, and it makes a chorus lift less, so it's left to the musician.
 
 ## What the tone words do
 

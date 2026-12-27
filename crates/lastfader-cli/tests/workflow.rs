@@ -749,3 +749,39 @@ fn what_a_plain_word_decided_stays_decided() {
         first.tame == second.tame && first.width == second.width && first.compressor == second.compressor
     );
 }
+
+#[test]
+fn too_much_deep_bass_is_cut_and_the_musician_can_have_it_back() {
+    let t = tempfile::tempdir().unwrap();
+    let song = fixtures::song(48_000, 42).slice(14 * 48_000, 20 * 48_000);
+    let low = fixtures::tone(48_000, 28.0, -20.0, song.seconds());
+    let both = song.samples().iter().zip(low.samples()).map(|(a, b)| a + b).collect();
+    let mix = lastfader::Audio::new(48_000, both).unwrap();
+    write_wav(&t.path().join("deep.wav"), &mix, Format::Pcm24, 1).unwrap();
+    save_mix(&t.path().join("mix.wav"), 48_000);
+    let cut = |out: &str| {
+        let text = std::fs::read_to_string(t.path().join(out).join("recipes/0001.toml")).unwrap();
+        lastfader::Recipe::from_toml(&text).unwrap().eq.low_cut_hz
+    };
+    let told = |v: &Value| v["warnings"].to_string().contains("deep bass");
+
+    let v = ok(t.path(), &["start", "deep.wav", "--out", "a"]);
+    assert!(told(&v) && cut("a/v1") >= 20.0, "{v}");
+    assert!(!v["warnings"].to_string().contains("biggest move"), "{v}");
+    let v = ok(t.path(), &["change", "a", "--sound", "brighter"]);
+    assert_eq!((cut("a/v2"), told(&v)), (cut("a/v1"), false), "it stays, and it's said once");
+    ok(t.path(), &["change", "a", "--set", "eq.low_cut_hz=0"]);
+    assert_eq!(cut("a/v3"), 0.0);
+
+    // Nothing for an ordinary mix, for someone who wants more weight, or for a finished master.
+    for (file, more) in [("mix.wav", None), ("deep.wav", Some(["--sound", "heavier"]))]
+        .into_iter()
+        .chain([("deep.wav", Some(["--starting-point", "mastered"]))])
+    {
+        let mut args = vec!["start", file, "--out", "b"];
+        args.extend(more.iter().flatten());
+        let v = ok(t.path(), &args);
+        assert!(!told(&v) && cut("b/v1") == 0.0, "{args:?}: {v}");
+        std::fs::remove_dir_all(t.path().join("b")).unwrap();
+    }
+}

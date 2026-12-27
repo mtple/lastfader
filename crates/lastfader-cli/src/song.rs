@@ -8,6 +8,7 @@ use crate::takes::{
 use crate::{backend, ChangeArgs, FinishArgs, ListenArgs, Outcome, StartArgs, StartingPoint};
 use base64::Engine;
 use lastfader::audio::{encode_wav, file_sha256};
+use lastfader::deep;
 use lastfader::describe::{
     clock, describe, findings, list, percentile, starting_point, starting_point_in, Description, Profile,
     Reading, Reductions, Section, RANGES,
@@ -220,7 +221,14 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
             "This file looks mastered already. Ask if this is the sound they want. If so, start again with --starting-point mastered.".to_string(),
         );
     }
-    let recipe = from_original(&a.sound, &Curve::read(&mix.audio), &dests[0], &song)?;
+    let cut = deep_cut(&song, &mix, &a.sound)?;
+    if let Some(hz) = cut {
+        warnings.push(format!(
+            "There's more deep bass, under {:.0} Hz, than on any of 65 finished songs, so this version cuts it below about {hz:.0} Hz. Most speakers can't play it, and it takes level from everything else. Tell them. If they want it back, use change with --set eq.low_cut_hz=0.",
+            deep::DEEP_HZ
+        ));
+    }
+    let recipe = from_original(&a.sound, &Curve::read(&mix.audio), cut, &dests[0], &song)?;
     let say = Say { from: "original", said: &a.said, meant: &a.meant, sound: &a.sound, set: &[], at: &[] };
     let made = make_version(&*b, st.path(), &mut song, &mix, &original, recipe, say)?;
     let mut body = report(&song, &made, None, &original, warnings);
@@ -231,10 +239,34 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     Ok(done(&dir, body, &made))
 }
 
-/// A recipe that starts from the untouched mix: the sound words, then what the destination needs.
-fn from_original(words: &[String], tone: &Curve, dest: &Destination, song: &Song) -> Result<Recipe> {
+/// Where to cut the deep bass, for a mix that has more of it than finished songs do. Nobody asked
+/// for this, so it stays off a file that may be mastered already, and off when they want more weight.
+fn deep_cut(song: &Song, mix: &Mix, words: &[String]) -> Result<Option<f64>> {
+    let m = &mix.source.measured;
+    let wants_weight = |w: &String| ["heavier", "fuller"].contains(&w.split('=').next().unwrap_or(w).trim());
+    if song.hands_off() || words.iter().any(wants_weight) {
+        return Ok(None);
+    }
+    if starting_point(&mix.audio, m.integrated_lufs, m.true_peak_dbtp).already_mastered != "no" {
+        return Ok(None);
+    }
+    deep::cut_for(&mix.audio)
+}
+
+/// A recipe that starts from the untouched mix: the low cut if it needs one, the sound words, then
+/// what the destination needs.
+fn from_original(
+    words: &[String],
+    tone: &Curve,
+    cut: Option<f64>,
+    dest: &Destination,
+    song: &Song,
+) -> Result<Recipe> {
     let mut recipe = Recipe::from_toml("schema_version = 1\n[saturation]\n")?;
     recipe.name = "v1".into();
+    if let Some(hz) = cut {
+        (recipe.eq.enabled, recipe.eq.low_cut_hz) = (true, hz);
+    }
     for text in words {
         let (w, steps) = sound::parse(text)?;
         sound::ask(&mut recipe, text, tone, None).or_else(|e| match e.code {
@@ -499,6 +531,8 @@ const BIGGEST_MOVE_DB: f64 = 4.0;
 /// starts from the original mix, so the recipe's EQ is the whole change.
 fn big_move(before: Option<&Eq>, now: &Eq) -> Option<String> {
     let furthest = |eq: &Eq| -> (f64, f64) {
+        // A low cut always goes far, and it has its own note.
+        let eq = &Eq { low_cut_hz: 0.0, ..eq.clone() };
         let at = |i: i32| 30.0 * 2f64.powf(i as f64 / 8.0);
         let curve: Vec<(f64, f64)> = (0..=72).map(|i| (at(i), sound::eq_gain_db(eq, at(i)))).collect();
         // A lift everywhere is only level, so measure from the middle of the curve.
@@ -529,8 +563,9 @@ fn ideas(words: &[(&'static str, f64)], set: &[String]) -> Vec<String> {
         let name = match key.split_once('.') {
             Some(("eq", "enabled")) => continue,
             Some(("eq", part)) => {
-                let band =
-                    ["low_shelf", "low_mid", "bell", "high_shelf"].iter().find(|b| part.starts_with(**b));
+                let band = ["low_shelf", "low_mid", "bell", "high_shelf", "low_cut"]
+                    .iter()
+                    .find(|b| part.starts_with(**b));
                 format!("eq {}", band.unwrap_or(&part)).replace('_', " ")
             }
             Some((effect, _)) => effect.into(),
@@ -593,7 +628,8 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     let from = if afresh { "original".into() } else { song.version(a.from.as_deref())?.name.clone() };
     let (old, mut recipe) = if afresh {
         let dest = destination::find(&song.destinations[0])?;
-        let start = |w: &[_]| from_original(w, &tone, &dest, &song);
+        let cut = deep_cut(&song, &mix, &a.sound)?;
+        let start = |w: &[_]| from_original(w, &tone, cut, &dest, &song);
         (start(&[])?, start(if a.at.is_empty() { &a.sound } else { &[] })?)
     } else {
         let (run, old) = version_recipe(&a.song, &from)?;

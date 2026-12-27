@@ -1,9 +1,10 @@
 use lastfader::audio::{encode_wav, read_wav, write_wav, Audio, Format, Rng};
+use lastfader::deep::{cut_for, deep_bass, MOST_DB};
 use lastfader::describe::{
     describe, findings, stands_out, starting_point_in, Description, Finding, Profile, Reading, Reductions,
     AVERAGE_HIT_DB,
 };
-use lastfader::dsp::{filtered, mono_below, punch, Biquad};
+use lastfader::dsp::{eq_filters, filtered, low_cut, mono_below, punch, Biquad};
 use lastfader::faults::faults;
 use lastfader::finished::{against_finished, how_much_it_means};
 use lastfader::meter::{loudest_passage, measure, GainTrace};
@@ -1316,4 +1317,40 @@ fn tighter_by_itself_works_under_the_quiet_moments() {
     ["smoother", "wider", "tighter"].iter().for_each(|w| ask(&mut r, w, &silence(), None).unwrap());
     let e = lastfader::render::resolve(&lastfader::Native, &silent, &r).unwrap_err();
     assert_eq!(e.code, "silent_audio");
+}
+
+/// The test song with a deep tone under it, so loud against the rest.
+fn rumbling(db: f64) -> Audio {
+    let song = fixtures::song(48_000, 42);
+    let low = fixtures::tone(48_000, 28.0, db, song.seconds());
+    Audio::new(48_000, song.samples().iter().zip(low.samples()).map(|(a, b)| a + b).collect()).unwrap()
+}
+
+#[test]
+fn only_a_song_with_more_deep_bass_than_finished_ones_gets_a_low_cut() {
+    assert_eq!(cut_for(&fixtures::song(48_000, 42)).unwrap(), None);
+    assert_eq!(cut_for(&fixtures::tone(48_000, 60.0, -10.0, 5.0)).unwrap(), None, "a bass note isn't rumble");
+    assert_eq!(cut_for(&Audio::new(48_000, vec![0.0; 96_000]).unwrap()).unwrap(), None);
+    let mut last = 0.0;
+    for db in [-30.0, -20.0, -14.0] {
+        let song = rumbling(db);
+        assert!(deep_bass(&song).unwrap().unwrap() > MOST_DB);
+        let hz = cut_for(&song).unwrap().unwrap();
+        assert!(hz >= last && hz <= 50.0, "more of it takes a higher cut: {hz} after {last}");
+        let left = deep_bass(&filtered(&song, &low_cut(hz, 48_000))).unwrap().unwrap();
+        assert!(left < MOST_DB + 0.3 && (hz == 50.0 || left > MOST_DB - 3.0), "{db}: {left} at {hz} Hz");
+        last = hz;
+    }
+}
+
+#[test]
+fn a_low_cut_leaves_the_bass_line_alone_and_old_recipes_have_none() {
+    let old = Recipe::from_toml("schema_version = 1\n[eq]\nenabled = true\n").unwrap();
+    assert!(old.eq.low_cut_hz == 0.0 && eq_filters(&old.eq, 48_000).is_empty());
+    let mut r = old.clone();
+    r.set("eq.low_cut_hz", "30").unwrap();
+    assert!(eq_gain_db(&r.eq, 60.0) > -1.0, "a 60 Hz note stays");
+    assert!((eq_gain_db(&r.eq, 30.0) + 6.0).abs() < 0.1 && eq_gain_db(&r.eq, 15.0) < -24.0);
+    assert_eq!(Recipe::from_toml(&r.to_toml()).unwrap(), r);
+    assert_eq!(r.set("eq.low_cut_hz", "200").unwrap_err().code, "out_of_range");
 }
