@@ -192,7 +192,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
             _ => title_of(&a.input),
         },
         source: Input { path: mix.source.path.clone(), sha256: mix.source.sha256.clone() },
-        starting_point: a.starting_point,
+        starting_point: a.starting_point.unwrap_or(StartingPoint::Mix),
         destinations: dests.iter().map(|d| d.key.to_string()).collect(),
         my_master,
         my_master_heard,
@@ -216,18 +216,29 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
             point.evidence.iter().rfind(|e| e.contains("denser")).map_or("", |e| e)
         ));
     }
-    if point.already_mastered == "likely" && !song.hands_off() {
-        warnings.push(
-            "This file looks mastered already. Ask if this is the sound they want. If so, start again with --starting-point mastered.".to_string(),
-        );
-    }
-    let cut = deep_cut(&song, &mix, &a.sound)?;
-    if let Some(hz) = cut {
+    // What they say counts for more than the signs in the file. A mix that was exported too loud
+    // has the same signs as a master.
+    let unsure = a.starting_point.is_none() && point.already_mastered != "no";
+    if unsure && point.already_mastered == "likely" {
+        let clipped = faults.iter().any(|f| f.fault.as_deref() == Some("clipping"));
         warnings.push(format!(
-            "There's more deep bass, under {:.0} Hz, than on any of 65 finished songs, so this version cuts it below about {hz:.0} Hz. Most speakers can't play it, and it takes level from everything else. Tell them. If they want it back, use change with --set eq.low_cut_hz=0.",
-            deep::DEEP_HZ
+            "This file looks mastered already. Ask if this is the sound they want. If so, start again with --starting-point mastered.{}",
+            if clipped { " It's also clipped, so it may be a mix that was exported too loud. If so, ask for a new export with the peaks under 0, or start again with --starting-point mix." } else { "" }
         ));
     }
+    let too_deep = if song.hands_off() || want_weight(&a.sound) { None } else { deep::cut_for(&mix.audio)? };
+    if let Some(hz) = too_deep {
+        let what = format!(
+            "There's more deep bass, under {:.0} Hz, than on any of 65 finished songs",
+            deep::DEEP_HZ
+        );
+        warnings.push(if unsure {
+            format!("{what}. It's left alone, because this file may be mastered already. If they say it's a mix, start again with --starting-point mix, and it gets a low cut.")
+        } else {
+            format!("{what}, so this version cuts it below about {hz:.0} Hz. Most speakers can't play it, and it takes level from everything else. Tell them. If they want it back, use change with --set eq.low_cut_hz=0.")
+        });
+    }
+    let cut = too_deep.filter(|_| !unsure);
     let recipe = from_original(&a.sound, &Curve::read(&mix.audio), cut, &dests[0], &song)?;
     let say = Say { from: "original", said: &a.said, meant: &a.meant, sound: &a.sound, set: &[], at: &[] };
     let made = make_version(&*b, st.path(), &mut song, &mix, &original, recipe, say)?;
@@ -239,18 +250,9 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     Ok(done(&dir, body, &made))
 }
 
-/// Where to cut the deep bass, for a mix that has more of it than finished songs do. Nobody asked
-/// for this, so it stays off a file that may be mastered already, and off when they want more weight.
-fn deep_cut(song: &Song, mix: &Mix, words: &[String]) -> Result<Option<f64>> {
-    let m = &mix.source.measured;
-    let wants_weight = |w: &String| ["heavier", "fuller"].contains(&w.split('=').next().unwrap_or(w).trim());
-    if song.hands_off() || words.iter().any(wants_weight) {
-        return Ok(None);
-    }
-    if starting_point(&mix.audio, m.integrated_lufs, m.true_peak_dbtp).already_mastered != "no" {
-        return Ok(None);
-    }
-    deep::cut_for(&mix.audio)
+/// Whether they asked for more low end. Then the deep bass stays, even when there's a lot of it.
+fn want_weight(words: &[String]) -> bool {
+    words.iter().any(|w| sound::parse(w).is_ok_and(|(w, _)| ["heavier", "fuller"].contains(&w)))
 }
 
 /// A recipe that starts from the untouched mix: the low cut if it needs one, the sound words, then
@@ -628,7 +630,9 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     let from = if afresh { "original".into() } else { song.version(a.from.as_deref())?.name.clone() };
     let (old, mut recipe) = if afresh {
         let dest = destination::find(&song.destinations[0])?;
-        let cut = deep_cut(&song, &mix, &a.sound)?;
+        // The first version already settled this for the same mix.
+        let had = version_recipe(&a.song, "v1")?.1.eq.low_cut_hz;
+        let cut = (had > 0.0 && !want_weight(&a.sound)).then_some(had);
         let start = |w: &[_]| from_original(w, &tone, cut, &dest, &song);
         (start(&[])?, start(if a.at.is_empty() { &a.sound } else { &[] })?)
     } else {

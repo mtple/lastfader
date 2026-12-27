@@ -773,6 +773,9 @@ fn too_much_deep_bass_is_cut_and_the_musician_can_have_it_back() {
     ok(t.path(), &["change", "a", "--set", "eq.low_cut_hz=0"]);
     assert_eq!(cut("a/v3"), 0.0);
 
+    let v = ok(t.path(), &["change", "a", "--from", "original", "--sound", "airier"]);
+    assert_eq!((cut("a/v4"), told(&v)), (cut("a/v1"), false), "starting over keeps what v1 settled");
+
     // Nothing for an ordinary mix, for someone who wants more weight, or for a finished master.
     for (file, more) in [("mix.wav", None), ("deep.wav", Some(["--sound", "heavier"]))]
         .into_iter()
@@ -784,4 +787,16 @@ fn too_much_deep_bass_is_cut_and_the_musician_can_have_it_back() {
         assert!(!told(&v) && cut("b/v1") == 0.0, "{args:?}: {v}");
         std::fs::remove_dir_all(t.path().join("b")).unwrap();
     }
+
+    // A mix exported far too loud looks like a master, so what they say about it decides.
+    let top = mix.sample_peak_db();
+    let hot = mix.gained(9.0 - top).samples().iter().map(|s| s.clamp(-0.9999, 0.9999)).collect();
+    let hot = lastfader::Audio::new(48_000, hot).unwrap();
+    write_wav(&t.path().join("hot.wav"), &hot, Format::Pcm24, 1).unwrap();
+    let v = ok(t.path(), &["start", "hot.wav", "--out", "c"]);
+    let notes = v["warnings"].to_string();
+    assert!(notes.contains("exported too loud") && notes.contains("It's left alone"), "{notes}");
+    assert_eq!(cut("c/v1"), 0.0);
+    let v = ok(t.path(), &["start", "hot.wav", "--out", "d", "--starting-point", "mix"]);
+    assert!(cut("d/v1") >= 20.0 && !v["warnings"].to_string().contains("looks mastered"), "{v}");
 }

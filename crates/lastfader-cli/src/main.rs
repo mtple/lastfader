@@ -168,9 +168,10 @@ pub struct StartArgs {
     /// How it should sound, such as warmer,punchier=2.
     #[arg(long, value_delimiter = ',')]
     pub sound: Vec<String>,
-    /// What kind of file this is. "mastered" leaves the sound alone.
-    #[arg(long, value_enum, default_value = "mix")]
-    pub starting_point: StartingPoint,
+    /// What kind of file they say it is. "mastered" leaves the sound alone. Without this, it's
+    /// treated as a mix, but carefully if it may be mastered.
+    #[arg(long, value_enum)]
+    pub starting_point: Option<StartingPoint>,
     /// The musician's own master of the same mix, to compare against.
     #[arg(long)]
     pub my_master: Option<PathBuf>,

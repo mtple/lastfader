@@ -8,8 +8,9 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 
 1. Find out where the song is going: streaming, social, cd, vinyl, club or download. If they don't say, use streaming.
 2. Run `lastfader analyze mix.wav --json`. `stands_out` lists places where the song differs from itself. They're places to listen, not faults. Ask about the one or two that matter most: "The highs build up from 3:00. Is that on purpose?" `against_finished` shows how unusual the song is, which isn't the same as wrong (see [Reading the numbers](#reading-the-numbers)). `faults` is different: those are problems in the file itself, such as clipping, a gap or an upside-down side, and mastering can't fix them. It's usually empty. If it isn't, bring it up first, with the times, and offer to wait for a new export. It can be wrong, so ask them to check. A lossy copy is milder: ask once if there's a WAV, and carry on if there isn't. Then look at `starting_point`.
+   - **Loud and clipped:** a mix that was exported too loud shows the same signs as a master. If `faults` says it's clipped, ask which it is. For a mix, ask for a new export with the peaks under 0. If there isn't one, use `--starting-point mix`.
    - **Likely mastered:** ask if this is the sound they want. If so, use `--starting-point mastered`, which leaves the sound alone. A version without the limiter is better to work from, with their master added as `--my-master`. Ask if they have one. If there's `advice`, the file is already denser than nine in ten records, so ask before anything else.
-   - **Possibly mastered:** ask in one line whether it's been through a limiter. If they don't know, treat it as a mix.
+   - **Possibly mastered:** ask in one line whether it's been through a limiter. If they don't know, treat it as a mix. Once they've said it's a mix, add `--starting-point mix`, because what they say counts for more than the signs in the file.
    - **Not mastered:** the readings can't tell a rough mix from a finished one. Go by what they've said. For a rough mix, use `--starting-point rough` and also mention what would be better fixed in the mix.
 3. Start the song:
 
@@ -17,7 +18,7 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 
    Use the song's real name for `--title`. Export names like `mix-v7-final` mean nothing on the page.
 4. Give them the page at `page` to listen to. On a Mac, `open mysong/listen.html` opens it in their browser. Tell them what you did in a sentence or two, without numbers unless they help.
-   If a note says there was too much deep bass, this version has a low cut that nobody asked for. Say so in one sentence, such as "I took out some very low rumble that most speakers can't play." If they want it back, or say the song lost its weight, use `--set eq.low_cut_hz=0`. If they can still open the mix, the best place to fix it is the kick or bass that makes it.
+   If a note says this version cuts the deep bass, nobody asked for that. Say so in one sentence, such as "I took out some very low rumble that most speakers can't play." If they want it back, or say the song lost its weight, use `--set eq.low_cut_hz=0`. If they can still open the mix, the best place to fix it is the kick or bass that makes it.
    The page starts at matched volume, which is fair for judging the sound but hides what loudness adds. Last Fader already goes as loud as records in the song's style if nobody should hear the limiting, so don't ask how loud unless they bring it up. If they do, ask them to switch to **Real volume**. Louder can cost smoothness or punch, and that's their call. Streaming, TikTok and Instagram level songs as they play, so extra loudness mostly helps downloads, clubs and players with leveling off.
 
 ## Talk
