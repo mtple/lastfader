@@ -159,15 +159,19 @@ fn round(v: f64) -> f64 {
     (v * 100.0).round() / 100.0
 }
 
+/// Whether another word made this filter to push the same place the other way. A small move on the
+/// side, like the softer top of "warmer", isn't what that word was for, so it doesn't count.
+fn against(b: &Band, m: &Move) -> bool {
+    let here = m.shape != Shape::Bell || (m.from_hz..=m.to_hz).contains(&b.hz);
+    let side = |o: &Move| o.way.abs() < 1.0 && o.shape == b.shape && b.word.as_deref() == Some(o.word);
+    b.shape == m.shape && here && b.gain_db * m.way < 0.0 && !MOVES.iter().any(side)
+}
+
 /// The filter an earlier word left for this one to go on with: its own, or one that pushes the
 /// same place the other way.
 fn earlier<'a>(eq: &'a mut Eq, m: &Move) -> Option<&'a mut Band> {
     let own = eq.bands.iter().position(|b| b.shape == m.shape && b.word.as_deref() == Some(m.word));
-    let against = |b: &Band| {
-        let here = m.shape != Shape::Bell || (m.from_hz..=m.to_hz).contains(&b.hz);
-        b.shape == m.shape && here && b.gain_db * m.way < 0.0
-    };
-    let i = own.or_else(|| eq.bands.iter().rposition(against))?;
+    let i = own.or_else(|| eq.bands.iter().rposition(|b| against(b, m)))?;
     eq.bands.get_mut(i)
 }
 
@@ -177,11 +181,11 @@ pub fn ask(recipe: &mut Recipe, word: &str, part: f64, song: &Curve) {
     eq.enabled = true;
     let now = song.after(eq);
     for m in MOVES.iter().filter(|m| m.word == word) {
+        // A side move doesn't take back what another word did.
+        if m.way.abs() < 1.0 && eq.bands.iter().any(|b| against(b, m)) {
+            continue;
+        }
         if let Some(b) = earlier(eq, m) {
-            // A side move doesn't take back what another word did.
-            if m.way.abs() < 1.0 && b.word.as_deref() != Some(word) {
-                continue;
-            }
             let last = b.last_move_db.unwrap_or(FIRST_DB * m.way);
             let share = if last * m.way > 0.0 { AGAIN } else { BACK };
             let step = round(last.abs() * share * part * m.way.signum());

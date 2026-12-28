@@ -466,6 +466,19 @@ fn tone_words_go_on_from_each_other() {
 }
 
 #[test]
+fn asking_for_something_new_is_always_a_clear_move() {
+    let song = Curve::read(&noise_with(3000.0, 0.0));
+    let top = |words: &str| eq_gain_db(&asked(words, &song).eq, 14_000.0);
+    for word in ["airier", "brighter"] {
+        // The softer top that comes with "warmer" isn't a bright song's cut, so it isn't just taken back.
+        let both = top(&format!("warmer,{word}"));
+        assert!(both > 0.5 && both - top("warmer") > 1.5, "{word}: {both}");
+    }
+    let more = asked("warmer,airier,warmer", &song).eq.bands;
+    assert_eq!(more[1], asked("warmer", &song).eq.bands[1], "more warmth leaves the air they asked for");
+}
+
+#[test]
 fn a_fitted_filter_is_saved_and_can_be_set() {
     let song = Curve::read(&noise_with(3000.0, 0.0));
     let mut r = asked("less-boxy,less-harsh", &song);
