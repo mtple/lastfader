@@ -1510,6 +1510,100 @@ fn smoother_works_where_the_song_jumps_out() {
     assert!(sum(&fitted(&mix, &["smoother", "smoother=1"])) > 1.5 * sum(&r));
 }
 
+/// A bass line at 0.3 seconds a note. Each note is its pitch in Hz and its level in dB.
+fn bass_line(notes: &[(f64, f64)]) -> Audio {
+    let one = |(hz, db): &(f64, f64)| {
+        let (hz, gain) = (*hz, 0.1 * 10f64.powf(db / 20.0));
+        (0..14_400).map(move |i| {
+            let t = i as f64 / 48_000.0;
+            let fade = (t / 0.02).min((0.3 - t) / 0.05).min(1.0);
+            (gain * fade * (std::f64::consts::TAU * hz * t).sin()) as f32
+        })
+    };
+    let s = notes.iter().flat_map(one).flat_map(|v| [v, v]).collect();
+    Audio::new(48_000, s).unwrap()
+}
+
+/// A, C and D by turns, and an E that's 8 dB louder.
+const LOUD_E: [(f64, f64); 40] = {
+    let mut line = [(110.0, 0.0); 40];
+    let mut i = 0;
+    while i < 40 {
+        line[i] = [(110.0, 0.0), (65.4, 0.0), (82.4, 8.0), (73.4, 0.0)][i % 4];
+        i += 1;
+    }
+    line
+};
+
+#[test]
+fn the_loud_note_keeps_its_filter_to_itself() {
+    use lastfader::sound::{take_back, Use, WORDS};
+    let mix = bass_line(&LOUD_E);
+    let start = fitted(&mix, &[]);
+    let once = fitted(&mix, &["evener-bass"]);
+    let note = once.eq.bands[0].clone();
+    assert!((note.hz / 82.4).log2().abs() < 0.05 && note.gain_db < -2.0, "{note:?}");
+    let tone = lastfader::tone::Curve::read(&noise_with(3000.0, 0.0));
+    for (word, _) in WORDS.iter().filter(|w| lastfader::tone::fits(w.0)) {
+        // Wherever the note is, a tone word makes a filter of its own and takes back only that.
+        for hz in [55.0, 82.4, 110.0, 160.0, 205.0] {
+            let mut before = once.clone();
+            before.eq.bands[0].hz = hz;
+            let mut now = before.clone();
+            ask(&mut now, word, &tone, None).unwrap();
+            assert_eq!(now.eq.bands[0], before.eq.bands[0], "{word} at {hz} Hz");
+            let used = Use { before: before.clone(), after: now.clone(), sound: vec![word.to_string()] };
+            take_back(&mut now, word, 1.0, &[used]).unwrap();
+            assert_eq!(now.eq.bands[0], before.eq.bands[0], "{word}=back at {hz} Hz");
+        }
+    }
+    // Taking it back lifts the note again, and asking again after that turns it down again.
+    let used = Use { before: start, after: once.clone(), sound: vec!["evener-bass".into()] };
+    let mut back = once.clone();
+    take_back(&mut back, "evener-bass", 0.67, &[used]).unwrap();
+    let left = back.eq.bands[0].gain_db;
+    assert!((left - 0.33 * note.gain_db).abs() < 0.02, "{left}");
+    lastfader::fit::evener_bass(&mix, &mut back, 1.0, None);
+    let again = back.eq.bands[0].gain_db;
+    assert!(back.eq.bands.len() == 1 && again < left && again > note.gain_db, "{again}");
+}
+
+#[test]
+fn evener_bass_finds_the_loud_note_and_not_the_one_that_plays_most() {
+    use lastfader::note::loudest;
+    // A plays half of the time, but no louder than C, D and E.
+    let line = [110.0, 65.4, 110.0, 73.4, 110.0, 82.4];
+    let song = |loud: &[(f64, f64)]| {
+        let up = |hz: f64| loud.iter().find(|l| l.0 == hz).map_or(0.0, |l| l.1);
+        bass_line(&(0..48).map(|i| line[i % 6]).map(|hz| (hz, up(hz))).collect::<Vec<_>>())
+    };
+    let even = song(&[]);
+    assert!(loudest(&even, None).unwrap().over_db < 2.0, "{:?}", loudest(&even, None));
+    assert!(fitted(&even, &["evener-bass"]).eq.bands.is_empty(), "nothing stands out, so nothing moves");
+
+    let mix = song(&[(82.4, 8.0)]);
+    let note = loudest(&mix, None).unwrap();
+    assert!((note.hz / 82.4).log2().abs() < 0.05 && note.name() == "E", "{note:?}");
+    assert!((5.0..9.0).contains(&note.over_db), "{note:?}");
+    let at = note.at_seconds % 1.8;
+    assert!((1.4..1.9).contains(&at), "E is the sixth note of each round: {note:?}");
+    let r = fitted(&mix, &["evener-bass"]);
+    let (band, less) = (&r.eq.bands[0], &fitted(&mix, &["evener-bass=little"]).eq.bands[0]);
+    assert!((-6.0..=-2.0).contains(&band.gain_db) && less.gain_db > band.gain_db / 1.8, "{band:?} {less:?}");
+    let more = fitted(&mix, &["evener-bass", "evener-bass"]);
+    assert!(
+        more.eq.bands.len() == 1 && more.eq.bands[0].gain_db < band.gain_db,
+        "the same note goes further"
+    );
+
+    // Two loud notes: the time says which one they mean.
+    let both = song(&[(82.4, 8.0), (65.4, 6.0)]);
+    let near = loudest(&both, Some((0.35, 0.5))).unwrap();
+    assert_eq!(near.name(), "C", "{near:?}");
+    // One note alone has nothing to stand out from.
+    assert_eq!(loudest(&bass_line(&[(55.0, 0.0); 20]), None), None);
+}
+
 #[test]
 fn wider_leaves_the_bass_and_stops_before_mono_suffers() {
     // How far each range moves, from the low-mids to the highs.
@@ -1618,6 +1712,12 @@ fn every_word_can_be_taken_back() {
         ask(&mut after, &text, &song, None).unwrap();
         if word == "smoother" {
             after.tame.ranges = vec![0.5; 9];
+        }
+        if word == "evener-bass" {
+            // Only the song can say which note it is.
+            after = fitted(&bass_line(&LOUD_E), &["evener-bass"]);
+            after.eq.bands[0].hz = 250.0;
+            after = Recipe { eq: after.eq, ..start.clone() };
         }
         // Another word came after it, and stays. Not an opposite one, because those share a filter.
         let other = if ["forward", "less-harsh"].contains(&word) { "less-boxy" } else { "forward" };

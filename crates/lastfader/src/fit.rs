@@ -8,13 +8,16 @@ use crate::dsp::{Biquad, WIDTHS};
 use crate::error::Result;
 use crate::meter::loudness;
 use crate::mono::lost_in_mono;
-use crate::recipe::Recipe;
+use crate::note::loudest;
+use crate::recipe::{Band, Recipe, Shape};
 use crate::render::Backend;
 use crate::sound::parse;
 use crate::tame::who_jumps;
 
 /// In the order the effects run, so each one hears what the ones before it did.
-const WORDS: [&str; 4] = ["smoother", "wider", "narrower", "tighter"];
+const WORDS: [&str; 5] = [EVENER_BASS, "smoother", "wider", "narrower", "tighter"];
+
+pub const EVENER_BASS: &str = "evener-bass";
 
 /// Whether this word can be fitted to the song. A song that's already smoothed the older way gets
 /// another step of that instead.
@@ -32,12 +35,37 @@ pub fn fit(b: &dyn Backend, mix: &Audio, r: &mut Recipe, words: &[String]) -> Re
     let asked: Vec<(&str, f64)> = words.iter().map(|w| parse(w)).collect::<Result<_>>()?;
     for (word, part) in WORDS.iter().flat_map(|w| asked.iter().filter(move |x| x.0 == *w)) {
         match *word {
+            EVENER_BASS => evener_bass(mix, r, *part, None),
             "smoother" => smoother(b, mix, r, *part)?,
             "tighter" => tighter(b, mix, r, *part)?,
             _ => width(b, mix, r, *word == "wider", *part)?,
         }
     }
     Ok(())
+}
+
+/// How far the loudest bass note usually gets over the others, in dB. Only what's over that counts.
+pub const USUAL_NOTE_DB: f64 = 3.0;
+
+/// Turns down the bass note that stands out most over the others, or most `within` a stretch, in
+/// seconds. If none does, nothing changes.
+pub fn evener_bass(mix: &Audio, r: &mut Recipe, part: f64, within: Option<(f64, f64)>) {
+    const MOST_DB: f64 = 6.0;
+    let Some(note) = loudest(mix, within) else { return };
+    let db = round2(part * (0.7 * (note.over_db - USUAL_NOTE_DB)).clamp(0.0, MOST_DB));
+    if db < 0.1 {
+        return;
+    }
+    let own = |b: &&mut Band| b.word.as_deref() == Some(EVENER_BASS) && (b.hz / note.hz).log2().abs() < 0.05;
+    r.eq.enabled = true;
+    if let Some(b) = r.eq.bands.iter_mut().find(own) {
+        // Asking again goes 0.7 as far as the last time, like the tone words.
+        let step = -round2(0.7 * part * b.last_move_db.unwrap_or(db).abs());
+        (b.gain_db, b.last_move_db) = (round2((b.gain_db + step).max(-9.0)), Some(step));
+        return;
+    }
+    let (hz, word) = (round2(note.hz), Some(EVENER_BASS.into()));
+    r.eq.bands.push(Band { shape: Shape::Bell, hz, q: 6.0, gain_db: -db, word, last_move_db: Some(-db) });
 }
 
 /// Half off each jump, and less in the ranges that jump no more than their neighbours do.

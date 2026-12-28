@@ -79,7 +79,7 @@ If they also have a master, or an earlier version of the mix, compare them:
 
 ## Sound words
 
-warmer, brighter, airier, darker, fuller, heavier, leaner, clearer, forward, less-harsh, less-boxy, less-nasal, smoother, punchier, tighter, looser, open, wider, narrower, louder, quieter
+warmer, brighter, airier, darker, fuller, heavier, leaner, evener-bass, clearer, forward, less-harsh, less-boxy, less-nasal, smoother, punchier, tighter, looser, open, wider, narrower, louder, quieter
 
 **Tone words**, from warmer to less-nasal, work best without a number. Last Fader then reads the song and decides how far to go and where, usually about 2.5 dB and never more than 3 at first. Use the same word again to go further, a bit less each time. `brighter` and `airier` go a whole step every time, because a dull song often needs several. `brighter=back` takes back about two thirds of the last `brighter`, and works for every word. Each complaint gets its own filter, listed in `tone_moves`, so one doesn't undo another. To set one yourself, use `--set eq.less-boxy=-1.5`. That's where it ends up, not how much it's added.
 
@@ -89,7 +89,7 @@ With a number, a tone word is a fixed step of about 1 dB: `warmer=0.5` for a tou
 
 **How much:** if they say "just a little" or "a bit", use `less-boxy=little` or `wider=little`, which goes half as far. For "way too much", `=lot` goes half as far again. This works for the tone words and for these four.
 
-**Only one part of the song:** add `--at` with a section number or times, for louder and quieter. To lift the chorus in section 4 by half a dB:
+**Only one part of the song:** add `--at` with a section number or times, for louder and quieter. (`evener-bass` takes it too, but only to know which note you mean.) To lift the chorus in section 4 by half a dB:
 
     lastfader change mysong --at 4 --sound louder=0.5 --said "the chorus should lift" --json
 
@@ -103,6 +103,7 @@ The most common cases:
 - **The quiet parts get lost:** lift them with `--at`. Or use `tighter`, then `--set compressor.keep_sections=false`, which brings the sections closer together too. On six real masters we measured, quiet sections came up by 1 to 2.5 dB against loud ones. It also makes the chorus lift less, so only do it when they ask.
 - **It's muddy:** `clearer`.
 - **It's harsh:** all the time, `less-harsh`. Only at moments, `smoother`, which turns down what jumps out and leaves the rest alone. The spikes reading rarely shows which it is, so ask if you can't tell. If the limiter can be heard, `open` first.
+- **One bass note jumps out:** `evener-bass`. It finds the note that's louder than the others when it plays, and turns down only that. The answer names it: "around 82 Hz, about an E, loudest at 0:42". Say that to them and ask if it's the one, because it can pick the wrong one. It doesn't look under 48 Hz, so it misses the lowest notes of a bass guitar. If they know when it booms, add `--at 0:42-0:46`. If all of the bass is too much, `leaner`.
 - **It's boxy or honky:** `less-boxy` for a cardboard sound, `less-nasal` for a pinched voice or guitar. If they say both, go by the image they use, such as the cardboard box.
 
 ## Reading the numbers

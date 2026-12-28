@@ -49,6 +49,17 @@ sure = "likely"
 source = "https://www.radioworld.com/news-and-business/glossary-of-sound-quality-terms"
 
 [[phrase]]
+says = ["one note in the bass jumps out", "one bass note is too loud", "the low A booms", "the bass jumps out on one note"]
+means = "One bass note is louder than the others when it plays. A room, a speaker or the synth did it."
+check = "Nothing before. `evener-bass` finds the note and says which one it is."
+first = "`evener-bass`. If they say when it booms, add `--at` for that moment."
+or_else = "All of the bass is loud. If so, `leaner`."
+fix = "partly"
+mix = "Turn that note down on the bass track. That leaves the kick and everything else alone."
+sure = "likely"
+source = "https://www.soundonsound.com/techniques/mixing-bass"
+
+[[phrase]]
 says = ["it's muddy", "sounds like mud", "it's murky", "cloudy"]
 means = "A build-up in the low-mids hides detail."
 check = "Low-mids, worst section first."

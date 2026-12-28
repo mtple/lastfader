@@ -699,6 +699,42 @@ mod with_effects {
     }
 
     #[test]
+    fn the_loud_bass_note_is_named_and_can_be_picked_by_time() {
+        let t = tempfile::tempdir().unwrap();
+        let d = t.path();
+        // E, D, C and A by turns, half a second each. E is 8 dB louder and C is 6.
+        let line = [(82.4, 0.25), (73.4, 0.1), (65.4, 0.2), (110.0, 0.1)];
+        let s = (0..48_000 * 16).flat_map(|i| {
+            let (hz, gain) = line[i / 24_000 % 4];
+            let t = (i % 24_000) as f64 / 48_000.0;
+            let fade = (t / 0.02).min((0.5 - t) / 0.05).min(1.0);
+            let v = (gain * fade * (std::f64::consts::TAU * hz * t).sin()) as f32;
+            [v, v]
+        });
+        let mix = Audio::new(48_000, s.collect()).unwrap();
+        write_wav(&d.join("line.wav"), &mix, Format::Pcm24, 1).unwrap();
+        let v1 = ok(d, &["start", "line.wav", "--out", "s", "--sound", "evener-bass"]);
+        let said = texts(&v1["warnings"]);
+        assert!(said.contains("about an E") && said.contains("Ask if that's the note"), "{said}");
+        let v2 =
+            ok(d, &["change", "s", "--from", "original", "--sound", "evener-bass", "--at", "0:05-0:05.5"]);
+        assert!(texts(&v2["warnings"]).contains("about a C"), "{v2}");
+        // Which note it was came from a part, but taking it back works on the whole song.
+        let v3 = ok(d, &["change", "s", "--sound", "evener-bass=back"]);
+        let gain = |v: &Value| v["tone_moves"][0]["gain_db"].as_f64().unwrap();
+        assert!(gain(&v2) < gain(&v3) && gain(&v3) < 0.0, "{v3}");
+        assert!(!texts(&v3["warnings"]).contains("stands out"), "{v3}");
+
+        // One note has nothing to stand out from.
+        let one = Audio::new(48_000, mix.samples()[..48_000].repeat(32)).unwrap();
+        write_wav(&d.join("one.wav"), &one, Format::Pcm24, 1).unwrap();
+        let v1 = ok(d, &["start", "one.wav", "--out", "o", "--sound", "evener-bass"]);
+        assert!(texts(&v1["warnings"]).contains("no bass note stands out"), "{v1}");
+        let (code, v) = run(d, &["change", "o", "--sound", "evener-bass"]);
+        assert_eq!((code, v["error"]["code"].as_str()), (2, Some("no_loud_note")));
+    }
+
+    #[test]
     fn one_part_can_move_and_the_chosen_level_can_stay() {
         let t = song(48_000);
         let d = t.path();

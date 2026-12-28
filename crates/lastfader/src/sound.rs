@@ -10,7 +10,7 @@ use crate::recipe::{Adapt, Eq, Recipe, Ride};
 use crate::render::Report;
 use crate::tone::{self, Curve};
 
-pub const WORDS: [(&str, &str); 21] = [
+pub const WORDS: [(&str, &str); 22] = [
     ("warmer", "more low-mids and a softer top, with the deep bass left alone"),
     ("brighter", "more upper-mids and highs, and a little less low end"),
     ("airier", "more of the very top"),
@@ -18,6 +18,7 @@ pub const WORDS: [(&str, &str); 21] = [
     ("fuller", "more low end and low-mids"),
     ("heavier", "more weight, from the deep bass up"),
     ("leaner", "less low end"),
+    ("evener-bass", "finds the bass note that's louder than the others and turns it down"),
     ("clearer", "less low-mid mud, and a touch more upper-mids"),
     ("forward", "more upper-mids, where voices and guitars cut through"),
     ("less-harsh", "less of the upper-mids that make a whole song sting"),
@@ -246,6 +247,10 @@ pub fn apply(recipe: &mut Recipe, word: &str, steps: f64, now: Option<&Report>) 
             r.tame.max_cut_db = round((had + 2.0 * steps).min(6.0));
             // Once it's fitted to the song, a step also takes a bigger share of each jump.
             r.tame.ranges.iter_mut().for_each(|s| *s = round((*s * (1.0 + steps)).min(0.8)));
+        }
+        // Only the song can say which note it is.
+        fit::EVENER_BASS => {
+            r.adapt.get_or_insert_with(Adapt::default).words.push(format!("{word}={steps}"));
         }
         "wider" | "narrower" => {
             r.width.enabled = true;

@@ -20,6 +20,7 @@ pub mod limiter;
 pub mod meter;
 pub mod mono;
 pub mod native;
+pub mod note;
 pub mod phrases;
 pub mod preview;
 pub mod recipe;

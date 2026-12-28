@@ -66,7 +66,12 @@ pub fn fits(word: &str) -> bool {
 /// Whether a word would move this filter: the same shape, in the same part of the range.
 pub(crate) fn moves(word: &str, b: &Band) -> bool {
     let here = |m: &Move| m.shape != Shape::Bell || (m.from_hz..=m.to_hz).contains(&b.hz);
-    MOVES.iter().any(|m| m.word == word && m.shape == b.shape && here(m))
+    !one_note(b) && MOVES.iter().any(|m| m.word == word && m.shape == b.shape && here(m))
+}
+
+/// `evener-bass` is about one note, so no other word moves its filter or takes it back.
+fn one_note(b: &Band) -> bool {
+    b.word.as_deref() == Some(crate::fit::EVENER_BASS)
 }
 
 /// Thirds of an octave from 50 Hz to 13 kHz.
@@ -171,7 +176,7 @@ fn round(v: f64) -> f64 {
 fn against(b: &Band, m: &Move) -> bool {
     let here = m.shape != Shape::Bell || (m.from_hz..=m.to_hz).contains(&b.hz);
     let side = |o: &Move| o.way.abs() < 1.0 && o.shape == b.shape && b.word.as_deref() == Some(o.word);
-    b.shape == m.shape && here && b.gain_db * m.way < 0.0 && !MOVES.iter().any(side)
+    b.shape == m.shape && here && b.gain_db * m.way < 0.0 && !one_note(b) && !MOVES.iter().any(side)
 }
 
 /// The filter an earlier word left for this one to go on with: its own, or one that pushes the

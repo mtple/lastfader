@@ -143,6 +143,18 @@ These come from songs spoiled on purpose, in several ways each. Nobody has judge
 
 Nobody has judged these moves by ear yet.
 
+## One loud bass note
+
+**`evener-bass`** listens to every quarter tone from 48 to 210 Hz and picks the note that gets loudest over the others when it plays. How often a note plays doesn't count, so the song's main note isn't cut for being the main note. The cut is a narrow bell, 0.7 dB for each dB over 3 and 6 dB at most.
+
+- We raised one note by 4 or 8 dB in 67 openly licensed songs, in four ways, and picked the rule on half of them. On the other half it found the right note six times in ten: 48% of the time at 4 dB and 75% at 8 dB. That's why it says which note it found.
+- It repairs 40% of an 8 dB resonance and 17% of a 4 dB one. `leaner` made those worse, because it cuts every note. When only the player hits a note harder, neither helps, and the bass track has to be fixed.
+- On 14 songs where somebody else had raised one bass note by 1 to 7 dB, it turned down the right one on 8, did nothing on 5 where little stood out, and picked the wrong one once. The strict score went from 1.09 steps off to 0.69, and `leaner` made it 1.40. On 18 songs with nothing wrong it moved 0.18 steps on average and 1.3 at most.
+- It doesn't look under 48 Hz, so it misses the lowest notes of a bass guitar. The kick is down there too.
+- A filter that only cuts while the note is loud did no better, so there's no new effect. Comparing a note with the loudest one nearby, instead of with the average, looked better on the first half and did worse on the other, so we left it.
+
+Nobody has judged these by ear yet.
+
 ## When a change is worth a note
 
 **A big EQ move.** Every version starts from the original mix, so its EQ is the whole change. A note appears when any part of the curve is more than 4 dB from its own middle, once, and again only if it grows by another 1 dB. It never stops anything.
