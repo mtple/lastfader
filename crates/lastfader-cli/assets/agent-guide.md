@@ -104,6 +104,7 @@ The most common cases:
 - **It's muddy:** `clearer`.
 - **It's harsh:** all the time, `less-harsh`. Only at moments, `smoother`, which turns down what jumps out and leaves the rest alone. The spikes reading rarely shows which it is, so ask if you can't tell. If the limiter can be heard, `open` first.
 - **One bass note jumps out:** `evener-bass`. It finds the note that's louder than the others when it plays, and turns down only that. The answer names it: "around 82 Hz, about an E, loudest at 0:42". Say that to them and ask if it's the one, because it can pick the wrong one. It doesn't look under 48 Hz, so it misses the lowest notes of a bass guitar. If they know when it booms, add `--at 0:42-0:46`. If all of the bass is too much, `leaner`.
+- **It's too wide, or the middle feels empty:** `narrower`. If it fades on a single speaker, that has to be fixed in the mix. Turning the sides down doesn't bring back what cancels.
 - **It's boxy or honky:** `less-boxy` for a cardboard sound, `less-nasal` for a pinched voice or guitar. If they say both, go by the image they use, such as the cardboard box.
 
 ## Reading the numbers

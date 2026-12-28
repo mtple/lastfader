@@ -153,6 +153,8 @@ Nobody has judged these moves by ear yet.
 - It doesn't look under 48 Hz, so it misses the lowest notes of a bass guitar. The kick is down there too.
 - A filter that only cuts while the note is loud did no better, so there's no new effect. Comparing a note with the loudest one nearby, instead of with the average, looked better on the first half and did worse on the other, so we left it.
 
+**`narrower`** stayed as it is. On 17 songs whose sides had been raised it helped every time. Reading each range on its own didn't do better. It can't bring back what cancels in mono, because it only turns the sides down.
+
 Nobody has judged these by ear yet.
 
 ## When a change is worth a note
