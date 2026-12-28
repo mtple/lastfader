@@ -343,7 +343,8 @@ impl Recipe {
         range("punch.amount_db", self.punch.amount_db, -9.0, 9.0)?;
         range("clipper.drive_db", self.clipper.drive_db, -24.0, 48.0)?;
         range("clipper.compensation_db", self.clipper.compensation_db, -48.0, 24.0)?;
-        range("limiter.drive_db", self.limiter.drive_db, -24.0, 48.0)?;
+        // A float file can sit far over full scale, so this may have to turn it down a long way.
+        range("limiter.drive_db", self.limiter.drive_db, -100.0, 48.0)?;
         range("limiter.attack_ms", self.limiter.attack_ms, 0.1, 80.0)?;
         range("limiter.release_ms", self.limiter.release_ms, 1.0, 5000.0)?;
         range("limiter.hide_db", self.limiter.hide_db, 0.0, 6.0)?;

@@ -1,4 +1,5 @@
 use crate::error::{Error, Result};
+use crate::wav::Wav;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::path::Path;
@@ -115,62 +116,62 @@ pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 pub fn file_sha256(path: &Path) -> Result<String> {
-    let bytes = std::fs::read(path)
+    let mut hash = Sha256::new();
+    std::fs::File::open(path)
+        .and_then(|mut f| std::io::copy(&mut f, &mut hash))
         .map_err(|e| Error::invalid("unreadable_input", format!("cannot read {}: {e}", path.display())))?;
-    Ok(hex(&Sha256::digest(&bytes)))
+    Ok(hex(&hash.finalize()))
 }
+
+/// 60 dB over full scale. No mix gets near it, and the filters need room to work.
+const LOUDEST: f32 = 1000.0;
 
 /// Opens a mono or stereo WAV. A mono file is played from both sides.
 pub fn read_wav(path: &Path) -> Result<(Audio, WavInfo)> {
-    let bad = |e: hound::Error| {
-        Error::invalid("unreadable_wav", format!("cannot read {} as a WAV file: {e}", path.display()))
-            .hint("Export a stereo WAV: 16, 24 or 32-bit PCM, or 32-bit float.")
+    let refuse = |code: &'static str, why: String| Error::invalid(code, format!("{} {why}", path.display()));
+    let bad = |why: String| {
+        refuse("unreadable_wav", why).hint("Export a stereo WAV: 16, 24 or 32-bit PCM, or 32-bit float.")
     };
-    let mut r = hound::WavReader::open(path).map_err(bad)?;
-    let spec = r.spec();
-    if !(1..=2).contains(&spec.channels) {
-        return Err(Error::invalid(
+    let wav = Wav::open(path).map_err(bad)?;
+    let kind = wav.layout;
+    if !(1..=2).contains(&kind.channels) {
+        return Err(refuse(
             "unsupported_channels",
-            format!(
-                "{} has {} channels; Last Fader needs a stereo or mono file",
-                path.display(),
-                spec.channels
-            ),
+            format!("has {} channels; Last Fader needs a stereo or mono file", kind.channels),
         ));
     }
-    if !RATES.contains(&spec.sample_rate) {
+    if !RATES.contains(&kind.rate) {
         return Err(Error::invalid(
             "unsupported_rate",
-            format!(
-                "{} Hz is not supported; export at the rate you mixed at, 44100 or higher",
-                spec.sample_rate
-            ),
+            format!("{} Hz is not supported; export at the rate you mixed at, 44100 or higher", kind.rate),
         ));
     }
-    let float = spec.sample_format == hound::SampleFormat::Float;
-    let mut samples: Vec<f32> = if float {
-        r.samples::<f32>().collect::<std::result::Result<_, _>>().map_err(bad)?
-    } else {
-        let scale = 1.0 / (1i64 << (spec.bits_per_sample - 1)) as f64;
-        r.samples::<i32>()
-            .map(|s| s.map(|v| (v as f64 * scale) as f32))
-            .collect::<std::result::Result<_, _>>()
-            .map_err(bad)?
-    };
-    if samples.is_empty() {
-        return Err(Error::invalid("empty_audio", format!("{} contains no audio", path.display())));
+    if wav.frames() == 0 {
+        return Err(refuse("empty_audio", "contains no audio".into()));
     }
-    if spec.channels == 1 {
+    let mut samples = wav.samples().map_err(bad)?;
+    if let Some(i) = samples.iter().position(|s| !s.is_finite() || s.abs() > LOUDEST) {
+        let seconds = i as f64 / kind.channels as f64 / kind.rate as f64;
+        let what = if samples[i].is_finite() { "over 60 dB too loud" } else { "not a number" };
+        return Err(refuse(
+            "nonfinite_audio",
+            format!("is damaged at {seconds:.1} seconds: a sample there is {what}"),
+        )
+        .hint(
+            "A plugin may have broken down there. Listen to that spot in the session, then export again.",
+        ));
+    }
+    if kind.channels == 1 {
         samples = samples.iter().flat_map(|s| [*s; 2]).collect();
     }
     let info = WavInfo {
-        channels: spec.channels,
-        sample_rate_hz: spec.sample_rate,
-        bits: spec.bits_per_sample,
-        float,
+        channels: kind.channels,
+        sample_rate_hz: kind.rate,
+        bits: kind.bits,
+        float: kind.float,
         frames: samples.len() / 2,
     };
-    Ok((Audio::new(spec.sample_rate, samples)?, info))
+    Ok((Audio::new(kind.rate, samples)?, info))
 }
 
 /// Small deterministic generator used for dither and fixtures.

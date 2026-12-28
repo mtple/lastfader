@@ -76,6 +76,104 @@ fn write_small(path: &std::path::Path, channels: u16, sample_rate: u32) {
     w.finalize().unwrap();
 }
 
+/// One part of a WAV, with the spare byte that odd sizes need.
+fn part(name: &[u8; 4], body: &[u8]) -> Vec<u8> {
+    let spare = &[0][..body.len() % 2];
+    [name, &(body.len() as u32).to_le_bytes()[..], body, spare].concat()
+}
+
+/// The start of a 48 kHz stereo WAV. `used` is how many bits count, for the longer header.
+fn kind(tag: u16, bits: u16, used: Option<u16>) -> Vec<u8> {
+    let frame = bits / 8 * 2;
+    let mut b = [if used.is_some() { 0xFFFEu16 } else { tag }, 2].map(u16::to_le_bytes).concat();
+    b.extend([48_000, 48_000 * frame as u32].map(u32::to_le_bytes).concat());
+    b.extend([frame, bits].map(u16::to_le_bytes).concat());
+    if let Some(used) = used {
+        b.extend([22, used, 3, 0, tag].map(u16::to_le_bytes).concat());
+        b.extend(b"\0\0\0\0\x10\0\x80\0\0\xaa\0\x38\x9b\x71");
+    }
+    part(b"fmt ", &b)
+}
+
+fn riff(name: &[u8; 4], parts: &[&[u8]]) -> Vec<u8> {
+    let body = parts.concat();
+    [name, &(body.len() as u32 + 4).to_le_bytes()[..], b"WAVE", &body].concat()
+}
+
+#[test]
+fn wavs_from_every_kind_of_program_open_the_same() {
+    let want: Vec<f32> =
+        (0..400).map(|i| ((i * 7919) % 1000 - 500) as f32 / 1024.0 + 2f32.powi(-23)).collect();
+    let whole = |bytes: usize| -> Vec<u8> {
+        let top = want.iter().map(|s| ((*s as f64 * (1u64 << 31) as f64) as i32).to_le_bytes());
+        top.flat_map(|b| b[4 - bytes..].to_vec()).collect()
+    };
+    let bottom: Vec<u8> = want.iter().flat_map(|s| ((s * 8_388_608.0) as i32).to_le_bytes()).collect();
+    let double: Vec<u8> = want.iter().flat_map(|s| (*s as f64).to_le_bytes()).collect();
+    let (plain, data) = (kind(1, 24, None), part(b"data", &whole(3)));
+    let no_size = |size: u32| [&b"data"[..], &size.to_le_bytes(), &whole(3)].concat();
+    let mut never_ends = riff(b"RIFF", &[&plain, &no_size(u32::MAX)]);
+    never_ends[4..8].fill(0xFF);
+    let mut stopped = riff(b"RIFF", &[&plain, &no_size(0)]);
+    stopped[4..8].fill(0);
+    let real_size = [0u64, 1200, 200].map(u64::to_le_bytes).concat();
+    let mut huge = riff(b"RF64", &[&part(b"ds64", &real_size), &plain, &no_size(u32::MAX)]);
+    huge[4..8].fill(0xFF);
+    let long_kind = part(b"fmt ", &[&kind(3, 32, None)[8..], &[0; 24]].concat());
+    let float: Vec<u8> = want.iter().flat_map(|s| s.to_le_bytes()).collect();
+    let files: [(&str, u16, Vec<u8>); 12] = [
+        ("plain", 24, riff(b"RIFF", &[&plain, &data])),
+        ("an odd note before the audio", 24, riff(b"RIFF", &[&plain, &part(b"LIST", b"INFOx"), &data])),
+        (
+            "notes everywhere",
+            24,
+            riff(b"RIFF", &[&part(b"bext", &[7; 603]), &plain, &data, &part(b"cue ", b"x")]),
+        ),
+        ("no spare byte", 24, riff(b"RIFF", &[&plain, &part(b"LIST", b"INFOx")[..13], &data])),
+        ("24 bits in 32", 24, riff(b"RIFF", &[&kind(1, 32, Some(24)), &part(b"data", &whole(4))])),
+        (
+            "24 bits at the bottom of 32",
+            24,
+            riff(b"RIFF", &[&kind(1, 32, Some(24)), &part(b"data", &bottom)]),
+        ),
+        ("20 bits in 24", 20, riff(b"RIFF", &[&kind(1, 24, Some(20)), &data])),
+        ("64-bit float", 64, riff(b"RIFF", &[&kind(3, 64, None), &part(b"data", &double)])),
+        ("float with a long header", 32, riff(b"RIFF", &[&long_kind, &part(b"data", &float)])),
+        ("RF64", 24, huge),
+        ("made in a pipe", 24, never_ends),
+        ("the program stopped", 24, stopped),
+    ];
+    let p = temp("kinds.wav");
+    for (name, bits, bytes) in files {
+        std::fs::write(&p, bytes).unwrap();
+        let (audio, info) = read_wav(&p).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!((audio.samples(), info.bits), (&want[..], bits), "{name}");
+    }
+
+    // The rest says what's wrong.
+    let cut = |b: &[u8]| b[..b.len() / 2].to_vec();
+    for (says, bytes) in [
+        ("is an MP3 file", b"ID3\x04\0\0\0\0\0\0\0\0\0\0".to_vec()),
+        ("is an AIFF file", b"FORM\0\0\0\0AIFFCOMM".to_vec()),
+        ("is empty", vec![]),
+        ("stops early: 5", cut(&riff(b"RIFF", &[&plain, &data]))),
+        ("has no audio in it", riff(b"RIFF", &[&plain])),
+        (
+            "over 60 dB too loud",
+            riff(b"RIFF", &[&kind(3, 32, None), &part(b"data", &1e30f32.to_le_bytes().repeat(4))]),
+        ),
+        (
+            "at 0.0 seconds: a sample there is not a number",
+            riff(b"RIFF", &[&kind(3, 32, None), &part(b"data", &[0xFF; 8])]),
+        ),
+    ] {
+        std::fs::write(&p, bytes).unwrap();
+        let e = read_wav(&p).unwrap_err();
+        assert!(e.message.contains(says) && e.hint.is_some(), "{says}: {e}");
+    }
+    std::fs::remove_file(p).unwrap();
+}
+
 #[test]
 fn opens_mono_and_high_rate_files() {
     let p = temp("mono.wav");

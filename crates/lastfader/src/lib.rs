@@ -32,6 +32,7 @@ pub mod styles;
 pub mod tame;
 pub mod tone;
 pub mod vinyl;
+mod wav;
 pub mod words;
 
 pub use audio::{read_wav, write_wav, Audio, Format, WavInfo};
