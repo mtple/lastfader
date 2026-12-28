@@ -82,9 +82,10 @@ fn part(name: &[u8; 4], body: &[u8]) -> Vec<u8> {
     [name, &(body.len() as u32).to_le_bytes()[..], body, spare].concat()
 }
 
-/// The start of a 48 kHz stereo WAV. `used` is how many bits count, for the longer header.
-fn kind(tag: u16, bits: u16, used: Option<u16>) -> Vec<u8> {
-    let frame = bits / 8 * 2;
+/// The start of a 48 kHz stereo WAV: the kind, its bits, the bytes they're in, and how many of the
+/// bits count, for the longer header.
+fn kind(tag: u16, bits: u16, bytes: u16, used: Option<u16>) -> Vec<u8> {
+    let frame = bytes * 2;
     let mut b = [if used.is_some() { 0xFFFEu16 } else { tag }, 2].map(u16::to_le_bytes).concat();
     b.extend([48_000, 48_000 * frame as u32].map(u32::to_le_bytes).concat());
     b.extend([frame, bits].map(u16::to_le_bytes).concat());
@@ -95,82 +96,155 @@ fn kind(tag: u16, bits: u16, used: Option<u16>) -> Vec<u8> {
     part(b"fmt ", &b)
 }
 
-fn riff(name: &[u8; 4], parts: &[&[u8]]) -> Vec<u8> {
+fn riff(parts: &[&[u8]]) -> Vec<u8> {
     let body = parts.concat();
-    [name, &(body.len() as u32 + 4).to_le_bytes()[..], b"WAVE", &body].concat()
+    [b"RIFF", &(body.len() as u32 + 4).to_le_bytes()[..], b"WAVE", &body].concat()
+}
+
+/// Audio that says it's `size` bytes long, whatever it is.
+fn sized(size: u32, body: &[u8]) -> Vec<u8> {
+    [b"data", &size.to_le_bytes()[..], body].concat()
+}
+
+/// Each sample as whole numbers of `bytes` bytes, with full scale at `bits` bits.
+fn whole(audio: &[f32], bits: u32, bytes: usize) -> Vec<u8> {
+    let number = |s: &f32| (*s as f64 * (1i64 << (bits - 1)) as f64) as i64;
+    audio.iter().flat_map(|s| number(s).to_le_bytes()[..bytes].to_vec()).collect()
+}
+
+/// 200 frames that use all 24 bits.
+fn steps() -> Vec<f32> {
+    (0..400).map(|i| ((i * 7919) % 1000 - 500) as f32 / 1024.0 + 2f32.powi(-23)).collect()
 }
 
 #[test]
 fn wavs_from_every_kind_of_program_open_the_same() {
-    let want: Vec<f32> =
-        (0..400).map(|i| ((i * 7919) % 1000 - 500) as f32 / 1024.0 + 2f32.powi(-23)).collect();
-    let whole = |bytes: usize| -> Vec<u8> {
-        let top = want.iter().map(|s| ((*s as f64 * (1u64 << 31) as f64) as i32).to_le_bytes());
-        top.flat_map(|b| b[4 - bytes..].to_vec()).collect()
-    };
-    let bottom: Vec<u8> = want.iter().flat_map(|s| ((s * 8_388_608.0) as i32).to_le_bytes()).collect();
-    let double: Vec<u8> = want.iter().flat_map(|s| (*s as f64).to_le_bytes()).collect();
-    let (plain, data) = (kind(1, 24, None), part(b"data", &whole(3)));
-    let no_size = |size: u32| [&b"data"[..], &size.to_le_bytes(), &whole(3)].concat();
-    let mut never_ends = riff(b"RIFF", &[&plain, &no_size(u32::MAX)]);
-    never_ends[4..8].fill(0xFF);
-    let mut stopped = riff(b"RIFF", &[&plain, &no_size(0)]);
-    stopped[4..8].fill(0);
-    let real_size = [0u64, 1200, 200].map(u64::to_le_bytes).concat();
-    let mut huge = riff(b"RF64", &[&part(b"ds64", &real_size), &plain, &no_size(u32::MAX)]);
-    huge[4..8].fill(0xFF);
-    let long_kind = part(b"fmt ", &[&kind(3, 32, None)[8..], &[0; 24]].concat());
+    let want = steps();
+    let (plain, data) = (kind(1, 24, 3, None), part(b"data", &whole(&want, 24, 3)));
     let float: Vec<u8> = want.iter().flat_map(|s| s.to_le_bytes()).collect();
-    let files: [(&str, u16, Vec<u8>); 12] = [
-        ("plain", 24, riff(b"RIFF", &[&plain, &data])),
-        ("an odd note before the audio", 24, riff(b"RIFF", &[&plain, &part(b"LIST", b"INFOx"), &data])),
-        (
-            "notes everywhere",
-            24,
-            riff(b"RIFF", &[&part(b"bext", &[7; 603]), &plain, &data, &part(b"cue ", b"x")]),
-        ),
-        ("no spare byte", 24, riff(b"RIFF", &[&plain, &part(b"LIST", b"INFOx")[..13], &data])),
-        ("24 bits in 32", 24, riff(b"RIFF", &[&kind(1, 32, Some(24)), &part(b"data", &whole(4))])),
-        (
-            "24 bits at the bottom of 32",
-            24,
-            riff(b"RIFF", &[&kind(1, 32, Some(24)), &part(b"data", &bottom)]),
-        ),
-        ("20 bits in 24", 20, riff(b"RIFF", &[&kind(1, 24, Some(20)), &data])),
-        ("64-bit float", 64, riff(b"RIFF", &[&kind(3, 64, None), &part(b"data", &double)])),
-        ("float with a long header", 32, riff(b"RIFF", &[&long_kind, &part(b"data", &float)])),
-        ("RF64", 24, huge),
-        ("made in a pipe", 24, never_ends),
-        ("the program stopped", 24, stopped),
+    let double: Vec<u8> = want.iter().flat_map(|s| (*s as f64).to_le_bytes()).collect();
+    let old_float: Vec<u8> = want.iter().flat_map(|s| (s * 32768.0).to_le_bytes()).collect();
+    let boxed = |body: &[u8]| riff(&[&kind(1, 32, 4, Some(24)), &part(b"data", body)]);
+    let called = |bits, bytes, body: &[u8]| riff(&[&kind(1, bits, bytes, None), &part(b"data", body)]);
+    let bottom = whole(&want, 24, 4);
+    let mut no_sign = bottom.clone();
+    no_sign.iter_mut().skip(3).step_by(4).for_each(|top| *top = 0);
+    let long_kind = part(b"fmt ", &[&kind(3, 32, 4, None)[8..], &[0; 24]].concat());
+    let big = |size: u64| {
+        let sizes = part(b"ds64", &[0, size, 200].map(u64::to_le_bytes).concat());
+        let mut b = riff(&[&sizes, &plain, &sized(u32::MAX, &whole(&want, 24, 3))]);
+        b[..8].copy_from_slice(b"RF64\xFF\xFF\xFF\xFF");
+        b
+    };
+    let piped = |size: u32| riff(&[&plain, &sized(size, &whole(&want, 24, 3))]);
+    let note = |spare: &[u8]| riff(&[&plain, &[&part(b"LIST", b"INFOx")[..13], spare].concat(), &data]);
+    // The length of these parts can be wrong, but what they hold always has the same one.
+    let mut wrong_kind = kind(1, 24, 3, Some(24));
+    wrong_kind[4] = 24;
+    let wrong_fact = [&b"fact\xC8\0\0\0"[..], &[200, 0, 0, 0]].concat();
+    let files: Vec<(&str, u16, Vec<u8>)> = vec![
+        ("a wrong length for the kind", 24, riff(&[&wrong_kind, &data])),
+        ("a wrong length for the fact", 24, riff(&[&plain, &wrong_fact, &part(b"PEAK", &[1; 24]), &data])),
+        ("plain", 24, riff(&[&plain, &data])),
+        ("an odd note before the audio", 24, note(b"\0")),
+        ("another spare byte", 24, note(b" ")),
+        ("no spare byte", 24, note(b"")),
+        ("notes everywhere", 24, riff(&[&part(b"bext", &[7; 603]), &plain, &data, &part(b"cue ", b"x")])),
+        ("24 bits in 32", 24, boxed(&whole(&want, 32, 4))),
+        ("24 bits in 32, short header", 24, called(24, 4, &whole(&want, 32, 4))),
+        ("24 bits at the bottom of 32", 24, boxed(&bottom)),
+        ("24 bits at the bottom, with no sign above", 24, boxed(&no_sign)),
+        ("24 bits at the bottom, short header", 24, called(24, 4, &no_sign)),
+        ("Cool Edit's float", 32, called(24, 4, &old_float)),
+        ("20 bits in 24", 20, riff(&[&kind(1, 24, 3, Some(20)), &data])),
+        ("20 bits in 32", 20, called(20, 4, &whole(&want, 32, 4))),
+        ("called 16-bit, in 24", 16, called(16, 3, &whole(&want, 24, 3))),
+        ("called 16-bit, in 32", 16, called(16, 4, &whole(&want, 32, 4))),
+        ("64-bit float", 64, riff(&[&kind(3, 64, 8, None), &part(b"data", &double)])),
+        ("float with a long header", 32, riff(&[&long_kind, &part(b"data", &float)])),
+        ("RF64", 24, big(1200)),
+        ("RF64 made in a pipe", 24, big(0)),
+        ("made in a pipe", 24, piped(u32::MAX)),
+        ("made in another pipe", 24, piped(0x8000_0000)),
+        ("the header counted as audio", 24, piped(1200 + 36)),
     ];
     let p = temp("kinds.wav");
-    for (name, bits, bytes) in files {
+    let check = |name: &str, want: &[f32], bits: u16, bytes: Vec<u8>| {
         std::fs::write(&p, bytes).unwrap();
         let (audio, info) = read_wav(&p).unwrap_or_else(|e| panic!("{name}: {e}"));
-        assert_eq!((audio.samples(), info.bits), (&want[..], bits), "{name}");
+        assert!(audio.samples() == want, "{name}: starts {:?}", &audio.samples()[..4]);
+        assert_eq!((info.bits, info.left_out), (bits, None), "{name}");
+    };
+    for (name, bits, bytes) in files {
+        check(name, &want, bits, bytes);
     }
 
-    // The rest says what's wrong.
-    let cut = |b: &[u8]| b[..b.len() / 2].to_vec();
+    // What the bits say about themselves isn't always enough, so these have to come out as before.
+    let coarse: Vec<f32> = want.iter().map(|s| (s * 1024.0).floor() / 1024.0).collect();
+    check("16-bit audio at the bottom of 32", &coarse, 24, boxed(&whole(&coarse, 24, 4)));
+    let quiet: Vec<f32> = want.iter().map(|s| (s * 8192.0).floor() / 2f32.powi(30)).collect();
+    check("very quiet, all 32 bits", &quiet, 32, called(32, 4, &whole(&quiet, 32, 4)));
+    let loud: Vec<f32> = want.iter().map(|s| s * 32768.0).collect();
+    let as_float: Vec<u8> = loud.iter().flat_map(|s| s.to_le_bytes()).collect();
+    check(
+        "float at the scale of 16-bit",
+        &loud,
+        32,
+        riff(&[&kind(3, 32, 4, None), &part(b"data", &as_float)]),
+    );
+    // Quiet audio at the top of the box reaches past what the bottom can hold.
+    let quiet: Vec<f32> = want.iter().map(|s| (s * 131_072.0).floor() / 2f32.powi(23)).collect();
+    check("quiet, 24 bits in 32", &quiet, 24, boxed(&whole(&quiet, 32, 4)));
+    std::fs::remove_file(p).unwrap();
+}
+
+#[test]
+fn wavs_that_cannot_be_used_say_why() {
+    let p = temp("why.wav");
+    let (plain, audio) = (kind(1, 24, 3, None), whole(&steps(), 24, 3));
+    let floats = |all: &[f32]| {
+        let bytes: Vec<u8> = all.iter().flat_map(|s| s.to_le_bytes()).collect();
+        riff(&[&kind(3, 32, 4, None), &part(b"data", &bytes)])
+    };
+    let mut spike = vec![0.1f32; 100_000];
+    spike[96_000] = 5000.0;
     for (says, bytes) in [
         ("is an MP3 file", b"ID3\x04\0\0\0\0\0\0\0\0\0\0".to_vec()),
         ("is an AIFF file", b"FORM\0\0\0\0AIFFCOMM".to_vec()),
         ("is empty", vec![]),
-        ("stops early: 5", cut(&riff(b"RIFF", &[&plain, &data]))),
-        ("has no audio in it", riff(b"RIFF", &[&plain])),
-        (
-            "over 60 dB too loud",
-            riff(b"RIFF", &[&kind(3, 32, None), &part(b"data", &1e30f32.to_le_bytes().repeat(4))]),
-        ),
-        (
-            "at 0.0 seconds: a sample there is not a number",
-            riff(b"RIFF", &[&kind(3, 32, None), &part(b"data", &[0xFF; 8])]),
-        ),
+        ("stops early: 50%", riff(&[&plain, &sized(2400, &audio)])),
+        ("has no audio in it", riff(&[&plain])),
+        ("never got its length filled in", riff(&[&plain, &sized(0, &audio)])),
+        ("doesn't add up", riff(&[&kind(1, 32, 2, None), &part(b"data", &audio)])),
+        ("doesn't add up", riff(&[&kind(3, 32, 8, None), &part(b"data", &audio)])),
+        ("compressed", riff(&[&kind(7, 8, 1, None), &part(b"data", &audio)])),
+        ("at 1.0 seconds: a sample there is over 60 dB too loud", floats(&spike)),
+        ("at 0.0 seconds: a sample there is over 60 dB too loud", floats(&[1e30; 4])),
+        ("at 0.0 seconds: a sample there is not a number", floats(&[f32::NAN; 4])),
     ] {
         std::fs::write(&p, bytes).unwrap();
         let e = read_wav(&p).unwrap_err();
         assert!(e.message.contains(says) && e.hint.is_some(), "{says}: {e}");
     }
+
+    // Audio that isn't used gets a note, and notes from other programs don't.
+    let data = part(b"data", &audio);
+    let second = [data.clone(), part(b"LIST", b"INFOx"), data.clone()].concat();
+    let goes_on = [data.clone(), vec![200; 300_000]].concat();
+    let tag = [data, b"ID3".to_vec(), vec![200; 300_000]].concat();
+    for (says, rest) in [("a second piece of audio", second), ("1 more seconds", goes_on), ("", tag)] {
+        std::fs::write(&p, riff(&[&plain, &rest])).unwrap();
+        let (a, info) = read_wav(&p).unwrap();
+        let note = info.left_out.unwrap_or_default();
+        assert_eq!(a.samples(), steps(), "{says}");
+        assert!(note.contains(says) && note.is_empty() == says.is_empty(), "{says}: {note}");
+    }
+
+    // A terabyte that's nearly all holes. It has to stop before asking for the memory.
+    std::fs::write(&p, riff(&[&plain, &sized(u32::MAX, &audio)])).unwrap();
+    std::fs::OpenOptions::new().write(true).open(&p).unwrap().set_len(1 << 40).unwrap();
+    let e = read_wav(&p).unwrap_err();
+    assert!(e.message.contains("hours long"), "{e}");
     std::fs::remove_file(p).unwrap();
 }
 

@@ -942,3 +942,22 @@ fn both_sides_of_a_branch_stay_open_once_they_go_back() {
     assert_eq!(next("v5", "fuller"), "[]", "and went on from there");
     assert_eq!(next("v1", "warmer"), r#"["v6","v7"]"#);
 }
+
+#[cfg(unix)]
+#[test]
+fn a_mix_can_come_through_a_pipe() {
+    use std::io::Write;
+    let t = tempfile::tempdir().unwrap();
+    save_mix(&t.path().join("mix.wav"), 48_000);
+    let file = ok(t.path(), &["analyze", "mix.wav"]);
+    let mut child = Command::new(env!("CARGO_BIN_EXE_lastfader"))
+        .args(["analyze", "/dev/stdin", "--json"])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    child.stdin.take().unwrap().write_all(&std::fs::read(t.path().join("mix.wav")).unwrap()).unwrap();
+    let out = child.wait_with_output().unwrap();
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!((&v["measured"], &v["format"]), (&file["measured"], &file["format"]), "{v}");
+}

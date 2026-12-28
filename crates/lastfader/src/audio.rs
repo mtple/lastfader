@@ -1,5 +1,5 @@
 use crate::error::{Error, Result};
-use crate::wav::Wav;
+use crate::wav::{Samples, Wav};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::path::Path;
@@ -28,6 +28,9 @@ pub struct WavInfo {
     /// 1 for a mono file, which plays from both sides.
     #[serde(default = "stereo")]
     pub channels: u16,
+    /// Audio in the file that isn't used, in words.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_out: Option<String>,
 }
 
 fn stereo() -> u16 {
@@ -123,8 +126,18 @@ pub fn file_sha256(path: &Path) -> Result<String> {
     Ok(hex(&hash.finalize()))
 }
 
-/// 60 dB over full scale. No mix gets near it, and the filters need room to work.
-const LOUDEST: f32 = 1000.0;
+/// Whether a sample is damaged: not a number, or far over full scale while the rest isn't. Some
+/// programs save a whole file far too loud, and that only needs turning down.
+fn damaged(samples: &[f32]) -> Option<(usize, &'static str)> {
+    let first = |f: &dyn Fn(f32) -> bool| samples.iter().position(|s| f(*s));
+    if let Some(i) = first(&f32::is_nan) {
+        return Some((i, "not a number"));
+    }
+    let usual = samples.iter().map(|s| s.abs() as f64).sum::<f64>() / samples.len() as f64;
+    // 60 dB over full scale and 80 dB over the rest, or louder than any kind of file counts.
+    let too_loud = |s: f32| (s.abs() > 1e3 && s.abs() as f64 > usual * 1e4) || s.abs() > 1e10;
+    first(&too_loud).map(|i| (i, "over 60 dB too loud"))
+}
 
 /// Opens a mono or stereo WAV. A mono file is played from both sides.
 pub fn read_wav(path: &Path) -> Result<(Audio, WavInfo)> {
@@ -146,18 +159,14 @@ pub fn read_wav(path: &Path) -> Result<(Audio, WavInfo)> {
             format!("{} Hz is not supported; export at the rate you mixed at, 44100 or higher", kind.rate),
         ));
     }
-    if wav.frames() == 0 {
+    let Samples { mut samples, layout: kind, left_out } = wav.samples().map_err(bad)?;
+    if samples.is_empty() {
         return Err(refuse("empty_audio", "contains no audio".into()));
     }
-    let mut samples = wav.samples().map_err(bad)?;
-    if let Some(i) = samples.iter().position(|s| !s.is_finite() || s.abs() > LOUDEST) {
+    if let Some((i, what)) = damaged(&samples) {
         let seconds = i as f64 / kind.channels as f64 / kind.rate as f64;
-        let what = if samples[i].is_finite() { "over 60 dB too loud" } else { "not a number" };
-        return Err(refuse(
-            "nonfinite_audio",
-            format!("is damaged at {seconds:.1} seconds: a sample there is {what}"),
-        )
-        .hint(
+        let why = format!("is damaged at {seconds:.1} seconds: a sample there is {what}");
+        return Err(refuse("nonfinite_audio", why).hint(
             "A plugin may have broken down there. Listen to that spot in the session, then export again.",
         ));
     }
@@ -170,6 +179,7 @@ pub fn read_wav(path: &Path) -> Result<(Audio, WavInfo)> {
         bits: kind.bits,
         float: kind.float,
         frames: samples.len() / 2,
+        left_out,
     };
     Ok((Audio::new(kind.rate, samples)?, info))
 }
