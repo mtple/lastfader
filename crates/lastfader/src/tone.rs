@@ -13,7 +13,8 @@ use std::f64::consts::TAU;
 const FIRST_DB: f64 = 2.5;
 const LEAST_DB: f64 = 1.5;
 const MOST_DB: f64 = 3.0;
-/// Asking again goes a bit less far than last time. Turning back goes half as far.
+/// Asking again goes a bit less far than last time, except for more top (see `ask`).
+/// Turning back goes half as far.
 const AGAIN: f64 = 0.7;
 const BACK: f64 = 0.5;
 /// How far problems tend to be from the usual size.
@@ -188,7 +189,11 @@ pub fn ask(recipe: &mut Recipe, word: &str, part: f64, song: &Curve) {
         if let Some(b) = earlier(eq, m) {
             let last = b.last_move_db.unwrap_or(FIRST_DB * m.way);
             let share = if last * m.way > 0.0 { AGAIN } else { BACK };
-            let step = round(last.abs() * share * part * m.way.signum());
+            // Songs that need more top are often far short of it, so that's a whole new move each time,
+            // fitted to the song as it is by now.
+            let more_top = m.shape == Shape::HighShelf && m.way > 0.0 && last > 0.0;
+            let size = if more_top { now.fit(m).0 } else { last.abs() * share };
+            let step = round(size * part * m.way.signum());
             (b.gain_db, b.last_move_db) = (round(b.gain_db + step), Some(step));
         } else {
             let (size, hz) = now.fit(m);

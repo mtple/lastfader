@@ -70,7 +70,7 @@ If they also have a master, or an earlier version of the mix, compare them:
 
 warmer, brighter, airier, darker, fuller, heavier, leaner, clearer, forward, less-harsh, less-boxy, less-nasal, smoother, punchier, tighter, looser, open, wider, narrower, louder, quieter
 
-**Tone words**, from warmer to less-nasal, work best without a number. Last Fader then reads the song and decides how far to go and where, usually about 2.5 dB and never more than 3 at first. Use the same word again to go further, a bit less each time. The opposite word, such as darker after brighter, takes back half of the last move. Each complaint gets its own filter, listed in `tone_moves`, so one doesn't undo another. To set one yourself, use `--set eq.less-boxy=-1.5`.
+**Tone words**, from warmer to less-nasal, work best without a number. Last Fader then reads the song and decides how far to go and where, usually about 2.5 dB and never more than 3 at first. Use the same word again to go further, a bit less each time. `brighter` and `airier` go a whole step every time, because a dull song often needs several. The opposite word, such as darker after brighter, takes back half of the last move. Each complaint gets its own filter, listed in `tone_moves`, so one doesn't undo another. To set one yourself, use `--set eq.less-boxy=-1.5`.
 
 With a number, a tone word is a fixed step of about 1 dB: `warmer=0.5` for a touch. **The other words** are small steps too, so `punchier=2` does more. For anything else, use `--set`, such as `--set compressor.attack_ms=40`.
 

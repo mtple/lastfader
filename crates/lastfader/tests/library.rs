@@ -450,8 +450,15 @@ fn tone_words_go_on_from_each_other() {
     let gains = |words: &str| asked(words, &song).eq.bands.iter().map(|b| b.gain_db).collect::<Vec<_>>();
     let first = gains("brighter")[0];
     // The same again goes further on the same filter, a bit less each time.
-    let (two, three) = (gains("brighter,brighter"), gains("brighter,brighter,brighter"));
-    assert!((two[0] - 1.7 * first).abs() < 0.02 && (three[0] - 2.19 * first).abs() < 0.02, "{three:?}");
+    let (one, two, three) = (gains("fuller")[0], gains("fuller,fuller"), gains("fuller,fuller,fuller"));
+    assert!((two[0] - 1.7 * one).abs() < 0.02 && (three[0] - 2.19 * one).abs() < 0.02, "{three:?}");
+    // More top is a whole move every time, even after "just a little".
+    for word in ["brighter", "airier"] {
+        for from in [word.to_string(), format!("{word}=little"), format!("{word},{word}")] {
+            let (before, after) = (gains(&from), gains(&format!("{from},{word}")));
+            assert!(after.len() == 1 && (1.5..=3.0).contains(&(after[0] - before[0])), "{from}: {after:?}");
+        }
+    }
     // The opposite takes back half, and turning again lands between the two.
     let (back, between) = (gains("brighter,darker"), gains("brighter,darker,brighter"));
     assert!(back.len() == 1 && (back[0] - first / 2.0).abs() < 0.02, "{back:?}");
