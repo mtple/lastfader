@@ -13,7 +13,7 @@ use lastfader::preview::{level_difference_db, match_passage, spread_lu};
 use lastfader::recipe::{presets, Recipe};
 use lastfader::records::{all, find, sounding, Record};
 use lastfader::relate::{ending, relate};
-use lastfader::sound::{apply, ask, big_move, eq_gain_db, parse, WORDS};
+use lastfader::sound::{apply, ask, big_move, eq_gain_db, parse, take_back, Use, WORDS};
 use lastfader::tone::{fits, Curve};
 use lastfader::{fixtures, styles, Error};
 use std::path::PathBuf;
@@ -1373,4 +1373,57 @@ fn a_low_cut_leaves_the_bass_line_alone_and_old_recipes_have_none() {
     assert!((eq_gain_db(&r.eq, 30.0) + 6.0).abs() < 0.1 && eq_gain_db(&r.eq, 15.0) < -24.0);
     assert_eq!(Recipe::from_toml(&r.to_toml()).unwrap(), r);
     assert_eq!(r.set("eq.low_cut_hz", "200").unwrap_err().code, "out_of_range");
+}
+
+#[test]
+fn every_word_can_be_taken_back() {
+    let song = Curve::read(&noise_with(3000.0, 0.0));
+    let mut start = Recipe::from_toml("schema_version = 1").unwrap();
+    (start.limiter.enabled, start.delivery.target_lufs) = (true, Some(-12.0));
+    (start.compressor.enabled, start.compressor.ratio) = (true, 1.5);
+    let numbered = WORDS.iter().map(|w| format!("{}=1", w.0));
+    let plain = WORDS.iter().filter(|w| fits(w.0)).map(|w| w.0.to_string());
+    // Those two need a finished version to work from.
+    for text in numbered.chain(plain).filter(|t| !t.starts_with("open") && !t.starts_with("tighter")) {
+        let word = text.trim_end_matches("=1");
+        let mut after = start.clone();
+        ask(&mut after, &text, &song, None).unwrap();
+        if word == "smoother" {
+            after.tame.ranges = vec![0.5; 9];
+        }
+        // Another word came after it, and stays. Not an opposite one, because those share a filter.
+        let other = if ["forward", "less-harsh"].contains(&word) { "less-boxy" } else { "forward" };
+        let (mut now, mut want) = (after.clone(), start.clone());
+        ask(&mut now, other, &song, None).unwrap();
+        ask(&mut want, other, &song, None).unwrap();
+        let used = Use { before: start.clone(), after, sound: vec![text.clone()] };
+        take_back(&mut now, word, 1.0, &[used]).unwrap_or_else(|e| panic!("{text}: {}", e.message));
+        for hz in [60.0, 250.0, 700.0, 2500.0, 12_000.0] {
+            let (is, was) = (eq_gain_db(&now.eq, hz), eq_gain_db(&want.eq, hz));
+            assert!((is - was).abs() < 0.5, "{text} at {hz}: {is} and {was}");
+        }
+        assert!(now.tame.ranges.iter().all(|s| *s == 0.0), "{text}");
+        assert!((now.width.side_gain_db, now.punch.amount_db) == (0.0, 0.0), "{text}");
+        assert!((now.compressor.ratio - 1.5).abs() < 0.011, "{text}: {}", now.compressor.ratio);
+        assert_eq!(now.delivery, want.delivery, "{text}");
+        assert!(take_back(&mut start.clone(), word, 0.67, &[]).is_err(), "{text}");
+    }
+}
+
+#[test]
+fn asking_again_after_too_far_lands_in_between() {
+    use lastfader::sound::{ask, take_back, Use};
+    let song = Curve::read(&noise_with(3000.0, 0.0));
+    for word in ["brighter", "less-boxy"] {
+        let start = Recipe::from_toml("schema_version = 1").unwrap();
+        let gain = |r: &Recipe| r.eq.bands[0].gain_db.abs();
+        let mut far = start.clone();
+        ask(&mut far, word, &song, None).unwrap();
+        let first = Use { before: start, after: far.clone(), sound: vec![word.into()] };
+        let mut back = far.clone();
+        take_back(&mut back, word, 0.67, &[first]).unwrap();
+        let mut again = back.clone();
+        ask(&mut again, word, &song, None).unwrap();
+        assert!(gain(&back) < gain(&again) && gain(&again) < gain(&far), "{word}: {}", gain(&again));
+    }
 }

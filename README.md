@@ -45,6 +45,7 @@ lastfader start mix.wav --out mysong --for streaming,vinyl --sound warmer
 lastfader means "the chorus feels small"
 lastfader change mysong --sound open --said "the chorus feels small" --meant "less limiting"
 lastfader change mysong --at 4 --sound louder=0.5 --said "the chorus should lift"
+lastfader pick mysong v2 --said "that's the one"
 lastfader status mysong
 lastfader finish mysong
 ```
@@ -61,6 +62,8 @@ Add `--style` to see how loud and dense it is next to released records in that s
 
 **`start`** and **`change`** each save a new version and say what changed in plain words, such as "The limiter takes 2.9 dB off the biggest moments in section 2 (0:20 to 0:51)" or "You can probably hear the limiter, most around 2:53." They also update `mysong/listen.html`, an offline player that switches between your original, the last version and the newest at matched volume.
 
+**`pick`** saves which version you chose, so `change` and `finish` never go on with one you turned down.
+
 **`status`** has everything said so far, so a different agent can pick up the song tomorrow.
 
 **`finish`** makes one checked file per destination.
@@ -69,7 +72,7 @@ Add `--style` to see how loud and dense it is next to released records in that s
 
 warmer, brighter, airier, darker, fuller, heavier, leaner, clearer, forward, less-harsh, less-boxy, less-nasal, smoother, punchier, tighter, looser, open, wider, narrower, louder, quieter
 
-Tone words, from warmer to less-nasal, read the song and decide how far to go and where, usually about 2.5 dB. `brighter=little` goes half as far. With a number, such as `warmer=0.5`, they're a fixed step of about 1 dB. `smoother`, `tighter`, `wider` and `narrower` fit themselves to the song in the same way. The other words are small steps, and `punchier=2` is a bigger one. `--at` makes only one part of the song louder or quieter. Use `--set compressor.attack_ms=40` for exact control. The tone words follow what listeners did with an EQ when given the word. If the EQ adds up to more than mastering usually does, a note says it may be better made in the mix.
+Tone words, from warmer to less-nasal, read the song and decide how far to go and where, usually about 2.5 dB. `brighter=little` goes half as far. `brighter=back` takes back most of what it did in earlier versions, and works for every word. With a number, such as `warmer=0.5`, they're a fixed step of about 1 dB. `smoother`, `tighter`, `wider` and `narrower` fit themselves to the song in the same way. The other words are small steps, and `punchier=2` is a bigger one. `--at` makes only one part of the song louder or quieter. Use `--set compressor.attack_ms=40` for exact control. The tone words follow what listeners did with an EQ when given the word. If the EQ adds up to more than mastering usually does, a note says it may be better made in the mix.
 
 Without any words, a mix only gets its loudness and peaks set. If it has more deep bass, under 35 Hz, than any of 65 finished songs, a note says so and offers a cut.
 

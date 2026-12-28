@@ -5,13 +5,13 @@ use crate::session::{self, Run, Staging};
 use crate::takes::{
     against_style, brief, finished_table, open_mix, save_run, save_take, source_warnings, unit, Job, Mix,
 };
-use crate::{backend, ChangeArgs, FinishArgs, ListenArgs, Outcome, StartArgs, StartingPoint};
+use crate::{backend, ChangeArgs, FinishArgs, ListenArgs, Outcome, PickArgs, StartArgs, StartingPoint};
 use base64::Engine;
 use lastfader::audio::{encode_wav, file_sha256};
 use lastfader::deep;
 use lastfader::describe::{
-    clock, describe, findings, list, percentile, starting_point, starting_point_in, Description, Profile,
-    Reading, Reductions, Section, RANGES,
+    clock, describe, findings, list, percentile, starting_point, starting_point_in, too_alike, Description,
+    Profile, Reading, Reductions, Section, RANGES,
 };
 use lastfader::destination::{self, playback_change, Codec, Destination, PLAYBACK_LUFS};
 use lastfader::dsp::{folded_to_mono, high_passed};
@@ -53,6 +53,8 @@ struct Song {
     versions: Vec<Version>,
     #[serde(default)]
     finished: Vec<Finished>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    picked: Option<Picked>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -75,6 +77,15 @@ struct Version {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     at: Vec<String>,
     created_unix: u64,
+}
+
+/// The version the musician chose, in their words.
+#[derive(Serialize, Deserialize, Clone)]
+struct Picked {
+    version: String,
+    said: Option<String>,
+    /// How many versions there were. More now means they went on after choosing.
+    of: usize,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -110,6 +121,11 @@ fn replace(path: &Path, bytes: &[u8]) -> Result<()> {
     std::fs::rename(&tmp, path).map_err(|e| Error::runtime("write_failed", e.to_string()))
 }
 
+fn which(why: &str, flag: &str, example: &str) -> Error {
+    Error::invalid("which_version", format!("{why}, so say which one they want"))
+        .hint(format!("Add {flag} {example}, or whichever they picked."))
+}
+
 impl Song {
     fn hands_off(&self) -> bool {
         self.starting_point == StartingPoint::Mastered
@@ -126,6 +142,87 @@ impl Song {
             }),
         }
     }
+    /// The version they chose, if nothing has been made since.
+    fn settled(&self) -> Option<&str> {
+        self.picked.as_ref().filter(|p| p.of == self.versions.len()).map(|p| p.version.as_str())
+    }
+    fn pick(&mut self, version: String, said: Option<String>) {
+        // Naming the same one again, such as with finish, keeps what they said about it.
+        let old = self.picked.take().filter(|p| p.version == version).and_then(|p| p.said);
+        self.picked = Some(Picked { version, said: said.or(old), of: self.versions.len() });
+    }
+    /// A version and everything it was made from, newest first.
+    fn line<'a>(&'a self, name: &str) -> Vec<&'a Version> {
+        let find = |n: &str| self.versions.iter().find(|v| v.name == n);
+        std::iter::successors(find(name), |v| find(&v.from)).collect()
+    }
+    /// Whether it was there when they chose, and isn't the one they chose or on the way to it.
+    fn turned_down(&self, v: &Version) -> bool {
+        self.picked.as_ref().is_some_and(|p| {
+            self.versions.iter().take(p.of).any(|w| w.name == v.name)
+                && !self.line(&p.version).iter().any(|w| w.name == v.name)
+        })
+    }
+    /// The versions that could still be the one, when there's more than one and nobody has said which.
+    /// Going on from a version settles it against the other ways they'd tried by then. Going back to one
+    /// that lost settles nothing, so both stay.
+    fn undecided(&self) -> Vec<&str> {
+        if self.settled().is_some() {
+            return vec![];
+        }
+        let has = |line: &[&Version], v: &str| line.iter().any(|l| l.name == v);
+        let mut lost: Vec<&str> = Vec::new();
+        for (i, new) in self.versions.iter().enumerate() {
+            let line = self.line(&new.from);
+            if lost.contains(&new.from.as_str()) {
+                lost.retain(|v| !has(&line, v));
+            } else if !line.is_empty() {
+                let others = self.versions[..i].iter().map(|v| v.name.as_str());
+                lost.extend(others.filter(|v| !has(&line, v) && !has(&self.line(v), &new.from)));
+            }
+        }
+        let last = |v: &&Version| !self.versions.iter().any(|w| w.from == v.name);
+        let open = self.versions.iter().filter(last).filter(|v| !self.turned_down(v));
+        let all: Vec<&str> = open.map(|v| v.name.as_str()).filter(|v| !lost.contains(v)).collect();
+        if all.len() > 1 {
+            all
+        } else {
+            vec![]
+        }
+    }
+    /// The version they named, the one they chose, or the newest. Never guesses between versions they
+    /// were choosing from.
+    fn chosen(&self, name: Option<&str>, flag: &str) -> Result<&Version> {
+        if name.is_some() {
+            return self.version(name);
+        }
+        let open = self.undecided();
+        if let Some((last, rest)) = open.split_last() {
+            let why = format!("{} and {last} went different ways", rest.join(", "));
+            let chose = self.picked.as_ref().map(|p| p.version.as_str()).filter(|p| rest.contains(p));
+            return Err(which(&why, flag, chose.unwrap_or(rest[0])));
+        }
+        self.version(self.settled())
+    }
+    /// The version to finish. If they went on after choosing one, only they know which it is now.
+    fn to_finish(&self, name: Option<&str>) -> Result<&Version> {
+        let v = self.chosen(name, "--version")?;
+        match &self.picked {
+            Some(p) if name.is_none() && self.settled().is_none() => {
+                let why = format!("they chose {}, and {} was made after that", p.version, v.name);
+                Err(which(&why, "--version", &p.version))
+            }
+            _ => Ok(v),
+        }
+    }
+    /// The versions on the way to `from` that used a word on the whole song, or took some of it back,
+    /// oldest first.
+    fn uses(&self, from: &str, word: &str) -> Vec<&Version> {
+        let mut line = self.line(from);
+        line.retain(|v| v.at.is_empty() && v.sound.iter().any(|w| sound::is_word(w, word)));
+        line.reverse();
+        line
+    }
     /// The newest version, what it came from, and a sibling made from the same place.
     fn to_compare(&self) -> Vec<String> {
         let Some(new) = self.versions.last() else { return vec![] };
@@ -137,6 +234,9 @@ impl Song {
         }
         names.extend(sibling);
         names.push(new.name.clone());
+        if let Some(p) = self.settled().filter(|p| !names.iter().any(|n| n == p)) {
+            names.insert(0, p.into());
+        }
         names
     }
 }
@@ -203,6 +303,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         sections,
         versions: vec![],
         finished: vec![],
+        picked: None,
     };
     let mut warnings = source_warnings(&mix.audio, &format, mix.source.measured.integrated_lufs);
     if let Some((p, r)) = a.my_master.as_ref().zip(song.my_master_relation.as_ref()) {
@@ -437,6 +538,8 @@ fn report(
 ) -> Value {
     warnings.extend(made.warnings.iter().cloned());
     warnings.extend(big_move(before.map(|b| &b.recipe.eq), &made.recipe.eq));
+    let was = before.map(|b| (&b.heard, &b.recipe.eq));
+    warnings.extend(drifted(&song.sections, original, was, (&made.heard, &made.recipe.eq)));
     let name = &made.version.name;
     let rows: Vec<Value> = song
         .sections
@@ -537,8 +640,45 @@ fn big_move(before: Option<&Eq>, now: &Eq) -> Option<String> {
     let place = RANGES.iter().find(|r| hz < r.2).map_or("air", |r| r.0);
     let way = if most > 0.0 { "lifts" } else { "cuts" };
     Some(format!(
-        "The EQ now {way} the {place} by up to {:.1} dB from the original mix. The biggest move we've found on a published master is about 4. If they like it, keep it. If they can still open the mix, look for one instrument that needs it instead.",
+        "The EQ now {way} the {place} by up to {:.1} dB from the original mix. The biggest move we've found on a published master is about 4. If they like it, keep it, and if they still want more, keep going. If they can still open the mix, look for one instrument that needs it instead.",
         most.abs()
+    ))
+}
+
+/// A range this far from where it was in the mix is easy to hear.
+const DRIFT_DB: f64 = 1.0;
+
+/// Speaks up when a range stands out more (or less) than in the mix though no filter touched it,
+/// because the filters elsewhere added up. Four cuts in the lows make a song bright, and no single
+/// step looks like the reason.
+fn drifted(
+    sections: &[Section],
+    original: &Description,
+    before: Option<(&Description, &Eq)>,
+    now: (&Description, &Eq),
+) -> Option<String> {
+    let untouched = |(heard, eq): (&Description, &Eq)| -> Vec<(&'static str, f64)> {
+        let moved = findings(sections, ("the mix", original), ("now", heard));
+        (RANGES.iter())
+            .filter(|r| sound::eq_gain_db(eq, (r.1 * r.2).sqrt()).abs() < 0.5)
+            .filter_map(|r| {
+                let f = moved.iter().find(|f| f.kind == "tone" && f.range == [r.0])?;
+                (f.change_db.abs() >= DRIFT_DB).then_some((r.0, f.change_db))
+            })
+            .collect()
+    };
+    let told = before.map_or(vec![], untouched);
+    let new = untouched(now).into_iter().filter(|r| !told.iter().any(|t| t.0 == r.0 && t.1 * r.1 > 0.0));
+    let eq = now.1;
+    let (range, db) = new.max_by(|a, b| a.1.abs().total_cmp(&b.1.abs()))?;
+    // Compression or width can do this too, and then no filter is to blame.
+    if !RANGES.iter().any(|r| sound::eq_gain_db(eq, (r.1 * r.2).sqrt()) * -db.signum() >= 0.5) {
+        return None;
+    }
+    let (moves, word, much) = if db > 0.0 { ("cuts", "up", "much") } else { ("boosts", "down", "little") };
+    Some(format!(
+        "The {moves} elsewhere add up: the {range} stands {:.1} dB further {word} against the rest than in the mix, though no filter touched it. If they now hear too {much} of it, ease one of those {moves} first.",
+        db.abs()
     ))
 }
 
@@ -570,6 +710,12 @@ fn done(dir: &Path, mut body: Value, made: &Made) -> Outcome {
     let mut text = format!("{} ({})\n", made.version.name, unit(made.loudness, "LUFS"));
     if made.limiter["verdict"].as_str().is_some_and(|v| v != "hidden") {
         text.push_str(&format!("  {}\n", made.limiter["text"].as_str().unwrap_or("")));
+    }
+    let filters: Vec<String> = (made.recipe.eq.bands.iter())
+        .filter_map(|b| Some(format!("{} {:+.1} dB at {:.0} Hz", b.word.as_ref()?, b.gain_db, b.hz)))
+        .collect();
+    if !filters.is_empty() {
+        text.push_str(&format!("  Filters now: {}\n", filters.join(", ")));
     }
     let key =
         if body["findings"]["since_previous"].is_array() { "since_previous" } else { "against_original" };
@@ -608,12 +754,15 @@ fn version_recipe(dir: &Path, name: &str) -> Result<(Run, Recipe)> {
 
 pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     let mut song = load(&a.song)?;
-    let words: Vec<_> = a.sound.iter().map(|w| sound::parse(w)).collect::<Result<_>>()?;
+    let words: Vec<_> = (a.sound.iter())
+        .map(|w| sound::parse_back(w).unwrap_or_else(|| sound::parse(w)))
+        .collect::<Result<_>>()?;
     let b = backend()?;
     let mix = open_source(&a.song, &song, &*b)?;
     let tone = Curve::read(&mix.audio);
     let afresh = a.from.as_deref().is_some_and(|f| f.eq_ignore_ascii_case("original"));
-    let from = if afresh { "original".into() } else { song.version(a.from.as_deref())?.name.clone() };
+    let from =
+        if afresh { "original".into() } else { song.chosen(a.from.as_deref(), "--from")?.name.clone() };
     let (old, mut recipe) = if afresh {
         let dest = destination::find(&song.destinations[0])?;
         let start = |w: &[_]| from_original(w, &tone, &dest, &song);
@@ -624,7 +773,41 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
         recipe.provenance = None;
         if a.at.is_empty() {
             for w in &a.sound {
-                sound::ask(&mut recipe, w, &tone, Some(&run.candidates[0].report))?;
+                let Some(back) = sound::parse_back(w) else {
+                    sound::ask(&mut recipe, w, &tone, Some(&run.candidates[0].report))?;
+                    continue;
+                };
+                let (word, share) = back?;
+                let recipe_of = |v: &str| match v {
+                    "original" => {
+                        from_original(&[], &tone, &destination::find(&song.destinations[0])?, &song)
+                    }
+                    v => Ok(version_recipe(&a.song, v)?.1),
+                };
+                let uses = (song.uses(&from, word).into_iter())
+                    .map(|v| {
+                        let (before, after) = (recipe_of(&v.from)?, recipe_of(&v.name)?);
+                        Ok(sound::Use { before, after, sound: v.sound.clone() })
+                    })
+                    .collect::<Result<Vec<_>>>()?;
+                if uses.is_empty() {
+                    let line = song.line(&from);
+                    let somewhere = line.iter().any(|v| v.sound.iter().any(|w| sound::is_word(w, word)));
+                    let whole = line.iter().rev().filter(|v| v.at.is_empty());
+                    let used: Vec<String> = whole.flat_map(|v| v.sound.clone()).collect();
+                    let place = if somewhere { " on the whole song" } else { "" };
+                    let why = format!(
+                        "'{word}' wasn't used{place} on the way to {from}, so there's nothing to take back"
+                    );
+                    return Err(Error::invalid("word_not_used", why).hint(if somewhere {
+                        "It was only used on a part. For that, use louder or quieter with --at.".into()
+                    } else if used.is_empty() {
+                        "No sound word was used there. Use one the usual way, such as darker.".into()
+                    } else {
+                        format!("Used there: {}.", used.join(", "))
+                    }));
+                }
+                sound::take_back(&mut recipe, word, share, &uses)?;
             }
         }
         (old, recipe)
@@ -635,6 +818,10 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
         let end = song.sections.last().map_or(to, |s| s.end_seconds);
         let len = 40f64.min(end);
         song.passage = ((from - 10.0).clamp(0.0, end - len), len);
+        if a.sound.iter().any(|w| sound::parse_back(w).is_some()) {
+            return Err(Error::invalid("whole_song_only", "taking a word back works on the whole song")
+                .hint("For one part, use louder or quieter with a number."));
+        }
         for (w, steps) in &words {
             sound::ride(&mut recipe, w, *steps, (from, to))?;
         }
@@ -645,7 +832,8 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
         })?;
         recipe.set(k, v)?;
     }
-    if recipe.adapt.is_none() && differences(&old, &recipe).is_empty() {
+    let same = differences(&old, &recipe).is_empty() && old.tame.ranges == recipe.tame.ranges;
+    if recipe.adapt.is_none() && same {
         return Err(Error::invalid("nothing_changed", "that wouldn't change anything"));
     }
     // The page needs their master too. Find out before saving anything.
@@ -663,11 +851,40 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     }
     let say = Say { from: &from, said: &a.said, meant: &a.meant, sound: &a.sound, set: &a.set, at: &a.at };
     let made = make_version(&*b, &a.song, &mut song, &mix, &heard.original, recipe, say)?;
+    // Those readings are of the whole song, so they'd miss a change to one part.
+    if a.at.is_empty() {
+        warnings.extend(alike(&a.song, &song, &made)?);
+    }
     let before = (!afresh).then_some(Before { name: from, recipe: old, heard: heard.this });
     let body = report(&song, &made, before.as_ref(), &heard.original, warnings);
     save(&a.song, &song)?;
     write_page(&a.song, &song, &*b, None)?;
     Ok(done(&a.song, body, &made))
+}
+
+/// A note when nobody would hear the difference from the version it came from, or from one it's
+/// being compared with.
+fn alike(dir: &Path, song: &Song, made: &Made) -> Result<Option<String>> {
+    let new = &made.version;
+    let mut others = song.undecided();
+    others.retain(|n| *n != new.name);
+    if new.from != "original" {
+        others.push(&new.from);
+    }
+    let mut same = Vec::new();
+    for name in others {
+        let heard: Heard = session::read_json(&dir.join(name).join("heard.json"))?;
+        if too_alike(&song.sections, &heard.this, &made.heard) {
+            same.push(name.to_string());
+        }
+    }
+    Ok((!same.is_empty()).then(|| {
+        format!(
+            "{} sounds almost the same as {}. They may not hear a difference, so make a bigger change before you ask them to compare.",
+            new.name,
+            list(same.into_iter())
+        )
+    }))
 }
 
 /// Reads "4" as section 4, "2-3" as sections 2 to 3, and "2:10-2:45" or "130-165" as times.
@@ -705,7 +922,8 @@ fn part(text: &str, sections: &[Section]) -> Result<(f64, f64)> {
 pub fn readings(path: &Path) -> Result<Description> {
     if path.is_dir() {
         let song = load(path)?;
-        let heard: Heard = session::read_json(&path.join(&song.version(None)?.name).join("heard.json"))?;
+        let heard: Heard =
+            session::read_json(&path.join(&song.version(song.settled())?.name).join("heard.json"))?;
         return Ok(heard.this);
     }
     describe(&read_wav(path)?.0, &[], &Reductions::default())
@@ -726,17 +944,49 @@ fn with_settings(dir: &Path, v: &Version) -> Version {
     v
 }
 
+/// Saves which version they chose, so nobody has to guess later.
+pub fn pick(a: &PickArgs) -> Result<Outcome> {
+    let mut song = load(&a.song)?;
+    if a.version.eq_ignore_ascii_case("original") {
+        let why = "the original is their mix, not a version";
+        return Err(Error::invalid("not_a_version", why)
+            .hint("If they like the mix best, make a gentler one with change --from original."));
+    }
+    let version = song.version(Some(&a.version))?.name.clone();
+    song.pick(version.clone(), a.said.clone());
+    save(&a.song, &song)?;
+    // The choice is saved by now. The page only shows it, and it can't be made if the mix has moved.
+    let page = backend().and_then(|b| write_page(&a.song, &song, &*b, None));
+    let notes: Vec<String> = (page.err().iter())
+        .map(|e| format!("The listening page doesn't show the choice yet: {}", e.message))
+        .collect();
+    let mut text = format!("Saved: they chose {version}. change and finish now use it.");
+    notes.iter().for_each(|n| text.push_str(&format!("\nNote: {n}")));
+    let body = json!({
+        "run_dir": a.song, "source_sha256": song.source.sha256, "version": version, "said": a.said, "warnings": notes,
+    });
+    Ok(Outcome { text, body, partial: false })
+}
+
 pub fn status(dir: &Path) -> Result<Outcome> {
     let song = load(dir)?;
     let newest = song.version(None)?;
-    let heard: Heard = session::read_json(&dir.join(&newest.name).join("heard.json"))?;
+    // What they chose, or the newest if they've gone on since.
+    let about = song.version(song.settled())?;
+    let heard: Heard = session::read_json(&dir.join(&about.name).join("heard.json"))?;
     let words: Vec<Value> = song
         .versions
         .iter()
-        .filter_map(|v| Some(json!({"said": v.said.as_ref()?, "meant": v.meant, "version": v.name})))
+        .filter_map(|v| {
+            let mut words = json!({"said": v.said.as_ref()?, "meant": v.meant, "version": v.name});
+            if song.turned_down(v) {
+                words["turned_down"] = json!(true);
+            }
+            Some(words)
+        })
         .collect();
     let found = song.source.path.is_file();
-    let against = findings(&song.sections, ("the original", &heard.original), (&newest.name, &heard.this));
+    let against = findings(&song.sections, ("the original", &heard.original), (&about.name, &heard.this));
     let versions: Vec<Version> = song.versions.iter().map(|v| with_settings(dir, v)).collect();
     let mut text = format!("{} for {}\n", song.title, song.destinations.join(", "));
     for v in &versions {
@@ -753,8 +1003,15 @@ pub fn status(dir: &Path) -> Result<Outcome> {
         }
         text.push('\n');
     }
+    if let Some(p) = &song.picked {
+        text.push_str(&format!("They chose {}", p.version));
+        if let Some(s) = &p.said {
+            text.push_str(&format!("  \"{s}\""));
+        }
+        text.push('\n');
+    }
     if !against.is_empty() {
-        text.push_str(&format!("{} against the original:\n", newest.name));
+        text.push_str(&format!("{} against the original:\n", about.name));
     }
     for f in &against {
         text.push_str(&format!("  {}\n", f.text));
@@ -776,10 +1033,15 @@ pub fn status(dir: &Path) -> Result<Outcome> {
             "versions": versions,
             "what_their_words_meant": words,
             "newest": newest.name,
+            "picked": song.picked.as_ref().map(|p| {
+                json!({"version": p.version, "said": p.said, "newer_versions": song.versions.len() - p.of})
+            }),
+            "undecided": song.undecided(),
             "findings": {
+                "version": about.name,
                 "against_original": against,
                 "against_my_master": song.my_master_heard.as_ref().map(|m| {
-                    findings(&song.sections, ("your master", m), (&newest.name, &heard.this))
+                    findings(&song.sections, ("your master", m), (&about.name, &heard.this))
                 }),
             },
             "sections": song.sections,
@@ -899,7 +1161,12 @@ fn write_page(dir: &Path, song: &Song, b: &dyn Backend, versions: Option<&[Strin
         }
         audio.push(wav.with_frames(frames));
         let newest = song.versions.last().is_some_and(|l| l.name == v.name);
-        let title = if newest { format!("{} (newest)", v.name) } else { v.name.clone() };
+        let picked = song.picked.as_ref().is_some_and(|p| p.version == v.name);
+        let title = match (picked, newest) {
+            (true, _) => format!("{} (your pick)", v.name),
+            (_, true) => format!("{} (newest)", v.name),
+            _ => v.name.clone(),
+        };
         let note = v.meant.clone().or_else(|| (!v.sound.is_empty()).then(|| plain(&v.sound)));
         pads.push(json!({"title": title, "note": note}));
     }
@@ -1223,7 +1490,7 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     if a.side_minutes.is_some() && !dests.iter().any(|d| d.key == "vinyl") {
         return Err(Error::invalid("vinyl_only", "--side-minutes is for vinyl").hint("Add --for vinyl."));
     }
-    let version = song.version(a.version.as_deref())?.name.clone();
+    let version = song.to_finish(a.version.as_deref())?.name.clone();
     let (_, recipe) = version_recipe(&a.song, &version)?;
     let b = backend()?;
     let mut mix = open_source(&a.song, &song, &*b)?;
@@ -1284,8 +1551,19 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
         version: version.clone(),
         destinations: dests.iter().map(|d| d.key.to_string()).collect(),
     });
+    // Finishing one they'd passed over, such as for vinyl, doesn't change what they chose.
+    let new = |p: &Picked| song.versions.iter().skip(p.of).any(|v| v.name == version);
+    let other = song.picked.as_ref().filter(|p| p.version != version && !new(p)).map(|p| p.version.clone());
+    if a.version.is_some() && other.is_none() {
+        song.pick(version.clone(), None);
+    }
     save(&a.song, &song)?;
     body["run_dir"] = json!(dir);
+    if let Some(p) = other {
+        let note = format!("They chose {p}, and this is {version}. {p} stays the one they chose. If they changed their mind, save it with pick.");
+        text.push_str(&format!("Note: {note}\n"));
+        body["warnings"] = json!([note]);
+    }
     text.push_str(&format!("Made from {version}. Saved in {}", dir.display()));
     Ok(Outcome { body, text, partial: false })
 }

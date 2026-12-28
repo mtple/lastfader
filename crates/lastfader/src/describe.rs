@@ -665,6 +665,25 @@ pub fn findings(
     out
 }
 
+/// Under this, few people would hear the difference in tone between two versions. Half of the
+/// smallest step our listening model counts as audible. See docs/m0-notes.md.
+const ALIKE_DB: f64 = 0.2;
+
+/// Whether two versions are so alike that comparing them would tell a musician nothing. Ranges
+/// with little in them count for less, because a boost there is hard to hear.
+pub fn too_alike(sections: &[Section], a: &Description, b: &Description) -> bool {
+    let (Some(x), Some(y)) = (a.overall.ranges_db, b.overall.ranges_db) else { return false };
+    let weight = x.map(|v| 10f64.powf(0.023 * v));
+    let sum: f64 = weight.iter().sum();
+    let moved: Vec<f64> = x.iter().zip(&y).map(|(x, y)| y - x).collect();
+    let mean = |f: &dyn Fn(f64) -> f64| moved.iter().zip(&weight).map(|(m, w)| f(*m) * w).sum::<f64>() / sum;
+    let level = mean(&|m| m);
+    let tone = mean(&|m| (m - level).powi(2)).sqrt();
+    let louder = b.overall.loudness_lufs.zip(a.overall.loudness_lufs).map_or(0.0, |(b, a)| (b - a).abs());
+    let other = findings(sections, ("a", a), ("b", b)).iter().any(|f| f.kind != "tone");
+    tone < ALIKE_DB && louder < 0.5 && !other
+}
+
 fn capital(text: &str) -> String {
     text[..1].to_uppercase() + &text[1..]
 }

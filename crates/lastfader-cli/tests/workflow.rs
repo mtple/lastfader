@@ -651,7 +651,9 @@ mod with_effects {
         assert!(set_in(&s, 1).contains("eq.bell_gain_db=-2"), "read from the recipes: {s}");
         let v6 = ok(d, &["change", "s", "--from", "v2", "--sound", "darker=2"]);
         assert!(texts(&v6["findings"]["since_previous"]).contains("highs are down"), "{}", v6["findings"]);
-        ok(d, &["finish", "s", "--for", "cd"]);
+        // They'd gone on from v4, and then went back to v2, so both ways are still open.
+        assert_eq!(run(d, &["finish", "s", "--for", "cd"]).1["error"]["code"], "which_version");
+        ok(d, &["finish", "s", "--version", "v6", "--for", "cd"]);
     }
 
     #[test]
@@ -797,4 +799,146 @@ fn too_much_deep_bass_is_offered_as_a_cut_and_not_made() {
     assert!(notes.contains("exported too loud") && told(&v), "{notes}");
     let v = ok(t.path(), &["start", "hot.wav", "--out", "d", "--starting-point", "mix"]);
     assert!(told(&v) && !v["warnings"].to_string().contains("looks mastered"), "{v}");
+}
+
+#[test]
+fn a_word_can_be_taken_back_and_nobody_guesses_which_version_won() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    ok(d, &["start", "mix.wav", "--out", "s", "--sound", "less-boxy"]);
+    let recipe = |v: &str| {
+        let text = std::fs::read_to_string(d.join(format!("s/{v}/recipes/0001.toml"))).unwrap();
+        lastfader::Recipe::from_toml(&text).unwrap()
+    };
+    let cut = |v: &str| recipe(v).eq.bands[0].gain_db;
+    // Part of it, then part of what's left.
+    ok(d, &["change", "s", "--sound", "less-boxy=back,wider,tighter"]);
+    ok(d, &["change", "s", "--sound", "less-boxy=back"]);
+    assert!((cut("v2") - cut("v1") * 0.33).abs() < 0.011 && (cut("v3") - cut("v2") * 0.33).abs() < 0.011);
+    // The other words, without touching the rest.
+    ok(d, &["change", "s", "--sound", "wider=back-lot,tighter=back"]);
+    let (was, now) = (recipe("v3"), recipe("v4"));
+    assert!((now.width.side_gain_db - was.width.side_gain_db * 0.1).abs() < 0.011);
+    assert!(now.compressor.ratio < 1.12 && now.compressor.ratio > 1.03 && now.eq == was.eq);
+    let (_, v) = run(d, &["change", "s", "--sound", "airier=back"]);
+    assert_eq!(v["error"]["code"], "word_not_used");
+
+    // Two from the same place: the newest may be the one they turned down.
+    let a = ok(d, &["change", "s", "--sound", "brighter"]);
+    assert!(!a["warnings"].to_string().contains("almost the same"), "{a}");
+    let b = ok(d, &["change", "s", "--from", "v4", "--set", "eq.less-boxy=-0.6", "--said", "hm"]);
+    assert!(b["warnings"].to_string().contains("sounds almost the same as v4"), "{b}");
+    assert_eq!(ok(d, &["status", "s"])["undecided"], serde_json::json!(["v5", "v6"]));
+    for args in [vec!["finish", "s"], vec!["change", "s", "--sound", "darker"]] {
+        let (code, v) = run(d, &args);
+        assert_eq!((code, v["error"]["code"].as_str()), (2, Some("which_version")), "{v}");
+    }
+    // Once they've chosen, both start there, and a new session can see it.
+    ok(d, &["pick", "s", "V5", "--said", "that's the one"]);
+    let s = ok(d, &["status", "s"]);
+    assert_eq!((&s["picked"]["version"], &s["undecided"]), (&"v5".into(), &serde_json::json!([])));
+    assert_eq!(s["what_their_words_meant"][0]["turned_down"], true, "{s}");
+    assert_eq!(ok(d, &["finish", "s"])["version"], "v5");
+    assert_eq!(ok(d, &["change", "s", "--sound", "darker"])["version"]["from"], "v5");
+    // They went on, so the old choice and the new version are both possible.
+    let (_, v) = run(d, &["finish", "s"]);
+    assert_eq!(v["error"]["code"], "which_version");
+    assert_eq!(ok(d, &["finish", "s", "--version", "v7"])["version"], "v7");
+    let s = ok(d, &["status", "s"]);
+    assert_eq!((&s["picked"]["version"], &s["picked"]["said"]), (&"v7".into(), &serde_json::Value::Null));
+}
+
+#[test]
+fn taking_a_word_back_leaves_the_others_alone() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    let recipe = |v: &str| {
+        let text = std::fs::read_to_string(d.join(format!("s/{v}/recipes/0001.toml"))).unwrap();
+        lastfader::Recipe::from_toml(&text).unwrap()
+    };
+    let near = |a: f64, b: f64| (a - b).abs() < 0.02;
+    // Written loosely, used twice, and with a number for another word on the same setting.
+    ok(d, &["start", "mix.wav", "--out", "s", "--sound", "Less Boxy"]);
+    let (_, v) = run(d, &["change", "s", "--from", "original", "--sound", "warmer=back"]);
+    assert_eq!(v["error"]["code"], "nothing_to_take_back", "{v}");
+    ok(d, &["change", "s", "--sound", "less-boxy,wider=1"]);
+    ok(d, &["change", "s", "--sound", "narrower=3,brighter=1"]);
+    ok(d, &["change", "s", "--sound", "less-boxy=back,wider=back"]);
+    let (one, two, three, four) = (recipe("v1"), recipe("v2"), recipe("v3"), recipe("v4"));
+    let cut = |r: &lastfader::Recipe| r.eq.bands[0].gain_db;
+    assert!(
+        cut(&two) < cut(&one) - 0.5 && near(cut(&four), cut(&two) * 0.33),
+        "{} {}",
+        cut(&two),
+        cut(&four)
+    );
+    assert!(near(four.width.side_gain_db, three.width.side_gain_db - 0.67), "narrower stays");
+    assert!(four.eq.high_shelf_gain_db == three.eq.high_shelf_gain_db, "brighter stays");
+    // Again and again goes toward nothing, and never past it.
+    ok(d, &["change", "s", "--sound", "brighter=back-lot"]);
+    ok(d, &["change", "s", "--sound", "brighter=back-lot"]);
+    let high = |v: &str| recipe(v).eq.high_shelf_gain_db;
+    assert!(near(high("v5"), high("v4") * 0.1) && (0.0..0.03).contains(&high("v6")), "{}", high("v6"));
+}
+
+#[test]
+fn a_choice_outlives_other_versions() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    ok(d, &["start", "mix.wav", "--out", "s"]);
+    let next =
+        |from: &str, sound: &str| ok(d, &["change", "s", "--from", from, "--sound", sound, "--said", sound]);
+    let down = |v: &str| {
+        let s = ok(d, &["status", "s"]);
+        let said = s["what_their_words_meant"].as_array().unwrap().clone();
+        said.iter().any(|w| w["version"] == v && w["turned_down"] == true)
+    };
+    // Going on from one side of a branch doesn't settle it once they go back.
+    next("v1", "brighter");
+    next("v2", "wider");
+    next("v1", "darker");
+    let (_, e) = run(d, &["finish", "s"]);
+    assert_eq!(e["error"]["code"], "which_version", "{e}");
+    assert!(e["error"].to_string().contains("v3 and v4"), "{e}");
+    // They liked an earlier one best, so what came after it was turned down.
+    ok(d, &["pick", "s", "v2"]);
+    assert!(down("v3") && down("v4") && !down("v2"));
+    assert_eq!(ok(d, &["status", "s"])["findings"]["version"], "v2");
+    // Another one for vinyl doesn't change the choice.
+    let v = ok(d, &["finish", "s", "--version", "v4", "--for", "vinyl"]);
+    assert!(v["warnings"].to_string().contains("They chose v2"), "{v}");
+    assert_eq!(ok(d, &["finish", "s", "--for", "download"])["version"], "v2");
+    // One they haven't heard yet isn't turned down, and nobody is sent to one that is.
+    next("v1", "warmer");
+    assert!(!down("v5"));
+    let (_, e) = run(d, &["finish", "s"]);
+    let hint = e["error"].to_string();
+    assert!(hint.contains("--version v2") && !hint.contains("v4"), "{e}");
+    // With both open, finishing one they'd passed over still doesn't make it the choice.
+    ok(d, &["finish", "s", "--version", "v4", "--for", "download"]);
+    assert_eq!(ok(d, &["status", "s"])["picked"]["version"], "v2");
+    assert_eq!(run(d, &["finish", "s"]).1["error"]["code"], "which_version");
+    let (_, e) = run(d, &["pick", "s", "original"]);
+    assert_eq!(e["error"]["code"], "not_a_version");
+}
+
+#[test]
+fn both_sides_of_a_branch_stay_open_once_they_go_back() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    ok(d, &["start", "mix.wav", "--out", "s"]);
+    let next = |from: &str, sound: &str| {
+        ok(d, &["change", "s", "--from", from, "--sound", sound]);
+        ok(d, &["status", "s"])["undecided"].to_string()
+    };
+    assert_eq!(next("v1", "brighter"), "[]");
+    assert_eq!(next("v1", "darker"), r#"["v2","v3"]"#);
+    assert_eq!(next("v2", "wider"), "[]", "they went on from v2");
+    assert_eq!(next("v3", "wider"), r#"["v4","v5"]"#, "and then back to v3");
+    assert_eq!(next("v5", "fuller"), "[]", "and went on from there");
+    assert_eq!(next("v1", "warmer"), r#"["v6","v7"]"#);
 }

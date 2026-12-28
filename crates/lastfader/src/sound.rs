@@ -66,6 +66,13 @@ pub fn parse(text: &str) -> Result<(&'static str, f64)> {
             .hint(format!("Use: {}", WORDS.map(|w| w.0).join(", ")))
     })?;
     let steps = steps.trim();
+    if TAKE_BACK.iter().any(|b| b.0 == steps) {
+        return Err(Error::invalid(
+            "nothing_to_take_back",
+            "this starts from the mix, so there's nothing to take back",
+        )
+        .hint(format!("Use {} with change, on a version that used the word.", text.trim())));
+    }
     let named = HOW_MUCH.iter().find(|h| h.0 == steps).map(|h| h.1);
     let steps =
         named.or_else(|| steps.parse().ok().filter(|s| (0.5..=3.0).contains(s))).ok_or_else(|| {
@@ -73,6 +80,117 @@ pub fn parse(text: &str) -> Result<(&'static str, f64)> {
             Error::invalid("bad_steps", hint)
         })?;
     Ok((known.0, steps))
+}
+
+/// "brighter=back" takes back most of what that word did. In simulated conversations, two thirds came
+/// closest after "too far", and nine tenths after "way too far".
+const TAKE_BACK: [(&str, f64); 3] = [("back", 0.67), ("back-little", 0.5), ("back-lot", 0.9)];
+
+/// Reads "brighter=back". Anything else is `None`.
+pub fn parse_back(text: &str) -> Option<Result<(&'static str, f64)>> {
+    let (word, how) = text.split_once('=')?;
+    let share = TAKE_BACK.iter().find(|b| b.0 == how.trim())?.1;
+    Some(parse(word).map(|(w, _)| (w, share)))
+}
+
+/// One version that used a word, or took some of it back: the recipe before and after.
+pub struct Use {
+    pub before: Recipe,
+    pub after: Recipe,
+    /// All its sound words, as they were written.
+    pub sound: Vec<String>,
+}
+
+/// Whether a sound word as it was written, such as "Less Boxy=2" or "less-boxy=back", is this word.
+pub fn is_word(text: &str, word: &str) -> bool {
+    parse(text.split('=').next().unwrap_or(text)).is_ok_and(|p| p.0 == word)
+}
+
+/// Takes back a share of everything a word did, over all the versions that used it, oldest first. What other words
+/// did to the same setting stays. Works for words that have no opposite.
+pub fn take_back(now: &mut Recipe, word: &str, share: f64, uses: &[Use]) -> Result<()> {
+    let (old, r) = (now.clone(), now);
+    let did = |read: &dyn Fn(&Recipe) -> f64| {
+        share * uses.iter().map(|u| read(&u.after) - read(&u.before)).sum::<f64>()
+    };
+    match word {
+        "smoother" => {
+            let on = |r: &Recipe, v: f64| if r.tame.enabled { v } else { 0.0 };
+            if r.tame.ranges.is_empty() {
+                r.tame.max_cut_db = round((r.tame.max_cut_db - did(&|r| on(r, r.tame.max_cut_db))).max(0.0));
+            }
+            for (i, v) in r.tame.ranges.iter_mut().enumerate() {
+                let share = |r: &Recipe| on(r, r.tame.ranges.get(i).copied().unwrap_or(0.0));
+                *v = round((*v - did(&share)).max(0.0));
+            }
+        }
+        "tighter" | "looser" => {
+            // As slopes, because ratios aren't evenly spaced.
+            let slope = |r: &Recipe| if r.compressor.enabled { 1.0 - 1.0 / r.compressor.ratio } else { 0.0 };
+            let to = (slope(r) - did(&slope)).max(0.0);
+            if !r.compressor.enabled {
+                if let Some(u) = uses.iter().find(|u| u.before.compressor.enabled) {
+                    r.compressor = u.before.compressor.clone();
+                }
+            }
+            r.compressor.ratio = round(1.0 / (1.0 - to));
+        }
+        "wider" | "narrower" => {
+            let sides = |r: &Recipe| if r.width.enabled { r.width.side_gain_db } else { 0.0 };
+            r.width.side_gain_db = round(r.width.side_gain_db - did(&sides));
+        }
+        "punchier" => {
+            let hits = |r: &Recipe| if r.punch.enabled { r.punch.amount_db } else { 0.0 };
+            r.punch.amount_db = round(r.punch.amount_db - did(&hits));
+        }
+        "open" | "louder" | "quieter" => {
+            let d = &mut r.delivery;
+            d.loudness_offset_lu = round(d.loudness_offset_lu - did(&|r| r.delivery.loudness_offset_lu));
+            d.max_limiting_db = round(d.max_limiting_db - did(&|r| r.delivery.max_limiting_db));
+        }
+        _ => {
+            // Filters are only ever added, so the same one sits in the same place in every recipe.
+            for (i, b) in r.eq.bands.iter_mut().enumerate() {
+                let made_by = b.word.clone().unwrap_or_default();
+                // "darker" after "brighter" moves the filter that brighter made.
+                let mine = |u: &&Use| {
+                    made_by == word || tone::moves(word, b) && !u.sound.iter().any(|w| is_word(w, &made_by))
+                };
+                let gain = |r: &Recipe| r.eq.bands.get(i).map_or(0.0, |b| b.gain_db);
+                let moved: f64 = uses.iter().filter(mine).map(|u| gain(&u.after) - gain(&u.before)).sum();
+                // Asking for the word again lands in between, or starts over when hardly anything was left.
+                let step = round(-share * moved);
+                if step != 0.0 {
+                    let last = Some(step).filter(|s| s.abs() >= 0.25);
+                    (b.gain_db, b.last_move_db) = (round(b.gain_db + step), last);
+                }
+            }
+            // With a number, a word moves the plain EQ, always by the same amount for each step.
+            let mut steps = 0.0;
+            for text in uses.iter().flat_map(|u| &u.sound).filter(|w| is_word(w, word)) {
+                let much = text.split_once('=').map_or("", |t| t.1.trim());
+                match parse_back(text) {
+                    Some(back) => steps *= 1.0 - back?.1,
+                    None => steps += much.parse().unwrap_or(0.0),
+                }
+            }
+            let mut one = Recipe { eq: Eq::default(), ..old.clone() };
+            apply(&mut one, word, 1.0, None)?;
+            let (e, by) = (&mut r.eq, share * steps);
+            e.low_shelf_gain_db = round(e.low_shelf_gain_db - by * one.eq.low_shelf_gain_db);
+            e.low_mid_gain_db = round(e.low_mid_gain_db - by * one.eq.low_mid_gain_db);
+            e.bell_gain_db = round(e.bell_gain_db - by * one.eq.bell_gain_db);
+            e.high_shelf_gain_db = round(e.high_shelf_gain_db - by * one.eq.high_shelf_gain_db);
+        }
+    }
+    if *r == old {
+        return Err(Error::invalid(
+            "nothing_to_take_back",
+            format!("'{word}' has nothing left to take back"),
+        )
+        .hint("Use --from with the version before it, or another word."));
+    }
+    r.validate()
 }
 
 /// Applies one word. `now` is the current version's report, if there is one.

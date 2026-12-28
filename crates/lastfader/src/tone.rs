@@ -63,6 +63,12 @@ pub fn fits(word: &str) -> bool {
     MOVES.iter().any(|m| m.word == word)
 }
 
+/// Whether a word would move this filter: the same shape, in the same part of the range.
+pub(crate) fn moves(word: &str, b: &Band) -> bool {
+    let here = |m: &Move| m.shape != Shape::Bell || (m.from_hz..=m.to_hz).contains(&b.hz);
+    MOVES.iter().any(|m| m.word == word && m.shape == b.shape && here(m))
+}
+
 /// Thirds of an octave from 50 Hz to 13 kHz.
 const THIRDS: usize = 24;
 fn edge(i: usize) -> f64 {

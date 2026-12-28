@@ -107,9 +107,12 @@ enum Cmd {
     Start(StartArgs),
     /// Change how it sounds and save the result as a new version.
     #[command(
-        after_help = "Examples:\n  lastfader change mysong --sound open --said \"the chorus feels small\" --meant \"less limiting\" --json\n  lastfader change mysong --from v1 --sound punchier=2,brighter --json\n  lastfader change mysong --at 4 --sound louder=0.5 --said \"the chorus should lift\" --json\n  lastfader change mysong --set compressor.attack_ms=40 --json\n\nSound words. Tone words fit themselves to the song. Add a number for a fixed step, such as =0.5:\n  warmer brighter airier darker fuller heavier leaner clearer forward\n  less-harsh less-boxy less-nasal\n  smoother punchier tighter looser open wider narrower louder quieter"
+        after_help = "Examples:\n  lastfader change mysong --sound open --said \"the chorus feels small\" --meant \"less limiting\" --json\n  lastfader change mysong --from v1 --sound punchier=2,brighter --json\n  lastfader change mysong --at 4 --sound louder=0.5 --said \"the chorus should lift\" --json\n  lastfader change mysong --set compressor.attack_ms=40 --json\n\nSound words. Tone words fit themselves to the song. Add =little or =lot for the size, =back to\ntake back most of what a word did (or =back-little, =back-lot), or a number for a fixed step:\n  warmer brighter airier darker fuller heavier leaner clearer forward\n  less-harsh less-boxy less-nasal\n  smoother punchier tighter looser open wider narrower louder quieter"
     )]
     Change(ChangeArgs),
+    /// Save which version they chose, so change and finish use it.
+    #[command(after_help = "Example:\n  lastfader pick mysong v2 --said \"that's the one\" --json")]
+    Pick(PickArgs),
     /// Show everything known about a song, for picking it up again.
     #[command(after_help = "Example:\n  lastfader status mysong --json")]
     Status { song: PathBuf },
@@ -151,6 +154,16 @@ enum Cmd {
         #[arg(long, default_value_t = 42)]
         seed: u64,
     },
+}
+
+#[derive(Args)]
+pub struct PickArgs {
+    pub song: PathBuf,
+    /// The version they chose, such as v2.
+    pub version: String,
+    /// What they said about it, in their words.
+    #[arg(long)]
+    pub said: Option<String>,
 }
 
 #[derive(Args)]
@@ -210,7 +223,8 @@ pub struct ChangeArgs {
     /// and quieter.
     #[arg(long, value_delimiter = ',', conflicts_with = "set")]
     pub at: Vec<String>,
-    /// The version to change, or "original" to start over from the mix. Default: the newest.
+    /// The version to change, or "original" to start over from the mix. Default: the one saved with pick,
+    /// or the newest.
     #[arg(long)]
     pub from: Option<String>,
     /// The musician's own words.
@@ -241,7 +255,7 @@ pub struct ListenArgs {
 #[derive(Args)]
 pub struct FinishArgs {
     pub song: PathBuf,
-    /// Default: the newest version.
+    /// The version they chose. Default: the one saved with pick, or the newest.
     #[arg(long)]
     pub version: Option<String>,
     /// Default: the destinations given at the start.
@@ -569,6 +583,7 @@ fn main() {
         Cmd::Like { name, sounds } => ("like", like(&name.join(" "), sounds.as_deref())),
         Cmd::Start(a) => ("start", song::start(a)),
         Cmd::Change(a) => ("change", song::change(a)),
+        Cmd::Pick(a) => ("pick", song::pick(a)),
         Cmd::Status { song } => ("status", song::status(song)),
         Cmd::Listen(a) => ("listen", song::listen(a)),
         Cmd::Finish(a) => ("finish", song::finish(a)),
