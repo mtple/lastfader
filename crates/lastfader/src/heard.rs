@@ -20,59 +20,63 @@ enum Sort {
 use Sort::*;
 
 /// Words, what they are, and what's wrong when there's too much and too little.
-const SOUNDS: [(&str, Sort, Problem, Problem); 43] = [
-    ("dark oscuro sombre escuro", Quality, "dull", "bright"),
+#[rustfmt::skip]
+const SOUNDS: [(&str, Sort, Problem, Problem); 51] = [
+    ("dark oscuro oscura sombre escuro escura", Quality, "dull", "bright"),
     ("bright brillante brillant brilhante shiny glassy crisp crispy trebly", Quality, "bright", "dull"),
-    ("dull muffled veiled muted opaco apagado sourd abafado blanket", Fault, "dull", ""),
-    ("highs top sparkle shimmer sizzle air hats brillo brilho", Part, "bright", "dull"),
-    ("warm warmth warmer calido chaud quente tape", Quality, "muddy", "cold"),
-    ("cold sterile clinical frio froid", Fault, "cold", ""),
-    ("thick fat full rich fuller", Quality, "muddy", "thin"),
+    ("dull muffled veiled muted opaco opaca apagado apagada sourd sourde terne abafado abafada blanket lifeless dim", Fault, "dull", ""),
+    ("highs top sparkle shimmer sizzle air airy hats hat hihats hihat cymbals platillos platos cymbales pratos brillo brilho aire ar", Part, "bright", "dull"),
+    ("warm warmth warmer calido calida calidez calor chaud chaude chaleur quente tape", Quality, "muddy", "cold"),
+    ("cold sterile clinical digital frio fria froid froide", Fault, "cold", ""),
+    ("thick fat full rich fuller lush", Quality, "muddy", "thin"),
     ("body meat corps cuerpo corpo", Part, "muddy", "thin"),
-    ("thin skinny tinny lightweight maigre magro", Fault, "thin", ""),
-    ("heavy pesado lourd", Quality, "boomy", "light"),
+    ("thin skinny tinny lightweight flimsy anemic wimpy puny maigre magro magra fino fina delgado delgada", Fault, "thin", ""),
+    ("heavy pesado pesada lourd lourde", Quality, "boomy", "light"),
+    ("bassy", Quality, "boomy", "light"),
     ("bass bottom sub weight rumble oomph", Part, "boomy", "light"),
-    ("boomy boom subby tubby", Fault, "boomy", ""),
+    ("boomy boom subby tubby bloated blooming flubby retumba", Fault, "boomy", ""),
     ("lowmids", Part, "muddy", "thin"),
-    ("muddy mud murky cloudy foggy soupy mushy mush turbio embarrado embolado boueux", Fault, "muddy", ""),
-    ("clear clarity separation definition clarte", Quality, "", "muddy"),
-    (
-        "harsh abrasive piercing shrill grating painful excruciating metallic estridente criard sharp",
-        Fault,
-        "harsh",
-        "",
-    ),
-    ("hurts stings stabs", Fault, "harsh", ""),
+    ("muddy mud murky murk cloudy foggy soupy soup swamp swampy porridge woolly blurry smeared mushy mush congested turbio turbia embarrado embarrada embolado embolada boueux boueuse brouillon", Fault, "muddy", ""),
+    ("clear clarity separation definition claridad clareza nitidez clarte", Quality, "", "muddy"),
+    ("harsh abrasive piercing shrill strident shouty scratchy needle poke grating painful excruciating metallic metalico brittle estridente stridente aspero aspera chillon chillona criard criarde agressif agressive agresivo agresiva agressivo agressiva aggressive sharp", Fault, "harsh", ""),
+    ("hurts stings stabs molesta molestan pique piquent duele lastima machuca doi", Fault, "harsh", ""),
     ("edge bite", Part, "harsh", "buried"),
-    ("smooth mellow gentle", Quality, "", "harsh"),
-    ("sibilance sibilant esses ss spitty", Fault, "spiky", ""),
-    ("presence", Part, "harsh", "buried"),
+    ("smooth mellow gentle suave", Quality, "", "harsh"),
+    ("sibilance sibilant sibilantes esses ss spitty chiado", Fault, "spiky", ""),
+    ("presence presencia presenca", Part, "harsh", "buried"),
     ("forward upfront", Quality, "harsh", "buried"),
-    ("buried distant hidden", Fault, "buried", ""),
-    ("mids middle midrange", Part, "nasal", "hollow"),
-    ("boxy nasal honky honk pinched middy", Fault, "nasal", ""),
-    ("hollow scooped", Fault, "hollow", ""),
-    ("punch punchy impact smack attack transients", Part, "", "soft"),
-    ("squashed crushed smashed overcompressed brickwalled brick", Fault, "squashed", ""),
-    ("compression compressed limiting", Part, "squashed", "uneven"),
-    ("dynamics dynamic", Part, "uneven", "squashed"),
-    ("glue glued cohesive gel", Part, "", "uneven"),
-    ("wide width stereo sides", Quality, "wide", "narrow"),
-    ("narrow mono centered centred", Fault, "narrow", ""),
+    ("buried distant hidden drowned sunk enterrada enterrado ahogada hundida afogada noyee enterree lejana distante lointaine", Fault, "buried", ""),
+    ("mids mid middle midrange medios mediums", Part, "nasal", "hollow"),
+    ("boxy cardboard encajonado encajonada", Fault, "boxy", ""),
+    ("nasal honky honk pinched middy fanhoso fanhosa nasillard nasillarde gangoso", Fault, "nasal", ""),
+    ("hollow scooped hueco hueca creux oco oca", Fault, "hollow", ""),
+    ("punch punchy impact smack snap knock thump slam attack transients pegada", Part, "", "soft"),
+    ("squashed squished squeezed flattened choked suffocating crushed smashed overcompressed brickwalled brick aplastado aplastada achatado achatada espremido espremida esmagado esmagada ecrase ecrasee", Fault, "squashed", ""),
+    ("compression compressed limiting comprimido comprimida comprime comprimee", Part, "squashed", "uneven"),
+    ("dynamics dynamic dinamica dynamique", Part, "uneven", "squashed"),
+    ("glue glued cohesive gel pegado", Part, "", "uneven"),
+    ("tight", Quality, "stiff", "uneven"),
+    ("stiff robotic robot rigid", Fault, "stiff", ""),
+    ("uneven jumpy irregular desigual inegal sloppy loose", Fault, "uneven", ""),
+    ("wide spread spacious ancho ancha", Quality, "wide", "narrow"),
+    ("width stereo sides estereo lados cotes", Part, "wide", "narrow"),
+    ("narrow mono centered centred estrecho estrecha etroit etroite estreito estreita", Fault, "narrow", ""),
     ("center centre", Part, "narrow", "wide"),
     ("phase phasey folded", Fault, "wide", ""),
     ("loud", Quality, "loud", "quiet"),
     ("volume level", Part, "loud", "quiet"),
     ("quiet", Quality, "quiet", "loud"),
-    ("reverb", Part, "wet", "dry"),
-    ("vocal voice singer vox lead voz voix", Part, "vocal", "buried"),
-    ("drums snare kick bateria batterie", Part, "one part", "soft"),
-    ("distortion distorted clipping crackling fuzzy fried", Fault, "distorted", ""),
+    ("reverb ambience", Part, "wet", "dry"),
+    ("vocal voice singer vox lead voz voix vocalist lyrics words cantante chanteuse chanteur cantora", Part, "vocal", "buried"),
+    ("drums snare kick drummer claps toms bateria batterie bombo caja caisse", Part, "one part", "soft"),
+    ("distortion distorted clipping crackling fuzzy fried distorsion distorcido saturado", Fault, "distorted", ""),
+    ("hissy fizzy", Fault, "bright", ""),
     ("hiss hum buzz", Fault, "noise", ""),
+    ("sss tss", Fault, "bright", ""),
 ];
 
 /// Problems at the two ends of one scale. A move for one makes the other worse.
-const OPPOSITES: [(Problem, Problem); 12] = [
+const OPPOSITES: [(Problem, Problem); 14] = [
     ("dull", "bright"),
     ("dull", "harsh"),
     ("light", "boomy"),
@@ -82,6 +86,8 @@ const OPPOSITES: [(Problem, Problem); 12] = [
     ("cold", "bright"),
     ("buried", "harsh"),
     ("hollow", "nasal"),
+    ("hollow", "boxy"),
+    ("stiff", "uneven"),
     ("narrow", "wide"),
     ("quiet", "loud"),
     ("uneven", "squashed"),
@@ -93,15 +99,43 @@ pub fn opposed(a: Problem, b: Problem) -> bool {
     (a, b) != ("cold", "bright") && (a, b) != ("bright", "cold") && (pair(a, b) || pair(b, a))
 }
 
+/// One thing they complained about or asked for.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Ask {
+    pub problem: Problem,
+    /// The sound it came from. "Air" and "treble" are both "dull", and need different words.
+    pub name: &'static str,
+    /// "little" or "lot", if they said how much.
+    pub size: Option<&'static str>,
+    /// "Less muddy", which can also be good news about the last change.
+    pub less: bool,
+    /// "Warmer", which can be a wish or good news.
+    pub compares: bool,
+    /// "The cymbals are sharp" is about the highs.
+    pub highs: bool,
+    /// Which thought of the sentence it's in.
+    pub thought: usize,
+}
+
 /// What one sentence says.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Heard {
     /// Most telling first.
     pub problems: Vec<Problem>,
+    /// The same, with how much of each.
+    pub asks: Vec<Ask>,
+    /// Sounds they're happy with, and what too little of each would be.
+    pub fine: Vec<Ask>,
+    /// What they like or don't want to lose, in their own words.
+    pub keep: Vec<String>,
     /// They named a sound and are happy with it, as in "it isn't muddy anymore".
     pub content: bool,
     /// They named a sound, but not which way it's off.
     pub unclear: bool,
+    /// Thoughts about how loud one instrument is, which is for the mix.
+    pub one_part: Vec<usize>,
+    /// Thoughts where a sound was named and understood.
+    pub read: Vec<usize>,
 }
 
 fn any(tokens: &[String], list: &str) -> bool {
@@ -112,74 +146,526 @@ fn run(tokens: &[String], said: &str) -> bool {
     tokens.windows(w.len()).any(|t| t.iter().zip(&w).all(|(a, b)| a == b))
 }
 
-const NOT: &str = "not isnt arent wasnt dont doesnt didnt never aint no nothing without sin sem pas";
+const NOT: &str =
+    "not isnt arent wasnt dont doesnt didnt never aint cannot nao no nothing without sin sem pas";
 /// Someone asking for something, which turns "dark" from a complaint into a wish.
 const WISH: &str =
-    "would make want wants need needs needed could give add please id quiero que suene plus mas mais";
+    "would should make want wants need needs needed could give add please id quiero que suene plus mas mais";
 const GONE: &str =
-    "missing gone lost lose losing lack lacks lacking disappeared vanished wheres where weak barely \
-    falta manque dead empty hole limp disappears vanishes background quiet low";
-const HUGE: &str = "too much lot lots ton tons overpowering overwhelming drowning eating crazy takes taking \
-    loud louder cranked heavy overcooked stuck trop demasiado demasiados muito muy";
+    "missing gone sumiu sumiram perdio perdeu perdu disparu lost lose losing killed kill faltan lack lacks lacking disappeared vanished wheres where weak barely \
+    falta manque faltando dead empty hole limp light disappears vanishes background quiet low";
+const SINGER: &str = "vocal vocals voice voices singer vox lead voz voix vocalist lyrics words";
+const DRUMS: &str = "drums snare kick drummer claps toms bateria batterie bombo caja caisse";
+const HUGE: &str = "dominant dominates dominating prominent overbearing too much lot lots ton tons overpowering overwhelming drowning eating crazy takes taking \
+    loud louder cranked heavy overcooked stuck trop demasiado demasiados muito muy mucho mucha muchos";
 /// "The bass is drowning out the voice" says too much of one and too little of the other.
 const COVERS: &str =
-    "drowning drowns swallowing swallows covering covers burying eating masking overpowering";
+    "drowning drowns swallowing swallows covering covers burying eating eats masking overpowering tapa tapan cubre couvre couvrent mange engole";
 /// Loud and quiet are about these when they're named, not about the whole song.
-const PIECES: &str = "guitar guitars solo piano synth ride toms snaps strings keys horns note notes word words backing \
-    bass sides vocal vocals voice singer vox drums snare kick chorus verse bridge intro outro ending drop hook bits parts";
+const PIECES: &str = "guitar guitars solo piano synth ride cymbal cymbals hats toms snaps strings keys horns note notes word words backing \
+    bass sides vocal vocals voice singer vox drums snare kick chorus verse bridge intro outro ending drop hook bits parts part passage passages section sections";
+/// A voice that's doing this is too quiet, unless it does it to something else.
+const SINKS: &str = "drown drowns drowning drowned lost sink sinks sinking sunk swallowed disappear disappears disappearing buried \
+    underneath beneath";
+/// Asks for less, wherever it stands: "the snare could calm down".
+const SETTLE: &str = "calm settle relax chill tame tamed taming restrained";
+const STEADY: &str = "consistent steady steadier controlled evened";
+const PRAISE: &str = "good great nice perfect fine love lovely well solid better";
 const CALM: &str = "less reduce cut tame lower menos moins";
-const OTHERS: &str = "reference others other elses everybodys radio commercial their theirs old last previous earlier original";
+const OTHERS: &str = "reference records others other elses everybodys radio commercial their theirs old last previous earlier original";
 
-/// Splits where a new thought starts, so "it's dark, but keep the bass" is read as two.
-fn clauses(said: &str) -> Vec<Vec<String>> {
+/// Two words that mean one thing, or a word from another language.
+const ONE_WORD: [(&str, &str); 88] = [
+    ("d'", "de "),
+    ("l'", "la "),
+    ("é ", "es "),
+    ("bass guitar", "bassline"),
+    ("bass line", "bassline"),
+    ("hi hat", "hat"),
+    ("hi-hat", "hat"),
+    ("bvs ", "backing vocals "),
+    ("warm up", "make warmer"),
+    ("brighten ", "make brighter "),
+    ("darken ", "make darker "),
+    ("thicken ", "make fuller "),
+    ("fatten ", "make fuller "),
+    ("beef up", "more"),
+    ("warm it up", "make it warmer"),
+    ("warm this up", "make it warmer"),
+    ("excessive ", "too much "),
+    ("an excess of", "too much"),
+    ("excessively", "too"),
+    ("overly", "too"),
+    ("verb ", "reverb "),
+    ("voc ", "vocal "),
+    ("vocs ", "vocal "),
+    ("gtr", "guitar"),
+    ("too little", "not enough"),
+    ("to little", "not enough"),
+    ("too few", "not enough"),
+    ("very little", "not enough"),
+    ("demasiado poco", "not enough"),
+    ("muy poco", "not enough"),
+    ("trop peu", "not enough"),
+    ("muito pouco", "not enough"),
+    ("no más", "less"),
+    ("no mas", "less"),
+    ("low mids", "lowmids"),
+    ("low-mids", "lowmids"),
+    ("low end", "bass"),
+    ("down low", "bass"),
+    ("lows", "bass"),
+    ("high end", "highs"),
+    ("top end", "highs"),
+    ("treble", "highs"),
+    ("on top", "above"),
+    ("in mono", "folded"),
+    ("left and right", "sides"),
+    ("side to side", "sides"),
+    ("left to right", "sides"),
+    ("up front", "upfront"),
+    ("plus large", "wider"),
+    ("trop large", "too wide"),
+    ("an s ", "sibilance "),
+    ("the s ", "the sibilance "),
+    ("s sounds", "sibilance"),
+    ("s's", "sibilance"),
+    ("far away", "distant"),
+    ("half gone", "half here"),
+    ("can not", "cannot"),
+    ("left the building", "is gone"),
+    ("not sure about", "about"),
+    ("el bajo", "el bass"),
+    ("o baixo", "o bass"),
+    ("se come", "eats"),
+    ("no need for", "enough"),
+    ("graves", "bass"),
+    ("basses", "bass"),
+    ("la basse", "la bass"),
+    ("grave", "bass"),
+    ("agudos", "highs"),
+    ("aigus", "highs"),
+    ("trop basse", "trop quiet"),
+    ("muy baja", "too quiet"),
+    ("muito baixa", "too quiet"),
+    ("está baixa", "too quiet"),
+    ("mais alto", "louder"),
+    ("más alto", "louder"),
+    ("plus fort", "louder"),
+    ("más fuerte", "louder"),
+    ("to muddy", "too muddy"),
+    ("went with it", "is gone"),
+    ("trop fort", "too loud"),
+    ("demasiado fuerte", "too loud"),
+    ("muy fuerte", "too loud"),
+    ("muito alto", "too loud"),
+    ("alto demais", "too loud"),
+    ("alto o suficiente", "loud enough"),
+    ("assez fort", "loud enough"),
+    ("assez de patate", "enough punch"),
+    ("bass's", "bass is"),
+];
+/// Instruments and voices, one of each. A move for one of these changes the whole song.
+const PLAYERS: &str = "guitar piano synth key keyboard string horn brass sax saxophone organ violin viola cello flute \
+    clarinet trumpet trombone harp harmonica accordion banjo mandolin ukulele rhodes wurli bell drum snare kick tom hat hihat \
+    cymbal ride crash overhead shaker tambourine conga bongo clap percussion perc pad lead riff chord arp solo sample loop \
+    acoustic electric bassline vocal voice singer vocalist vox harmony harmonies choir chorister rapper guitarra bateria \
+    batterie guitare voz voix cantante teclado clavier";
+/// What only a mix can change.
+const MIX_WORK: &str = "balance balanced unbalanced imbalanced panning panned pan delay delays echo messy cluttered crowded space";
+/// Images people use, and the plain word for each.
+#[rustfmt::skip]
+const SAYINGS: [(&str, &str); 15] = [
+    ("harsh", "tearing my head off|taking my head off|hurts my ears|hurt my ears|hurting my ears|ear fatigue|fatiguing|tiring to listen|tires my ears|tired ears|ice pick|icepick|makes me wince|makes me flinch|nails on a chalkboard|cuts my head|fait mal aux oreilles|me fait mal|casse les oreilles|ça agresse|perçant|strident|revienta los oídos|molesta al oído|molesta a los oídos|me taladra|perfora|machuca o ouvido|fura o ouvido|ardido|dói no ouvido|ardendo"),
+    ("muffled", "underwater|under water|under a pillow|pillow over|through a wall|behind a wall|behind a curtain|behind a door|the next room|next door|cotton|wet towel|heavy coat|closed in up top|debajo del agua|bajo el agua|algodón|tapado|étouffé|sous la eau|sous l'eau|couverture|coton|debaixo d'água|cobertor|muito fechado|tá fechado"),
+    ("distant", "miles away|miles behind|a mile away|too far back|back of the room|back of the hall|down the hall|other end of|down a well|muy atrás|muito atrás|demasiado atrás|tão atrás|tan atrás|al fondo|lejos|en retrait|dans le fond|au fond|loin|lá atrás|no fundo|longe|escondida|escondido|cachée"),
+    ("thin", "tin can|phone call|telephone|transistor radio|am radio|no meat on|lata|enlatado|flaco|aigrelet|fluet|magrinho"),
+    ("boxy", "shoebox|shoe box|in a box|mailing tube|megaphone|en una caja|dans une boîte|dans un carton|numa caixa"),
+    ("nasal", "through his nose|through her nose|through the nose|through its nose|blocked nose|has a cold|du nez|pelo nariz|por la nariz"),
+    ("muddy", "molasses|gravy|treacle|one big blob|a blob|all blurs|blurs together|bouillie|ça bave|una bola|lodo|un barro|barro|lama|um bolo"),
+    ("boomy", "one note bass|woofy|rattles|rattling|shakes the|takes over the room|bola de graves|retumba|résonne|gronde|ressoa"),
+    ("no bass", "no bottom|floats away|no foundation|no floor|nothing underneath|sans fond|sans assise|sin cuerpo abajo|sem chão|sem peso"),
+    ("squashed", "pancake|sausage|flattened out|cant breathe|can't breathe|no room to breathe|doesn't breathe|holding its breath|took all the life out|takes the life out|took the life out|sucked the life|wall of noise|no respira|respire pas|não respira|chapado"),
+    ("drums soft", "drums are flat|drums have no life|no crack on the snare|snare has no crack|batería floja|batería sin fuerza|sin pegada|sem pegada|batterie molle|bateria mole"),
+    ("narrow", "crammed in the middle|squeezed in the middle|stuck in the middle|all in the middle|one speaker|tunnel|claustrophobic|down a pipe|todo en el centro|tout au centre|tout au milieu|tudo no meio"),
+    ("uneven", "difference between loud and quiet|difference between the loud and|gap between loud and|gap between the loud and|louder than the quiet|loud and some are quiet|loud and others are quiet|blasts out of nowhere|jumps out of nowhere|whispers then shouts|up and down in volume"),
+    ("not loud enough", "reach for the volume|reaching for the volume|reach for the knob|crank it to hear|turn it up to hear"),
+    ("is gone", "went missing|nowhere to be found|cant find the|walked out|se fue|se perdió|a disparu|desapareció|sumiu|desapareceu"),
+];
+/// Where a new thought starts, so "it's dark, but keep the bass" is read as two.
+const TURNS: &str = "but then because though although however except while pero porem tho par";
+/// "Mais" is "but" in French and "more" in Portuguese, and "mas" is "more" in Spanish and "but" in
+/// Portuguese. The next word tells.
+const AFTER_BUT: &str =
+    "cest ca la le les il elle on pas trop encore toujours maintenant un une ce je jai avec garde \
+    sans manque ainda esta a o agora falta sem muito nao meio e ficou os as tem";
+/// What they want to hold on to comes after one of these.
+const HOLD: [&str; 30] = [
+    "without losing",
+    "without loosing",
+    "without touching",
+    "without killing",
+    "dont lose",
+    "dont loose",
+    "not lose",
+    "dont touch",
+    "dont change",
+    "dont mess with",
+    "dont kill",
+    "dont want to lose",
+    "not at the expense of",
+    "hold on to",
+    "hold onto",
+    "careful with",
+    "keeping",
+    "keep",
+    "leave",
+    "preserve",
+    "sin perder",
+    "sin tocar",
+    "no pierdas",
+    "mantener",
+    "sans perdre",
+    "sans toucher",
+    "garder",
+    "garde",
+    "sem perder",
+    "manter",
+];
+/// After "keep" or "leave", these don't name anything to protect.
+const NOT_A_THING: &str =
+    "it that this them everything rest going pushing getting as doing in mind up me anything";
+const SKIP: &str =
+    "the a an all of my your his her our how that el la los las le les l o os as um uma mi mon ma de da do \
+    really is are what";
+const STOPS: &str = "of from is are its as please while alone when so just i and or but with on at in to";
+
+/// One thought: its words, and the ones that only say what to leave alone.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Thought {
+    pub words: Vec<String>,
+    pub hold: Vec<String>,
+}
+
+fn sound(token: &str) -> bool {
+    SOUNDS.iter().any(|s| s.0.split_whitespace().any(|n| is(n, token)))
+}
+
+fn is(name: &str, token: &str) -> bool {
+    // "A bit" isn't a kind of "bite", and what drowns out the rest isn't drowned.
+    const EXACT: &str =
+        "tape bite poke drowned sunk stiff scratchy robot loose hissy fizzy jumpy blurry bassy highs hiss hum spread esses ss sss";
+    match any(&[name.to_string()], EXACT) {
+        true => name == token || token.strip_suffix('s') == Some(name),
+        false => same(name, token) || misspelled(name, token),
+    }
+}
+
+pub(crate) fn thoughts(said: &str) -> Vec<Thought> {
     let mut plain = format!(" {} ", said.to_lowercase().replace('\u{2019}', "'"));
-    for cut in [" but ", " and then ", " because ", " pero ", " mais "] {
-        plain = plain.replace(cut, ". ");
+    for dash in [" - ", "\u{2014}", "\u{2013}", "(", ")", "\n", "/", "...", "\"", "“", "”", "¡", "¿"] {
+        plain = plain.replace(dash, ". ");
     }
-    // Two words that mean one thing.
-    for (two, one) in [
-        ("no más", "less"),
-        ("no mas", "less"),
-        ("low mids", "lowmids"),
-        ("low-mids", "lowmids"),
-        ("low end", "bass"),
-        ("lows", "bass"),
-        ("high end", "highs"),
-        ("top end", "highs"),
-        ("treble", "highs"),
-        ("on top", "above"),
-        ("in mono", "folded"),
-        ("left and right", "sides"),
-        ("side to side", "sides"),
-        ("graves", "bass"),
-        ("basses", "bass"),
-        ("grave", "bass"),
-        ("agudos", "highs"),
-        ("aigus", "highs"),
-    ] {
-        plain = plain.replace(two, one);
+    for (plainly, sayings) in SAYINGS {
+        for saying in sayings.split('|') {
+            plain = plain.replace(&format!(" {saying}"), &format!(" {plainly}"));
+        }
     }
-    plain.split([',', '.', ';', '!', '?', ':']).map(words).filter(|w| !w.is_empty()).collect()
+    for (two, one) in ONE_WORD {
+        plain = plain.replace(&format!(" {two}"), &format!(" {one}"));
+    }
+    let mut all: Vec<Thought> = Vec::new();
+    for part in plain.split([',', '.', ';', '!', '?', ':']) {
+        // "Más" with its accent is always "more".
+        let more = part.contains("más");
+        let tokens = plainer(words(part));
+        let mut cuts = vec![0];
+        for (i, t) in tokens.iter().enumerate() {
+            let next = tokens.get(i + 1..i + 2).unwrap_or(&[]);
+            if any(&tokens[i..=i], TURNS)
+                || (t == "mais" || t == "mas" && !more) && (any(next, AFTER_BUT) || i == 0)
+            {
+                cuts.push(i);
+            }
+        }
+        cuts.push(tokens.len());
+        for w in cuts.windows(2) {
+            let mut piece = &tokens[w[0]..w[1]];
+            if piece.first().is_some_and(|t| any(std::slice::from_ref(t), TURNS) || t == "mais" || t == "mas")
+            {
+                piece = &piece[1..];
+            }
+            // "Loud but still dynamic" already has the second one, or wants to keep it.
+            let fault =
+                |t: &String| SOUNDS.iter().any(|s| s.1 == Fault && s.0.split_whitespace().any(|n| is(n, t)));
+            let but = w[0] > 0 || tokens.first().is_some_and(|t| t == "but");
+            let kept = all
+                .last()
+                .is_some_and(|a: &Thought| a.words.iter().any(|t| sound(t)) && !any(&a.words, REPLY));
+            if but
+                && kept
+                && piece.len() < 4
+                && !piece.iter().any(fault)
+                && piece.first().is_some_and(|t| t == "still")
+            {
+                all.push(Thought { words: vec![], hold: noun(&piece[1..]) });
+                continue;
+            }
+            all.extend(at_and(piece).into_iter().map(held));
+        }
+    }
+    all.retain(|t| !t.words.is_empty() || !t.hold.is_empty());
+    all
+}
+
+/// "Low frequencies" is the bass, and a guitar that's "too high" is too loud.
+fn plainer(tokens: Vec<String>) -> Vec<String> {
+    let piece = tokens.iter().any(|t| sound(t) || any(std::slice::from_ref(t), PIECES));
+    let mut out: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < tokens.len() {
+        let next = tokens.get(i + 1..i + 2).unwrap_or(&[]);
+        let range = match tokens[i].as_str() {
+            "low" | "lower" => "bass",
+            "mid" | "middle" => "mids",
+            "high" | "higher" | "upper" | "top" => "highs",
+            _ => "",
+        };
+        let noun = any(next, "end range frequencies frequency freqs freq register region band notes stuff");
+        let mids = any(next, "mid mids middle midrange") && range != "mids";
+        let amount = out.last().is_some_and(|t| any(std::slice::from_ref(t), "much more less enough"));
+        let ends = next.is_empty() || any(next, "in on at and up here there now for compared than again");
+        let word = match range {
+            // "She's lost in the guitars"
+            "" if any(&tokens[i..=i], "she shes he hes") && any(&tokens, SINKS) => Some("vocal"),
+            // "Even brighter" isn't about evenness.
+            "" if tokens[i] == "even" && (next.is_empty() || any(next, "in across out over throughout")) => {
+                Some("consistent")
+            }
+            "" => None,
+            "bass" if mids => Some("lowmids"),
+            "highs" if mids => Some("presence"),
+            _ if noun => Some(range),
+            _ if !ends || tokens[i] == "middle" || tokens[i] == "top" => None,
+            _ if amount && !tokens[i].ends_with("er") => Some(range),
+            _ if !piece || out.is_empty() => None,
+            _ => match tokens[i].as_str() {
+                "low" => Some("quiet"),
+                "lower" => Some("quieter"),
+                "high" => Some("loud"),
+                "higher" => Some("louder"),
+                _ => None,
+            },
+        };
+        let soft = tokens[i] == "soft" && any(&tokens, SINGER);
+        let took = word.is_some() && (mids || noun);
+        out.push(word.map_or_else(|| if soft { "quiet".into() } else { tokens[i].clone() }, String::from));
+        i += if took { 2 } else { 1 };
+    }
+    out
+}
+
+/// "Way too boomy and a bit dull" is two complaints with their own sizes, and "more warmth and air"
+/// is one wish for two things.
+fn at_and(tokens: &[String]) -> Vec<Vec<String>> {
+    let sounds = |t: &[String]| t.iter().position(|t| sound(t));
+    let mut out: Vec<Vec<String>> = Vec::new();
+    let mut start = 0;
+    for i in 0..tokens.len() {
+        let with =
+            tokens[i] == "with" && any(tokens.get(i + 1..i + 2).unwrap_or(&[]), "no too not zero little");
+        let joins = with || ["and", "y", "et", "e", "plus"].contains(&tokens[i].as_str());
+        let (left, right) = (&tokens[start..i], &tokens[i + 1..]);
+        if !joins || start == i {
+            continue;
+        }
+        // "And the vibe is weird" is a thought of its own, even if nothing here can read it. "And it's
+        // annoying" is about the same thing.
+        if sounds(right).is_none() {
+            let verb =
+                any(right, "is are was its feels feel sounds has have needs lost keeps doesnt isnt wont");
+            let same = any(
+                right,
+                "bad worse terrible awful annoying annoys bugging bothers bothering much crazy hate dont",
+            );
+            if verb && !same && sounds(left).is_some() {
+                out.push(left.to_vec());
+                start = i + 1;
+            }
+            continue;
+        }
+        // "Go back to the first one and make it warmer" is two thoughts as well.
+        // "It sounds small and the highs hurt" too, but not "the guitars and vocals are harsh".
+        let whole = any(left, "is are was its thats sounds feels sound feel seems has lacks back version first last previous original mix");
+        let praise = any(left, "nice good great lovely cool beautiful");
+        if sounds(left).is_none() && (!whole || praise) {
+            continue;
+        }
+        out.push(left.to_vec());
+        start = i + 1;
+    }
+    out.push(tokens[start..].to_vec());
+    // A bare "air" borrows from what's before it, and a bare "the bass" from what's after it.
+    for i in 0..out.len() {
+        let Some(at) = sounds(&out[i]) else { continue };
+        let bare = out[i][..at].iter().all(|t| any(std::slice::from_ref(t), "the some a an la el les le de"));
+        if !bare {
+            continue;
+        }
+        if i > 0 && at + 1 == out[i].len() {
+            if let Some(n) = sounds(&out[i - 1]).filter(|n| *n > 0) {
+                let lead = out[i - 1][..n].to_vec();
+                out[i].splice(..at, lead);
+            }
+        } else if i == 0 && out.len() > 1 && at + 1 == out[i].len() && at > 0 {
+            if let Some(n) = sounds(&out[1]) {
+                let tail = out[1][n + 1..].to_vec();
+                out[0].extend(tail);
+            }
+        }
+    }
+    out
+}
+
+/// Cuts off what they want to hold on to.
+fn held(tokens: Vec<String>) -> Thought {
+    for h in HOLD {
+        let len = h.split(' ').count();
+        let Some(at) = (0..tokens.len()).find(|i| run(tokens.get(*i..i + len).unwrap_or(&[]), h)) else {
+            continue;
+        };
+        let hold = noun(&tokens[at + len..]);
+        // "I keep reaching for v1"
+        let doing = h == "keep" && tokens.get(at + 1).is_some_and(|t| t.ends_with("ing"));
+        if hold.is_empty() || doing {
+            continue;
+        }
+        return Thought { words: tokens[..at].to_vec(), hold };
+    }
+    // "Without getting harsh" isn't a complaint yet.
+    let at = tokens.iter().position(|t| t == "without").filter(|i| {
+        any(tokens.get(i + 1..i + 2).unwrap_or(&[]), "getting being making sounding becoming going it adding")
+    });
+    match at {
+        Some(at) => Thought { words: tokens[..at].to_vec(), hold: vec![] },
+        None => Thought { words: tokens, hold: vec![] },
+    }
+}
+
+/// The thing named at the start of some words: "the snare in the verse" is "snare".
+fn noun(tokens: &[String]) -> Vec<String> {
+    let from = tokens.iter().position(|t| !any(std::slice::from_ref(t), SKIP)).unwrap_or(tokens.len());
+    let rest = &tokens[from..];
+    if any(rest.get(..1).unwrap_or(&[]), NOT_A_THING) {
+        return vec![];
+    }
+    let to = rest.iter().position(|t| any(std::slice::from_ref(t), STOPS)).unwrap_or(rest.len());
+    rest[..to.min(3)].to_vec()
+}
+
+/// Every "a bit" and "way too" in a thought, as its first and last word and the size.
+pub(crate) fn sizes(c: &[String]) -> Vec<(usize, usize, &'static str)> {
+    let mut out = Vec::new();
+    for (i, t) in c.iter().enumerate() {
+        let at = |n: usize| i.checked_sub(n).map_or("", |j| c[j].as_str());
+        let next = c.get(i + 1).map_or("", |t| t.as_str());
+        let not = any(&c[i.saturating_sub(1)..i], "not dont isnt doesnt no nothing arent");
+        let size = match t.as_str() {
+            "slightly" | "somewhat" | "smidge" | "smidgen" | "tad" | "hair" | "marginally" | "lil"
+            | "poquito" | "pelin" | "pouquinho" | "legerement" | "ligeramente" | "levemente" | "hint"
+            | "fraction" | "mildly" | "pinch" | "nudge" | "notch" => "little",
+            "touch" if at(1) != "dont" => "little",
+            "poco" | "peu" | "pouco" if ["un", "um"].contains(&at(1)) => "little",
+            "bit" if ["quite", "good", "fair"].contains(&at(1)) || at(2) == "quite" => "lot",
+            "bit" => "little",
+            "little" | "litle" | "litte" if !["too", "very", "so"].contains(&at(1)) => "little",
+            "quite" if at(1) == "not" => "little",
+            "barely" if next == "enough" => "little",
+            "super" | "extremely" | "incredibly" | "insanely" | "seriously" | "ridiculously" | "totally"
+            | "completely" | "tons" | "ton" | "af" | "lots" | "massively" | "heavily" | "painfully"
+            | "beaucoup" | "hugely" | "crazy" | "significantly" => "lot",
+            "really" | "very" if !not => "lot",
+            "way"
+                if !["the", "a", "any", "no", "wrong", "other", "this", "that", "right", "all"]
+                    .contains(&at(1))
+                    && (["too", "to", "not", "more", "less", "over", "under"].contains(&next)
+                        || next.ends_with("er")
+                        || sound(next)) =>
+            {
+                "lot"
+            }
+            "so" if next == "much" || next == "damn" || sound(next) => "lot",
+            "far" if next == "too" => "lot",
+            "much"
+                if !["too", "not", "isnt", "how", "as", "that", "this", "very", "arent", "so"]
+                    .contains(&at(1)) =>
+            {
+                "lot"
+            }
+            "lot" if ["a", "whole"].contains(&at(1)) => "lot",
+            "hell" if at(1) == "as" => "lot",
+            "almost" if next == "no" => "lot",
+            "nowhere" if next == "near" => "lot",
+            "mucho" | "muito" if ["mas", "mais"].contains(&next) => "lot",
+            _ => continue,
+        };
+        // "Much better" is about how it went, not about what to do.
+        let last = if ["far", "almost", "nowhere", "so", "barely"].contains(&t.as_str()) { i + 1 } else { i };
+        if any(c.get(last + 1..last + 2).unwrap_or(&[]), "better closer improved happier nicer nearer") {
+            continue;
+        }
+        out.push((i, last, size));
+    }
+    out
+}
+
+/// The size said nearest to a word, looking back before looking ahead.
+fn size_of(c: &[String], i: usize) -> Option<&'static str> {
+    let far = |s: &(usize, usize, &str)| if s.0 < i { 2 * i.saturating_sub(s.1) } else { 2 * (s.0 - i) + 1 };
+    sizes(c).into_iter().min_by_key(far).map(|s| s.2)
 }
 
 /// Reads which way each sound word in a sentence points. Nothing is guessed: a word whose
 /// direction isn't clear is left out.
 pub fn heard(said: &str) -> Heard {
     let mut out = Heard::default();
-    let low = said.to_lowercase();
-    // "Warm but not muddy" is a wish for warm.
-    let both = [" but still ", " but not ", " without losing "].iter().any(|b| low.contains(b));
-    let all = clauses(said);
-    for (n, clause) in all.iter().enumerate() {
+    let low = format!(" {} ", said.to_lowercase());
+    // "Warm but not muddy" is a wish for warm. "Better but still muddy" isn't.
+    let both = [" but still ", " but not "].iter().any(|b| {
+        low.split_once(b).is_some_and(|(before, _)| {
+            let before = words(before);
+            before.iter().any(|t| sound(t)) && !any(&before, REPLY)
+        })
+    });
+    let all = thoughts(said);
+    for (n, thought) in all.iter().enumerate() {
+        let (clause, hold) = (&thought.words, &thought.hold);
+        out.keep.extend((!hold.is_empty()).then(|| own_words(said, hold)));
+        out.content |= !hold.is_empty();
         // "The mix is crisp but this isn't" is about what this one lacks.
-        let unlike = all
-            .get(n + 1)
-            .is_some_and(|c| c.len() <= 5 && c.last().is_some_and(|t| any(std::slice::from_ref(t), NOT)));
+        let unlike = all.get(n + 1).is_some_and(|c| {
+            c.words.len() <= 5 && c.words.last().is_some_and(|t| any(std::slice::from_ref(t), NOT))
+        });
         // "When it's loud" and "some moments" say when, so harsh there means only now and then.
         let moments = [
             "when it",
             "when its loud",
             "gets loud",
+            "every time",
+            "some notes",
+            "some words",
+            "certain notes",
+            "certain words",
+            "sometimes",
+            "at times",
+            "when they",
+            "whenever",
+            "when she",
+            "when he",
+            "quand elle",
+            "quand il",
+            "cuando",
+            "quando",
             "loud parts",
             "loud bits",
             "some moments",
@@ -187,15 +673,25 @@ pub fn heard(said: &str) -> Heard {
         ]
         .iter()
         .any(|m| run(clause, m));
-        if any(clause, "level volume loudness")
-            && any(clause, "jumps jump jumping around swings changes over place")
-        {
-            push(&mut out.problems, "uneven");
+        let level = any(clause, "level volume loudness") || any(clause, "loud") && player(clause).is_none();
+        let jumps = level && any(clause, "jumps jump jumping around swings changes over place");
+        let steady = any(clause, STEADY) && (any(clause, WISH) || any(clause, NOT) || any(clause, "more"));
+        if jumps || steady {
+            out.push(Ask { size: size_of(clause, 0), thought: n, ..ask("uneven", "level") });
         }
+        let had = out.asks.len();
+        // In "the low end is muddy", muddy is the complaint and the low end is where.
+        let sorts = |sort: Sort| {
+            (clause.iter().enumerate()).any(|(i, t)| {
+                SOUNDS.iter().find(|s| s.0.split_whitespace().any(|n| is(n, t))).is_some_and(|s| s.1 == sort)
+                    && !placed(clause, i)
+            })
+        };
+        let uneven = out.asks.last().is_some_and(|a| a.problem == "uneven" && a.thought == n);
+        let (says_how, highs) = (sorts(Fault), any(clause, "highs top cymbals hats"));
         for (i, token) in clause.iter().enumerate() {
             for (names, sort, over, under) in SOUNDS {
-                let Some(name) = names.split_whitespace().find(|n| same(n, token) || misspelled(n, token))
-                else {
+                let Some(name) = names.split_whitespace().find(|n| is(n, token)) else {
                     continue;
                 };
                 // "Murky in the middle" says where, and "too loud" is often about one part.
@@ -203,6 +699,17 @@ pub fn heard(said: &str) -> Heard {
                     || (["loud", "quiet"].contains(&name) && any(clause, PIECES))
                 {
                     out.unclear = true;
+                    let mixed = "guitar guitars solo piano synth toms strings keys horns backing";
+                    if sort != Part && any(clause, mixed) {
+                        out.one_part.push(n);
+                    }
+                    break;
+                }
+                // "It's too wide, the middle is empty" is one complaint.
+                let same_thing = names.contains("middle") && out.problems.contains(&"wide");
+                if same_thing && any(clause, "empty hole missing")
+                    || uneven && (names.contains("level") || ["loud", "quiet"].contains(&name))
+                {
                     break;
                 }
                 let compares = token.ends_with("er") && !name.ends_with("er") && token != name;
@@ -212,32 +719,185 @@ pub fn heard(said: &str) -> Heard {
                     break;
                 }
                 let over = if moments && over == "harsh" { "spiky" } else { over };
-                match way(clause, i, sort, compares, both) {
-                    Way::Over if unlike && sort == Quality => push(&mut out.problems, under),
-                    Way::Over if !over.is_empty() => push(&mut out.problems, over),
-                    Way::Under if !under.is_empty() => push(&mut out.problems, under),
-                    Way::Fine => out.content = true,
+                // A loose low end is too much of it.
+                let low = under == "uneven" || over == "uneven";
+                let low = low && any(clause, "bass bottom sub") && ["tight", "loose"].contains(&name);
+                let (over, under) = match (low, name) {
+                    (true, "loose") => ("boomy", under),
+                    (true, _) => (over, "boomy"),
+                    _ => (over, under),
+                };
+                // Without lows there's no thin low end.
+                let under_bass = over == "thin" && any(clause, "bass bottom sub");
+                let over = if under_bass { "light" } else { over };
+                let way = match way(clause, i, sort, compares, both) {
+                    // "Warm and clear" is praise. "A bit warm" and "too warm" aren't.
+                    Way::Over if !unlike && nice(clause, i, name, compares) => Way::Fine,
+                    way => way,
+                };
+                let found = |problem: Problem| Ask {
+                    size: size_of(clause, i),
+                    less: i > 0 && clause[i - 1] == "less",
+                    compares,
+                    highs,
+                    thought: n,
+                    ..ask(problem, name)
+                };
+                match way {
+                    Way::Over | Way::Under if says_how && sort == Part => out.unclear = true,
+                    Way::Over if unlike && sort == Quality => out.push(found(under)),
+                    Way::Over if !over.is_empty() => out.push(found(over)),
+                    Way::Under if !under.is_empty() => out.push(found(under)),
+                    Way::Fine => {
+                        out.content = true;
+                        out.fine.push(found(under));
+                        out.read.push(n);
+                        if sort != Fault {
+                            out.keep.push(own_words(said, std::slice::from_ref(token)));
+                        }
+                    }
                     Way::Unclear => out.unclear = true,
                     _ => {}
                 }
                 break;
             }
         }
+        // "The guitar is more prominent than the voice", "the balance is off"
+        let level = "loud louder quiet quieter prominent dominant present buried";
+        let unheard = unheard(clause) && out.asks.len() == had && !any(clause, "difference change");
+        if unheard && any(clause, SINGER) {
+            out.push(Ask { size: size_of(clause, 0), thought: n, ..ask("buried", "vocal") });
+        } else if unheard && player(clause).is_some() && !out.one_part.contains(&n) {
+            out.one_part.push(n);
+        }
+        let work = any(clause, MIX_WORK) || player(clause).is_some() && any(clause, level);
+        if work
+            && out.asks.len() == had
+            && !out.read.contains(&n)
+            && !out.one_part.contains(&n)
+            && !any(clause, PRAISE)
+        {
+            out.one_part.push(n);
+        }
+        if out.asks.len() == had && thought.hold.is_empty() {
+            if out.fine.last().is_none_or(|f| f.thought != n) {
+                out.keep.extend(liked(clause));
+            }
+            // "Darker, just a touch"
+            let more = any(clause, "more less again further back far") || any(clause, REPLY);
+            if let (Some(s), true) = (sizes(clause).first(), clause.len() <= 5 && !more && n > 0) {
+                out.asks
+                    .iter_mut()
+                    .filter(|a| a.thought == n - 1)
+                    .for_each(|a| a.size = a.size.or(Some(s.2)));
+            }
+        }
     }
+    // "Bright, but in a good way"
+    if let Some(n) = all.iter().position(|t| run(&t.words, "good way")) {
+        let liked = |a: &Ask| a.thought + 1 == n || a.thought == n;
+        out.fine.extend(out.asks.iter().filter(|a| liked(a)).cloned());
+        out.keep.extend(out.asks.iter().filter(|a| liked(a)).map(|a| a.name.to_string()));
+        out.asks.retain(|a| !liked(a));
+        out.problems = out.asks.iter().map(|a| a.problem).collect();
+        out.content = true;
+    }
+    out.keep.dedup();
     out.content &= out.problems.is_empty();
     out
 }
 
-/// A doubled or dropped double letter, or one letter off a long word. Anything looser would read
-/// "could" as "cold" and "thing" as "thin".
+fn ask(problem: Problem, name: &'static str) -> Ask {
+    Ask { problem, name, size: None, less: false, compares: false, highs: false, thought: 0 }
+}
+
+impl Heard {
+    fn push(&mut self, ask: Ask) {
+        self.read.push(ask.thought);
+        match self.asks.iter_mut().find(|a| a.problem == ask.problem) {
+            Some(a) => a.size = a.size.or(ask.size),
+            None => {
+                self.problems.push(ask.problem);
+                self.asks.push(ask);
+            }
+        }
+    }
+}
+
+/// Words that are about the last change, so the sentence is a reply.
+pub(crate) const REPLY: &str = "better closer helped there improved nice good great mejor mieux melhor";
+
+/// Says "low end" again if that's how they put it.
+fn own_words(said: &str, tokens: &[String]) -> String {
+    let low = said.to_lowercase();
+    let own = |t: &String| {
+        let bare = t.strip_suffix('s').filter(|b| low.contains(&format!("{b}'s"))).unwrap_or(t);
+        ONE_WORD
+            .iter()
+            .find(|(two, one)| t == one && low.contains(two))
+            .map_or(bare.into(), |o| o.0.to_string())
+    };
+    tokens.iter().map(own).collect::<Vec<_>>().join(" ")
+}
+
+/// What they like when it isn't a sound word: "love the energy", "the groove is perfect".
+fn liked(clause: &[String]) -> Option<String> {
+    if any(clause, NOT) {
+        return None;
+    }
+    let after = clause.iter().position(|t| {
+        any(std::slice::from_ref(t), "love loving jadore jaime encanta gusta gostei adorei amo adoro")
+    });
+    let great = clause.iter().position(|t| {
+        any(std::slice::from_ref(t), "great killer amazing perfect gorgeous lovely beautiful sick")
+    });
+    let is = clause.iter().position(|t| any(std::slice::from_ref(t), "is are feels sounds sits feel sit"));
+    let found = match (after, great, is) {
+        (Some(i), ..) => noun(&clause[i + 1..]),
+        (None, Some(g), Some(i)) if i < g => noun(&clause[..i]),
+        (None, Some(g), None) if clause.len() <= g + 3 => noun(&clause[g + 1..]),
+        _ => vec![],
+    };
+    let empty = "job work song start stuff thanks now overall everything mix master one whole thing sound track so far";
+    (!found.is_empty() && !any(&found, empty)).then(|| found.join(" "))
+}
+
+/// A doubled or dropped double letter, one letter too many or two swapped, or one letter off a long
+/// word. Anything looser would read "could" as "cold" and "thing" as "thin".
 fn misspelled(name: &str, token: &str) -> bool {
+    if name.chars().next() != token.chars().next() {
+        return false;
+    }
+    let token = &match token.strip_suffix("iness") {
+        Some(t) => format!("{t}y"),
+        None => token.strip_suffix("ness").unwrap_or(token).to_string(),
+    };
+    if name == token {
+        return true;
+    }
     let plain = |w: &str| {
         let mut c: Vec<char> = w.chars().collect();
         c.dedup();
         c.into_iter().collect::<String>().replace("ey", "y")
     };
-    let long = name.chars().count().min(token.chars().count()) >= 7;
-    token.chars().count() >= 5 && (plain(name) == plain(token) || long && typos(name, token) == 1)
+    let (n, t): (Vec<char>, Vec<char>) = (name.chars().collect(), token.chars().collect());
+    let extra = n.len() >= 5
+        && t.len() == n.len() + 1
+        && t[0] == n[0]
+        && !token.ends_with('s')
+        && typos(name, token) == 1;
+    let swapped = n.len() >= 5
+        && n.len() == t.len()
+        && token != "quite"
+        && (1..n.len()).any(|i| {
+            n[i - 1] == t[i]
+                && n[i] == t[i - 1]
+                && n[i] != t[i]
+                && n[..i - 1] == t[..i - 1]
+                && n[i + 1..] == t[i + 1..]
+        });
+    let long = n.len().min(t.len()) >= 7;
+    t.len() >= 5 && (plain(name) == plain(token) || extra || swapped || long && typos(name, token) == 1)
 }
 
 /// Whether a part is only a place here, as in "in the middle" or "up top".
@@ -246,13 +906,58 @@ fn placed(clause: &[String], i: usize) -> bool {
     let before = |n: usize| i.checked_sub(n).map_or("", |j| clause[j].as_str());
     place
         && (before(1) == "up" || (["in", "at"].contains(&before(2)) && before(1) == "the"))
-        && !any(clause, "nothing no missing hole empty stuck everything more")
+        && !any(clause, "enough nothing no missing hole empty stuck everything more little lot")
 }
 
-fn push(list: &mut Vec<Problem>, p: Problem) {
-    if !list.contains(&p) {
-        list.push(p);
+/// Whether a word for something good is all they said about it.
+fn nice(clause: &[String], i: usize, name: &str, compares: bool) -> bool {
+    let good = "spread spacious warm full rich lush crisp shiny clear smooth tight calido chaud quente";
+    let hedged = any(clause, "too trop demasiado demais very really so just kinda kind sort almost overall");
+    any(&[name.into()], good) && !compares && !hedged && sizes(clause).is_empty() && !any(&clause[..i], CALM)
+}
+
+/// "The words are hard to make out"
+pub(crate) fn unheard(clause: &[String]) -> bool {
+    let ways = [
+        "hard to hear",
+        "hard to make out",
+        "barely hear",
+        "hardly hear",
+        "cant hear",
+        "cant make out",
+        "barely audible",
+    ];
+    ways.iter().any(|w| run(clause, w))
+}
+
+/// The instrument or voice in some words, if there's one.
+pub(crate) fn player(clause: &[String]) -> Option<&String> {
+    clause.iter().find(|t| plays(t))
+}
+/// Whether some words only name an instrument or a voice.
+pub(crate) fn only_names(clause: &[String]) -> bool {
+    player(clause).is_some()
+        && clause.iter().all(|t| plays(t) || any(std::slice::from_ref(t), "the and on in my backing"))
+}
+fn plays(t: &str) -> bool {
+    any(&[t.to_string()], PLAYERS) || t.strip_suffix('s').is_some_and(|one| any(&[one.to_string()], PLAYERS))
+}
+
+/// Every instrument and voice a complaint is about. "Guitar: too harsh" and "the guitars are harsh,
+/// too bright" name it in the thought before.
+pub(crate) fn players(all: &[Thought], n: usize) -> Vec<String> {
+    let of = |t: &Thought| -> Vec<String> { t.words.iter().filter(|w| plays(w)).cloned().collect() };
+    let here = of(&all[n]);
+    if !here.is_empty() || n == 0 {
+        return here;
     }
+    let before = &all[n - 1].words;
+    let alone = !before.iter().any(|t| sound(t) && !plays(t));
+    let own = any(&all[n].words, "the my mix song whole overall everything it its this master track");
+    if alone && !any(before, PRAISE) || !own {
+        return of(&all[n - 1]);
+    }
+    here
 }
 
 #[derive(PartialEq)]
@@ -270,16 +975,36 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
     let calm = any(before, CALM);
     let than = clause.iter().position(|t| t == "than");
     // "The reference is wider" is about what this one lacks.
-    let theirs = any(&clause[..than.unwrap_or(clause.len()).min(i)], OTHERS);
+    let theirs = {
+        let c = &clause[..than.unwrap_or(clause.len()).min(i)];
+        let at = c.iter().rposition(|t| any(std::slice::from_ref(t), OTHERS));
+        // "Compared to the reference, it's dark" and "next to others, mine is quiet" are about this one.
+        at.is_some_and(|at| {
+            !any(&c[at.saturating_sub(3)..at], "to against than like") && !any(&c[at..], "this mine my its")
+        })
+    };
     // "So much wider" is praise when it's about theirs.
-    let too = any(before, "too") || (!theirs && run(clause, "so much"));
-    let fond = any(clause, "love keep perfect great nice good thanks happy") || run(clause, "like it");
-    let hands_off = run(clause, "dont touch") || run(clause, "dont change");
+    let too = any(before, "too trop demasiado demasiados demasiada demais sobra sobran")
+        || (!theirs && run(clause, "so much"));
+    let fond = any(clause, "solid fine love keep perfect great nice good thanks happy better encanta jadore jaime gostei adorei amo adoro perfecto parfait perfeito sick gorgeous lovely beautiful awesome amazing killer") || ["like it", "is ok", "is okay", "are ok", "is right", "sounds right", "are right", "sit well", "sits well", "works well"].iter().any(|r| run(clause, r));
+    let hands_off = run(clause, "dont touch")
+        || run(clause, "dont change")
+        || ["nothing", "no problem"]
+            .iter()
+            .any(|n| run(clause, &format!("{n} wrong with")) || run(clause, &format!("{n} with")));
     // A voice or a drum is only off when something says it's loud or lost.
-    let player = any(&clause[i..=i], "vocal voice singer vox lead voz voix drums snare kick");
+    let player = any(&clause[i..=i], SINGER) || any(&clause[i..=i], DRUMS);
 
     if hands_off || (fond && !wish && !too && !any(clause, NOT)) {
         return Way::Fine;
+    }
+    // "Up there with the loud records" is about those.
+    if clause.get(i + 1).is_some_and(|t| any(std::slice::from_ref(t), "records others ones")) {
+        return Way::Unclear;
+    }
+    // "As loud as the others" says how it is, or how they'd like it, but not that it's too much.
+    if before.last().is_some_and(|t| t == "as") && any(clause, OTHERS) && !not && !wish {
+        return Way::Unclear;
     }
     if run(before, "no more") {
         return Way::Over;
@@ -288,6 +1013,9 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
     if let Some(than) = than {
         let more = compares || any(&clause[..than], "more bigger louder stronger");
         let less = any(&clause[..than], "less smaller quieter weaker");
+        if less && run(clause, "than before") && any(clause, "please want need") {
+            return Way::Over;
+        }
         return match i < than && more != less {
             true if more != theirs => Way::Over,
             true => Way::Under,
@@ -302,13 +1030,44 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
             _ => Way::Unclear,
         };
     }
+    // "The voice is drowning" is lost. "The voice is drowning out the guitar" isn't.
+    let sinks = (clause.iter().enumerate().skip(i + 1)).any(|(j, t)| {
+        let next = clause.get(j + 1..j + 2).unwrap_or(&[]);
+        any(std::slice::from_ref(t), SINKS) && !any(next, "out the everything all my")
+    });
+    if any(&clause[i..=i], SINGER) && (sinks || any(&clause[i + 1..], "underneath beneath")) {
+        return if any(clause, NOT) { Way::Fine } else { Way::Under };
+    }
     if let Some(at) = clause.iter().position(|t| any(std::slice::from_ref(t), COVERS)) {
         if sort == Part {
-            return if i < at { Way::Over } else { Way::Under };
+            // "Drowning in reverb" is too much reverb.
+            let within = any(clause.get(at + 1..at + 2).unwrap_or(&[]), "in under by");
+            return if (i < at) != within { Way::Over } else { Way::Under };
         }
     }
+    // "The opposite of bright"
+    if run(before, "opposite of") {
+        return Way::Under;
+    }
+    // "Why is mine quieter?"
+    if compares && clause[0] == "why" {
+        return Way::Over;
+    }
+    // "I can't tell the bass from the piano" and "no space around the vocal" are about something else.
+    let near =
+        i > 1 && any(&clause[i - 2..i - 1], "around behind above over under than") && before[i - 1] == "the";
+    if sort == Part && (near || run(clause, "cant tell")) {
+        return Way::Unclear;
+    }
     if any(clause, "enough") {
-        return if not { Way::Under } else { Way::Unclear };
+        // "The vocals aren't loud enough"
+        return if not || any(clause, NOT) {
+            Way::Under
+        } else if wish {
+            Way::Unclear
+        } else {
+            Way::Fine
+        };
     }
     if not && too {
         return Way::Fine;
@@ -317,8 +1076,24 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
     if any(clause, "sides stereo width") && any(clause, "small tiny empty") {
         return Way::Under;
     }
+    if any(clause, "sides") && any(clause, "open spread bigger") {
+        return Way::Under;
+    }
+    // "Tight" is mostly praise.
+    if clause[i] == "tight" && !too && !wish {
+        return Way::Unclear;
+    }
+    // "The singer is miles behind the band", "the snare is like a pillow"
+    let (singer, drums) = (any(&clause[i..=i], SINGER), any(&clause[i..=i], DRUMS));
+    let behind = any(clause, "behind under underneath sank sunk");
+    let limp = any(clause, "soft limp pillow pillows flabby polite molle mou mole blando blanda floja");
+    let misses = ["dont hit", "doesnt hit", "arent hitting", "isnt hitting", "dont cut", "doesnt cut"];
+    if singer && behind || drums && (limp || misses.iter().any(|m| run(clause, m))) {
+        return Way::Under;
+    }
     match sort {
         Fault if not && !any(before, "no nothing") => Way::Fine,
+        Fault if any(&clause[i + 1..], "gone fixed sorted disappeared vanished cleared") => Way::Fine,
         Fault => Way::Over,
         Quality => {
             if not && wish && run(clause, "be this") {
@@ -327,14 +1102,17 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
             if not && wish && (compares || any(before, "more")) {
                 return Way::Fine;
             }
-            if too || calm {
+            // "It got quieter" says how it is now.
+            let became = compares && any(before, "got gotten became turned now") && !wish;
+            if too || calm || became || run(&clause[i + 1..], "too much") {
                 return Way::Over;
             }
             // "Other people's songs sound full" says that this one doesn't, and "open it out left and
             // right" asks for more without saying so.
-            let lacks = theirs || any(before, "more bring push") || any(clause, "lost lacks lacking no");
-            let opens = any(clause, "sides") && any(clause, "open spread bigger");
-            if not || compares || wish || lacks || opens {
+            let lacks = theirs
+                || any(before, "more bring push")
+                || any(clause, "lost lack lacks lacking missing no manque falta faltan");
+            if not || compares || wish || lacks {
                 return Way::Under;
             }
             Way::Over
@@ -347,13 +1125,31 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
             if away && done {
                 return Way::Under;
             }
+            // "The vocal needs more air" asks for air.
+            let other =
+                clause[i + 1..].iter().any(|t| sound(t) && !plays(t) && !is("loud", t) && !is("quiet", t));
+            if player && other {
+                return Way::Unclear;
+            }
             let next = |list: &str| i > 0 && any(&clause[i - 1..i], list);
             let calm = calm && (!player || next(CALM));
-            if (away && asks) || calm || (too && (!player || any(clause, "loud"))) {
+            if (away && asks) || calm || (too && (!player || any(clause, "loud prominent present dominant")))
+            {
+                return Way::Over;
+            }
+            let after = &clause[i + 1..];
+            if any(clause, SETTLE) && !not || wish && after.last().is_some_and(|t| t == "less") {
+                return Way::Over;
+            }
+            let loud = any(after, "loud") || run(after, "too much") || run(after, "too strong");
+            if loud && !not && !player && !wish || wish && any(after, "quieter") {
                 return Way::Over;
             }
             let grows = any(clause, "piling building stacking adding");
-            let over = ["takes over", "taking over", "out of control"].iter().any(|o| run(clause, o));
+            let over =
+                ["takes over", "taking over", "out of control", "stick out", "sticks out", "sticking out"]
+                    .iter()
+                    .any(|o| run(clause, o));
             if grows || over || (done && any(clause, "up")) {
                 return Way::Over;
             }
@@ -363,7 +1159,12 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
             if not || there || raise || any(before, "cant barely hardly") || any(clause, GONE) {
                 return Way::Under;
             }
-            if next("all") || run(before, "all i hear") || any(clause, HUGE) {
+            // "The vocal is too dry" isn't about how loud it is.
+            let huge = |(j, t): (usize, &String)| {
+                let much = t != "too" || clause.get(j + 1).is_some_and(|n| n == "much");
+                any(std::slice::from_ref(t), HUGE) && (!player || much)
+            };
+            if next("all") || run(before, "all i hear") || clause.iter().enumerate().any(huge) {
                 return Way::Over;
             }
             if !player && (wish || any(clause, "use")) {
@@ -384,11 +1185,12 @@ pub struct Reads {
 }
 
 /// Which reading would show a problem, and whether it would be high or low.
-const SHOWS: [(Problem, &str, bool); 15] = [
+const SHOWS: [(Problem, &str, bool); 16] = [
     ("dull", "sizzle", false),
     ("bright", "sizzle", true),
     ("harsh", "bite", true),
     ("buried", "bite", false),
+    ("boxy", "boxy range", true),
     ("nasal", "nasal range", true),
     ("hollow", "boxy range", false),
     ("muddy", "body", true),

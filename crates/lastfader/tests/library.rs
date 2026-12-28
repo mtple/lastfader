@@ -963,6 +963,7 @@ fn looks_up_what_people_mean() {
         ("the whole thing is harsh", "`less-harsh`"),
         ("it's harsh when it gets loud", "`smoother`"),
         ("sounds a bit boxy", "`less-boxy`"),
+        ("it sounds thin", "`fuller`"),
     ] {
         assert!(first(said).phrase.first.contains(word), "{said}: {:?}", first(said));
     }
@@ -998,6 +999,233 @@ fn a_complaint_and_a_wish_point_opposite_ways() {
     // Real words aren't typos of sound words.
     for said in ["it could be the whole thing", "a blur"] {
         assert!(heard(said).problems.is_empty(), "{said}");
+    }
+}
+
+/// Versions as (words used, what they'd said), each made from the one before.
+fn tried(versions: &[(&str, &str)]) -> Vec<lastfader::reply::Tried> {
+    let one = |(i, (sound, said)): (usize, &(&str, &str))| lastfader::reply::Tried {
+        name: format!("v{}", i + 1),
+        from: if i == 0 { "original".into() } else { format!("v{i}") },
+        said: said.to_string(),
+        sound: sound.split(',').map(String::from).collect(),
+        at: vec![],
+    };
+    versions.iter().enumerate().map(one).collect()
+}
+
+#[test]
+fn every_complaint_gets_a_move_with_its_size() {
+    for (said, moves) in [
+        ("it's a bit muddy", "clearer=little"),
+        ("way too boomy and a bit dull", "leaner=lot brighter=little"),
+        ("it's bright and lightweight", "darker fuller"),
+        ("not enough low end and not enough stereo", "heavier wider"),
+        ("it's slightly muddy, and the bottom is overpowering", "leaner clearer=little"),
+        ("it's not muddy anymore, just a little harsh", "less-harsh=little"),
+        ("it's thin and there's no bass", "fuller"),
+        ("boxy, like a cardboard box", "less-boxy"),
+        ("not enough air", "airier"),
+        ("too much bass and way too little treble", "brighter=lot leaner"),
+        // "Bit" isn't "bite", so this isn't harsh.
+        ("there's a bit too much low end", "leaner=little"),
+        ("está muy oscuro y le falta un poco de grave", "brighter heavier=little"),
+        ("c'est un peu trop brillant", "darker=little"),
+        ("a voz está muito atrás", "forward"),
+    ] {
+        assert_eq!(lastfader::reply::next(said, &[]).moves.join(" "), moves, "{said}");
+    }
+    let careful = lastfader::reply::next("it's too harsh, but don't lose the snare", &[]);
+    assert_eq!(
+        (careful.moves.as_slice(), careful.keep.as_slice()),
+        (&["less-harsh".into()][..], &["snare".into()][..])
+    );
+}
+
+#[test]
+fn replies_are_read_against_what_was_tried() {
+    let muddy: &[(&str, &str)] = &[("clearer", "it's muddy")];
+    let two: &[(&str, &str)] = &[("clearer", "it's muddy"), ("smoother", "the esses spit")];
+    let eased: &[(&str, &str)] = &[("clearer", "it's muddy"), ("clearer=back", "too thin now")];
+    for (said, versions, follow, moves, from) in [
+        ("better, but still a little muddy", muddy, "better", "clearer=little", None),
+        ("still the same", muddy, "same", "clearer", None),
+        ("ok now you went too far", muddy, "toofar", "clearer=back", None),
+        ("a bit too far", muddy, "toofar", "clearer=back-little", None),
+        ("way too far", two, "toofar", "smoother=back-lot", None),
+        ("almost, just a bit more", muddy, "better", "clearer=little", None),
+        ("go back", two, "back", "", Some("v1")),
+        ("I liked the last one more", two, "back", "", Some("v1")),
+        ("yes, but the bass is gone now", muddy, "new", "heavier", None),
+        ("perfect, love it", muddy, "happy", "", None),
+        // An earlier move of ours brought it on, so that one is taken back.
+        ("it's thin now", two, "toofar", "clearer=back", None),
+        // The same reply after a step back asks for more of that, not for the word itself.
+        ("almost, just a bit more", eased, "better", "clearer=back-little", None),
+        ("better, but still a bit thin", eased, "better", "clearer=back-little", None),
+        ("I hear no change", eased, "same", "clearer=back", None),
+        ("too far", eased, "toofar", "clearer", None),
+        ("a little muddy again", eased, "better", "clearer=little", None),
+        ("I hear no change", muddy, "same", "clearer", None),
+        ("lovely, only the hats are still sharp", muddy, "better", "darker", None),
+        ("v1 is my favourite", two, "back", "", Some("v1")),
+        ("v2 is my favourite", two, "happy", "", None),
+        ("the bottom is overpowering now", &[("heavier", "no weight")], "toofar", "heavier=back", None),
+        // "Take it back" and "darker" would be the same wish twice.
+        (
+            "too bright, and the highs are harsh",
+            &[("brighter", "it's dull")],
+            "toofar",
+            "brighter=back",
+            None,
+        ),
+    ] {
+        let n = lastfader::reply::next(said, &tried(versions));
+        assert_eq!(
+            (n.follow, n.moves.join(" ").as_str(), n.from.as_deref()),
+            (follow, moves, from),
+            "{said}: {n:?}"
+        );
+    }
+}
+
+#[test]
+fn a_winner_is_saved_and_never_guessed() {
+    let mut versions = tried(&[("open", ""), ("wider", ""), ("narrower", "")]);
+    let n = lastfader::reply::next("v1 is my favourite", &versions);
+    assert!(n.from.as_deref() == Some("v1") && n.because.contains("pick"), "{n:?}");
+    // They were choosing between v2 and v3, so "number 1" can be the first of those.
+    versions[2].from = "v1".into();
+    for (said, from) in [
+        ("number 1 is better", None),
+        ("I liked the first one more", None),
+        ("I liked the last one more", None),
+        ("the other one is better", Some("v2")),
+        ("v2 is better", Some("v2")),
+        ("go back", Some("v1")),
+    ] {
+        let n = lastfader::reply::next(said, &versions);
+        assert_eq!((n.follow, n.from.as_deref()), ("back", from), "{said}: {n:?}");
+        assert!(from.is_some() || n.because.contains(" or "), "{n:?}");
+    }
+    // A change to one part can't be taken back, so it starts again with less.
+    versions[2].at = vec!["4".into()];
+    versions[2].sound = vec!["louder=2".into()];
+    let n = lastfader::reply::next("too far", &versions);
+    assert_eq!((n.moves.join(" ").as_str(), n.from.as_deref()), ("louder=1", Some("v1")), "{n:?}");
+}
+
+#[test]
+fn a_worry_is_not_a_second_request() {
+    for (said, moves) in [
+        ("push the level, I'm scared it's too quiet beside the others", "louder"),
+        ("warmer please, but I'm worried it gets muddy", "warmer"),
+        ("I'm worried it's too bright", "darker"),
+    ] {
+        assert_eq!(lastfader::reply::next(said, &[]).moves.join(" "), moves, "{said}");
+    }
+}
+
+#[test]
+fn every_move_it_gives_is_one_the_program_takes() {
+    let sizes = ["", "=little", "=lot", "=2", "=0.5", "=back", "=back-little", "=back-lot"];
+    for (word, _) in lastfader::sound::WORDS {
+        for size in sizes {
+            let used = format!("{word}{size}");
+            let history = tried(&[(&used, ""), ("open", "")]);
+            let last = tried(&[(&used, "")]);
+            for said in
+                ["too far", "a bit too far", "way too far", "better, a bit more", "same", "go back a little"]
+            {
+                for versions in [&last, &history] {
+                    for m in lastfader::reply::next(said, versions).moves {
+                        let back = lastfader::sound::parse_back(&m);
+                        let read = back.unwrap_or_else(|| lastfader::sound::parse(&m));
+                        assert!(read.is_ok(), "{said} after {used}: {m}");
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn one_instrument_is_for_the_mix_first() {
+    // It still helps, but says that the move changes the whole song.
+    for (said, sound, part) in [
+        ("the guitars are harsh", "less-harsh", "guitars"),
+        ("piano sounds thin", "fuller", "piano"),
+        ("the vocal is buried", "forward", "vocal"),
+    ] {
+        let n = lastfader::reply::next(said, &[]);
+        assert_eq!((n.moves.join(" ").as_str(), n.parts.join(" ").as_str()), (sound, part), "{said}: {n:?}");
+    }
+    assert!(lastfader::reply::next("the whole thing is harsh", &[]).parts.is_empty());
+    // The mix comes first.
+    assert!(lastfader::reply::next("the vocal is buried", &[])
+        .because
+        .starts_with("In the mix, turn the vocal up"));
+    assert!(lastfader::reply::next("it's harsh, but the guitars are great", &[]).in_the_mix.is_empty());
+    // How loud one part is can't be changed in a master at all.
+    for said in ["the guitar is too high", "keys could be lower", "the balance is off", "too much delay"] {
+        let n = lastfader::reply::next(said, &[]);
+        assert_eq!((n.moves.len(), n.in_the_mix.len()), (0, 1), "{said}: {n:?}");
+    }
+    for (said, fix) in [
+        ("the vocal is buried", "turn the vocal up 1 to 2 dB"),
+        ("the guitars are too loud", "turn the guitars down 1 to 2 dB"),
+        ("way too much reverb", "use less reverb"),
+        ("gtrs are harsh", "change only the guitars"),
+        ("too much low end in the guitars", "change only the guitars"),
+        ("piano: a bit thin", "change only the piano"),
+        ("the guitars and vocals are harsh", "change only the guitars and the vocals"),
+        ("the drums are great, but the trumpet is piercing", "change only the trumpet"),
+    ] {
+        assert_eq!(lastfader::reply::next(said, &[]).in_the_mix, [fix], "{said}");
+    }
+}
+
+#[test]
+fn ranges_levels_and_praise_are_read_the_way_people_write_them() {
+    for (said, moves) in [
+        ("excessive low end", "leaner"),
+        ("low frequencies are too strong", "leaner"),
+        ("lacking high frequencies", "brighter"),
+        ("too much low mid", "clearer"),
+        ("bass a little high in the chorus", "leaner=little"),
+        ("bassy", "leaner"),
+        ("way too little up top", "brighter=lot"),
+        ("not bassy enough", "heavier"),
+        ("the width is missing", "wider"),
+        ("vocals aren't present enough", "forward"),
+        ("the voice is drowning", "forward"),
+        ("the words are hard to make out", "forward"),
+        ("the singer sinks under the synths", "forward"),
+        ("the cymbals should calm down", "darker"),
+        ("way too spread", "narrower=lot"),
+        ("brighten it up a bit", "brighter=little"),
+        ("the peaks could be more even", "tighter"),
+        ("the voice is drowning in reverb", "forward"),
+        ("even more bass please", "heavier"),
+        ("really happy with this", ""),
+        ("warm and clear", ""),
+        ("solid bass, great punch", ""),
+    ] {
+        assert_eq!(lastfader::reply::next(said, &[]).moves.join(" "), moves, "{said}");
+    }
+}
+
+#[test]
+fn a_reply_says_what_it_could_not_read() {
+    let n = lastfader::reply::next("it's muddy and the vibe is weird", &[]);
+    assert_eq!((n.moves.as_slice(), n.not_read.len()), (&["clearer".to_string()][..], 1), "{n:?}");
+    // Fog could be in two places, so it names both.
+    let n = lastfader::reply::next("it's a bit foggy", &[]);
+    assert_eq!((n.moves.join(" ").as_str(), n.or.as_deref()), ("clearer=little", Some("less-boxy=little")));
+    // Without a move there's nothing to try by mistake.
+    for said in ["what time is it", "hmm, not sure", "it reminds me of my uncle"] {
+        let n = lastfader::reply::next(said, &tried(&[("clearer", "it's muddy")]));
+        assert_eq!((n.follow, n.moves.len()), ("unsure", 0), "{said}: {n:?}");
     }
 }
 

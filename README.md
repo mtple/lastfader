@@ -59,7 +59,7 @@ Add `--against master.wav` to compare two files. It says whether they're the sam
 
 Add `--style` to see how loud and dense it is next to released records in that style. If it's already denser than nine in ten of them, it says to ask for a version without the limiter.
 
-**`means`** looks up what musicians usually mean by something, in English, Spanish, French or Portuguese: what to check, what to try first, the other likely meaning, and whether it's really a mix fix. Add `--song mysong` to see whether the readings back it up. It's a second opinion: an agent that understands the musician should trust that first.
+**`means`** looks up what musicians usually mean by something, in English, Spanish, French or Portuguese: what to check, what to try first, the other likely meaning, and whether it's really a mix fix. Add `--song mysong` to see whether the readings back it up. Then it also reads replies such as "better, but still a bit muddy" and "too far" against what was tried. It says which words it didn't understand. It's a second opinion: an agent that understands the musician should trust that first.
 
 **`start`** and **`change`** each save a new version and say what changed in plain words, such as "The limiter takes 2.9 dB off the biggest moments in section 2 (0:20 to 0:51)" or "You can probably hear the limiter, most around 2:53." They also update `mysong/listen.html`, an offline player that switches between your original, the last version and the newest at matched volume.
 

@@ -966,6 +966,36 @@ fn too_much_deep_bass_is_offered_as_a_cut_and_not_made() {
 }
 
 #[test]
+fn a_reply_is_read_against_the_song() {
+    let t = tempfile::tempdir().unwrap();
+    save_mix(&t.path().join("mix.wav"), 48_000);
+    ok(t.path(), &["start", "mix.wav", "--out", "song", "--sound", "clearer", "--said", "it's muddy"]);
+    let v = ok(t.path(), &["means", "better, but still a little muddy", "--song", "song"]);
+    assert_eq!(
+        (v["follow"].as_str(), v["moves"][0].as_str()),
+        (Some("better"), Some("clearer=little")),
+        "{v}"
+    );
+    // What it answers can be used as it is.
+    ok(t.path(), &["change", "song", "--sound", v["moves"][0].as_str().unwrap()]);
+    let v = ok(t.path(), &["means", "go back", "--song", "song"]);
+    assert_eq!((v["from"].as_str(), v["moves"].as_array().unwrap().len()), (Some("v1"), 0), "{v}");
+    // Every word it takes back is one that was used, so the program accepts that too.
+    let v = ok(t.path(), &["means", "a bit too far", "--song", "song"]);
+    assert_eq!(v["moves"][0], "clearer=back-little", "{v}");
+    ok(t.path(), &["change", "song", "--sound", "clearer=back-little"]);
+    // They chose an earlier one, so the next reply is about that.
+    ok(t.path(), &["pick", "song", "v1"]);
+    let v = ok(t.path(), &["means", "still the same", "--song", "song"]);
+    assert_eq!((v["follow"].as_str(), v["moves"][0].as_str()), (Some("same"), Some("clearer")), "{v}");
+    // Half an answer isn't a sure one.
+    let v = ok(t.path(), &["means", "it's muddy and the vibe is weird"]);
+    assert_eq!((v["sure"].as_bool(), v["not_read"].as_array().unwrap().len()), (Some(false), 1), "{v}");
+    // A mix has no versions to compare with, but its readings still count.
+    assert!(ok(t.path(), &["means", "it's dull", "--song", "mix.wav"])["song"].is_object());
+}
+
+#[test]
 fn a_word_can_be_taken_back_and_nobody_guesses_which_version_won() {
     let t = tempfile::tempdir().unwrap();
     let d = t.path();

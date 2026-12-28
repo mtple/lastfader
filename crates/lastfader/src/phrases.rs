@@ -47,7 +47,7 @@ const CLOSE: f64 = 0.52;
 /// The same when no sound word says which way it points. A wrong move is worse than no answer.
 const CLOSE_ENOUGH_ALONE: f64 = 0.62;
 /// The wording that stands for each problem, for when the direction is clear and no wording is close.
-const LEADS: [(Problem, &str); 25] = [
+const LEADS: [(Problem, &str); 27] = [
     ("dull", "it's dull"),
     ("bright", "it's too bright"),
     ("muddy", "it's muddy"),
@@ -58,11 +58,13 @@ const LEADS: [(Problem, &str); 25] = [
     ("harsh", "it's harsh"),
     ("spiky", "the S sounds are too sharp"),
     ("buried", "it sounds distant"),
+    ("boxy", "boxy"),
     ("nasal", "nasal"),
     ("hollow", "it's hollow"),
     ("soft", "more punch"),
     ("squashed", "it's squashed"),
     ("uneven", "glue it together"),
+    ("stiff", "it's too tight"),
     ("wide", "it's too wide"),
     ("narrow", "it sounds narrow"),
     ("loud", "it's too loud"),
@@ -138,6 +140,11 @@ fn listed(list: &str, w: &str) -> bool {
 /// Neither filler nor a direction.
 fn telling(w: &str) -> bool {
     ![FILLER, MORE, LESS].iter().any(|l| listed(l, w))
+}
+
+/// Whether any of these words could be about the sound, and not only fill a sentence.
+pub(crate) fn says_something(words: &[String]) -> bool {
+    words.iter().any(|w| telling(w))
 }
 
 /// 1 when it asks for more, -1 when there's too much, 0 when it doesn't say.
@@ -272,7 +279,7 @@ pub fn means(said: &str) -> Result<Vec<Match>> {
 }
 
 /// What people often mean instead. Too little punch can be a squashed master, and so on.
-const INSTEAD: [(Problem, Problem); 14] = [
+const INSTEAD: [(Problem, Problem); 15] = [
     ("dull", "muddy"),
     ("bright", "harsh"),
     ("harsh", "spiky"),
@@ -282,6 +289,7 @@ const INSTEAD: [(Problem, Problem); 14] = [
     ("thin", "light"),
     ("light", "thin"),
     ("cold", "thin"),
+    ("boxy", "muddy"),
     ("nasal", "muddy"),
     ("buried", "dull"),
     ("soft", "squashed"),
@@ -314,7 +322,7 @@ pub fn sure(said: &str, found: &[Match]) -> bool {
 }
 
 /// The first sound word in an entry's first move, so new sound words work as soon as the table uses them.
-fn first_sound(phrase: &Phrase) -> Option<String> {
+pub(crate) fn first_sound(phrase: &Phrase) -> Option<String> {
     let word = |t: &str| t.split('=').next().unwrap_or(t).to_string();
     let known = |t: &&str| WORDS.iter().any(|w| w.0 == word(t));
     phrase.first.split('`').skip(1).step_by(2).find(known).map(word)
@@ -326,7 +334,8 @@ fn first_sound(phrase: &Phrase) -> Option<String> {
 pub fn settle(said: &str, found: &[Match], song: &Description) -> Option<Settled> {
     let hears = heard(said).problems;
     let first = *hears.first()?;
-    let second = hears.get(1).copied().or_else(|| INSTEAD.iter().find(|i| i.0 == first).map(|i| i.1));
+    // A second complaint isn't another meaning of the first.
+    let second = INSTEAD.iter().find(|i| i.0 == first && hears.len() == 1).map(|i| i.1);
     let all = all();
     let lead = |p: Problem| {
         let says = LEADS.iter().find(|l| l.0 == p)?.1;
@@ -342,7 +351,7 @@ pub fn settle(said: &str, found: &[Match], song: &Description) -> Option<Settled
         (None, ..) => format!("They most likely mean {first}, which is for the mix."),
         (Some(_), "backs it up", _) => format!("They most likely mean {first}, and the song backs it up. {}", top.reads.text),
         (Some(a), "points the other way", Some(Meaning { sound: Some(b), reads })) if a != b => format!(
-            "They most likely mean {first}, but the song points the other way. {} Make `{a}` and `{b}` (for {}), and ask which is closer.",
+            "They most likely mean {first}, but the song points the other way. {} Go by their ears and make `{a}`. If that isn't it, try `{b}` (for {}).",
             top.reads.text, reads.problem
         ),
         (Some(_), "points the other way", _) => format!(

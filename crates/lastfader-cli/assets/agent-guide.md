@@ -26,7 +26,11 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 
 When they say what they hear:
 
-1. **Go by what they said first.** You understand a musician better than a lookup does, so decide which way they want it to move before anything else: "it's dark" is a complaint, and "make it darker" is a wish for the opposite. `lastfader means "it's dark" --song mysong --json` is a second opinion. It gives a first move, the other likely meaning, whether it's a mix fix, and whether the song's readings back it up. If it disagrees with you, trust yourself, and if `sure` is false, it only found shared words, so go by your own reading. The readings can back a meaning up, but they rarely find the problem by themselves, because songs differ more than most problems do. After a change, `findings` compares versions in plain words, `readings` has the level, hits and tone of every section, and `limiter` says whether the limiter can be heard and where. That last one is an estimate. `streaming_playback` says what Spotify and others will do to the level.
+1. **Go by what they said first.** You understand a musician better than a lookup does, so decide which way they want it to move before anything else: "it's dark" is a complaint, and "make it darker" is a wish for the opposite.
+
+   `lastfader means "better, but still a bit dark" --song mysong --json` is a second opinion. If it disagrees with you, trust yourself, and if `sure` is false, go by your own reading. `moves` has one move for each complaint, ready for `--sound`. With a song folder, it reads replies against what you tried. If `from` or `at` is set, add that to `change` too. Check `not_read` first: those are the parts it didn't understand, and they may matter most. `keep` is what they like, so don't lose it. `matches` has other likely meanings, and `song` says whether the readings back one up.
+
+   After a change, `findings` compares versions in plain words, `readings` has the level, hits and tone of every section, and `limiter` says whether the limiter can be heard and where. That last one is an estimate. `streaming_playback` says what Spotify and others will do to the level.
 2. **Interpret vague requests. Don't ask first.** Make your best guess, then say what you took it to mean, so they can correct you.
 3. **Fix what they said, and nothing else.** That's usually one or two sound words. If they name two problems at once, fix both in the same version.
 
@@ -35,7 +39,8 @@ When they say what they hear:
 4. **If you see two likely meanings, make both.** Run `change` twice with the same `--from`. The page shows both next to each other. Ask which is closer, and describe each one in words, because their "number 2" may not be your `v2`. The two should differ in one clear way. If a note says they sound almost the same, make a bigger change first.
 5. **If the readings don't explain what they hear, say so.** Don't invent a reason. Their ears win. Try something, or ask which instrument it is.
 6. **Going back is free.** Use `--from v1` to branch from an earlier version, or `--from original` to start over from the mix.
-7. **If a new complaint could come from your own last change, take some of that back first.** If it's boomy right after `heavier`, use `heavier=back` instead of adding a cut.
+7. **If they name one instrument, start with the mix.** A master changes the whole song, so tell them what `in_the_mix` says first. If they can't change the mix, offer the move as second best.
+8. **If a new complaint could come from your own last change, take some of that back first.** If it's boomy right after `heavier`, use `heavier=back` instead of adding a cut.
 
 What they say next, and what to do:
 

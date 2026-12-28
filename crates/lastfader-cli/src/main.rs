@@ -82,13 +82,13 @@ enum Cmd {
     },
     /// Look up what musicians usually mean by something, and what to try first.
     #[command(
-        after_help = "Examples:\n  lastfader means \"the chorus feels small\" --json\n  lastfader means \"it's dark\" --song mysong --json\n  lastfader means \"que suene más cálido\" --json\n\nEnglish, Spanish, French and Portuguese. It gives up to three, or says that it isn't sure. If you already\nunderstand them, trust that over the lookup."
+        after_help = "Examples:\n  lastfader means \"the chorus feels small\" --json\n  lastfader means \"it's dark\" --song mysong --json\n  lastfader means \"que suene más cálido\" --json\n\nEnglish, Spanish, French and Portuguese. With a song folder, it reads replies such as \"better, but still a bit\nmuddy\", \"too far\" and \"go back\" against what was tried. It says which parts it couldn't read. If you already\nunderstand them, trust that over the lookup."
     )]
     Means {
         /// The musician's own words.
         #[arg(required = true)]
         said: Vec<String>,
-        /// The song they said it about: a song folder or a mix. Adds what its readings say.
+        /// The song they said it about: a song folder or a mix. Adds what its readings say, and what was tried.
         #[arg(long, value_name = "FOLDER OR WAV")]
         song: Option<PathBuf>,
     },
@@ -444,24 +444,61 @@ fn facts(about: &str, most: usize) -> Result<Outcome> {
 }
 
 fn means(said: &str, song: Option<&std::path::Path>) -> Result<Outcome> {
-    let found = lastfader::phrases::means(said)?;
-    let sure = lastfader::phrases::sure(said, &found);
+    use lastfader::{phrases, reply};
+    let tried = song.map_or(Ok(vec![]), song::tried)?;
+    let next = reply::next(said, &tried);
+    let found = match phrases::means(said) {
+        Ok(found) => reply::line_up(found, &next),
+        Err(_) if next.follow != "unsure" => vec![],
+        Err(e) => return Err(e),
+    };
+    // Whatever it couldn't read might be the part that matters.
+    let known = !next.named || phrases::sure(said, &found);
+    let sure = next.follow != "unsure"
+        && known
+        && next.not_read.is_empty()
+        && next.or.is_none()
+        && (next.follow != "back" || next.from.is_some())
+        && next.parts.is_empty();
     let mut text = String::new();
-    if !sure {
+    if next.follow == "unsure" {
         text.push_str(
             "Not sure. These only share words with it, so go by your own reading of what they said.\n\n",
         );
     }
+    let mut args: Vec<String> = next.from.iter().map(|f| format!("--from {f}")).collect();
+    args.extend(next.at.iter().map(|a| format!("--at {a}")));
+    args.extend(next.moves.iter().map(|m| format!("--sound {m}")));
+    let one_part = !next.parts.is_empty();
+    // For one instrument, the mix comes first and the master move is second best.
+    if one_part {
+        text.push_str(&format!("{}\n\n", next.because));
+    }
+    if !args.is_empty() {
+        text.push_str(&format!("{:<12}{}\n", if one_part { "In a master" } else { "Next" }, args.join(" ")));
+    }
+    if let Some(or) = &next.or {
+        text.push_str(&format!("Or          --sound {or}, a little higher up. The words don't say which.\n"));
+    }
+    if !one_part {
+        text.push_str(&format!("            {}\n", next.because));
+    }
+    let mix = if one_part { &vec![] } else { &next.in_the_mix };
+    for (what, list) in [("Keep", &next.keep), ("For the mix", mix), ("Not read", &next.not_read)] {
+        if !list.is_empty() {
+            text.push_str(&format!("{what:<12}{}\n", list.join(", ")));
+        }
+    }
+    text.push('\n');
+    // The readings say something about a complaint, not about "too far".
     let settled = match song {
-        Some(p) => lastfader::phrases::settle(said, &found, &song::readings(p)?),
-        None => None,
+        Some(p) if next.named && next.from.is_none() && next.too_far.is_empty() => {
+            phrases::settle(said, &found, &song::readings(p)?)
+        }
+        _ => None,
     };
     if let Some(s) = &settled {
-        text.push_str(&format!(
-            "Try         {}\n  {}\n",
-            s.recommend.as_deref().unwrap_or("the mix"),
-            s.because
-        ));
+        text.push_str(&format!("In the song {}\n", s.because));
         for m in s.meanings.iter().skip(1) {
             text.push_str(&format!(
                 "  Or they mean {}: {} ({})\n",
@@ -493,7 +530,14 @@ fn means(said: &str, song: Option<&std::path::Path>) -> Result<Outcome> {
     text.push_str(note);
     Ok(Outcome {
         text,
-        body: json!({"said": said, "sure": sure, "song": settled, "matches": found, "note": note}),
+        body: {
+            let mut body = json!(next);
+            let rest = json!({"said": said, "sure": sure, "song": settled, "matches": found, "note": note});
+            if let (Some(b), Value::Object(r)) = (body.as_object_mut(), rest) {
+                b.extend(r);
+            }
+            body
+        },
         partial: false,
     })
 }
