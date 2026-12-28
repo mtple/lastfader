@@ -450,7 +450,11 @@ fn facts(about: &str, most: usize) -> Result<Outcome> {
 fn means(said: &str, song: Option<&std::path::Path>) -> Result<Outcome> {
     use lastfader::{phrases, reply};
     let tried = song.map_or(Ok(vec![]), song::tried)?;
-    let next = reply::next(said, &tried);
+    let mut next = reply::next(said, &tried);
+    let about_sound =
+        next.from.is_none() && (next.named || next.moves.iter().any(|m| m.starts_with("airier")));
+    let readings = song.filter(|_| about_sound).map(song::readings).transpose()?;
+    let lower = readings.as_ref().is_some_and(|r| reply::lower_than_air(&mut next, r));
     let found = match phrases::means(said) {
         Ok(found) => reply::line_up(found, &next),
         Err(e)
@@ -500,12 +504,15 @@ fn means(said: &str, song: Option<&std::path::Path>) -> Result<Outcome> {
     }
     text.push('\n');
     // The readings say something about a complaint, not about "too far".
-    let settled = match song {
-        Some(p) if next.named && next.from.is_none() && next.too_far.is_empty() => {
-            phrases::settle(said, &found, &song::readings(p)?)
+    let mut settled = match &readings {
+        Some(r) if next.named && next.from.is_none() && next.too_far.is_empty() => {
+            phrases::settle(said, &found, r)
         }
         _ => None,
     };
+    if let Some(s) = settled.as_mut().filter(|_| lower) {
+        s.recommend = Some("brighter".into());
+    }
     if let Some(s) = &settled {
         text.push_str(&format!("In the song {}\n", s.because));
         for m in s.meanings.iter().skip(1) {

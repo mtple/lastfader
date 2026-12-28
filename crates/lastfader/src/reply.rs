@@ -1,5 +1,7 @@
 //! What to do next: a move for each complaint, with its size, and what a reply such as "better, but
 //! still" or "too far" asks of the last version. When it isn't clear, there's no move.
+use crate::describe::{Description, RANGES};
+use crate::finished::against_finished;
 use crate::heard::{
     another_note, everywhere, heard, heard_after, places, sizes, thoughts, unmarked, without_mark, Ask,
     Problem, Spot, Thought, MOST_WORDS, REST,
@@ -1769,6 +1771,13 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
                     // "Wider", after wider, asks for more. "Still not wide" says it did nothing.
                     || wishing(a) && !still(a) && !told(&Same) && !any(c, "not isnt enough dont");
                 follow.push(if better { "better" } else { "same" });
+                // It only reaches the very top, and that wasn't what's missing.
+                if word == "airier" {
+                    out.moves.push(sized("brighter", a.size));
+                    why.push("airier wasn't enough, and brighter starts lower down".into());
+                    aimed(&mut out, had, about(t), c.join(" "));
+                    continue;
+                }
                 out.moves.push(sized(&word, a.size));
                 why.push(format!(
                     "{word} {}",
@@ -1959,6 +1968,32 @@ fn mix_first(out: &mut Next) {
 fn capital(s: &str) -> String {
     let mut c = s.chars();
     c.next().map_or(String::new(), |f| f.to_uppercase().collect::<String>() + c.as_str())
+}
+
+/// "Not enough air" in a song that's short from 5 kHz up, where `airier` won't be enough because it only reaches
+/// the very top. True when that changed the move.
+pub fn lower_than_air(next: &mut Next, song: &Description) -> bool {
+    let rows = against_finished(song);
+    // How far under the middle finished song, as a part of what's usual for that range.
+    let down = |range: usize| {
+        let row = rows.iter().find(|r| r.reading == RANGES[range].0)?;
+        Some(row.this_db / row.span_db[0].abs())
+    };
+    let airier = next.moves.iter().position(|m| split(m).0 == "airier" && !is_back(m));
+    // If over 10 kHz is further down than what's under it, the very top is what's missing.
+    let (Some(at), Some(under), Some(over)) = (airier, down(5), down(6)) else { return false };
+    if under >= 0.0 || under >= over {
+        return false;
+    }
+    let size = split(&next.moves[at]).1.to_string();
+    if next.moves.iter().any(|m| split(m).0 == "brighter") {
+        next.moves.remove(at);
+    } else {
+        next.moves[at] = sized("brighter", Some(size.as_str()).filter(|s| !s.is_empty()));
+    }
+    next.because
+        .push_str(" `airier` won't be enough here, because the song is short from 5 kHz up: `brighter`.");
+    true
 }
 
 /// First moves for new complaints.

@@ -62,7 +62,7 @@ When they say what they hear:
 
 What they say next, and what to do:
 
-- **"Better, but still":** the same word again.
+- **"Better, but still":** the same word again. After `airier`, go on with `brighter`.
 - **"Too far":** the word with `=back`, such as `brighter=back`. It takes back about two thirds of the last time you used that word, so it stays above the version that wasn't enough. If it's still too far, use it again: then it takes from all that's left. For "a bit too far", `=back-little` takes back half of it, and for "way too far", `=back-lot` takes back nearly all of it. If a word you used twice went way too far, it may have been the wrong word. Ask what they still miss.
 - **"I can't hear a difference":** a bigger step, not another small one.
 - **"Make it sound like a real record", or nothing to go on:** play them the first version with no sound words, and ask what's missing. Don't pick a problem from the numbers.
@@ -134,6 +134,7 @@ The most common cases:
 - **It's harsh:** all the time, `less-harsh`. In one section, `less-harsh` with `--at`. Only at moments, `smoother`, which turns down what jumps out and leaves the rest alone. The spikes reading rarely shows which it is, so ask if you can't tell. If the limiter can be heard, `open` first.
 - **One bass note jumps out:** `evener-bass`. It finds the note that's louder than the others when it plays, and turns down only that. The answer names it: "around 82 Hz, about an E, loudest at 0:42". Say that to them and ask if it's the one, because it can pick the wrong one. It doesn't look under 48 Hz, because the kick drum is there too, so it misses the low E of a bass guitar. If there's a lot down there, the answer says so. Then ask if it's the lowest note, and use the setting it gives. If they know when it booms, add `--at 0:42-0:46`. If all of the bass is too much, `leaner`.
 - **It's too wide, or the middle feels empty:** `narrower`. If it fades on a single speaker, that has to be fixed in the mix. Turning the sides down doesn't bring back what cancels.
+- **There isn't enough air:** `airier` only reaches the very top, and the song may be dull from much lower down. `lastfader means "not enough air" --song mysong --json` checks that, and gives `airier` or `brighter`. Before the first version, put the mix after `--song`. If `airier` wasn't enough, use `brighter` next.
 - **It's boxy or honky:** `less-boxy` for a cardboard sound, `less-nasal` for a pinched voice or guitar. If they say both, go by the image they use, such as the cardboard box.
 
 ## Reading the numbers
