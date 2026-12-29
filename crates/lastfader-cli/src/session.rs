@@ -4,7 +4,9 @@ use lastfader::render::Report;
 use lastfader::{Error, Measurement, Recipe, Result};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use std::fs::{File, TryLockError};
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Candidate {
@@ -121,28 +123,96 @@ pub fn load_recipe(dir: &Path, c: &Candidate) -> Result<Recipe> {
     Recipe::from_toml(&text)
 }
 
+fn exists(out: &Path) -> Error {
+    Error::invalid("output_exists", format!("{} already exists", out.display()))
+        .hint("Choose a new folder with --out. Earlier results are never overwritten.")
+}
+
+/// Keeps other commands off a folder until it's dropped, or until this program ends in any way.
+/// `None` where the system can't do that for folders, or when another command has it for longer
+/// than `wait`. Then nothing is held.
+fn hold(dir: &Path, wait: Duration) -> Option<File> {
+    let folder = File::open(dir).ok()?;
+    let start = Instant::now();
+    let mut told = wait.is_zero();
+    loop {
+        match folder.try_lock() {
+            Ok(()) => return Some(folder),
+            Err(TryLockError::WouldBlock) if start.elapsed() < wait => {}
+            Err(_) => return None,
+        }
+        if !told {
+            eprintln!("Waiting for another command on {} to finish.", dir.display());
+            told = true;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// How long to wait for another command on the same song. One that takes longer is stuck or paused,
+/// and nobody should be kept out of their own song by it.
+const PATIENCE: Duration = Duration::from_secs(600);
+
+/// Waits for its turn with a song, so two changes at once both get saved. Also clears away files
+/// that a stopped command left half written.
+pub fn my_turn(song: &Path) -> Option<File> {
+    let held = hold(song, PATIENCE)?;
+    for file in std::fs::read_dir(song).into_iter().flatten().flatten() {
+        let name = file.file_name();
+        let name = name.to_string_lossy();
+        if name.starts_with("song.partial-") || name.starts_with("listen.partial-") {
+            let _ = std::fs::remove_file(file.path());
+        }
+    }
+    Some(held)
+}
+
+/// Removes what earlier commands left behind when they were stopped while making this folder.
+/// One that's still working holds its folder.
+fn clear_abandoned(out: &Path, name: &str) {
+    let beside = out.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let start = format!("{name}.partial-");
+    for left in std::fs::read_dir(beside).into_iter().flatten().flatten() {
+        let file = left.file_name();
+        let number = file.to_str().and_then(|f| f.strip_prefix(&start));
+        let ours = number.is_some_and(|n| n.parse::<u32>().is_ok());
+        if let Some(_held) = ours.then(|| hold(&left.path(), Duration::ZERO)).flatten() {
+            let _ = std::fs::remove_dir_all(left.path());
+        }
+    }
+}
+
 /// A folder that appears under its real name only once it's complete.
 pub struct Staging {
     tmp: PathBuf,
     out: PathBuf,
     done: bool,
+    _held: Option<File>,
 }
 
 impl Staging {
     pub fn new(out: &Path) -> Result<Self> {
         if out.exists() {
-            return Err(Error::invalid("output_exists", format!("{} already exists", out.display()))
-                .hint("Choose a new folder with --out. Earlier results are never overwritten."));
+            return Err(exists(out));
         }
         let name = out
             .file_name()
             .ok_or_else(|| Error::invalid("bad_output", "--out needs a folder name"))?
             .to_string_lossy()
             .into_owned();
+        clear_abandoned(out, &name);
         let tmp = out.with_file_name(format!("{name}.partial-{}", std::process::id()));
-        std::fs::create_dir_all(&tmp)
-            .map_err(|e| Error::runtime("write_failed", format!("cannot create {}: {e}", tmp.display())))?;
-        Ok(Self { tmp, out: out.to_path_buf(), done: false })
+        // Another command can clear it away before it's held. Then it's made again.
+        let held = loop {
+            std::fs::create_dir_all(&tmp).map_err(|e| {
+                Error::runtime("write_failed", format!("cannot create {}: {e}", tmp.display()))
+            })?;
+            let held = hold(&tmp, Duration::from_secs(5));
+            if tmp.is_dir() {
+                break held;
+            }
+        };
+        Ok(Self { _held: held, tmp, out: out.to_path_buf(), done: false })
     }
     pub fn path(&self) -> &Path {
         &self.tmp
@@ -153,8 +223,9 @@ impl Staging {
         Ok(d)
     }
     pub fn finish(mut self) -> Result<PathBuf> {
-        std::fs::rename(&self.tmp, &self.out).map_err(|e| {
-            Error::runtime("write_failed", format!("cannot create {}: {e}", self.out.display()))
+        std::fs::rename(&self.tmp, &self.out).map_err(|e| match self.out.exists() {
+            true => exists(&self.out),
+            false => Error::runtime("write_failed", format!("cannot create {}: {e}", self.out.display())),
         })?;
         self.done = true;
         Ok(self.out.clone())
@@ -166,5 +237,27 @@ impl Drop for Staging {
         if !self.done {
             let _ = std::fs::remove_dir_all(&self.tmp);
         }
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nobody_is_kept_out_for_ever() {
+        let t = tempfile::tempdir().unwrap();
+        let wait = Duration::from_millis(300);
+        let first = hold(t.path(), wait);
+        assert!(first.is_some());
+        // A stuck command keeps the others waiting, but not for longer than this.
+        let start = Instant::now();
+        assert!(hold(t.path(), wait).is_none());
+        assert!(start.elapsed() >= wait && start.elapsed() < Duration::from_secs(20));
+        // The next one gets it as soon as the first one ends.
+        drop(first);
+        assert!(hold(t.path(), Duration::ZERO).is_some());
+        // Where nothing can be held, there's no wait.
+        assert!(hold(&t.path().join("not there"), PATIENCE).is_none());
     }
 }

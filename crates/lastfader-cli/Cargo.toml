@@ -3,6 +3,7 @@ name = "lastfader-cli"
 description = "Command-line tool for Last Fader"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 

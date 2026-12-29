@@ -3,6 +3,7 @@ name = "lastfader"
 description = "Audio mastering library: recipes, metering, matched previews and the backend contract"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 

@@ -123,8 +123,17 @@ fn save(dir: &Path, song: &Song) -> Result<()> {
 /// Writes beside the target, then swaps it in, so a crash can't leave half a file.
 fn replace(path: &Path, bytes: &[u8]) -> Result<()> {
     let tmp = path.with_extension(format!("partial-{}", std::process::id()));
-    session::write(&tmp, bytes)?;
-    std::fs::rename(&tmp, path).map_err(|e| Error::runtime("write_failed", e.to_string()))
+    session::write(&tmp, bytes)
+        .and_then(|()| {
+            let failed = |e| Error::runtime("write_failed", format!("cannot write {}: {e}", path.display()));
+            std::fs::rename(&tmp, path).map_err(failed)
+        })
+        .inspect_err(|_| drop(std::fs::remove_file(&tmp)))
+}
+
+/// Saves the song along with a folder that was just made for it. If that fails, neither stays.
+fn save_with(dir: &Path, song: &Song, made: &str) -> Result<()> {
+    save(dir, song).inspect_err(|_| drop(std::fs::remove_dir_all(dir.join(made))))
 }
 
 fn which(why: &str, flag: &str, example: &str) -> Error {
@@ -228,6 +237,13 @@ impl Song {
         line.retain(|v| v.at.is_empty() && v.sound.iter().any(|w| sound::is_word(w, word)));
         line.reverse();
         line
+    }
+    /// A name for the next version. A folder can be there without being listed, if the command that
+    /// made it was stopped or `song.json` came from a backup. It may be wanted, so it's left alone.
+    fn next_version(&self, dir: &Path) -> String {
+        let numbers = self.versions.iter().filter_map(|v| v.name.strip_prefix('v')?.parse::<usize>().ok());
+        let next = numbers.max().unwrap_or(0) + 1;
+        (next..).map(|n| format!("v{n}")).find(|n| !dir.join(n).exists()).expect("some name is free")
     }
     /// The newest version, what it came from, and a sibling made from the same place.
     fn to_compare(&self) -> Vec<String> {
@@ -463,7 +479,7 @@ fn make_version(
     mut recipe: Recipe,
     say: Say,
 ) -> Result<Made> {
-    let name = format!("v{}", song.versions.len() + 1);
+    let name = song.next_version(dir);
     recipe.name = name.clone();
     let (recipe, adapted) = resolve(b, &mix.audio, &recipe)?;
     let (recipe, stopped) = fit_level(b, &mix.audio, &recipe)?;
@@ -759,6 +775,7 @@ fn version_recipe(dir: &Path, name: &str) -> Result<(Run, Recipe)> {
 }
 
 pub fn change(a: &ChangeArgs) -> Result<Outcome> {
+    let _held = session::my_turn(&a.song);
     let mut song = load(&a.song)?;
     let words: Vec<_> = (a.sound.iter())
         .map(|w| sound::parse_back(w).unwrap_or_else(|| sound::parse(w)))
@@ -863,8 +880,12 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     }
     let before = (!afresh).then_some(Before { name: from, recipe: old, heard: heard.this });
     let body = report(&song, &made, before.as_ref(), &heard.original, warnings);
-    save(&a.song, &song)?;
-    write_page(&a.song, &song, &*b, None)?;
+    save_with(&a.song, &song, &made.version.name)?;
+    write_page(&a.song, &song, &*b, None).map_err(|e| Error {
+        message: format!("{} is saved, but its listening page isn't: {}", made.version.name, e.message),
+        hint: Some("Don't make the change again. Fix this first, then run: lastfader listen mysong".into()),
+        ..e
+    })?;
     Ok(done(&a.song, body, &made))
 }
 
@@ -952,6 +973,7 @@ fn with_settings(dir: &Path, v: &Version) -> Version {
 
 /// Saves which version they chose, so nobody has to guess later.
 pub fn pick(a: &PickArgs) -> Result<Outcome> {
+    let _held = session::my_turn(&a.song);
     let mut song = load(&a.song)?;
     if a.version.eq_ignore_ascii_case("original") {
         let why = "the original is their mix, not a version";
@@ -1078,6 +1100,7 @@ fn master_notes(path: &Path, relation: &Relation) -> Result<Vec<String>> {
 }
 
 pub fn listen(a: &ListenArgs) -> Result<Outcome> {
+    let _held = session::my_turn(&a.song);
     let mut song = load(&a.song)?;
     let mut warnings: Vec<String> = Vec::new();
     for v in &a.versions {
@@ -1484,6 +1507,7 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     if a.side_minutes.is_some_and(|m| !(m > 0.0 && m <= 60.0)) {
         return Err(Error::invalid("bad_side_minutes", "--side-minutes must be between 0 and 60"));
     }
+    let _held = session::my_turn(&a.song);
     let mut song = load(&a.song)?;
     let keys = if a.destinations.is_empty() { &song.destinations } else { &a.destinations };
     let mut dests: Vec<Destination> = Vec::new();
@@ -1563,7 +1587,7 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     if a.version.is_some() && other.is_none() {
         song.pick(version.clone(), None);
     }
-    save(&a.song, &song)?;
+    save_with(&a.song, &song, &song.finished[song.finished.len() - 1].folder)?;
     body["run_dir"] = json!(dir);
     if let Some(p) = other {
         let note = format!("They chose {p}, and this is {version}. {p} stays the one they chose. If they changed their mind, save it with pick.");

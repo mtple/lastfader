@@ -986,3 +986,42 @@ fn a_version_that_comes_from_itself_is_refused() {
         }
     }
 }
+
+fn names(folder: &Path) -> Vec<String> {
+    let mut all: Vec<String> =
+        std::fs::read_dir(folder).unwrap().map(|f| f.unwrap().file_name().into_string().unwrap()).collect();
+    all.sort();
+    all
+}
+
+#[cfg(unix)]
+#[test]
+fn two_changes_at_once_are_both_kept_and_stopped_ones_leave_nothing() {
+    let t = tempfile::tempdir().unwrap();
+    save_mix(&t.path().join("mix.wav"), 48_000);
+    // Two starts that were stopped, one of them early.
+    std::fs::create_dir_all(t.path().join("song.partial-1/v1")).unwrap();
+    std::fs::create_dir(t.path().join("song.partial-2")).unwrap();
+    ok(t.path(), &["start", "mix.wav", "--out", "song"]);
+    assert_eq!(names(t.path()), ["mix.wav", "song"]);
+
+    std::thread::scope(|s| {
+        for word in ["warmer=1", "brighter=1"] {
+            let dir = t.path();
+            s.spawn(move || ok(dir, &["change", "song", "--from", "v1", "--sound", word, "--said", word]));
+        }
+    });
+    let v = ok(t.path(), &["status", "song"]);
+    assert_eq!((v["versions"].as_array().unwrap().len(), v["newest"].as_str()), (3, Some("v3")), "{v}");
+
+    // One change was stopped halfway, and one just before it was written down.
+    let song = t.path().join("song");
+    std::fs::create_dir_all(song.join("v4/audio")).unwrap();
+    std::fs::create_dir_all(song.join("v5.partial-1/audio")).unwrap();
+    std::fs::write(song.join("listen.partial-1"), "half").unwrap();
+    assert_eq!(
+        ok(t.path(), &["change", "song", "--from", "v3", "--sound", "airier=1"])["version"]["name"],
+        "v5"
+    );
+    assert_eq!(names(&song), ["listen.html", "song.json", "v1", "v2", "v3", "v4", "v5"]);
+}
