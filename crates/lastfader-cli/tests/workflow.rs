@@ -988,6 +988,16 @@ fn a_reply_is_read_against_the_song() {
     ok(t.path(), &["pick", "song", "v1"]);
     let v = ok(t.path(), &["means", "still the same", "--song", "song"]);
     assert_eq!((v["follow"].as_str(), v["moves"][0].as_str()), (Some("same"), Some("clearer")), "{v}");
+    // A reply it knows is always answered, even when no wording is close.
+    for said in ["did I go too far?", "you didn't go too far", "don't undo it", "the original is worse"] {
+        for args in [&["means", said][..], &["means", said, "--song", "song"]] {
+            let v = ok(t.path(), args);
+            assert_eq!((v["follow"].as_str(), v["sure"].as_bool()), (Some("unsure"), Some(false)), "{v}");
+            assert!(!v["because"].as_str().unwrap().is_empty(), "{v}");
+        }
+    }
+    let (_, v) = run(t.path(), &["means", &"muddy ".repeat(500)]);
+    assert_eq!(v["error"]["code"], "too_long", "{v}");
     // Half an answer isn't a sure one.
     let v = ok(t.path(), &["means", "it's muddy and the vibe is weird"]);
     assert_eq!((v["sure"].as_bool(), v["not_read"].as_array().unwrap().len()), (Some(false), 1), "{v}");

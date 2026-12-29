@@ -42,6 +42,9 @@ pub struct Next {
     pub parts: Vec<String>,
     /// What this rests on, in a sentence.
     pub because: String,
+    /// It's a reply or a question that this knows, even when there's nothing to change.
+    #[serde(skip)]
+    pub known: bool,
     /// They named a sound, or used a wording we know, so it isn't only about the last change.
     #[serde(skip)]
     pub named: bool,
@@ -555,7 +558,10 @@ fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)>
             "volta atras",
             "desfaz",
         ],
-    ) {
+    )
+    // "When I go back to the studio"
+    .filter(|_| place.is_some() || !any(c, "studio home work bed sleep office car house"))
+    {
         return Some((Back(if runs(c, &["start over"]) { Place::Original } else { Place::Before }), at));
     }
     if let Some(at) = first(c, "worse peor pire pior") {
@@ -576,6 +582,12 @@ fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)>
         "go further",
         "too subtle",
         "not enough",
+        "isnt enough",
+        "wasnt enough",
+        "isnt far enough",
+        "wasnt far enough",
+        "doesnt go far enough",
+        "didnt go far enough",
         "too timid",
         "too little",
         "not quite enough",
@@ -653,9 +665,31 @@ fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)>
         "le contraire",
         "o contrario",
     ];
-    let eased = any(c, "dial ease pull scale tone back bring roll take")
-        && any(c, "back down off")
-        && any(c, "it that this back");
+    // "Pull it back", but not "just got back" or "send it back to me".
+    let away = |j: usize| {
+        c.get(j + 1).is_some_and(|t| t == "to") && !any(&c[c.len().min(j + 2)..], "where how what")
+    };
+    let eased = any(c, "it that this back")
+        && (0..c.len()).any(|j| {
+            has("back down off", &c[j])
+                && any(&c[j.saturating_sub(4)..j], "dial ease pull scale tone bring roll take")
+                && !away(j)
+        })
+        || runs(
+            c,
+            &[
+                "back it off",
+                "back that off",
+                "back this off",
+                "back it down",
+                "back off",
+                "step back",
+                "back a bit",
+                "back a touch",
+                "back a little",
+                "back a notch",
+            ],
+        );
     let over = first(c, "overdid overshot overdone overdoing overcooked overdo exagerado pasaste");
     // "Not that much better" is hardly a change.
     let compares = runs(c, &["much better", "much different", "much closer", "much of a"]);
@@ -671,7 +705,7 @@ fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)>
     if !named {
         let much = spot(c, &["too much"]).or(first(c, "trop demasiado demais"));
         let less = first(c, "less menos moins").filter(|_| !more_said);
-        let eased = first(c, "dial ease pull scale tone back bring roll take").filter(|_| eased);
+        let eased = first(c, "dial ease pull scale tone bring roll take back").filter(|_| eased);
         if let Some(at) = much.or(less).or(eased).or(first(c, "halfway ease")) {
             return Some((TooFar, at));
         }
@@ -854,7 +888,7 @@ fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)>
     ];
     // "I'd love it to be softer" is a wish.
     let wish = runs(c, &["id love", "would love", "love to", "love it to"]);
-    if let Some(at) = spot(c, &that).filter(|_| !named) {
+    if let Some(at) = spot(c, &that).filter(|_| !named && !runs(c, &["send it back"])) {
         return Some((Happy, at));
     }
     if let Some(at) = first(c, glad).filter(|_| !named && !wish && !any(c, "not but dont")) {
@@ -1027,7 +1061,8 @@ pub fn next(said: &str, tried: &[Tried]) -> Next {
     let told = |c: &Cue| cues.iter().any(|x| x.as_ref() == Some(c));
     let there = |n: &usize| fader("", &all[*n].words).unwrap_or_else(|| all[*n].words.join(" "));
     let in_the_mix = hears.one_part.iter().map(there).collect();
-    let mut out = Next { in_the_mix, keep: hears.keep.clone(), not_read, ..Next::default() };
+    let known = all.iter().any(|t| t.asked) || cues.iter().any(Option::is_some);
+    let mut out = Next { in_the_mix, keep: hears.keep.clone(), not_read, known, ..Next::default() };
 
     // "I liked the bass in the last one" is about the bass that's gone since.
     let mut missed = false;
@@ -1048,7 +1083,18 @@ pub fn next(said: &str, tried: &[Tried]) -> Next {
         let to = could_be.first().filter(|_| could_be.len() == 1).cloned();
         // "The last one had more punch" is why, not one more wish.
         let why = |a: &Ask| a.thought == n && any(&all[n].words, "had was has were tenia avait tinha better");
-        asks.retain(|a| !why(a));
+        let undone: Vec<&Tried> =
+            behind(tried).into_iter().take_while(|t| Some(&t.name) != to.as_ref()).collect();
+        asks.retain(|a| !why(a) && !leaves(a, &all, &undone));
+        // "Too far, go back" is why too. "Go back and ease it a little" is about that one.
+        let gone = |t: &Thought| {
+            !t.but
+                && any(
+                    &t.words,
+                    "too much far over overdid overshot overdone overcooked trop demasiado demais",
+                )
+        };
+        let eases = (all.iter().zip(&cues)).any(|(t, c)| *c == Some(TooFar) && !gone(t));
         if to.as_ref() == Some(&last.name) && asks.is_empty() && !told(&TooFar) && !told(&More) {
             (out.follow, out.because) =
                 ("happy", format!("They like {} best, the one they have. Save that with pick.", last.name));
@@ -1076,10 +1122,10 @@ pub fn next(said: &str, tried: &[Tried]) -> Next {
         let theirs = tried.iter().find(|t| Some(&t.name) == to.as_ref());
         out.from = to;
         add(&mut out, &asks, None);
-        if asks.is_empty() && (told(&TooFar) || told(&More)) {
+        if asks.is_empty() && (eases || told(&More)) {
             let size = size_said(&all.iter().map(|t| t.words.as_slice()).collect::<Vec<_>>());
             match theirs {
-                Some(t) if told(&TooFar) => undo(&mut out, theirs, &t.sound, size),
+                Some(t) if eases => undo(&mut out, theirs, &t.sound, size),
                 Some(t) => out.moves.extend(t.sound.iter().map(|s| again(s, size))),
                 None => {}
             }
@@ -1095,6 +1141,7 @@ pub fn next(said: &str, tried: &[Tried]) -> Next {
     if let (Some(true), Some(last)) = (worse, last) {
         (out.follow, out.from) = ("back", Some(last.from.clone()));
         out.because = format!("They say {} is worse, so go back to what it was made from.", last.name);
+        asks.retain(|a| !leaves(a, &all, &[last]));
         add(&mut out, &asks, None);
         return out;
     }
@@ -1458,6 +1505,20 @@ fn add(out: &mut Next, asks: &[Ask], size: Option<&str>) {
             None => out.in_the_mix.push(a.name.into()),
         }
     }
+}
+
+/// Whether a complaint says why they're going back, so it goes away with the version that had it. "Go back, but
+/// warmer" and "go back and make it warmer" ask for more than that. If it's dull after `brighter`, it was dull
+/// before that too.
+fn leaves(a: &Ask, all: &[Thought], undone: &[&Tried]) -> bool {
+    let t = &all[a.thought];
+    let wants = any(
+        &t.words,
+        "make want wants need needs with add give turn tame reduce cut lower raise boost lift fix bring take please can could more less still plus mais mas menos moins",
+    );
+    let says = any(&t.words, "its thats this it is was got gets made sounds too now");
+    let before = word_for(a).is_some_and(|w| undone.iter().flat_map(|t| &t.sound).any(|s| s == w));
+    !t.but && !wants && !before && (!a.compares || says)
 }
 
 /// What to turn up or down in the mix, for a part that's too loud or too quiet.

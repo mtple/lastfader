@@ -445,6 +445,8 @@ pub(crate) struct Thought {
     pub asked: bool,
     /// It was said with "right?" or "no?" after it.
     pub unsure: bool,
+    /// It comes after a "but", so it isn't the reason for what's before it.
+    pub but: bool,
 }
 
 fn sound(token: &str) -> bool {
@@ -570,8 +572,26 @@ pub(crate) fn thoughts(said: &str) -> Vec<Thought> {
                 all.push(Thought { hold: noun(&piece[1..]), ..Thought::default() });
                 continue;
             }
-            let asked = asks_something(piece, mark && w[1] == tokens.len());
-            all.extend(at_and(piece).into_iter().map(|t| Thought { asked, ..held(t) }));
+            let mark = mark && w[1] == tokens.len();
+            let but = tokens.get(w[0]).is_some_and(|t| {
+                (w[0] > 0 && !any(std::slice::from_ref(t), "because then"))
+                    || any(std::slice::from_ref(t), "but though although however except pero porem")
+            });
+            // "A bit dull though"
+            let but = but || w[1] + 1 == tokens.len() && any(&tokens[w[1]..], "though tho");
+            // "Ça manque pas un peu de basses ?" says it does, like "isn't it too bright?"
+            let says_so = mark
+                && any(piece, "manque falta trop demasiado demais peu poco pouco muy muito")
+                && piece.iter().any(|t| sound(t));
+            if let Some(no) =
+                piece.iter().position(|t| any(std::slice::from_ref(t), "pas no nao")).filter(|_| says_so)
+            {
+                let rest = [&piece[..no], &piece[no + 1..]].concat();
+                all.extend(at_and(&rest).into_iter().map(|t| Thought { but, ..held(t) }));
+                continue;
+            }
+            let asked = asks_something(piece, mark);
+            all.extend(at_and(piece).into_iter().map(|t| Thought { asked, but, ..held(t) }));
         }
     }
     all.retain(|t| !t.words.is_empty() || !t.hold.is_empty());
@@ -743,6 +763,34 @@ fn turned(mut t: Vec<String>) -> Vec<String> {
         let soon = |from: usize| rest.iter().skip(from).take(2).any(|t| sound(t));
         let starts =
             |said: &str| said.split(' ').zip(rest).filter(|(a, b)| a == b).count() == said.split(' ').count();
+        // "It won't stop booming" and "it keeps rumbling"
+        if any(&rest[..1], "wont doesnt never cant wouldnt didnt dont")
+            && any(&t[i + 1..t.len().min(i + 2)], "stop stops stopped")
+            && soon(2)
+        {
+            out.push("keeps".into());
+            i += 2;
+            continue;
+        }
+        if t[i] == "rumbling" && out.last().is_some_and(|t| t == "keeps") {
+            out.push("booming".into());
+            i += 1;
+            continue;
+        }
+        // "It's no brighter"
+        let flat =
+            t[i] == "no" && i > 0 && any(&t[i - 1..i], "its is thats sounds was feels") && !any(rest, "than");
+        if flat && t.get(i + 1).is_some_and(|t| t.ends_with("er") && kind(t).is_some_and(|k| k.1 != t)) {
+            out.push("not".into());
+            i += 1;
+            continue;
+        }
+        if starts("no longer") && out.last().is_some_and(|t| t == "is") {
+            out.pop();
+            out.push("isnt".into());
+            i += 2;
+            continue;
+        }
         let took = match () {
             _ if starts("cant say") || starts("couldnt say") || starts("couldnt call") => 1,
             _ if starts("not that its") || starts("not that it") => 3,
@@ -1156,6 +1204,14 @@ pub fn heard(said: &str) -> Heard {
             let rather = sort == Quality
                 && its
                 && (right || next.is_some() && any(&then[..1], "its it thats") && !any(then, NOT));
+            // "The bass isn't loud, it's boomy" is only about boomy.
+            let fault = |t: &String| kind(t).is_some_and(|k| SOUNDS[k.0].1 == Fault);
+            let rather = rather
+                || sort == Part
+                    && any(&clause[i..], "isnt arent not")
+                    && any(&then[..then.len().min(1)], "its it theyre")
+                    && then.iter().any(fault)
+                    && !any(then, NOT);
             if compares && next.is_some() && bare || rather {
                 out.read.push(n);
                 continue;
@@ -1243,7 +1299,7 @@ pub fn heard(said: &str) -> Heard {
                     out.fine.push(found(under));
                     out.read.push(n);
                     // "The bass isn't too loud" doesn't say they love it.
-                    if sort != Fault && !any(clause, NOT) {
+                    if sort != Fault && !any(clause, NOT) && !any(clause, "stop") {
                         out.keep.push(own_words(said, std::slice::from_ref(token)));
                     }
                 }
@@ -1548,6 +1604,7 @@ fn nice(clause: &[String], i: usize, name: &str, compares: bool) -> bool {
         && !hedged
         && sizes(clause).is_empty()
         && !any(&clause[..i], CALM)
+        && !any(&clause[..i], NOT)
 }
 
 /// "The words are hard to make out"
@@ -1662,10 +1719,12 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
     let calm = any(before, CALM);
     // "Don't make it brighter", but not "it doesn't make it brighter".
     let order = before.iter().enumerate().any(|(j, t)| {
+        let stops = t == "stop" && any(&before[j..], "making adding boosting pushing raising turning giving");
         let says = any(std::slice::from_ref(t), "dont not never no nobody shouldnt nao ne wouldnt");
         let has = any(std::slice::from_ref(t), "doesnt didnt") && run(&before[j..], "have to")
             || any(std::slice::from_ref(t), "doesnt didnt") && any(&before[j..], "need want");
-        any(std::slice::from_ref(t), "shouldnt neednt avoid avoiding")
+        stops
+            || any(std::slice::from_ref(t), "shouldnt neednt avoid avoiding")
             || says && any(&before[j..], ORDER) && !run(&before[j..], "have")
             || has
             || says && run(&before[j..], "have to")
@@ -1720,6 +1779,12 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
         "not a fan",
         "not keen",
         "not mad about",
+        "never liked",
+        "never loved",
+        "never enjoyed",
+        "dont enjoy",
+        "didnt enjoy",
+        "dont care for",
         "not crazy about",
         "not into",
     ];
@@ -1758,6 +1823,13 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
         .any(|j| any(&clause[j..=j], NOT) && any(&clause[j..clause.len().min(j + 5)], fixed));
     if sort == Fault && still {
         return Way::Over;
+    }
+    // "The mud isn't there any more"
+    let away = (i + 1..clause.len()).find(|j| any(&clause[*j..=*j], NOT));
+    let away =
+        away.is_some_and(|j| any(&clause[j..clause.len().min(j + 4)], "there present audible problem issue"));
+    if sort == Fault && away && !any(clause, "only main biggest") {
+        return Way::Fine;
     }
     // "What I don't like is the bass" doesn't say which way.
     if minds.iter().any(|m| run(before, m)) && sort == Part && !any(before, "much") {
@@ -1817,7 +1889,7 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
         return Way::Over;
     }
     // "No warmer than this"
-    if compares && before.last().is_some_and(|t| t == "no") && any(clause, "than") {
+    if compares && before.last().is_some_and(|t| t == "no") && (i == 1 || any(clause, "than")) {
         return Way::Fine;
     }
     // "Bass up", "highs down"
@@ -1829,10 +1901,11 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
         }
     }
     // "Don't let the bass get too big"
-    if order && too && not && !enough && any(before, "let make get want") {
+    let so_much = run(before, "so much");
+    if order && too && !so_much && not && !enough && any(before, "let make get want") {
         return Way::Fine;
     }
-    if order && !enough && !too {
+    if order && !enough && (!too || so_much) {
         let more = compares || any(before, "more any extra less add boost raise push cut reduce lower take turn bring mas mais plus menos moins");
         let much = any(before, "so this that") || any(before, "much");
         return match sort {
@@ -1992,6 +2065,10 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
     }
     match sort {
         Fault if not && before.last().is_some_and(|t| t == "less") => Way::Over,
+        // "Not as harsh, please"
+        Fault if not_at == Some(0) && any(clause, "please") && any(&before[i - 1..], "so as that") => {
+            Way::Over
+        }
         // "Make it not so harsh"
         Fault if not_at.is_some_and(|at| any(&before[..at], "make making") && !run(before, "make sure")) => {
             Way::Over

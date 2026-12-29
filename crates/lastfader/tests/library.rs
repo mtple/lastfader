@@ -1337,6 +1337,96 @@ fn a_not_or_a_question_in_a_reply_changes_nothing() {
 }
 
 #[test]
+fn back_is_only_a_step_back_when_it_says_so() {
+    let one = tried(&[("brighter", "it's dull")]);
+    for (said, moves) in [
+        ("just back from lunch, love it", ""),
+        ("I'll get back to you on Friday", ""),
+        ("can you send it back to me", ""),
+        ("we drove to the coast and back", ""),
+        ("I'll take it back to the band", ""),
+        ("pull it back", "brighter=back"),
+        ("back it off a bit", "brighter=back-little"),
+        ("bring that back down", "brighter=back"),
+    ] {
+        assert_eq!(lastfader::reply::next(said, &one).moves.join(" "), moves, "{said}");
+    }
+    // What went wrong with the last version goes away with it. What they want besides doesn't.
+    let two = tried(&[("warmer", "it's cold"), ("heavier,brighter", "no bass, and it's dull")]);
+    for (said, moves) in [
+        ("too far, go back", ""),
+        ("go back, it's too bright", ""),
+        ("it's boomy now, go back", ""),
+        ("go back to v1 because this is harsh", ""),
+        ("v2 is worse, it's too bright", ""),
+        ("go back to v1 but warmer", "warmer"),
+        ("go back to v1 and make it wider", "wider"),
+        ("go back to v1 and tame the harshness", "less-harsh"),
+        ("go back to v1, less harsh", "less-harsh"),
+        // It was dull before `brighter` too.
+        ("v1 is better, it's just too dark", "brighter"),
+        ("v1 is better, a bit harsh though", "less-harsh=little"),
+        ("go back to v1 but it's still dull", "brighter"),
+        ("la version uno, pero más cálida", "warmer"),
+    ] {
+        let n = lastfader::reply::next(said, &two);
+        assert_eq!((n.follow, n.from.as_deref()), ("back", Some("v1")), "{said}: {n:?}");
+        assert_eq!(n.moves.join(" "), moves, "{said}: {n:?}");
+    }
+}
+
+#[test]
+fn wishes_for_less_are_complaints() {
+    for (said, moves) in [
+        ("I don't want so much treble", "darker"),
+        ("we don't need so much bass", "leaner"),
+        ("we don't need more bass", ""),
+        ("it won't stop booming", "leaner"),
+        ("the low end keeps rumbling", "leaner"),
+        ("I never liked how harsh it was", "less-harsh"),
+        ("I don't enjoy the mud", "clearer"),
+        ("not as warm please", "clearer"),
+        ("not as harsh please", "less-harsh"),
+        ("ça manque pas un peu de basses ?", "heavier=little"),
+        ("ça manque pas de basses", ""),
+        ("stop making it louder", ""),
+        ("the bass isn't loud, it's boomy", "leaner"),
+        ("the harshness is no longer there", ""),
+        ("the punch is no longer there", "punchier"),
+        // "Longe" is Portuguese for far away, and "longer" isn't.
+        ("it needs to be longer", ""),
+        ("a voz está longe", "forward"),
+    ] {
+        let n = lastfader::reply::next(said, &[]);
+        assert_eq!(n.moves.join(" "), moves, "{said}: {n:?}");
+    }
+    let one = tried(&[("brighter", "it's dull")]);
+    for (said, follow, moves) in [
+        ("stop making it brighter", "happy", ""),
+        ("no brighter", "happy", ""),
+        ("no, brighter", "better", "brighter"),
+        ("it's no brighter", "same", "brighter"),
+        // Asking for less of our own word isn't good news about it.
+        ("make it less bright", "toofar", "brighter=back"),
+        ("could it be less dull?", "same", "brighter"),
+        ("it's less dull", "happy", ""),
+        ("that isn't enough", "better", "brighter"),
+    ] {
+        let n = lastfader::reply::next(said, &one);
+        assert_eq!((n.follow, n.moves.join(" ").as_str()), (follow, moves), "{said}: {n:?}");
+    }
+}
+
+#[test]
+fn a_known_wording_has_to_agree_about_the_not() {
+    for (said, moves) in
+        [("the chorus doesn't lift", "open"), ("the chorus lifts", ""), ("the chorus really does lift", "")]
+    {
+        assert_eq!(lastfader::reply::next(said, &[]).moves.join(" "), moves, "{said}");
+    }
+}
+
+#[test]
 fn a_not_turns_a_complaint_round() {
     for (said, moves) in [
         ("it's nowhere near wide enough", "wider=lot"),

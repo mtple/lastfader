@@ -449,7 +449,12 @@ fn means(said: &str, song: Option<&std::path::Path>) -> Result<Outcome> {
     let next = reply::next(said, &tried);
     let found = match phrases::means(said) {
         Ok(found) => reply::line_up(found, &next),
-        Err(_) if next.follow != "unsure" || !next.understood.is_empty() => vec![],
+        Err(e)
+            if e.code != "too_long"
+                && (next.known || next.follow != "unsure" || !next.understood.is_empty()) =>
+        {
+            vec![]
+        }
         Err(e) => return Err(e),
     };
     // Whatever it couldn't read might be the part that matters.

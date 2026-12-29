@@ -32,6 +32,7 @@ When they say what they hear:
 
    - `follow`: how they took the last change. It's `better`, `same` (no difference, or not enough of one), `toofar`, `back`, `happy`, `new` for a new complaint, or `unsure`. A question such as "is it better?" is `unsure`, so answer it before you change anything.
    - `moves`: one for each complaint, ready for `--sound`. If `from` or `at` is set, add that to `change` too.
+   - `back` with no moves: use `pick` on the version in `from`. If that's `original`, they like their mix best, and `pick` can't save it, so make a gentler one from there.
    - `or`: another move that fits their words as well as the first. Pick one, or make both.
    - `because`: why it answered that, in a sentence.
    - `not_read`: the parts it didn't understand. Check these first, because they may matter most.
@@ -40,6 +41,8 @@ When they say what they hear:
    - `parts` and `in_the_mix`: a complaint about one instrument, and what to do in the mix instead.
    - `song`: whether the readings back each complaint up. A meaning with `instead` is one they didn't say, but people often mean it.
    - `matches`: other likely meanings.
+   - The error `nothing_close`: it knows nothing like that, so go by your own reading.
+   - The error `too_long`: over 400 words. Look up the sentence or two that say what they hear.
 
    After a change, `findings` compares versions in plain words, `readings` has the level, hits and tone of every section, and `limiter` says whether the limiter can be heard and where. That last one is an estimate. `streaming_playback` says what Spotify and others will do to the level.
 2. **Interpret vague requests. Don't ask first.** Make your best guess, then say what you took it to mean, so they can correct you.
