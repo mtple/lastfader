@@ -1,10 +1,12 @@
 //! What musicians usually mean by what they say, and what to try first. See `phrases.toml`.
 use crate::describe::Description;
 use crate::error::{Error, Result};
-use crate::heard::{heard, opposed, reads, Problem, Reads};
+use crate::heard::{heard, opposed, reads, Problem, Reads, MOST_WORDS};
 use crate::sound::WORDS;
-use crate::words::{respell, same, words};
+use crate::words::{respell, same, stem, words};
 use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
+use std::sync::OnceLock;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -159,17 +161,89 @@ fn way(tokens: &[String]) -> i32 {
 }
 
 pub fn all() -> Vec<Phrase> {
+    book().phrases.clone()
+}
+
+/// One wording from the table, split up once and not again for every question.
+struct Wording {
+    phrase: usize,
+    says: String,
+    tokens: Vec<String>,
+    weight: f64,
+    /// What it complains about. Only worked out for wordings that share something with the question.
+    problems: OnceLock<Vec<Problem>>,
+}
+impl Wording {
+    fn problems(&self) -> &[Problem] {
+        self.problems.get_or_init(|| heard(&self.says).problems)
+    }
+}
+#[derive(Default)]
+struct Book {
+    phrases: Vec<Phrase>,
+    wordings: Vec<Wording>,
+    /// How many wordings have each word, by its stem.
+    uses: HashMap<String, usize>,
+    /// Every word in them, once.
+    words: Vec<String>,
+}
+impl Book {
+    /// A word in few wordings says more about the meaning than one that's everywhere.
+    fn weigh(&self, w: &str) -> f64 {
+        if listed(FILLER, w) {
+            return 0.1;
+        }
+        if listed(MORE, w) || listed(LESS, w) {
+            return 0.5;
+        }
+        let uses = self.uses.get(stem(w)).copied().unwrap_or(1);
+        1.0 + (self.wordings.len() as f64 / uses as f64).ln() / 4.0
+    }
+}
+
+fn book() -> &'static Book {
     #[derive(Deserialize)]
     struct Data {
         phrase: Vec<Phrase>,
     }
-    let d: Data = toml::from_str(include_str!("../phrases.toml")).expect("the built-in phrases are valid");
-    d.phrase
+    static BOOK: OnceLock<Book> = OnceLock::new();
+    BOOK.get_or_init(|| {
+        let d: Data =
+            toml::from_str(include_str!("../phrases.toml")).expect("the built-in phrases are valid");
+        let wording = |(phrase, says): (usize, &String)| Wording {
+            phrase,
+            says: says.clone(),
+            tokens: tokens(says),
+            weight: 0.0,
+            problems: OnceLock::new(),
+        };
+        let says = d.phrase.iter().enumerate().flat_map(|(i, p)| p.says.iter().map(move |s| (i, s)));
+        let mut b = Book { wordings: says.map(wording).collect(), ..Book::default() };
+        for w in &b.wordings {
+            let stems: HashSet<&str> = w.tokens.iter().map(|t| stem(t)).collect();
+            stems.into_iter().for_each(|t| *b.uses.entry(t.into()).or_default() += 1);
+        }
+        let mut words: Vec<String> = b.wordings.iter().flat_map(|w| w.tokens.clone()).collect();
+        words.sort();
+        words.dedup();
+        let weights: Vec<f64> =
+            b.wordings.iter().map(|w| w.tokens.iter().map(|t| b.weigh(t)).sum()).collect();
+        b.wordings.iter_mut().zip(weights).for_each(|(w, weight)| w.weight = weight);
+        Book { phrases: d.phrase, words, ..b }
+    })
 }
 
 /// The phrases closest to what someone said, best first, three at most.
 pub fn means(said: &str) -> Result<Vec<Match>> {
-    let all = all();
+    let typed = words(said);
+    if typed.len() > MOST_WORDS {
+        return Err(Error::invalid(
+            "too_long",
+            format!("that's {} words, and {MOST_WORDS} is the most", typed.len()),
+        )
+        .hint("Go by your own reading, or look up the sentence or two that say what they hear."));
+    }
+    let book = book();
     let hears = heard(said);
     if hears.content {
         return Err(Error::no_result(
@@ -178,47 +252,37 @@ pub fn means(said: &str) -> Result<Vec<Match>> {
         )
         .hint("Leave that part alone. If they want something else changed, go by that."));
     }
-    let known: Vec<(usize, &String, Vec<String>)> =
-        (all.iter().enumerate()).flat_map(|(i, p)| p.says.iter().map(move |s| (i, s, tokens(s)))).collect();
-    let every = || known.iter().flat_map(|k| &k.2).map(String::as_str);
-    let asked: Vec<String> = tokens(said).iter().map(|w| respell(w, every())).collect();
-    // A word in few wordings says more about the meaning than one that's everywhere.
-    let weigh = |w: &str| {
-        if listed(FILLER, w) {
-            return 0.1;
-        }
-        if listed(MORE, w) || listed(LESS, w) {
-            return 0.5;
-        }
-        let uses = known.iter().filter(|k| k.2.iter().any(|x| same(x, w))).count().max(1);
-        1.0 + (known.len() as f64 / uses as f64).ln() / 4.0
-    };
-    let total = |list: &[String]| list.iter().map(|w| weigh(w)).sum::<f64>();
-    let asked_total = total(&asked);
-    let mut found: Vec<Option<Match>> = vec![None; all.len()];
-    for (i, says, theirs) in &known {
-        let both: Vec<String> = theirs
-            .iter()
-            .filter(|t| asked.iter().any(|a| same(a, t) && telling(a) == telling(t)))
-            .cloned()
-            .collect();
-        // A corrected typo is a guess, and "blur" isn't "blue", so on its own it isn't enough.
-        let typed = words(said);
-        let sure = |t: &String| typed.iter().any(|w| same(w, t)) || tokens(said).contains(t);
-        let shared = both.iter().map(|t| weigh(t) * if sure(t) { 1.0 } else { 0.7 }).sum::<f64>();
+    let every = || book.words.iter().map(String::as_str);
+    let known = |w: &str| book.uses.contains_key(stem(w));
+    let meant = tokens(said);
+    let asked: Vec<String> =
+        meant.iter().map(|w| if known(w) { w.clone() } else { respell(w, every()) }).collect();
+    let asked_total: f64 = asked.iter().map(|w| book.weigh(w)).sum();
+    let theirs_too: HashSet<(&str, bool)> = asked.iter().map(|a| (stem(a), telling(a))).collect();
+    let as_typed: HashSet<&str> = typed.iter().chain(&meant).map(|w| stem(w)).collect();
+    let tells = asked.iter().any(|w| telling(w));
+    let asks = way(&asked);
+    let mut found: Vec<Option<(Match, &Wording)>> = vec![None; book.phrases.len()];
+    for wording in &book.wordings {
+        let theirs = &wording.tokens;
+        let both: Vec<&String> =
+            theirs.iter().filter(|t| theirs_too.contains(&(stem(t), telling(t)))).collect();
         // "Too much" by itself is about the last change. With more to go on, it isn't.
-        if asked.iter().any(|w| telling(w)) != both.iter().any(|w| telling(w)) {
+        if both.is_empty() || tells != both.iter().any(|w| telling(w)) {
             continue;
         }
+        // A corrected typo is a guess, and "blur" isn't "blue", so on its own it isn't enough.
+        let sure = |t: &str| as_typed.contains(stem(t));
+        let shared = both.iter().map(|t| book.weigh(t) * if sure(t) { 1.0 } else { 0.7 }).sum::<f64>();
         // Theirs counts for more, because a long complaint can hold a short one.
-        let mut closeness = 0.6 * shared / total(theirs) + 0.4 * (shared / asked_total).min(1.0);
-        let points = heard(says).problems;
+        let mut closeness = 0.6 * shared / wording.weight + 0.4 * (shared / asked_total).min(1.0);
+        let points = wording.problems();
         let agrees = points.iter().any(|p| hears.problems.contains(p));
         // Never offer a move that points the other way, however many words it shares.
         if !agrees && points.iter().any(|p| hears.problems.iter().any(|h| opposed(p, h))) {
             continue;
         }
-        closeness *= match (way(&asked), way(theirs)) {
+        closeness *= match (asks, way(theirs)) {
             _ if agrees => 1.0,
             (a, b) if a * b < 0 => 0.6,
             (a, b) if a != b => 0.95,
@@ -239,37 +303,39 @@ pub fn means(said: &str) -> Result<Vec<Match>> {
             true => CLOSE_ENOUGH_ALONE,
             false => CLOSE,
         };
-        if closeness >= enough && found[*i].as_ref().is_none_or(|m| closeness > m.closeness) {
-            found[*i] = Some(Match { closeness, like: says.to_string(), phrase: all[*i].clone() });
+        let i = wording.phrase;
+        if closeness >= enough && found[i].as_ref().is_none_or(|m| closeness > m.0.closeness) {
+            let phrase = book.phrases[i].clone();
+            found[i] = Some((Match { closeness, like: wording.says.clone(), phrase }, wording));
         }
     }
-    let mut found: Vec<Match> = found.into_iter().flatten().collect();
+    let mut found: Vec<(Match, &Wording)> = found.into_iter().flatten().collect();
     if let Some(lead) = hears.problems.first().and_then(|p| LEADS.iter().find(|l| l.0 == *p)) {
         // The same problem and nothing more.
-        let agrees = |m: &Match| {
-            let p = heard(&m.like).problems;
+        let agrees = |m: &(Match, &Wording)| {
+            let p = m.1.problems();
             p.contains(&lead.0) && p.iter().all(|x| hears.problems.contains(x))
         };
         if !found.iter().any(agrees) {
-            let phrase =
-                all.iter().find(|p| p.says.iter().any(|s| s == lead.1)).expect("every lead is a wording");
-            found.push(Match { closeness: CLOSE, like: lead.1.into(), phrase: phrase.clone() });
+            let own = book.wordings.iter().find(|w| w.says == lead.1).expect("every lead is a wording");
+            let phrase = book.phrases[own.phrase].clone();
+            found.push((Match { closeness: CLOSE, like: lead.1.into(), phrase }, own));
             // The direction is surer than a few shared words.
             found
                 .iter_mut()
-                .filter(|m| m.like != lead.1)
-                .for_each(|m| m.closeness = m.closeness.min(CLOSE - 0.01));
+                .filter(|m| m.0.like != lead.1)
+                .for_each(|m| m.0.closeness = m.0.closeness.min(CLOSE - 0.01));
         }
     }
     // Pointing the right way matters more than sharing more words.
-    let points = |m: &Match| {
-        let p = heard(&m.like).problems;
+    let points = |m: &(Match, &Wording)| {
+        let p = m.1.problems();
         hears.problems.first().is_some_and(|f| p.contains(f)) && p.iter().all(|x| hears.problems.contains(x))
     };
     found.sort_by(|a, b| {
-        (points(b), b.closeness).partial_cmp(&(points(a), a.closeness)).expect("closeness is a number")
+        (points(b), b.0.closeness).partial_cmp(&(points(a), a.0.closeness)).expect("closeness is a number")
     });
-    found.truncate(3);
+    let mut found: Vec<Match> = found.into_iter().take(3).map(|m| m.0).collect();
     found.iter_mut().for_each(|m| m.closeness = (m.closeness * 100.0).round() / 100.0);
     if found.is_empty() {
         return Err(Error::no_result("nothing_close", format!("nothing here is close to '{said}'"))
@@ -297,7 +363,7 @@ const INSTEAD: [(Problem, Problem); 15] = [
     ("quiet", "thin"),
 ];
 
-/// One thing they might mean, held up against the song.
+/// A complaint, or what they might mean by it instead, held up against the song.
 #[derive(Debug, Clone, Serialize)]
 pub struct Meaning {
     #[serde(flatten)]
@@ -305,9 +371,13 @@ pub struct Meaning {
     /// The sound word that eases it. Missing when it has to be fixed in the mix.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sound: Option<String>,
+    /// They didn't say this one. It's what people often mean instead of the first.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub instead: bool,
 }
 
-/// The likely meaning first, the other one second, and one move to make.
+/// Every complaint in the order they said them, and one move to make. When there's only one, what they might mean
+/// instead comes second.
 #[derive(Debug, Clone, Serialize)]
 pub struct Settled {
     pub recommend: Option<String>,
@@ -334,7 +404,7 @@ pub(crate) fn first_sound(phrase: &Phrase) -> Option<String> {
 pub fn settle(said: &str, found: &[Match], song: &Description) -> Option<Settled> {
     let hears = heard(said).problems;
     let first = *hears.first()?;
-    // A second complaint isn't another meaning of the first.
+    // With a second complaint, that one is what the first isn't.
     let second = INSTEAD.iter().find(|i| i.0 == first && hears.len() == 1).map(|i| i.1);
     let all = all();
     let lead = |p: Problem| {
@@ -344,13 +414,16 @@ pub fn settle(said: &str, found: &[Match], song: &Description) -> Option<Settled
     let mut meanings = vec![Meaning {
         reads: reads(first, song),
         sound: found.first().and_then(|m| first_sound(&m.phrase)),
+        instead: false,
     }];
-    meanings.extend(second.map(|p| Meaning { reads: reads(p, song), sound: lead(p) }));
+    let other = |p: Problem, instead| Meaning { reads: reads(p, song), sound: lead(p), instead };
+    meanings.extend(hears[1..].iter().map(|p| other(*p, false)));
+    meanings.extend(second.map(|p| other(p, true)));
     let (top, recommend) = (&meanings[0], meanings[0].sound.clone());
     let because = match (&recommend, top.reads.verdict, meanings.get(1)) {
         (None, ..) => format!("They most likely mean {first}, which is for the mix."),
         (Some(_), "backs it up", _) => format!("They most likely mean {first}, and the song backs it up. {}", top.reads.text),
-        (Some(a), "points the other way", Some(Meaning { sound: Some(b), reads })) if a != b => format!(
+        (Some(a), "points the other way", Some(Meaning { sound: Some(b), reads, instead: true })) if a != b => format!(
             "They most likely mean {first}, but the song points the other way. {} Go by their ears and make `{a}`. If that isn't it, try `{b}` (for {}).",
             top.reads.text, reads.problem
         ),

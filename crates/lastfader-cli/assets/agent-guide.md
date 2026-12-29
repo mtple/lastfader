@@ -28,7 +28,18 @@ When they say what they hear:
 
 1. **Go by what they said first.** You understand a musician better than a lookup does, so decide which way they want it to move before anything else: "it's dark" is a complaint, and "make it darker" is a wish for the opposite.
 
-   `lastfader means "better, but still a bit dark" --song mysong --json` is a second opinion. If it disagrees with you, trust yourself, and if `sure` is false, go by your own reading. `moves` has one move for each complaint, ready for `--sound`. With a song folder, it reads replies against what you tried. If `from` or `at` is set, add that to `change` too. Check `not_read` first: those are the parts it didn't understand, and they may matter most. When it understood only a word or two of what they said, it gives no move, and `understood` has what it did catch. `keep` is what they like, so don't lose it. `matches` has other likely meanings, and `song` says whether the readings back one up.
+   `lastfader means "better, but still a bit dark" --song mysong --json` is a second opinion. With a song folder, it reads a reply against what you tried. If it disagrees with you, trust yourself, and if `sure` is false, go by your own reading. What it answers:
+
+   - `follow`: how they took the last change. It's `better`, `same` (no difference, or not enough of one), `toofar`, `back`, `happy`, `new` for a new complaint, or `unsure`. A question such as "is it better?" is `unsure`, so answer it before you change anything.
+   - `moves`: one for each complaint, ready for `--sound`. If `from` or `at` is set, add that to `change` too.
+   - `or`: another move that fits their words as well as the first. Pick one, or make both.
+   - `because`: why it answered that, in a sentence.
+   - `not_read`: the parts it didn't understand. Check these first, because they may matter most.
+   - `understood`: empty when all is well. When most of what they said is in `not_read`, it gives no moves, and this has the few words it did catch.
+   - `keep`: what they like, so don't lose it.
+   - `parts` and `in_the_mix`: a complaint about one instrument, and what to do in the mix instead.
+   - `song`: whether the readings back each complaint up. A meaning with `instead` is one they didn't say, but people often mean it.
+   - `matches`: other likely meanings.
 
    After a change, `findings` compares versions in plain words, `readings` has the level, hits and tone of every section, and `limiter` says whether the limiter can be heard and where. That last one is an estimate. `streaming_playback` says what Spotify and others will do to the level.
 2. **Interpret vague requests. Don't ask first.** Make your best guess, then say what you took it to mean, so they can correct you.

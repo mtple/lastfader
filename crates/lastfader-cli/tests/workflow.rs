@@ -997,6 +997,10 @@ fn a_reply_is_read_against_the_song() {
         &["means", "my aunt's loud kitchen, everyone talking over the radio while the soup burned"],
     );
     assert_eq!((v["moves"].as_array().unwrap().len(), v["understood"][0].as_str()), (0, Some("loud")), "{v}");
+    // Both complaints are held up against the song.
+    let v = ok(t.path(), &["means", "it's dull and too wide", "--song", "song"]);
+    let heard: Vec<_> = v["song"]["meanings"].as_array().unwrap().iter().map(|m| &m["problem"]).collect();
+    assert_eq!(heard.len(), 2, "{v}");
     // A mix has no versions to compare with, but its readings still count.
     assert!(ok(t.path(), &["means", "it's dull", "--song", "mix.wav"])["song"].is_object());
 }
@@ -1179,7 +1183,12 @@ fn a_version_that_comes_from_itself_is_refused() {
         let mut song = good.clone();
         song["versions"][0]["from"] = from.into();
         std::fs::write(&file, song.to_string()).unwrap();
-        for args in [&["status", "s"][..], &["change", "s", "--sound", "wider=1"], &["finish", "s"]] {
+        for args in [
+            &["status", "s"][..],
+            &["change", "s", "--sound", "wider=1"],
+            &["finish", "s"],
+            &["means", "go back", "--song", "s"],
+        ] {
             let (code, v) = run(t.path(), args);
             assert_eq!((code, v["error"]["code"].as_str()), (2, Some("damaged_file")), "{v}");
             assert!(v["error"]["hint"].as_str().unwrap().contains("backup"));

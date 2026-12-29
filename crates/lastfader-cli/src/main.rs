@@ -500,10 +500,8 @@ fn means(said: &str, song: Option<&std::path::Path>) -> Result<Outcome> {
     if let Some(s) = &settled {
         text.push_str(&format!("In the song {}\n", s.because));
         for m in s.meanings.iter().skip(1) {
-            text.push_str(&format!(
-                "  Or they mean {}: {} ({})\n",
-                m.reads.problem, m.reads.text, m.reads.verdict
-            ));
+            let how = if m.instead { "Or they mean" } else { "And they hear" };
+            text.push_str(&format!("  {how} {}: {} ({})\n", m.reads.problem, m.reads.text, m.reads.verdict));
         }
         text.push('\n');
     }

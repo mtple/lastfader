@@ -24,7 +24,7 @@ pub fn words(text: &str) -> Vec<String> {
 }
 
 /// Drops common English endings, so "muddy", "muddier" and "mud" meet.
-fn stem(word: &str) -> &str {
+pub(crate) fn stem(word: &str) -> &str {
     let short = |w: &str| w.chars().count() < 3;
     // Not a kind of "tin", as in "tinny".
     if word == "tiny" {

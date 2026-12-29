@@ -1271,7 +1271,163 @@ fn ranges_levels_and_praise_are_read_the_way_people_write_them() {
 }
 
 #[test]
+fn a_not_or_a_question_in_a_reply_changes_nothing() {
+    let one = tried(&[("brighter", "it's dull")]);
+    let two = tried(&[("brighter", "it's dull"), ("warmer", "it's cold")]);
+    for (said, follow) in [
+        // Asked, each next to the same words as a statement below.
+        ("is this closer?", "unsure"),
+        ("has it improved?", "unsure"),
+        ("did you go too far?", "unsure"),
+        ("would you say it's worse?", "unsure"),
+        ("I can't tell if it's better", "unsure"),
+        ("so is that brighter?", "unsure"),
+        ("what have you changed?", "unsure"),
+        ("that's an improvement, right?", "unsure"),
+        ("¿está mejor?", "unsure"),
+        ("c'est mieux ?", "unsure"),
+        // Denied
+        ("it's not any worse", "unsure"),
+        ("that wasn't too far", "unsure"),
+        ("no need to go back", "unsure"),
+        ("I'm not sure it's closer", "unsure"),
+        ("it could be worse", "unsure"),
+        ("I doubt it's any better", "unsure"),
+        ("if it gets any brighter my dog will howl", "unsure"),
+        ("não está pior", "unsure"),
+        // These are plain.
+        ("it's no better", "same"),
+        ("not that much better", "same"),
+        ("you haven't sorted out the dullness", "same"),
+        ("why isn't it brighter?", "same"),
+        ("that hasn't helped", "same"),
+        ("did you change anything?", "same"),
+        ("please don't push it any further", "happy"),
+        ("don't touch a thing", "happy"),
+        ("no more changes", "happy"),
+        ("it couldn't be better", "happy"),
+        ("no cambies nada", "happy"),
+        ("not so dull now, thanks", "happy"),
+        // Said the plain way round, they still count.
+        ("this is closer", "better"),
+        ("push it further", "better"),
+        ("can you push it further?", "better"),
+        ("you went too far", "toofar"),
+        ("that's too much, no?", "toofar"),
+        ("it's worse", "back"),
+        ("no, it's worse", "back"),
+        ("could we go back?", "back"),
+    ] {
+        let n = lastfader::reply::next(said, &one);
+        assert_eq!(n.follow, follow, "{said}: {n:?}");
+        assert_eq!(n.moves.is_empty(), !["same", "better", "toofar"].contains(&follow), "{said}: {n:?}");
+    }
+    for (said, follow, from) in [
+        ("v1 is worse", "unsure", None),
+        ("is v1 any better?", "unsure", None),
+        ("I don't want v1 back", "unsure", None),
+        ("this is worse than v1", "back", Some("v1")),
+        ("v2 isn't as nice as v1", "back", Some("v1")),
+        ("v1 didn't have this problem", "back", Some("v1")),
+        ("v2 is worse", "back", Some("v1")),
+    ] {
+        let n = lastfader::reply::next(said, &two);
+        assert_eq!((n.follow, n.from.as_deref()), (follow, from), "{said}: {n:?}");
+    }
+}
+
+#[test]
+fn a_not_turns_a_complaint_round() {
+    for (said, moves) in [
+        ("it's nowhere near wide enough", "wider=lot"),
+        ("there's no longer any mud", ""),
+        ("it's hardly boomy", ""),
+        ("it's far from harsh", ""),
+        ("the treble isn't too loud", ""),
+        ("the treble isn't loud", "brighter"),
+        ("the treble is too loud", "darker"),
+        ("it's not that it's thin, it's just dull", "brighter"),
+        ("not so wide please", "narrower"),
+        ("don't make it so wide", "narrower"),
+        ("don't make it wider", ""),
+        ("it doesn't lack warmth", ""),
+        ("it lacks warmth", "warmer"),
+        ("it hasn't lost its punch", ""),
+        // Two wishes without a comma
+        ("more bass less treble", "heavier darker"),
+        ("less mud more punch", "clearer punchier"),
+        ("not enough bass too much treble", "heavier darker"),
+        // How it was, how they feared it would be, and how they like it
+        ("it used to be wide", "wider"),
+        ("it used to be too wide", ""),
+        ("it used to be muddy", ""),
+        ("I was afraid it would be harsh but it isn't", ""),
+        ("I like how wide it is", ""),
+        ("I don't like how wide it is", "narrower"),
+        ("I wish it wasn't so wide", "narrower"),
+        ("it would sound better if it weren't so muddy", "clearer"),
+        ("I'd like it more if it was a bit wider", "wider=little"),
+        ("there's no need for so much bass", "leaner"),
+        ("it was too wide, now it's fine", ""),
+        ("it was wide, now it's narrow", "wider"),
+        ("it's a bit dark, but that's how I want it", ""),
+        ("not a fan of how wide it is", "narrower"),
+        ("don't let the bass get too heavy", ""),
+        ("no le falta brillo", ""),
+        ("nothing's muddy", ""),
+        // Asked
+        ("shouldn't it be wider?", "wider"),
+        ("is it too bright?", ""),
+        ("do the highs sound harsh?", ""),
+        ("isn't it too bright?", "darker"),
+        ("why is it so bright?", "darker=lot"),
+        ("could you make it less bright?", "darker"),
+        // Only whole words are swapped for ours.
+        ("le faltan bajos", "heavier"),
+        ("no mastering", ""),
+    ] {
+        let n = lastfader::reply::next(said, &[]);
+        assert_eq!(n.moves.join(" "), moves, "{said}: {n:?}");
+    }
+}
+
+#[test]
+fn long_messages_are_read_in_step_with_their_length() {
+    let song = tried(&[("clearer", "it's muddy"), ("brighter", "it's dull")]);
+    let piled = "not too much bass and less mud but more warm air with no punch or vocals ";
+    for said in
+        ["muddy ".repeat(330), "muddy, ".repeat(330), piled.repeat(26), "better, but still ".repeat(130)]
+    {
+        let start = std::time::Instant::now();
+        lastfader::reply::next(&said, &song);
+        let _ = means(&said);
+        assert!(start.elapsed().as_secs_f64() < 5.0, "{:?} for {}", start.elapsed(), &said[..20]);
+    }
+    // Nobody types this much about a mix, so it says it didn't read it.
+    let n = lastfader::reply::next(&"muddy ".repeat(2000), &song);
+    assert_eq!((n.follow, n.moves.len()), ("unsure", 0), "{n:?}");
+    assert!(means(&"muddy ".repeat(2000)).is_err());
+}
+
+#[test]
+fn a_damaged_history_still_gets_an_answer() {
+    let mut song = tried(&[("clearer", "it's muddy"), ("clearer", "still muddy")]);
+    for from in ["v1", "v2"] {
+        song[0].from = from.into();
+        for said in ["go back", "better, but still muddy", "it's back to how it was", "go back two versions"]
+        {
+            lastfader::reply::next(said, &song);
+        }
+    }
+}
+
+#[test]
 fn a_reply_says_what_it_could_not_read() {
+    // Little of a long story is about the sound, and that comes back in their own words.
+    let story = "we drove to the coast for my cousin's birthday, the car broke down twice near the bridge, my phone died, nobody could find the keys, my brother slept through all of it, \
+        and in the end somebody said make it darker";
+    let n = lastfader::reply::next(story, &[]);
+    assert_eq!((n.moves.len(), n.understood.join("|").as_str()), (0, "make it darker"), "{n:?}");
     let n = lastfader::reply::next("it's muddy and the vibe is weird", &[]);
     assert_eq!((n.moves.as_slice(), n.not_read.len()), (&["clearer".to_string()][..], 1), "{n:?}");
     // Fog could be in two places, so it names both.
@@ -1298,6 +1454,12 @@ fn the_words_pick_the_move_and_the_song_only_backs_it_up() {
         assert_eq!((s.recommend.as_deref(), s.meanings[0].reads.verdict), (Some("brighter"), verdict));
     }
     assert!(settled("it's dull", -14.0).because.contains("`clearer`"), "offers the other meaning too");
+    // With one complaint, the second is what they might mean instead. With two, both are theirs.
+    let heard = |said: &str| -> Vec<(&str, bool)> {
+        settled(said, -21.0).meanings.iter().map(|m| (m.reads.problem, m.instead)).collect()
+    };
+    assert_eq!(heard("it's dull"), [("dull", false), ("muddy", true)]);
+    assert_eq!(heard("it's dull and too wide"), [("dull", false), ("wide", false)]);
 }
 
 #[test]
