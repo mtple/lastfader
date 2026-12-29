@@ -1438,7 +1438,11 @@ fn a_broken_ffmpeg_never_stops_a_master() {
     let t = tempfile::tempdir().unwrap();
     save_mix(&t.path().join("mix.wav"), 48_000);
     let list = "case \"$*\" in *-encoders*) echo ' A libvorbis'; echo ' A aac'; exit;; esac";
-    for (n, after) in ["echo no >&2; exit 1", "cat > /dev/null", "exit"].iter().enumerate() {
+    // One that gives back 60% of the song hasn't checked it. The last one gives back all of it.
+    let whole = std::fs::metadata(t.path().join("mix.wav")).unwrap().len() / 6 * 8;
+    let some = format!("case \"$*\" in *-c:a*) cat;; *) head -c {};; esac", whole / 80 * 48);
+    let programs = ["echo no >&2; exit 1", "cat > /dev/null", "exit", &some, "cat"];
+    for (n, after) in programs.iter().enumerate() {
         let program = t.path().join("ffmpeg");
         std::fs::write(&program, format!("#!/bin/sh\n{list}\n{after}\n")).unwrap();
         std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -1452,7 +1456,8 @@ fn a_broken_ffmpeg_never_stops_a_master() {
                 .unwrap();
             let text = String::from_utf8_lossy(&out.stdout);
             assert!(out.status.success(), "{after}: {text}");
-            assert_eq!(text.contains("Lossy copies weren't checked"), args[0] == "finish", "{after}: {text}");
+            let unchecked = args[0] == "finish" && *after != "cat";
+            assert_eq!(text.contains("Lossy copies weren't checked"), unchecked, "{after}: {text}");
         }
     }
 }

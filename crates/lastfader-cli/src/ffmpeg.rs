@@ -81,8 +81,8 @@ impl Ffmpeg {
         args.extend(raw);
         args.push("pipe:1");
         let back = Audio::new(audio.rate(), from_bytes(&run(&self.program, &args, packed, limit)?)).ok()?;
-        // Encoders add a little silence, but never lose any of the song.
-        (back.frames() >= audio.frames() / 2).then_some(back)
+        // Encoders add a little silence, but never lose more than a few milliseconds of the song.
+        (back.frames() + audio.rate() as usize >= audio.frames()).then_some(back)
     }
 }
 
