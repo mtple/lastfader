@@ -1055,3 +1055,29 @@ fn a_song_that_changed_in_the_meantime_is_not_saved_over() {
         assert_eq!(names(&song), ["listen.html", "song.json", "v1"]);
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn a_broken_ffmpeg_never_stops_a_master() {
+    use std::os::unix::fs::PermissionsExt;
+    let t = tempfile::tempdir().unwrap();
+    save_mix(&t.path().join("mix.wav"), 48_000);
+    let list = "case \"$*\" in *-encoders*) echo ' A libvorbis'; echo ' A aac'; exit;; esac";
+    for (n, after) in ["echo no >&2; exit 1", "cat > /dev/null", "exit"].iter().enumerate() {
+        let program = t.path().join("ffmpeg");
+        std::fs::write(&program, format!("#!/bin/sh\n{list}\n{after}\n")).unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let song = format!("song{n}");
+        for args in [&["start", "mix.wav", "--out", &song][..], &["finish", &song]] {
+            let out = Command::new(env!("CARGO_BIN_EXE_lastfader"))
+                .current_dir(t.path())
+                .env("LASTFADER_FFMPEG", &program)
+                .args(args)
+                .output()
+                .unwrap();
+            let text = String::from_utf8_lossy(&out.stdout);
+            assert!(out.status.success(), "{after}: {text}");
+            assert_eq!(text.contains("Lossy copies weren't checked"), args[0] == "finish", "{after}: {text}");
+        }
+    }
+}

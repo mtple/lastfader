@@ -373,7 +373,7 @@ pub struct Outcome {
 }
 
 pub fn backend() -> Result<Box<dyn Backend>> {
-    Ok(Box::new(ffmpeg::Effects::new()))
+    Ok(Box::new(ffmpeg::Effects::default()))
 }
 
 fn like(name: &str, sounds: Option<&str>) -> Result<Outcome> {

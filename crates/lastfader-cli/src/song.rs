@@ -1675,7 +1675,8 @@ fn checks(
         add("lossy copy", result, detail);
     }
     if lossy.is_empty() && !d.codecs.is_empty() {
-        let detail = "Lossy copies weren't checked, because that needs FFmpeg.".to_string();
+        let detail =
+            "Lossy copies weren't checked. That needs FFmpeg, and it isn't here or didn't work.".to_string();
         add("lossy copy", "note", detail);
     }
     if ["social", "club"].contains(&d.key) {

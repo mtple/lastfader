@@ -2,9 +2,11 @@
 //! to a finished master. Audio goes in and out over pipes, so nothing touches disk.
 use lastfader::destination::Codec;
 use lastfader::recipe::{Clipper, Compressor, Limiter, Recipe};
-use lastfader::{Audio, Backend, Error, Native, Result};
+use lastfader::{Audio, Backend, Native, Result};
 use std::io::{Read, Write};
 use std::process::{Command, Stdio};
+use std::sync::{mpsc, OnceLock};
+use std::time::Duration;
 
 struct Ffmpeg {
     program: String,
@@ -14,48 +16,37 @@ struct Ffmpeg {
 impl Ffmpeg {
     fn find() -> Option<Self> {
         let program = std::env::var("LASTFADER_FFMPEG").unwrap_or_else(|_| "ffmpeg".into());
-        let list = Command::new(&program)
-            .args(["-hide_banner", "-encoders"])
-            .stdin(Stdio::null())
-            .stderr(Stdio::null())
-            .output()
-            .ok()?;
-        let list = String::from_utf8_lossy(&list.stdout);
+        let list = run(&program, &["-hide_banner", "-encoders"], vec![], Duration::from_secs(20))?;
+        let list = String::from_utf8_lossy(&list);
         let encoders = list.lines().filter_map(|l| l.split_whitespace().nth(1)).map(String::from).collect();
         Some(Self { program, encoders })
     }
+}
 
-    /// Runs FFmpeg with `input` on stdin and returns what it writes to stdout.
-    fn pipe(&self, args: &[&str], input: Vec<u8>) -> Result<Vec<u8>> {
-        let fail = |m: String| Error::runtime("ffmpeg_failed", m);
-        let mut child = Command::new(&self.program)
-            .args(["-hide_banner", "-nostdin", "-v", "error"])
-            .args(args)
-            .arg("pipe:1")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|e| fail(format!("cannot start FFmpeg: {e}")))?;
-        let mut stdin = child.stdin.take().expect("piped");
-        let mut stdout = child.stdout.take().expect("piped");
-        let mut stderr = child.stderr.take().expect("piped");
-        let feed = std::thread::spawn(move || stdin.write_all(&input));
-        let errors = std::thread::spawn(move || {
-            let mut s = String::new();
-            let _ = stderr.read_to_string(&mut s);
-            s
-        });
+/// Runs a program with `input` on stdin and returns what it writes to stdout. `None` if it isn't
+/// there, fails, or takes longer than `limit`.
+fn run(program: &str, args: &[&str], input: Vec<u8>, limit: Duration) -> Option<Vec<u8>> {
+    let mut child = Command::new(program)
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    let (mut stdin, mut stdout) = (child.stdin.take()?, child.stdout.take()?);
+    // Nobody waits for these two, because a stuck program never lets go of them.
+    std::thread::spawn(move || stdin.write_all(&input));
+    let (send, got) = mpsc::channel();
+    std::thread::spawn(move || {
         let mut bytes = Vec::new();
-        stdout.read_to_end(&mut bytes).map_err(|e| fail(format!("cannot read from FFmpeg: {e}")))?;
-        let status = child.wait().map_err(|e| fail(e.to_string()))?;
-        let fed = feed.join().expect("feeder thread");
-        let errors = errors.join().expect("stderr thread");
-        if !status.success() || fed.is_err() {
-            return Err(fail(format!("FFmpeg failed: {}", errors.trim())));
-        }
-        Ok(bytes)
+        let read = stdout.read_to_end(&mut bytes);
+        let _ = send.send(read.is_ok().then_some(bytes));
+    });
+    let bytes = got.recv_timeout(limit).ok().flatten();
+    if bytes.is_none() {
+        let _ = child.kill();
     }
+    child.wait().ok().filter(|status| status.success()).and(bytes)
 }
 
 fn to_bytes(audio: &Audio) -> Vec<u8> {
@@ -66,8 +57,8 @@ fn from_bytes(bytes: &[u8]) -> Vec<f32> {
 }
 
 impl Ffmpeg {
-    /// Encodes and decodes. `None` when this FFmpeg can't write the format.
-    fn there_and_back(&self, audio: &Audio, codec: Codec) -> Result<Option<Audio>> {
+    /// Encodes and decodes. `None` when this FFmpeg can't, or gives back something else.
+    fn there_and_back(&self, audio: &Audio, codec: Codec) -> Option<Audio> {
         let (encoder, rate, container) = match codec {
             Codec::Vorbis(rate) => ("libvorbis", rate, "ogg"),
             Codec::Aac(rate) => ("aac", rate, "adts"),
@@ -75,28 +66,31 @@ impl Ffmpeg {
         };
         let rate = format!("{rate}k");
         if !self.encoders.iter().any(|e| e == encoder) {
-            return Ok(None);
+            return None;
         }
+        // It usually takes a hundredth of the song's length.
+        let limit = Duration::from_secs(30 + audio.seconds() as u64);
         let r = audio.rate().to_string();
+        let quiet = ["-hide_banner", "-nostdin", "-v", "error"];
         let raw = ["-f", "f32le", "-ar", &r, "-ac", "2"];
-        let mut args = raw.to_vec();
-        args.extend(["-i", "pipe:0", "-c:a", encoder, "-b:a", &rate, "-f", container]);
-        let packed = self.pipe(&args, to_bytes(audio))?;
-        let mut args = vec!["-f", if container == "adts" { "aac" } else { container }, "-i", "pipe:0"];
+        let mut args = [quiet.as_slice(), &raw].concat();
+        args.extend(["-i", "pipe:0", "-c:a", encoder, "-b:a", &rate, "-f", container, "pipe:1"]);
+        let packed = run(&self.program, &args, to_bytes(audio), limit)?;
+        let mut args = quiet.to_vec();
+        args.extend(["-f", if container == "adts" { "aac" } else { container }, "-i", "pipe:0"]);
         args.extend(raw);
-        Ok(Some(Audio::new(audio.rate(), from_bytes(&self.pipe(&args, packed)?))?))
+        args.push("pipe:1");
+        let back = Audio::new(audio.rate(), from_bytes(&run(&self.program, &args, packed, limit)?)).ok()?;
+        // Encoders add a little silence, but never lose any of the song.
+        (back.frames() >= audio.frames() / 2).then_some(back)
     }
 }
 
 /// Everything the command line needs to make a master.
+#[derive(Default)]
 pub struct Effects {
-    codecs: Option<Ffmpeg>,
-}
-
-impl Effects {
-    pub fn new() -> Self {
-        Self { codecs: Ffmpeg::find() }
-    }
+    /// Looked for the first time it's needed.
+    codecs: OnceLock<Option<Ffmpeg>>,
 }
 
 impl Backend for Effects {
@@ -125,6 +119,7 @@ impl Backend for Effects {
         Native.limit_draft(audio, l, limit_db)
     }
     fn through_codec(&self, audio: &Audio, codec: Codec) -> Result<Option<Audio>> {
-        self.codecs.as_ref().map_or(Ok(None), |f| f.there_and_back(audio, codec))
+        let ffmpeg = self.codecs.get_or_init(Ffmpeg::find).as_ref();
+        Ok(ffmpeg.and_then(|f| f.there_and_back(audio, codec)))
     }
 }
