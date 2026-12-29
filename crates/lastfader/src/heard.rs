@@ -787,6 +787,18 @@ fn turned(mut t: Vec<String>) -> Vec<String> {
             i += 1;
             continue;
         }
+        // "Barely enough bass" and "hardly loud enough" are "not quite enough". "Hardly harsh enough to notice" isn't.
+        let short = rest.iter().take(4).position(|t| t == "enough").filter(|at| {
+            let fault = rest.iter().any(|t| is_fault(t));
+            any(&rest[..1], "hardly barely scarcely")
+                && !fault
+                && rest[1..*at].iter().all(|t| t == "even" || sound(t))
+        });
+        if short.is_some() {
+            out.extend(["not".into(), "quite".into()]);
+            i += 1 + usize::from(rest[1] == "even");
+            continue;
+        }
         // "It's no brighter"
         let flat =
             t[i] == "no" && i > 0 && any(&t[i - 1..i], "its is thats sounds was feels") && !any(rest, "than");

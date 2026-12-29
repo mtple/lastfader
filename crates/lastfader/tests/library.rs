@@ -1418,6 +1418,28 @@ fn going_back_leaves_the_complaint_behind() {
 }
 
 #[test]
+fn barely_enough_is_not_enough() {
+    for (said, moves) in [
+        ("there's not quite enough bass", "heavier=little"),
+        ("there's barely enough bass", "heavier=little"),
+        ("hardly enough air up there", "airier=little"),
+        ("scarcely enough body", "fuller=little"),
+        ("it's barely loud enough", "louder=little"),
+        ("barely even enough punch", "punchier=little"),
+        ("there's enough bass", ""),
+        ("it's hardly harsh enough to notice", ""),
+        ("I can hardly get enough of the bass", ""),
+        ("there's hardly any mud", ""),
+    ] {
+        let n = lastfader::reply::next(said, &[]);
+        assert_eq!(n.moves.join(" "), moves, "{said}: {n:?}");
+    }
+    let one = tried(&[("brighter", "it's dull")]);
+    let n = lastfader::reply::next("it's hardly enough", &one);
+    assert_eq!((n.follow, n.moves.join(" ").as_str()), ("better", "brighter"), "{n:?}");
+}
+
+#[test]
 fn only_clear_praise_is_happy() {
     let one = tried(&[("wider", "it's narrow")]);
     for (said, happy) in [
