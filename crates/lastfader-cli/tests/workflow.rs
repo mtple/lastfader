@@ -698,6 +698,67 @@ mod with_effects {
         assert!(!d.join("nd/v2").exists());
     }
 
+    /// A, `hz`, D and another E by turns, half a second each, with `hz` this much louder, in dB.
+    fn bass_line(path: &Path, hz: f64, db: f64) {
+        let line = [(110.0, 0.0), (hz, db), (73.4, 0.0), (if hz > 80.0 { 65.4 } else { 82.4 }, 0.0)];
+        let s = (0..48_000 * 16).flat_map(|i| {
+            let (hz, db) = line[i / 24_000 % 4];
+            let t = (i % 24_000) as f64 / 48_000.0;
+            let gain = 0.1 * 10f64.powf(db / 20.0) * (t / 0.02).min((0.5 - t) / 0.05).min(1.0);
+            let v = (gain * (std::f64::consts::TAU * hz * t).sin()) as f32;
+            [v, v]
+        });
+        write_wav(path, &Audio::new(48_000, s.collect()).unwrap(), Format::Pcm24, 1).unwrap();
+    }
+
+    #[test]
+    fn a_bass_note_that_hardly_stands_out_makes_no_new_version() {
+        let t = tempfile::tempdir().unwrap();
+        let d = t.path();
+        for (name, db, loud) in [("a", 3.5, false), ("b", 7.0, true)] {
+            bass_line(&d.join("line.wav"), 82.4, db);
+            ok(d, &["start", "line.wav", "--out", name]);
+            let (code, v) = run(d, &["change", name, "--sound", "evener-bass=little"]);
+            assert_eq!(d.join(name).join("v2").exists(), loud, "{v}");
+            if loud {
+                assert!(texts(&v["warnings"]).contains("Ask if that's the note"), "{v}");
+                assert!(v["tone_moves"][0]["gain_db"].as_f64().unwrap() <= -0.5, "{v}");
+            } else {
+                assert_eq!((code, v["error"]["code"].as_str()), (2, Some("no_loud_note")), "{v}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_setting_for_a_low_note_never_replaces_another_filter() {
+        let t = tempfile::tempdir().unwrap();
+        let d = t.path();
+        let hint = |args: &[&str]| {
+            let (code, v) = run(d, args);
+            assert_eq!((code, v["error"]["code"].as_str()), (2, Some("no_loud_note")), "{v}");
+            v["error"]["hint"].as_str().unwrap().to_string()
+        };
+        bass_line(&d.join("low.wav"), 41.2, 5.0);
+        ok(d, &["start", "low.wav", "--out", "s"]);
+        let free = hint(&["change", "s", "--sound", "evener-bass"]);
+        assert!(free.contains("--set eq.bell_gain_db=-3"), "{free}");
+        // The word can come in the same change, or be there already.
+        let used = hint(&["change", "s", "--sound", "evener-bass", "--sound", "warmer=0.5"]);
+        assert!(!used.contains("--set") && used.contains("-0.1 dB at 2500 Hz"), "{used}");
+        ok(d, &["change", "s", "--sound", "forward=1"]);
+        let used = hint(&["change", "s", "--sound", "evener-bass"]);
+        assert!(!used.contains("--set") && used.contains("+1.0 dB at 2500 Hz"), "{used}");
+
+        // What it offers works, and it's still right after that.
+        let set: Vec<&str> = free.split_whitespace().filter(|w| w.starts_with("eq.")).collect();
+        let set: Vec<&str> = set.iter().map(|w| w.trim_end_matches('.')).collect();
+        assert_eq!(set.len(), 4, "{free}");
+        let sets = set.iter().flat_map(|w| ["--set", w]);
+        ok(d, &["change", "s", "--from", "v1"].into_iter().chain(sets).collect::<Vec<_>>());
+        let again = hint(&["change", "s", "--from", "v3", "--sound", "evener-bass"]);
+        assert!(again.contains("already moves it by -3.0 dB"), "{again}");
+    }
+
     #[test]
     fn the_loud_bass_note_is_named_and_can_be_picked_by_time() {
         let t = tempfile::tempdir().unwrap();

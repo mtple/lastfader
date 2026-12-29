@@ -16,10 +16,10 @@ use lastfader::describe::{
 use lastfader::destination::{self, playback_change, Codec, Destination, PLAYBACK_LUFS};
 use lastfader::dsp::{folded_to_mono, high_passed};
 use lastfader::faults::faults;
-use lastfader::fit::{evener_bass, EVENER_BASS, USUAL_NOTE_DB};
+use lastfader::fit::{evener_bass, loud_note, note_gain, EVENER_BASS};
 use lastfader::meter::{loudest_passage, loudness};
 use lastfader::mono::lost_in_mono;
-use lastfader::note::{self, loudest, Note};
+use lastfader::note::{self, Note};
 use lastfader::preview::{match_passage, FORMAT};
 use lastfader::recipe::{differences, Eq};
 use lastfader::relate::{ending, relate, Relation};
@@ -467,11 +467,15 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     Ok(done(&dir, body, &made))
 }
 
-fn find_note(mix: &Audio, within: Option<(f64, f64)>) -> Result<Note> {
-    loudest(mix, within).filter(|n| n.over_db > USUAL_NOTE_DB).ok_or_else(|| {
-        let ask = "Ask when it booms, and use evener-bass with --at for that moment. If it's all of the bass, use leaner.";
-        let hint = under_the_notes(mix).map_or(ask.to_string(), |u| format!("{ask} {u}"));
-        Error::invalid("no_loud_note", "no bass note stands out from the others, so none was turned down")
+fn find_note(mix: &Audio, eq: &Eq, within: Option<(f64, f64)>) -> Result<Note> {
+    loud_note(mix, within).map(|n| n.0).ok_or_else(|| {
+        let ask = if within.is_none() {
+            "Ask when it booms, and use evener-bass with --at for that moment. If it's all of the bass, use leaner."
+        } else {
+            "Try a longer stretch around that moment. If it's all of the bass, use leaner."
+        };
+        let hint = under_the_notes(mix, eq).map_or(ask.to_string(), |u| format!("{ask} {u}"));
+        Error::invalid("no_loud_note", "no bass note stands out enough from the others, so none was turned down")
             .hint(hint)
     })
 }
@@ -485,11 +489,20 @@ fn an(name: &str) -> &'static str {
 }
 
 /// Speaks up when there's a lot under the lowest note that `evener-bass` looks at.
-fn under_the_notes(mix: &Audio) -> Option<String> {
+fn under_the_notes(mix: &Audio, eq: &Eq) -> Option<String> {
     let hz = note::under(mix)?;
     let name = note::name(hz);
+    // Words with a number, such as warmer=0.5, use this filter too.
+    let (there, gain) = (eq.bell_hz, eq.bell_gain_db);
+    let how = if gain == 0.0 {
+        format!("If so, use --set eq.enabled=true --set eq.bell_hz={hz:.0} --set eq.bell_q=6 --set eq.bell_gain_db=-3. After that, use sound words without a number, because one with a number would change that filter.")
+    } else if (there / hz).log2().abs() < 0.1 {
+        format!("eq.bell_gain_db already moves it by {gain:+.1} dB, so change that number to go further.")
+    } else {
+        format!("The one filter for that is in use, {gain:+.1} dB at {there:.0} Hz, so setting it would undo that. leaner turns down all of the low end and doesn't touch that filter. To turn down only that note, it's better done on the bass track.")
+    };
     Some(format!(
-        "There's also a lot at around {hz:.0} Hz, about {} {name}. evener-bass doesn't look under 48 Hz, because a low note and a kick drum look alike there. Ask if it's the lowest bass note that booms. If so, use --set eq.enabled=true --set eq.bell_hz={hz:.0} --set eq.bell_q=6 --set eq.bell_gain_db=-3.",
+        "There's also a lot at around {hz:.0} Hz, about {} {name}. evener-bass doesn't look under 48 Hz, because a low note and a kick drum look alike there. Ask if it's the lowest bass note that booms. {how}",
         an(name)
     ))
 }
@@ -497,23 +510,22 @@ fn under_the_notes(mix: &Audio) -> Option<String> {
 /// Says which bass note `evener-bass` turned down, so they can say if that's the one.
 fn bass_note(words: &[String], mix: &Audio, eq: &Eq, within: Option<(f64, f64)>) -> Option<String> {
     words.iter().find(|w| sound::is_word(w, EVENER_BASS) && sound::parse_back(w).is_none())?;
-    let note = match find_note(mix, within) {
+    let note = match find_note(mix, eq, within) {
         Ok(note) => note,
         Err(e) => {
             return Some(format!("evener-bass did nothing: {}. {}", e.message, e.hint.unwrap_or_default()))
         }
     };
-    let band =
-        eq.bands.iter().find(|b| b.word.as_deref() == Some(EVENER_BASS) && (b.hz - note.hz).abs() < 1.0)?;
+    let gain = note_gain(eq, &note)?;
     let (name, over) = (note.name(), note.over_db);
-    let under = under_the_notes(mix).map_or(String::new(), |u| format!(" {u}"));
+    let under = under_the_notes(mix, eq).map_or(String::new(), |u| format!(" {u}"));
     let unsure = if over < 5.0 { " That isn't much, so it may not be the one they mean." } else { "" };
     Some(format!(
         "The bass note that stands out most is around {:.0} Hz, about {} {name}, and it's loudest at {}. It gets {over:.0} dB louder than the others, and it's now {:.1} dB lower.{unsure} Ask if that's the note. If it isn't, ask when it booms, go back a version and use evener-bass with --at for that moment.{under}",
         note.hz,
         an(name),
         clock(note.at_seconds),
-        -band.gain_db
+        -gain
     ))
 }
 
@@ -1095,9 +1107,6 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
         if a.at.is_empty() {
             for w in &a.sound {
                 let Some(back) = sound::parse_back(w) else {
-                    if sound::is_word(w, EVENER_BASS) {
-                        find_note(&mix.audio, None)?;
-                    }
                     sound::ask(&mut recipe, w, &tone, Some(&run.candidates[0].report)).map_err(too_far)?;
                     continue;
                 };
@@ -1136,7 +1145,9 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
         }
         (old, recipe)
     };
-    let mut within = None;
+    // The stretches that say which bass note they mean, or `None` for the whole song.
+    let evener = |w: &String| sound::is_word(w, EVENER_BASS) && sound::parse_back(w).is_none();
+    let mut within = if a.at.is_empty() && a.sound.iter().any(evener) { vec![None] } else { vec![] };
     for place in &a.at {
         let (from, to) = part(place, &song.sections)?;
         // The page has to play what changed, and a little of what comes before it.
@@ -1149,10 +1160,9 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
         }
         for (w, steps) in &words {
             if *w == EVENER_BASS {
-                find_note(&mix.audio, Some((from, to)))?;
                 // The time says which note they mean. The filter works on the whole song.
                 evener_bass(&mix.audio, &mut recipe, *steps, Some((from, to)));
-                within = Some((from, to));
+                within.push(Some((from, to)));
                 continue;
             }
             sound::ride(&mut recipe, w, *steps, (from, to)).map_err(too_far)?;
@@ -1163,6 +1173,10 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
             Error::invalid("bad_setting", format!("'{s}' should look like compressor.ratio=2"))
         })?;
         recipe.set(k, v)?;
+    }
+    // After the other words, because what it says depends on the filters they use.
+    for &place in &within {
+        find_note(&mix.audio, &recipe.eq, place)?;
     }
     let same = differences(&old, &recipe).is_empty() && old.tame.ranges == recipe.tame.ranges;
     if recipe.adapt.is_none() && same {
@@ -1189,7 +1203,7 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     if a.at.is_empty() {
         warnings.extend(alike(&a.song, &song, &made)?);
     }
-    warnings.extend(bass_note(&a.sound, &mix.audio, &made.recipe.eq, within));
+    warnings.extend(within.iter().filter_map(|w| bass_note(&a.sound, &mix.audio, &made.recipe.eq, *w)));
     let before = (!afresh).then_some(Before { name: from, recipe: old, heard: heard.this });
     let body = report(&song, &made, before.as_ref(), &earlier, &heard.original, warnings);
     save_with(&a.song, &mut song, &made.version.name)?;

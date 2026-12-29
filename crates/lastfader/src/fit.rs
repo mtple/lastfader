@@ -8,8 +8,8 @@ use crate::dsp::{Biquad, WIDTHS};
 use crate::error::Result;
 use crate::meter::loudness;
 use crate::mono::lost_in_mono;
-use crate::note::loudest;
-use crate::recipe::{Band, Recipe, Shape};
+use crate::note::{loudest, Note};
+use crate::recipe::{Band, Eq, Recipe, Shape};
 use crate::render::Backend;
 use crate::sound::parse;
 use crate::tame::who_jumps;
@@ -44,24 +44,41 @@ pub fn fit(b: &dyn Backend, mix: &Audio, r: &mut Recipe, words: &[String]) -> Re
     Ok(())
 }
 
-/// How far the loudest bass note usually gets over the others, in dB. Only what's over that counts.
-pub const USUAL_NOTE_DB: f64 = 3.0;
+/// A smaller cut of one note is hard to hear, so `evener-bass` never makes one.
+const LEAST_DB: f64 = 0.5;
 
-/// Turns down the bass note that stands out most over the others, or most `within` a stretch, in
-/// seconds. If none does, nothing changes.
-pub fn evener_bass(mix: &Audio, r: &mut Recipe, part: f64, within: Option<(f64, f64)>) {
+/// The bass note that stands out most over the others, or most `within` a stretch, in seconds, and
+/// how far to turn it down. `None` when no note is loud enough for a cut that can be heard.
+pub fn loud_note(mix: &Audio, within: Option<(f64, f64)>) -> Option<(Note, f64)> {
+    // How far the loudest one usually gets over the others. Only what's over that counts.
+    const USUAL_DB: f64 = 3.0;
     // A bigger cut repairs little more, and does the most harm when the note was fine.
     const MOST_DB: f64 = 3.0;
-    let Some(note) = loudest(mix, within) else { return };
-    let db = round2(part * (0.7 * (note.over_db - USUAL_NOTE_DB)).clamp(0.0, MOST_DB));
-    if db < 0.1 {
-        return;
-    }
-    let own = |b: &&mut Band| b.word.as_deref() == Some(EVENER_BASS) && (b.hz / note.hz).log2().abs() < 0.05;
+    let note = loudest(mix, within)?;
+    let db = 0.7 * (note.over_db - USUAL_DB);
+    // When they've said where it booms, a note that stands out only a little is still the one.
+    let enough = if within.is_some() { 0.0 } else { LEAST_DB };
+    (db > enough).then(|| (note, db.clamp(LEAST_DB, MOST_DB)))
+}
+
+/// Whether this is the filter that `evener-bass` made for a note.
+fn is_for(b: &Band, note: &Note) -> bool {
+    b.word.as_deref() == Some(EVENER_BASS) && (b.hz / note.hz).log2().abs() < 0.05
+}
+
+/// How far `evener-bass` has turned a note, in dB.
+pub fn note_gain(eq: &Eq, note: &Note) -> Option<f64> {
+    eq.bands.iter().find(|b| is_for(b, note)).map(|b| b.gain_db)
+}
+
+/// Turns down the note from [`loud_note`]. If there's none, nothing changes.
+pub fn evener_bass(mix: &Audio, r: &mut Recipe, part: f64, within: Option<(f64, f64)>) {
+    let Some((note, full)) = loud_note(mix, within) else { return };
+    let db = round2((part * full).max(LEAST_DB));
     r.eq.enabled = true;
-    if let Some(b) = r.eq.bands.iter_mut().find(own) {
+    if let Some(b) = r.eq.bands.iter_mut().find(|b| is_for(b, &note)) {
         // Asking again goes 0.7 as far as the last time, like the tone words.
-        let step = -round2(0.7 * part * b.last_move_db.unwrap_or(db).abs());
+        let step = -round2((0.7 * part * b.last_move_db.unwrap_or(db).abs()).max(LEAST_DB));
         (b.gain_db, b.last_move_db) = (round2((b.gain_db + step).max(-9.0)), Some(step));
         return;
     }

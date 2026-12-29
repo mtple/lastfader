@@ -1569,6 +1569,37 @@ fn the_loud_note_keeps_its_filter_to_itself() {
 }
 
 #[test]
+fn evener_bass_never_makes_a_cut_too_small_to_hear() {
+    use lastfader::fit::loud_note;
+    let (mut none, mut some) = (0, 0);
+    for db in [2.0, 3.0, 3.4, 3.8, 4.4, 4.8, 5.4, 7.0] {
+        let mix = bass_line(&LOUD_E.map(|(hz, up)| (hz, up * db / 8.0)));
+        let found = loud_note(&mix, None);
+        // When they've said where it booms, it goes on with less, and still makes a cut they can hear.
+        if let Some((_, db)) = loud_note(&mix, Some((0.8, 1.7))) {
+            assert!(db >= 0.5, "{db}");
+        } else {
+            assert!(found.is_none(), "{found:?}");
+        }
+        if found.is_some() {
+            some += 1
+        } else {
+            none += 1
+        }
+        for word in ["evener-bass", "evener-bass=little"] {
+            let mut r = fitted(&mix, &[word]);
+            // Whoever asks if there's a loud note gets the same answer as the filter.
+            assert_eq!(r.eq.bands.len(), found.iter().len(), "{word} at {db} dB: {found:?}");
+            let Some(first) = r.eq.bands.first().map(|b| b.gain_db) else { continue };
+            assert!(first <= -0.5, "{word} at {db} dB: {first}");
+            lastfader::fit::evener_bass(&mix, &mut r, 0.5, None);
+            assert!(r.eq.bands[0].gain_db < first - 0.49, "{word} again at {db} dB");
+        }
+    }
+    assert!(none >= 2 && some >= 2, "{none} without a loud note, {some} with one");
+}
+
+#[test]
 fn evener_bass_finds_the_loud_note_and_not_the_one_that_plays_most() {
     use lastfader::note::loudest;
     // A plays half of the time, but no louder than C, D and E.
