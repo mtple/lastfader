@@ -1081,3 +1081,30 @@ fn a_broken_ffmpeg_never_stops_a_master() {
         }
     }
 }
+
+#[test]
+fn a_song_that_moves_with_its_mix_carries_on() {
+    let t = tempfile::tempdir().unwrap();
+    let (old, new) = (t.path().join("old"), t.path().join("new"));
+    std::fs::create_dir(&old).unwrap();
+    save_mix(&old.join("mix.wav"), 48_000);
+    std::fs::copy(old.join("mix.wav"), old.join("mine.wav")).unwrap();
+    ok(&old, &["start", "mix.wav", "--out", "song", "--my-master", "mine.wav"]);
+    std::fs::rename(&old, &new).unwrap();
+    assert_eq!(ok(&new, &["status", "song"])["original_found"], true);
+    ok(&new, &["change", "song", "--sound", "warmer=1"]);
+    ok(&new.join("song"), &["finish", "."]);
+
+    // Without it, the way out is in the hint.
+    std::fs::rename(new.join("mix.wav"), t.path().join("mix.wav")).unwrap();
+    assert_eq!(ok(&new, &["status", "song"])["original_found"], false);
+    for (code, before) in [("original_missing", false), ("original_changed", true)] {
+        if before {
+            std::fs::write(new.join("mix.wav"), "a newer export").unwrap();
+        }
+        let (exit, v) = run(&new, &["change", "song", "--sound", "airier=1"]);
+        let hint = v["error"]["hint"].as_str().unwrap();
+        assert_eq!((exit, v["error"]["code"].as_str()), (2, Some(code)));
+        assert!(hint.contains("Put the one from the start in") && !hint.contains("--input"), "{hint}");
+    }
+}

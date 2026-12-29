@@ -283,8 +283,44 @@ impl Song {
 }
 
 fn open_source(dir: &Path, song: &Song, b: &dyn Backend) -> Result<Mix> {
-    let run: Run = session::read_json(&dir.join("v1/run.json"))?;
-    open_mix(b, &session::locate_source(&run, Some(&song.source.path))?)
+    open_mix(b, &find_source(dir, song)?)
+}
+
+/// A file they gave, where it was at the start. If it moved along with the song, it's next to
+/// the song folder. Without the same file, gives the one that has changed, if there is one.
+fn find_input(dir: &Path, input: &Input) -> Result<std::result::Result<PathBuf, Option<PathBuf>>> {
+    let near = [home(dir), dir.to_path_buf()];
+    let near = near.iter().filter_map(|d| Some(d.join(input.path.file_name()?)));
+    let mut changed = None;
+    for path in [input.path.clone()].into_iter().chain(near).filter(|p| p.is_file()) {
+        if file_sha256(&path)? == input.sha256 {
+            return Ok(Ok(path));
+        }
+        changed.get_or_insert(path);
+    }
+    Ok(Err(changed))
+}
+
+/// The folder a song folder is in.
+fn home(dir: &Path) -> PathBuf {
+    let full = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    full.parent().unwrap_or(&full).to_path_buf()
+}
+
+fn find_source(dir: &Path, song: &Song) -> Result<PathBuf> {
+    let put = format!("Put the one from the start in {}", home(dir).display());
+    find_input(dir, &song.source)?.map_err(|changed| match changed {
+        Some(path) => Error::invalid(
+            "original_changed",
+            format!("{} has changed since this song was started", path.display()),
+        )
+        .hint(format!("{put} to carry on, or start a new song with this mix.")),
+        None => Error::invalid(
+            "original_missing",
+            format!("the original mix is not at {}", song.source.path.display()),
+        )
+        .hint(format!("{put} to carry on.")),
+    })
 }
 
 /// Sound words without their step counts, for the musician.
@@ -882,7 +918,7 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
         return Err(Error::invalid("nothing_changed", "that wouldn't change anything"));
     }
     // The page needs their master too. Find out before saving anything.
-    master_ready(&song)?;
+    find_master(&a.song, &song)?;
     let base = if afresh { song.version(None)?.name.clone() } else { from.clone() };
     let heard: Heard = session::read_json(&a.song.join(base).join("heard.json"))?;
     let mut warnings = Vec::new();
@@ -1035,7 +1071,7 @@ pub fn status(dir: &Path) -> Result<Outcome> {
             Some(words)
         })
         .collect();
-    let found = song.source.path.is_file();
+    let missing = find_source(dir, &song).err();
     let against = findings(&song.sections, ("the original", &heard.original), (&about.name, &heard.this));
     let versions: Vec<Version> = song.versions.iter().map(|v| with_settings(dir, v)).collect();
     let mut text = format!("{} for {}\n", song.title, song.destinations.join(", "));
@@ -1066,8 +1102,9 @@ pub fn status(dir: &Path) -> Result<Outcome> {
     for f in &against {
         text.push_str(&format!("  {}\n", f.text));
     }
-    if !found {
-        text.push_str("Note: the original mix has moved, so new versions can't be made until it's back.\n");
+    if let Some(e) = &missing {
+        let what = format!("Note: {e}, so new versions can't be made. {}\n", e.hint.as_deref().unwrap_or(""));
+        text.push_str(&what);
     }
     Ok(Outcome {
         text: text.trim_end().into(),
@@ -1078,7 +1115,7 @@ pub fn status(dir: &Path) -> Result<Outcome> {
             "starting_point": song.starting_point,
             "destinations": song.destinations,
             "style": song.style,
-            "original_found": found,
+            "original_found": missing.is_none(),
             "my_master_relation": song.my_master_relation,
             "versions": versions,
             "what_their_words_meant": words,
@@ -1176,29 +1213,30 @@ pub fn listen(a: &ListenArgs) -> Result<Outcome> {
     })
 }
 
-/// Their own master has to be where it was, and the same file.
-fn master_ready(song: &Song) -> Result<()> {
-    match &song.my_master {
-        Some(m) if file_sha256(&m.path)? != m.sha256 => {
-            Err(Error::invalid("master_changed", "your master has changed since it was added to this song")
-                .hint("Add the new one with: lastfader listen mysong --my-master mine.wav"))
-        }
-        _ => Ok(()),
-    }
+/// Their own master, if they gave one. It has to be the same file.
+fn find_master(dir: &Path, song: &Song) -> Result<Option<PathBuf>> {
+    let Some(m) = &song.my_master else { return Ok(None) };
+    let found = find_input(dir, m)?.map_err(|changed| {
+        let e = match changed {
+            Some(_) => {
+                Error::invalid("master_changed", "your master has changed since it was added to this song")
+            }
+            None => Error::invalid("master_missing", format!("your master is not at {}", m.path.display())),
+        };
+        e.hint("Put it back, or add the new one with: lastfader listen mysong --my-master mine.wav")
+    })?;
+    Ok(Some(found))
 }
 
 /// Writes the player: the original, their own master if there is one, then versions.
 fn write_page(dir: &Path, song: &Song, b: &dyn Backend, versions: Option<&[String]>) -> Result<()> {
-    let run: Run = session::read_json(&dir.join("v1/run.json"))?;
-    let source = session::locate_source(&run, Some(&song.source.path))?;
-    let original = prepare(b, &read_wav(&source)?.0)?;
+    let original = prepare(b, &read_wav(&find_source(dir, song)?)?.0)?;
     let frames = original.frames();
     let first = if song.hands_off() { "Your master" } else { "Original" };
     let mut pads = vec![json!({"title": first, "note": null})];
     let mut audio = vec![original];
-    master_ready(song)?;
-    if let Some(m) = &song.my_master {
-        audio.push(prepare(b, &read_wav(&m.path)?.0)?.with_frames(frames));
+    if let Some(m) = find_master(dir, song)? {
+        audio.push(prepare(b, &read_wav(&m)?.0)?.with_frames(frames));
         pads.push(json!({"title": "Your master", "note": null}));
     }
     let names = versions.map_or_else(|| song.to_compare(), |v| v.iter().map(|n| n.to_lowercase()).collect());
