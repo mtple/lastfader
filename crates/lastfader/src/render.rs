@@ -3,6 +3,7 @@ use crate::describe::{percentile, Profile};
 use crate::destination::Codec;
 use crate::dsp::{mono_below, punch, ridden};
 use crate::error::{Error, Result};
+use crate::fit::sides_db;
 use crate::harm::{harm, Harm};
 use crate::meter::{loudest_passage, loudness, measure, GainSummary, GainTrace, Measurement};
 use crate::recipe::{Adapt, Adapted, Clipper, Compressor, Limiter, Recipe, Ride};
@@ -220,6 +221,9 @@ fn before_limiter(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result
         warnings.push(
             "It's as wide as it can go. Any wider, and it would start to fade on a single speaker.".into(),
         );
+    }
+    if recipe.width.enabled && recipe.width.side_gain_db > 0.0 && sides_db(mix) < -30.0 {
+        warnings.push("Both sides of this mix are almost the same, so there's hardly any width to bring out. It has to come from the mix.".into());
     }
     if recipe.punch.enabled {
         audio = punch(&audio, recipe.punch.amount_db);

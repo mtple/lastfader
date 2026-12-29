@@ -477,6 +477,8 @@ mod with_effects {
         let v = ok(d, &["start", "mono.wav", "--out", "m", "--for", "vinyl"]);
         assert!(texts(&v["warnings"]).contains("mono file"), "{v}");
         assert_eq!(texts(&v["faults"]), "", "a mono file isn't a fault");
+        let v = ok(d, &["change", "m", "--sound", "wider"]);
+        assert!(texts(&v["warnings"]).contains("hardly any width"), "{v}");
         let f = ok(d, &["finish", "m"]);
         let file = &f["files"][0];
         assert!(file["checks"].to_string().contains("Your mix is 96 kHz and this file is 48 kHz"), "{file}");

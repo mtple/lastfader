@@ -166,7 +166,8 @@ fn width(b: &dyn Backend, mix: &Audio, r: &mut Recipe, wider: bool, part: f64) -
     Ok(())
 }
 
-fn sides_db(audio: &Audio) -> f64 {
+/// How loud the sides are against the middle, above the bass.
+pub(crate) fn sides_db(audio: &Audio) -> f64 {
     let mut f = vec![vec![Biquad::high_pass(WIDTHS[0], audio.rate()); 2]; 2];
     let (mut middle, mut sides) = (1e-12, 1e-12);
     for s in audio.samples().chunks_exact(2) {
