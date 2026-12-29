@@ -678,8 +678,12 @@ fn report(
         song.reference.clone().map(|overall| Description { overall, typical: None, sections: vec![] });
     beside.extend(reference.as_ref().map(|r| ("reference", r)));
     let changes: Vec<Value> = before.map_or(vec![], |b| {
+        let (old, new) = (&b.recipe.tame.ranges, &made.recipe.tame.ranges);
+        // Once `smoother` is fitted to the song, this is all that moves when it's asked for again or taken back.
+        let smoother = (old != new).then(|| ("tame.ranges".to_string(), json!(old), json!(new)));
         differences(&b.recipe, &made.recipe)
             .into_iter()
+            .chain(smoother)
             .map(|(k, f, t)| json!({"setting": k, "from": f, "to": t}))
             .collect()
     });
@@ -1688,6 +1692,16 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     )?;
     still_the_same(&a.song, &song)?;
     let dir = st.finish()?;
+    let mut notes = Vec::new();
+    // A folder they deleted can still be on the list, and its name is free again.
+    let mut earlier = song.finished.iter().filter(|f| f.folder != folder);
+    if let Some(same) = earlier.find(|f| same_files(&a.song.join(&f.folder), &files)) {
+        notes.push(format!(
+            "Nothing has changed since {}, so {} the same as there.",
+            same.folder,
+            if files.len() == 1 { "this file is" } else { "these files are" }
+        ));
+    }
     song.finished.push(Finished {
         folder: folder.clone(),
         version: version.clone(),
@@ -1697,17 +1711,32 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     let new = |p: &Picked| song.versions.iter().skip(p.of).any(|v| v.name == version);
     let other = song.picked.as_ref().filter(|p| p.version != version && !new(p)).map(|p| p.version.clone());
     if a.version.is_some() && other.is_none() {
+        if let Some(p) = song.picked.as_ref().filter(|p| p.version != version) {
+            notes.push(format!("They'd chosen {}. Now {version} is saved as the one they chose.", p.version));
+        }
         song.pick(version.clone(), None);
     }
     save_with(&a.song, &mut song, &folder)?;
     body["run_dir"] = json!(dir);
     if let Some(p) = other {
-        let note = format!("They chose {p}, and this is {version}. {p} stays the one they chose. If they changed their mind, save it with pick.");
-        text.push_str(&format!("Note: {note}\n"));
-        body["warnings"] = json!([note]);
+        notes.push(format!("They chose {p}, and this is {version}. {p} stays the one they chose. If they changed their mind, save it with pick."));
+    }
+    notes.iter().for_each(|n| text.push_str(&format!("Note: {n}\n")));
+    if !notes.is_empty() {
+        body["warnings"] = json!(notes);
     }
     text.push_str(&format!("Made from {version}. Saved in {}", dir.display()));
     Ok(Outcome { body, text, partial: false })
+}
+
+/// Whether an earlier finish already made every one of these files.
+fn same_files(dir: &Path, files: &[Value]) -> bool {
+    let Ok(old) = session::read_json::<Value>(&dir.join("result.json")) else { return false };
+    let had = |f: &Value| {
+        let same = |o: &Value| ["file", "destination", "pcm_sha256"].iter().all(|k| o[k] == f[k]);
+        old["files"].as_array().is_some_and(|all| all.iter().any(same))
+    };
+    files.iter().all(had)
 }
 
 fn checks(

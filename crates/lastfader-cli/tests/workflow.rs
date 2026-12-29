@@ -1187,3 +1187,44 @@ fn a_second_try_settles_nothing_and_a_choice_isnt_passed_over() {
     ok(d, &["pick", "s", "v4"]);
     assert_eq!(next("v1", "fuller"), r#"["v4","v9"]"#);
 }
+
+#[test]
+fn finishing_again_says_what_is_the_same_and_what_was_saved() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    ok(d, &["start", "mix.wav", "--out", "s", "--for", "download"]);
+    ok(d, &["change", "s", "--sound", "brighter"]);
+    ok(d, &["pick", "s", "v2"]);
+    let first = ok(d, &["finish", "s"]);
+    assert!(first["warnings"].as_array().is_none_or(|w| w.is_empty()), "{first}");
+    let again = ok(d, &["finish", "s"]);
+    assert!(
+        again["warnings"].to_string().contains("Nothing has changed since final, so this file"),
+        "{again}"
+    );
+    // With the old files gone, there's nothing to be the same as.
+    for folder in ["final", "final-2"] {
+        std::fs::remove_dir_all(d.join("s").join(folder)).unwrap();
+    }
+    let new = ok(d, &["finish", "s"]);
+    assert!(!new["warnings"].to_string().contains("Nothing has changed"), "{new}");
+    // Another version isn't the same, and finishing a newer one makes it the choice.
+    ok(d, &["change", "s", "--sound", "darker"]);
+    let other = ok(d, &["finish", "s", "--version", "v3"])["warnings"].to_string();
+    assert!(other.contains("They'd chosen v2. Now v3 is saved") && !other.contains("Nothing"), "{other}");
+    assert_eq!(ok(d, &["status", "s"])["picked"]["version"], "v3");
+}
+
+#[test]
+fn every_change_to_smoother_is_listed() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    ok(d, &["start", "mix.wav", "--out", "s", "--sound", "smoother"]);
+    let v = ok(d, &["change", "s", "--sound", "smoother=back"]);
+    let changes = v["changes"].as_array().unwrap();
+    let ranges = changes.iter().find(|c| c["setting"] == "tame.ranges").expect("what was taken back");
+    let sum = |v: &Value| v.as_array().unwrap().iter().map(|r| r.as_f64().unwrap()).sum::<f64>();
+    assert!(sum(&ranges["to"]) < sum(&ranges["from"]) * 0.5, "{ranges}");
+}
