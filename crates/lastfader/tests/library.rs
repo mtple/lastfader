@@ -1376,6 +1376,73 @@ fn back_is_only_a_step_back_when_it_says_so() {
 }
 
 #[test]
+fn going_back_leaves_the_complaint_behind() {
+    let two = tried(&[("warmer", "it's cold"), ("heavier,brighter", "no bass, and it's dull")]);
+    // What went wrong is with the newest version, in any words they like. It's passed on, not acted on.
+    for (said, passed_on) in [
+        ("you pushed it over the edge, put it back", ""),
+        ("ease off, v1 was closer", ""),
+        ("make it wider, no, go back to v1", "wider"),
+        ("I prefer v1, this one is too narrow", "too narrow"),
+        ("it's a bit boxy, undo that", "boxy"),
+        ("revert it, now the vocal is buried", "buried"),
+        ("it's worse, just too muddy", "too muddy"),
+    ] {
+        let n = lastfader::reply::next(said, &two);
+        assert_eq!((n.follow, n.from.as_deref()), ("back", Some("v1")), "{said}: {n:?}");
+        assert!(n.moves.is_empty(), "{said}: {n:?}");
+        assert_eq!(n.because.contains("They also said"), !passed_on.is_empty(), "{said}: {n:?}");
+        assert!(n.because.contains(passed_on), "{said}: {n:?}");
+    }
+    let n = lastfader::reply::next("go back, and I could do without the mud", &two);
+    assert_eq!((n.moves.len(), n.not_read.len()), (0, 1), "{n:?}");
+    // These are about the older version, whatever was tried since.
+    let three = tried(&[("brighter", "it's dull"), ("warmer", "it's cold"), ("heavier", "no bass")]);
+    for (said, from, moves) in [
+        ("v1 was nicer, just a bit cold", "v1", "warmer=little"),
+        ("v2 is the one, still not loud enough", "v2", "louder"),
+        ("I'd go with v1, only it's slightly harsh", "v1", "less-harsh=little"),
+        ("back to v2 and pull it back a little", "v2", "warmer=back-little"),
+        ("v1 again, with more punch", "v1", "punchier"),
+        ("go back two versions", "v1", ""),
+        ("undo the last two changes", "v1", ""),
+        ("undo the last one", "v2", ""),
+        ("go back to version two", "v2", ""),
+        ("go back three", "original", ""),
+        ("undo the last nine", "original", ""),
+    ] {
+        let n = lastfader::reply::next(said, &three);
+        assert_eq!((n.follow, n.from.as_deref()), ("back", Some(from)), "{said}: {n:?}");
+        assert_eq!(n.moves.join(" "), moves, "{said}: {n:?}");
+    }
+}
+
+#[test]
+fn only_clear_praise_is_happy() {
+    let one = tried(&[("wider", "it's narrow")]);
+    for (said, happy) in [
+        ("I can't get behind this muddy low end", false),
+        ("the harshness isn't my thing", false),
+        ("it'd be lovely if it weren't so harsh", false),
+        ("nothing nice about that boxiness", false),
+        ("it doesn't need all this bass", false),
+        ("no mud, please", false),
+        ("v1 is best, but I could live without the boom", false),
+        ("it isn't harsh any more", true),
+        ("nothing muddy about that", true),
+        ("don't touch the vocals", true),
+        ("it doesn't need more bass", true),
+        ("I love how it isn't boomy", true),
+        ("the mud is gone, lovely", true),
+        ("that's the one", true),
+    ] {
+        let n = lastfader::reply::next(said, &one);
+        assert_eq!(n.follow == "happy", happy, "{said}: {n:?}");
+        assert!(happy || !n.moves.is_empty() || !n.not_read.is_empty(), "{said}: {n:?}");
+    }
+}
+
+#[test]
 fn wishes_for_less_are_complaints() {
     for (said, moves) in [
         ("I don't want so much treble", "darker"),

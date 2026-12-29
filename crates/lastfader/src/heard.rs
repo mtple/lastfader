@@ -449,6 +449,16 @@ pub(crate) struct Thought {
     pub but: bool,
 }
 
+/// "Muddy" and "harsh" are never what anyone wants.
+pub(crate) fn is_fault(token: &str) -> bool {
+    kind(token).is_some_and(|k| SOUNDS[k.0].1 == Fault && (token == k.1 || !token.ends_with("er")))
+}
+
+/// A sound, or an instrument.
+pub(crate) fn says_sound(token: &str) -> bool {
+    sound(token) || [SINGER, DRUMS].iter().any(|l| l.split_whitespace().any(|t| t == token))
+}
+
 fn sound(token: &str) -> bool {
     kind(token).is_some()
 }
