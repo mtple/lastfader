@@ -241,7 +241,7 @@ const FADED_DB: f64 = 30.0;
 const PLAYING_DB: f64 = 15.0;
 
 pub fn source_warnings(a: &Audio, format: &WavInfo, lufs: Option<f64>) -> Vec<String> {
-    let mut w: Vec<String> = format.left_out.iter().cloned().collect();
+    let mut w: Vec<String> = format.note.iter().cloned().collect();
     if format.channels == 1 {
         w.push("This is a mono file, so it plays the same from both sides.".into());
     }

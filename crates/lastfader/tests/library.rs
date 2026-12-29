@@ -180,7 +180,7 @@ fn wavs_from_every_kind_of_program_open_the_same() {
         std::fs::write(&p, bytes).unwrap();
         let (audio, info) = read_wav(&p).unwrap_or_else(|e| panic!("{name}: {e}"));
         assert!(audio.samples() == want, "{name}: starts {:?}", &audio.samples()[..4]);
-        assert_eq!((info.bits, info.left_out), (bits, None), "{name}");
+        assert_eq!((info.bits, info.note), (bits, None), "{name}");
     };
     for (name, bits, bytes) in files {
         check(name, &want, bits, bytes);
@@ -272,7 +272,7 @@ fn wavs_that_cannot_be_used_say_why() {
     ] {
         std::fs::write(&p, riff(&[&plain, &rest])).unwrap();
         let (a, info) = read_wav(&p).unwrap();
-        let note = info.left_out.unwrap_or_default();
+        let note = info.note.unwrap_or_default();
         assert_eq!(a.samples(), steps(), "{name}");
         assert!(note.contains(says) && note.is_empty() == says.is_empty(), "{name}: {note}");
     }
@@ -285,9 +285,16 @@ fn wavs_that_cannot_be_used_say_why() {
     };
     for (says, more) in [("", part(b"id3 ", &picture)), ("a second piece of audio", data.clone())] {
         std::fs::write(&p, mono(&more)).unwrap();
-        let note = read_wav(&p).unwrap().1.left_out.unwrap_or_default();
+        let note = read_wav(&p).unwrap().1.note.unwrap_or_default();
         assert!(note.contains(says) && note.is_empty() == says.is_empty(), "{note}");
     }
+
+    // Peaks over full scale at the bottom of 32, or quiet audio in all of it. Nothing can tell, so it says so.
+    let mut peaks = whole(&steps(), 24, 4);
+    peaks.chunks_exact_mut(4).take(12).for_each(|b| b.copy_from_slice(&9_000_001i32.to_le_bytes()));
+    std::fs::write(&p, riff(&[&kind(1, 32, 4, Some(24)), &part(b"data", &peaks)])).unwrap();
+    let note = read_wav(&p).unwrap().1.note.unwrap_or_default();
+    assert!(note.contains("48 dB louder"), "{note}");
 
     // A terabyte that's nearly all holes. It has to stop before asking for the memory.
     std::fs::write(&p, riff(&[&plain, &sized(u32::MAX, &audio)])).unwrap();

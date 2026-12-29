@@ -28,9 +28,9 @@ pub struct WavInfo {
     /// 1 for a mono file, which plays from both sides.
     #[serde(default = "stereo")]
     pub channels: u16,
-    /// Audio in the file that isn't used, in words.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub left_out: Option<String>,
+    /// Something about the file that they should know, in words.
+    #[serde(default, alias = "left_out", skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
 }
 
 fn stereo() -> u16 {
@@ -159,7 +159,7 @@ pub fn read_wav(path: &Path) -> Result<(Audio, WavInfo)> {
             format!("{} Hz is not supported; export at the rate you mixed at, 44100 or higher", kind.rate),
         ));
     }
-    let Samples { mut samples, layout: kind, left_out } = wav.samples().map_err(bad)?;
+    let Samples { mut samples, layout: kind, note } = wav.samples().map_err(bad)?;
     if samples.is_empty() {
         return Err(refuse("empty_audio", "contains no audio".into()));
     }
@@ -179,7 +179,7 @@ pub fn read_wav(path: &Path) -> Result<(Audio, WavInfo)> {
         bits: kind.bits,
         float: kind.float,
         frames: samples.len() / 2,
-        left_out,
+        note,
     };
     Ok((Audio::new(kind.rate, samples)?, info))
 }

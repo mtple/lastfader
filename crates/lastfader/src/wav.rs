@@ -37,8 +37,8 @@ pub struct Samples {
     pub samples: Vec<f32>,
     /// The bits that count, now that the audio has been seen.
     pub layout: Layout,
-    /// Audio that's in the file but isn't used.
-    pub left_out: Option<String>,
+    /// Something they should know about how it was read.
+    pub note: Option<String>,
 }
 
 /// A plain WAV can't say a bigger size than this.
@@ -205,12 +205,15 @@ impl Wav {
                 missing.clamp(1.0, 99.0)
             ));
         }
+        let mut note = None;
         if boxed {
-            (out, layout) = unbox(kept, layout);
+            (out, layout, note) = unbox(kept, layout);
         }
         let more = left.unwrap_or(0).saturating_sub(got);
-        let left_out = if more > 0 { left_out(&mut file, got, more, layout) } else { None };
-        Ok(Samples { samples: out, layout, left_out })
+        if more > 0 {
+            note = note.or_else(|| left_out(&mut file, got, more, layout));
+        }
+        Ok(Samples { samples: out, layout, note })
     }
 }
 
@@ -353,13 +356,13 @@ fn is_music(samples: &[f32], channels: usize) -> bool {
 
 /// Finds where the bits are in a bigger box. They belong at the top, but programs also put them at
 /// the bottom, with or without a sign above them. Only the audio itself can tell.
-fn unbox(mut all: Vec<i32>, mut layout: Layout) -> (Vec<f32>, Layout) {
+fn unbox(mut all: Vec<i32>, mut layout: Layout) -> (Vec<f32>, Layout, Option<String>) {
     let (box_bits, bits) = (layout.bytes as u32 * 8, layout.bits as u32);
     if layout.old_float && is_old_float(&all) {
         layout.float = true;
         layout.bits = 32;
         // Its full scale is that of 16-bit audio.
-        return (all.into_iter().map(|v| f32::from_bits(v as u32) / 32768.0).collect(), layout);
+        return (all.into_iter().map(|v| f32::from_bits(v as u32) / 32768.0).collect(), layout, None);
     }
     let count = |f: &dyn Fn(i32) -> bool| all.iter().filter(|v| **v != 0 && f(**v)).count();
     let down = 32 - box_bits;
@@ -369,17 +372,22 @@ fn unbox(mut all: Vec<i32>, mut layout: Layout) -> (Vec<f32>, Layout) {
     // Sound that uses the lowest bits is at the bottom even when a few peaks don't fit there, as some
     // programs let them go over. When they're over 12 dB too high, it's quiet audio at the top.
     let far = count(&|v| (v >> down).unsigned_abs() >> (bits + 1) != 0) > 0;
-    let few = if low > sound / 2 && !far { sound / 100 } else { 0 };
+    let peaks_over = low > sound / 2 && !far;
+    let few = if peaks_over { sound / 100 } else { 0 };
     // Full scale itself is one more than fits, and it's written that way a lot.
     let full = |v: i32| v >> down == 1 << (bits - 1);
-    let signed = count(&|v| !matches!(v >> (down + bits - 1), 0 | -1) && !full(v)) <= few;
-    let unsigned = count(&|v| (v as u32 >> down) >> bits != 0) <= few;
+    let over = count(&|v| !matches!(v >> (down + bits - 1), 0 | -1) && !full(v));
+    let over = over.min(count(&|v| (v as u32 >> down) >> bits != 0));
     // Quiet audio at the top can look the same as audio at the bottom that has nothing in its
     // lowest bits. For 24 bits it has always counted as the bottom, so songs keep their sound.
-    if (signed || unsigned) && (uses_bottom || bits == 24) {
+    let mut note = None;
+    if over <= few && (uses_bottom || bits == 24) {
         all.iter_mut().for_each(|v| *v = ((*v as u32 >> down) << (32 - bits)) as i32);
+    } else if peaks_over && over <= sound / 5 {
+        // Quiet audio at the top, or loud audio at the bottom with many peaks over. Nothing can tell.
+        note = Some(format!("This file could be meant to sound {:.0} dB louder than this. It doesn't say how its audio is stored, and that can't be worked out. If it seems far too quiet, export it again as 24-bit or 32-bit float.", 6.0206 * (box_bits - bits) as f64));
     }
-    (all.into_iter().map(|v| (v as f64 / (1u64 << 31) as f64) as f32).collect(), layout)
+    (all.into_iter().map(|v| (v as f64 / (1u64 << 31) as f64) as f32).collect(), layout, note)
 }
 
 /// Whether these bits are floats with full scale at 32768. Audio swings through zero all the time,
