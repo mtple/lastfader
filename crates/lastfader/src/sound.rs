@@ -82,7 +82,7 @@ pub fn parse(text: &str) -> Result<(&'static str, f64)> {
     Ok((known.0, steps))
 }
 
-/// "brighter=back" takes back most of what that word did. In simulated conversations, two thirds came
+/// "brighter=back" takes back most of the last time that word was used. In simulated conversations, two thirds came
 /// closest after "too far", and nine tenths after "way too far".
 const TAKE_BACK: [(&str, f64); 3] = [("back", 0.67), ("back-little", 0.5), ("back-lot", 0.9)];
 
@@ -106,10 +106,35 @@ pub fn is_word(text: &str, word: &str) -> bool {
     parse(text.split('=').next().unwrap_or(text)).is_ok_and(|p| p.0 == word)
 }
 
-/// Takes back a share of everything a word did, over all the versions that used it, oldest first. What other words
-/// did to the same setting stays. Works for words that have no opposite.
+/// Takes back a share of what a word did, over the versions that used it, oldest first. What other words did to the
+/// same setting stays. Works for words that have no opposite.
+///
+/// Asking for a word again says the version before wasn't enough, so "too far" means somewhere between those two,
+/// and only the last use counts. "Too far" again, after some was taken back, means the earlier uses were too much as
+/// well, so then it's a share of all that's left.
 pub fn take_back(now: &mut Recipe, word: &str, share: f64, uses: &[Use]) -> Result<()> {
-    let (old, r) = (now.clone(), now);
+    let old = now.clone();
+    let took_back = |u: &Use| u.sound.iter().any(|t| is_word(t, word) && parse_back(t).is_some());
+    for (i, u) in uses.iter().enumerate().rev() {
+        let again = took_back(u);
+        undo(now, word, share, if again { uses } else { &uses[i..] })?;
+        // The last use may have changed nothing, for example at a limit. Then it's the one before.
+        if again || *now != old {
+            break;
+        }
+    }
+    if *now == old {
+        return Err(Error::invalid(
+            "nothing_to_take_back",
+            format!("'{word}' has nothing left to take back"),
+        )
+        .hint("Use --from with the version before it, or another word."));
+    }
+    now.validate()
+}
+
+/// Takes back a share of what a word did in these versions.
+fn undo(r: &mut Recipe, word: &str, share: f64, uses: &[Use]) -> Result<()> {
     let did = |read: &dyn Fn(&Recipe) -> f64| {
         share * uses.iter().map(|u| read(&u.after) - read(&u.before)).sum::<f64>()
     };
@@ -166,15 +191,22 @@ pub fn take_back(now: &mut Recipe, word: &str, share: f64, uses: &[Use]) -> Resu
                 }
             }
             // With a number, a word moves the plain EQ, always by the same amount for each step.
-            let mut steps = 0.0;
+            let (mut steps, mut last) = (0.0, 0.0);
             for text in uses.iter().flat_map(|u| &u.sound).filter(|w| is_word(w, word)) {
                 let much = text.split_once('=').map_or("", |t| t.1.trim());
                 match parse_back(text) {
-                    Some(back) => steps *= 1.0 - back?.1,
-                    None => steps += much.parse().unwrap_or(0.0),
+                    // The first one took from the last use, and any after that from all of it.
+                    Some(back) => {
+                        steps -= back?.1 * last;
+                        last = steps;
+                    }
+                    None => {
+                        last = much.parse().unwrap_or(0.0);
+                        steps += last;
+                    }
                 }
             }
-            let mut one = Recipe { eq: Eq::default(), ..old.clone() };
+            let mut one = Recipe { eq: Eq::default(), ..r.clone() };
             apply(&mut one, word, 1.0, None)?;
             let (e, by) = (&mut r.eq, share * steps);
             e.low_shelf_gain_db = round(e.low_shelf_gain_db - by * one.eq.low_shelf_gain_db);
@@ -183,14 +215,7 @@ pub fn take_back(now: &mut Recipe, word: &str, share: f64, uses: &[Use]) -> Resu
             e.high_shelf_gain_db = round(e.high_shelf_gain_db - by * one.eq.high_shelf_gain_db);
         }
     }
-    if *r == old {
-        return Err(Error::invalid(
-            "nothing_to_take_back",
-            format!("'{word}' has nothing left to take back"),
-        )
-        .hint("Use --from with the version before it, or another word."));
-    }
-    r.validate()
+    Ok(())
 }
 
 /// Applies one word. `now` is the current version's report, if there is one.

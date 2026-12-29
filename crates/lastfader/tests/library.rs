@@ -1632,6 +1632,78 @@ fn every_word_can_be_taken_back() {
 }
 
 #[test]
+fn taking_a_word_back_lands_after_the_version_that_wasnt_enough() {
+    use lastfader::sound::{ask, take_back, Use};
+    let song = Curve::read(&noise_with(3000.0, 0.0));
+    let mut start = Recipe::from_toml("schema_version = 1").unwrap();
+    (start.limiter.enabled, start.delivery.target_lufs) = (true, Some(-12.0));
+    (start.compressor.enabled, start.compressor.ratio) = (true, 1.5);
+    let words = [
+        "brighter",
+        "brighter=1",
+        "less-boxy",
+        "wider=1",
+        "smoother=1",
+        "tighter=1",
+        "louder=1",
+        "punchier=1",
+    ];
+    for text in words {
+        let word = text.trim_end_matches("=1");
+        let far = |r: &Recipe| match word {
+            "wider" => r.width.side_gain_db,
+            "smoother" if !r.tame.enabled => 0.0,
+            "smoother" => r.tame.max_cut_db,
+            "tighter" => 1.0 / 1.5 - 1.0 / r.compressor.ratio,
+            "louder" => r.delivery.loudness_offset_lu,
+            "punchier" => r.punch.amount_db,
+            _ => r.eq.bands.first().map_or(r.eq.high_shelf_gain_db, |b| b.gain_db).abs(),
+        };
+        // The word once, twice and three times, with another word after each.
+        let mut versions = vec![start.clone()];
+        let mut uses = vec![];
+        for times in 1..=3 {
+            let before = versions.last().unwrap().clone();
+            let mut after = before.clone();
+            ask(&mut after, text, &song, None).unwrap();
+            if word == "tighter" {
+                // A finished version holds the ratio that did what was asked.
+                (after.compressor.ratio, after.adapt) = (before.compressor.ratio + 0.5, None);
+            }
+            uses.push(Use { before: before.clone(), after: after.clone(), sound: vec![text.into()] });
+            ask(&mut after, "forward=1", &song, None).unwrap();
+            versions.push(after.clone());
+
+            let mut back = after.clone();
+            take_back(&mut back, word, 0.67, &uses).unwrap();
+            let (last, now) = (far(&before), far(&after));
+            assert!(last < far(&back) && far(&back) < now, "{text} x{times}: {last}, {}, {now}", far(&back));
+            if text != "brighter=1" {
+                assert_eq!(back.eq.bell_gain_db, after.eq.bell_gain_db, "{text}: forward stays");
+            }
+
+            // Too far again: the versions before were too much as well. And never past nothing.
+            let took = Use { before: after, after: back.clone(), sound: vec![format!("{word}=back")] };
+            uses.push(took);
+            let mut less = back.clone();
+            take_back(&mut less, word, 0.67, &uses).unwrap();
+            assert!((far(&less) - far(&back) * 0.33).abs() < 0.03, "{text} x{times}: {}", far(&less));
+            uses.pop();
+        }
+    }
+    // A fourth step does nothing at the limit, so it's the third one that gets taken back.
+    let (mut now, mut uses) = (start, vec![]);
+    for _ in 0..4 {
+        let before = now.clone();
+        ask(&mut now, "smoother=1", &song, None).unwrap();
+        uses.push(Use { before, after: now.clone(), sound: vec!["smoother=1".into()] });
+    }
+    assert_eq!(uses[3].before, uses[3].after);
+    take_back(&mut now, "smoother", 0.67, &uses).unwrap();
+    assert!((4.0..6.0).contains(&now.tame.max_cut_db), "{}", now.tame.max_cut_db);
+}
+
+#[test]
 fn asking_again_after_too_far_lands_in_between() {
     use lastfader::sound::{ask, take_back, Use};
     let song = Curve::read(&noise_with(3000.0, 0.0));

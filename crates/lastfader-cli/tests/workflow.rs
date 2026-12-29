@@ -869,18 +869,22 @@ fn taking_a_word_back_leaves_the_others_alone() {
     let (one, two, three, four) = (recipe("v1"), recipe("v2"), recipe("v3"), recipe("v4"));
     let cut = |r: &lastfader::Recipe| r.eq.bands[0].gain_db;
     assert!(
-        cut(&two) < cut(&one) - 0.5 && near(cut(&four), cut(&two) * 0.33),
+        cut(&two) < cut(&one) - 0.5 && near(cut(&four), cut(&two) - 0.67 * (cut(&two) - cut(&one))),
         "{} {}",
         cut(&two),
         cut(&four)
     );
     assert!(near(four.width.side_gain_db, three.width.side_gain_db - 0.67), "narrower stays");
     assert!(four.eq.high_shelf_gain_db == three.eq.high_shelf_gain_db, "brighter stays");
+    // Too far again takes from all that's left, also with another word in between.
+    ok(d, &["change", "s", "--sound", "forward=1"]);
+    ok(d, &["change", "s", "--sound", "less-boxy=back"]);
+    assert!(near(cut(&recipe("v6")), cut(&four) * 0.33), "{}", cut(&recipe("v6")));
     // Again and again goes toward nothing, and never past it.
     ok(d, &["change", "s", "--sound", "brighter=back-lot"]);
     ok(d, &["change", "s", "--sound", "brighter=back-lot"]);
     let high = |v: &str| recipe(v).eq.high_shelf_gain_db;
-    assert!(near(high("v5"), high("v4") * 0.1) && (0.0..0.03).contains(&high("v6")), "{}", high("v6"));
+    assert!(near(high("v7"), high("v6") * 0.1) && (0.0..0.03).contains(&high("v8")), "{}", high("v8"));
 }
 
 #[test]

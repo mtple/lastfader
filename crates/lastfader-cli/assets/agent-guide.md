@@ -40,7 +40,7 @@ When they say what they hear:
 What they say next, and what to do:
 
 - **"Better, but still":** the same word again.
-- **"Too far":** the word with `=back`, such as `brighter=back`. It takes back about two thirds of what that word did. Use `=back-little` for "a bit too far" and `=back-lot` for "way too far".
+- **"Too far":** the word with `=back`, such as `brighter=back`. It takes back about two thirds of the last time you used that word, so it stays above the version that wasn't enough. If it's still too far, use it again: then it takes from all that's left. Use `=back-little` for "a bit too far" and `=back-lot` for "way too far". If a word you used twice went way too far, it may have been the wrong word. Ask what they still miss.
 - **"I can't hear a difference":** a bigger step, not another small one.
 - **"Make it sound like a real record", or nothing to go on:** play them the first version with no sound words, and ask what's missing. Don't pick a problem from the numbers.
 - **"Number 1 is better":** save it with `lastfader pick mysong v2 --said "number 1 is better" --json`. The next change starts there.
@@ -81,7 +81,7 @@ If they also have a master, or an earlier version of the mix, compare them:
 
 warmer, brighter, airier, darker, fuller, heavier, leaner, clearer, forward, less-harsh, less-boxy, less-nasal, smoother, punchier, tighter, looser, open, wider, narrower, louder, quieter
 
-**Tone words**, from warmer to less-nasal, work best without a number. Last Fader then reads the song and decides how far to go and where, usually about 2.5 dB and never more than 3 at first. Use the same word again to go further, a bit less each time. `brighter` and `airier` go a whole step every time, because a dull song often needs several. `brighter=back` takes back about two thirds of what brighter did, and works for every word. Each complaint gets its own filter, listed in `tone_moves`, so one doesn't undo another. To set one yourself, use `--set eq.less-boxy=-1.5`. That's where it ends up, not how much it's added.
+**Tone words**, from warmer to less-nasal, work best without a number. Last Fader then reads the song and decides how far to go and where, usually about 2.5 dB and never more than 3 at first. Use the same word again to go further, a bit less each time. `brighter` and `airier` go a whole step every time, because a dull song often needs several. `brighter=back` takes back about two thirds of the last `brighter`, and works for every word. Each complaint gets its own filter, listed in `tone_moves`, so one doesn't undo another. To set one yourself, use `--set eq.less-boxy=-1.5`. That's where it ends up, not how much it's added.
 
 With a number, a tone word is a fixed step of about 1 dB: `warmer=0.5` for a touch. **The other words** are small steps too, so `punchier=2` does more. For anything else, use `--set`, such as `--set compressor.attack_ms=40`.
 
