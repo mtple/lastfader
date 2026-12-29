@@ -162,7 +162,7 @@ pub struct PickArgs {
     /// The version they chose, such as v2.
     pub version: String,
     /// What they said about it, in their words.
-    #[arg(long)]
+    #[arg(long, allow_hyphen_values = true)]
     pub said: Option<String>,
 }
 
@@ -173,7 +173,7 @@ pub struct StartArgs {
     #[arg(long)]
     pub out: PathBuf,
     /// The song's name. Default: the file name.
-    #[arg(long)]
+    #[arg(long, allow_hyphen_values = true)]
     pub title: Option<String>,
     /// Where it's going: streaming, social, cd, vinyl, club, download.
     #[arg(long = "for", value_delimiter = ',', default_value = "streaming")]
@@ -195,10 +195,10 @@ pub struct StartArgs {
     #[arg(long)]
     pub style: Option<String>,
     /// The musician's own words.
-    #[arg(long)]
+    #[arg(long, allow_hyphen_values = true)]
     pub said: Option<String>,
     /// What you took them to mean.
-    #[arg(long)]
+    #[arg(long, allow_hyphen_values = true)]
     pub meant: Option<String>,
 }
 
@@ -228,10 +228,10 @@ pub struct ChangeArgs {
     #[arg(long)]
     pub from: Option<String>,
     /// The musician's own words.
-    #[arg(long)]
+    #[arg(long, allow_hyphen_values = true)]
     pub said: Option<String>,
     /// What you took them to mean.
-    #[arg(long)]
+    #[arg(long, allow_hyphen_values = true)]
     pub meant: Option<String>,
 }
 

@@ -105,6 +105,7 @@ struct Heard {
 }
 
 fn load(dir: &Path) -> Result<Song> {
+    session::nameable(dir)?;
     let file = dir.join("song.json");
     if !file.is_file() {
         return Err(Error::invalid("song_not_found", format!("{} is not a song folder", dir.display()))
@@ -112,12 +113,35 @@ fn load(dir: &Path) -> Result<Song> {
     }
     let read = std::fs::read(&file).ok();
     let song = Song { read, ..session::read_json(&file)? };
+    if song.schema_version > lastfader::SCHEMA_VERSION {
+        return Err(Error::invalid("newer_song", "this song was made with a newer version of Last Fader")
+            .hint("Update Last Fader, then try again."));
+    }
     // Each version comes from the original or an earlier one. Following them back would never end otherwise.
     if (0..song.versions.len()).any(|i| song.versions[i..].iter().any(|v| v.name == song.versions[i].from)) {
         return Err(Error::invalid("damaged_file", format!("{} has its versions mixed up", file.display()))
             .hint("Bring it back from a backup, or start the song again from the mix."));
     }
+    if song.versions.is_empty() || song.sections.is_empty() || song.destinations.is_empty() {
+        return Err(damaged(&file));
+    }
     Ok(song)
+}
+
+fn damaged(file: &Path) -> Error {
+    Error::invalid("damaged_file", format!("{} is missing parts", file.display()))
+        .hint("Bring it back from a backup, or start the song again from the mix.")
+}
+
+/// How a version sounds, next to the original.
+fn heard(dir: &Path, song: &Song, version: &str) -> Result<Heard> {
+    let file = dir.join(version).join("heard.json");
+    let heard: Heard = session::read_json(&file)?;
+    let whole = |d: &Description| d.sections.len() == song.sections.len();
+    if whole(&heard.original) && whole(&heard.this) {
+        return Ok(heard);
+    }
+    Err(damaged(&file))
 }
 
 fn save(dir: &Path, song: &mut Song) -> Result<()> {
@@ -844,10 +868,19 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     let afresh = a.from.as_deref().is_some_and(|f| f.eq_ignore_ascii_case("original"));
     let from =
         if afresh { "original".into() } else { song.chosen(a.from.as_deref(), "--from")?.name.clone() };
+    // The same word again and again can ask for more than there is.
+    let too_far = |e: Error| match e.code {
+        "out_of_range" => {
+            let why = format!("{} can't go that much further than {from}", plain(&a.sound));
+            Error::invalid("too_far", why)
+                .hint("Try a smaller step, such as 0.5. If it still isn't enough, change it in the mix.")
+        }
+        _ => e,
+    };
     let (old, mut recipe) = if afresh {
         let dest = destination::find(&song.destinations[0])?;
         let start = |w: &[_]| from_original(w, &tone, &dest, &song);
-        (start(&[])?, start(if a.at.is_empty() { &a.sound } else { &[] })?)
+        (start(&[])?, start(if a.at.is_empty() { &a.sound } else { &[] }).map_err(too_far)?)
     } else {
         let (run, old) = version_recipe(&a.song, &from)?;
         let mut recipe = old.clone();
@@ -855,7 +888,7 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
         if a.at.is_empty() {
             for w in &a.sound {
                 let Some(back) = sound::parse_back(w) else {
-                    sound::ask(&mut recipe, w, &tone, Some(&run.candidates[0].report))?;
+                    sound::ask(&mut recipe, w, &tone, Some(&run.candidates[0].report)).map_err(too_far)?;
                     continue;
                 };
                 let (word, share) = back?;
@@ -904,7 +937,7 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
                 .hint("For one part, use louder or quieter with a number."));
         }
         for (w, steps) in &words {
-            sound::ride(&mut recipe, w, *steps, (from, to))?;
+            sound::ride(&mut recipe, w, *steps, (from, to)).map_err(too_far)?;
         }
     }
     for s in &a.set {
@@ -920,7 +953,7 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     // The page needs their master too. Find out before saving anything.
     find_master(&a.song, &song)?;
     let base = if afresh { song.version(None)?.name.clone() } else { from.clone() };
-    let heard: Heard = session::read_json(&a.song.join(base).join("heard.json"))?;
+    let heard = heard(&a.song, &song, &base)?;
     let mut warnings = Vec::new();
     let ideas = ideas(&words, &a.set);
     if ideas.len() > 3 {
@@ -974,6 +1007,8 @@ fn alike(dir: &Path, song: &Song, made: &Made) -> Result<Option<String>> {
 
 /// Reads "4" as section 4, "2-3" as sections 2 to 3, and "2:10-2:45" or "130-165" as times.
 fn part(text: &str, sections: &[Section]) -> Result<(f64, f64)> {
+    // People write ranges with a long dash too.
+    let text = &text.replace(['\u{2013}', '\u{2014}'], "-");
     let end = sections.last().map_or(0.0, |s| s.end_seconds);
     let bad = || {
         Error::invalid("bad_place", format!("'{text}' isn't a part of this song"))
@@ -990,6 +1025,8 @@ fn part(text: &str, sections: &[Section]) -> Result<(f64, f64)> {
         Some((a, b)) if section(a).is_some() && section(b).is_some() => {
             (section(a).map_or(0.0, |s| s.start_seconds), section(b).map_or(0.0, |s| s.end_seconds))
         }
+        // "4-9" in a song with 6 sections is a mistake, not five seconds near the start.
+        Some((a, b)) if section(a).is_some() && !b.contains([':', '.']) => return Err(bad()),
         Some((a, b)) => (time(a).ok_or_else(bad)?, time(b).ok_or_else(bad)?.min(end)),
         None => {
             let s = section(text).ok_or_else(bad)?;
@@ -1007,9 +1044,7 @@ fn part(text: &str, sections: &[Section]) -> Result<(f64, f64)> {
 pub fn readings(path: &Path) -> Result<Description> {
     if path.is_dir() {
         let song = load(path)?;
-        let heard: Heard =
-            session::read_json(&path.join(&song.version(song.settled())?.name).join("heard.json"))?;
-        return Ok(heard.this);
+        return Ok(heard(path, &song, &song.version(song.settled())?.name)?.this);
     }
     describe(&read_wav(path)?.0, &[], &Reductions::default())
 }
@@ -1059,7 +1094,7 @@ pub fn status(dir: &Path) -> Result<Outcome> {
     let newest = song.version(None)?;
     // What they chose, or the newest if they've gone on since.
     let about = song.version(song.settled())?;
-    let heard: Heard = session::read_json(&dir.join(&about.name).join("heard.json"))?;
+    let heard = heard(dir, &song, &about.name)?;
     let words: Vec<Value> = song
         .versions
         .iter()
@@ -1459,6 +1494,9 @@ fn finish_one(f: &Finishing, b: &dyn Backend, d: &Destination, dir: &Path) -> Re
         .take(60)
         .map(|c| if c.is_alphanumeric() || " ._-".contains(c) { c } else { '-' })
         .collect();
+    // A dot in front hides the file, and a dash looks like an option.
+    let stem = stem.trim_start_matches(['.', '-', ' ']);
+    let stem = if stem.is_empty() { "song" } else { stem };
     let file = format!("{stem}-{}.wav", d.key);
     let path = dir.join(&file);
     let source_hz = mix.source.format.sample_rate_hz;
@@ -1597,7 +1635,7 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
         .expect("some name is free");
     let st = Staging::new(&a.song.join(&folder))?;
     st.dir("recipes")?;
-    let heard: Heard = session::read_json(&a.song.join(&version).join("heard.json"))?;
+    let heard = heard(&a.song, &song, &version)?;
     let all = Finishing {
         a,
         version: &version,

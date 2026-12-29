@@ -281,8 +281,9 @@ impl<'a> Profile<'a> {
 
     pub fn read(&self, from: f64, to: f64) -> Result<Reading> {
         let per = WINDOWS_PER_SECOND as f64;
-        let (a, b) = ((from * per) as usize, ((to * per) as usize).min(self.windows.len()));
-        let r = a..b.max(a);
+        // A section can lie past the end, once the silence there is trimmed off.
+        let window = |seconds: f64| ((seconds * per) as usize).min(self.windows.len());
+        let r = window(from)..window(to).max(window(from));
         let rate = self.audio.rate() as f64;
         let cut = self.audio.slice((from * rate) as usize, ((to - from) * rate) as usize);
         let level = loudness(&cut)?;

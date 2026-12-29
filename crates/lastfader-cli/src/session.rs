@@ -71,8 +71,15 @@ pub fn platform() -> String {
 
 /// Loads a run and picks the takes a path refers to: `takes` or `takes/B`.
 pub fn load(path: &Path) -> Result<(PathBuf, Run, Vec<Candidate>)> {
+    let open = |file: PathBuf| -> Result<Run> {
+        let run: Run = read_json(&file)?;
+        if run.candidates.is_empty() {
+            return Err(Error::invalid("damaged_file", format!("{} lists no takes", file.display())));
+        }
+        Ok(run)
+    };
     if path.join("run.json").is_file() {
-        let run: Run = read_json(&path.join("run.json"))?;
+        let run = open(path.join("run.json"))?;
         let all = run.candidates.clone();
         return Ok((path.to_path_buf(), run, all));
     }
@@ -85,7 +92,7 @@ pub fn load(path: &Path) -> Result<(PathBuf, Run, Vec<Candidate>)> {
         return Err(Error::invalid("run_not_found", format!("no saved takes at {}", path.display()))
             .hint("Use a folder made by render or revise, or a take inside it such as takes/B."));
     }
-    let run: Run = read_json(&dir.join("run.json"))?;
+    let run = open(dir.join("run.json"))?;
     let want = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let found = run.candidates.iter().find(|c| c.label.eq_ignore_ascii_case(&want) || c.id == want).cloned();
     let Some(c) = found else {
@@ -121,6 +128,15 @@ pub fn load_recipe(dir: &Path, c: &Candidate) -> Result<Recipe> {
     let text = std::fs::read_to_string(&path)
         .map_err(|e| Error::invalid("unreadable_file", format!("cannot read {}: {e}", path.display())))?;
     Recipe::from_toml(&text)
+}
+
+/// Some old names can't be written as text, so nothing could find the file again.
+pub fn nameable(path: &Path) -> Result<()> {
+    if path.to_str().is_some() {
+        return Ok(());
+    }
+    let what = format!("{} has a character in its name that can't be saved", path.display());
+    Err(Error::invalid("unsaveable_name", what).hint("Rename it, then try again."))
 }
 
 fn exists(out: &Path) -> Error {
@@ -192,6 +208,7 @@ pub struct Staging {
 
 impl Staging {
     pub fn new(out: &Path) -> Result<Self> {
+        nameable(out)?;
         if out.exists() {
             return Err(exists(out));
         }

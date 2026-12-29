@@ -1083,6 +1083,55 @@ fn a_broken_ffmpeg_never_stops_a_master() {
 }
 
 #[test]
+fn odd_requests_and_damaged_songs_get_plain_answers() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    let music = fixtures::song(48_000, 42).slice(14 * 48_000, 12 * 48_000);
+    let long = music.with_frames(30 * 48_000);
+    write_wav(&d.join("mix.wav"), &long, Format::Pcm24, 1).unwrap();
+    ok(d, &["start", "mix.wav", "--out", "song", "--title", "...untitled"]);
+    let v = ok(d, &["status", "song"]);
+    let last = v["sections"].as_array().unwrap().last().unwrap()["start_seconds"].as_f64().unwrap();
+    assert!(last >= 12.0, "the silence is a part of its own: {v}");
+    // Trimming takes away the whole last part.
+    let v = ok(d, &["finish", "song", "--trim-silence"]);
+    assert_eq!(v["files"].as_array().unwrap().len(), 1);
+    assert_eq!(v["files"][0]["file"], "untitled-streaming.wav", "not a hidden file");
+
+    let v = ok(
+        d,
+        &["change", "song", "--sound", "louder=1", "--said", "- more of this", "--at", "0:02\u{2013}0:06"],
+    );
+    assert_eq!(v["version"]["said"], "- more of this");
+    let (code, v) = run(d, &["change", "song", "--sound", "quieter=1", "--at", "2-9"]);
+    assert_eq!((code, v["error"]["code"].as_str()), (2, Some("bad_place")), "there is no section 9: {v}");
+
+    // The same word until there's no more of it.
+    let more = || run(d, &["change", "song", "--sound", "brighter=3"]);
+    let (code, v) = (0..8).map(|_| more()).find(|(code, _)| *code != 0).expect("it stops somewhere");
+    let says = v["error"]["message"].as_str().unwrap();
+    assert_eq!((code, v["error"]["code"].as_str()), (2, Some("too_far")), "{v}");
+    assert!(says.starts_with("brighter can't go"), "{says}");
+
+    let file = d.join("song/song.json");
+    let good: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    for (field, bad, says) in [
+        ("versions", serde_json::json!([]), "damaged_file"),
+        ("sections", serde_json::json!([]), "damaged_file"),
+        ("destinations", serde_json::json!([]), "damaged_file"),
+        ("schema_version", serde_json::json!(99), "newer_song"),
+    ] {
+        let mut song = good.clone();
+        song[field] = bad;
+        std::fs::write(&file, song.to_string()).unwrap();
+        for command in ["status", "listen", "finish"] {
+            let (code, v) = run(d, &[command, "song"]);
+            assert_eq!((code, v["error"]["code"].as_str()), (2, Some(says)), "{command}, {field}: {v}");
+        }
+    }
+}
+
+#[test]
 fn a_song_that_moves_with_its_mix_carries_on() {
     let t = tempfile::tempdir().unwrap();
     let (old, new) = (t.path().join("old"), t.path().join("new"));

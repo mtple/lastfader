@@ -274,6 +274,7 @@ pub struct Mix {
 pub fn open_mix(b: &dyn Backend, input: &Path) -> Result<Mix> {
     let (native, format) = read_wav(input)?;
     let path = std::fs::canonicalize(input).unwrap_or_else(|_| input.to_path_buf());
+    session::nameable(&path)?;
     let source = Source { path, sha256: file_sha256(input)?, format, measured: measure(&native)? };
     Ok(Mix { audio: prepare(b, &native)?, source })
 }
