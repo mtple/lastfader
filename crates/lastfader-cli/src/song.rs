@@ -740,32 +740,22 @@ struct Filter {
     name: String,
     gain_db: f64,
     hz: f64,
-    /// An EQ with only this filter in it.
-    alone: Eq,
 }
 
 /// Every filter that's doing something. Words come first, then what was set by hand.
 fn filters(eq: &Eq) -> Vec<Filter> {
-    let none = Eq { enabled: eq.enabled, ..Eq::default() };
-    let mut all: Vec<Filter> = (eq.bands.iter())
-        .map(|b| Filter {
-            name: b.word.clone().unwrap_or("filter".into()),
-            gain_db: b.gain_db,
-            hz: b.hz,
-            alone: Eq { bands: vec![b.clone()], ..none.clone() },
-        })
-        .collect();
-    let mut add = |name: &str, gain_db, hz, alone| all.push(Filter { name: name.into(), gain_db, hz, alone });
-    let (hz, gain) = (eq.low_shelf_hz, eq.low_shelf_gain_db);
-    add("low_shelf", gain, hz, Eq { low_shelf_hz: hz, low_shelf_gain_db: gain, ..none.clone() });
-    let (hz, gain, q) = (eq.low_mid_hz, eq.low_mid_gain_db, eq.low_mid_q);
-    add("low_mid", gain, hz, Eq { low_mid_hz: hz, low_mid_gain_db: gain, low_mid_q: q, ..none.clone() });
-    let (hz, gain, q) = (eq.bell_hz, eq.bell_gain_db, eq.bell_q);
-    add("bell", gain, hz, Eq { bell_hz: hz, bell_gain_db: gain, bell_q: q, ..none.clone() });
-    let (hz, gain) = (eq.high_shelf_hz, eq.high_shelf_gain_db);
-    add("high_shelf", gain, hz, Eq { high_shelf_hz: hz, high_shelf_gain_db: gain, ..none });
-    all.retain(|f| eq.enabled && f.gain_db.abs() >= 0.05);
-    all
+    let words = eq.bands.iter().map(|b| (b.word.as_deref().unwrap_or("filter"), b.gain_db, b.hz));
+    let by_hand = [
+        ("low_shelf", eq.low_shelf_gain_db, eq.low_shelf_hz),
+        ("low_mid", eq.low_mid_gain_db, eq.low_mid_hz),
+        ("bell", eq.bell_gain_db, eq.bell_hz),
+        ("high_shelf", eq.high_shelf_gain_db, eq.high_shelf_hz),
+    ];
+    words
+        .chain(by_hand)
+        .filter(|f| eq.enabled && f.1.abs() >= 0.05)
+        .map(|(name, gain_db, hz)| Filter { name: name.into(), gain_db, hz })
+        .collect()
 }
 
 /// The filters in one line, such as "darker -2.2 dB at 6028 Hz, high_shelf -2.0 dB at 2500 Hz".
@@ -830,6 +820,12 @@ fn big_move(earlier: &[Eq], now: &Eq) -> Option<String> {
 const DRIFT_DB: f64 = 1.0;
 /// A filter that moves a range this much was meant for it.
 const MEANT_DB: f64 = 0.5;
+/// Below this against the whole song, nobody hears a range. On real mixes, even the air is rarely lower.
+const TOO_SOFT_DB: f64 = -50.0;
+/// When changes add up, the last one has to move the range this much to be worth naming.
+const LAST_DB: f64 = 0.5;
+/// Easing a word has to bring the range back by this much, and by a third of what the change did.
+const BACK_DB: f64 = 0.3;
 /// About how much each of `RANGES` counts toward loudness.
 const COUNTS: [f64; 7] = [0.6, 1.0, 1.0, 1.1, 2.0, 2.5, 2.5];
 
@@ -841,29 +837,23 @@ fn lifts(eq: &Eq) -> [f64; 7] {
     })
 }
 
-/// Which filter did most to one range between two versions, as a sentence. A cut anywhere brings up
-/// everything else, because the whole song is played at the same volume again. Compression and width
-/// can move a range too, and then no filter is to blame.
-fn did_most(range: usize, db: f64, tone: &[f64; 7], old: &Eq, new: &Eq) -> Option<(String, String)> {
-    let share: Vec<f64> = tone.iter().zip(COUNTS).map(|(t, c)| c * 10f64.powf(t / 10.0)).collect();
-    let all: f64 = share.iter().sum();
-    let did = |f: &Filter| {
-        let lift = lifts(&f.alone);
-        lift[range] - lift.iter().zip(&share).map(|(l, s)| l * s).sum::<f64>() / all
+/// How far each range would move if they took a word of this change back, at the same volume. A cut
+/// anywhere brings up everything else, so this counts what it does to the whole song too. A word can
+/// also work by easing an earlier one's filter, so this takes it back the way `=back` does.
+fn if_eased(word: &str, old: &Eq, made: &Made) -> Option<[f64; 7]> {
+    let tone = made.heard.overall.ranges_db?;
+    let before = Recipe { eq: old.clone(), ..made.recipe.clone() };
+    let this = sound::Use { before, after: made.recipe.clone(), sound: made.version.sound.clone() };
+    let mut eased = made.recipe.clone();
+    let (_, share) = sound::parse_back(&format!("{word}=back"))?.ok()?;
+    sound::take_back(&mut eased, word, share, &[this]).ok()?;
+    let (now, then) = (lifts(&made.recipe.eq), lifts(&eased.eq));
+    let moved: [f64; 7] = std::array::from_fn(|i| then[i] - now[i]);
+    let loud = |moved: &[f64; 7]| -> f64 {
+        (0..7).map(|i| COUNTS[i] * 10f64.powf((tone[i] + moved[i]) / 10.0)).sum::<f64>().log10() * 10.0
     };
-    let mut sums: Vec<(String, f64)> = Vec::new();
-    for (eq, sign) in [(old, -1.0), (new, 1.0)] {
-        for f in filters(eq) {
-            let much = sign * db.signum() * did(&f);
-            match sums.iter_mut().find(|s| s.0 == f.name) {
-                Some(s) => s.1 += much,
-                None => sums.push((f.name, much)),
-            }
-        }
-    }
-    let (word, most) = sums.into_iter().max_by(|a, b| a.1.total_cmp(&b.1))?;
-    let part = if most >= 0.75 * db.abs() { "It" } else { "The biggest part" };
-    (most >= 0.25 * db.abs()).then(|| (word.clone(), format!("{part} comes from {word}.")))
+    let whole = loud(&moved) - loud(&[0.0; 7]);
+    Some(moved.map(|db| db - whole))
 }
 
 /// The ranges that came out clearly louder or quieter from one version to another, with the whole song
@@ -883,6 +873,7 @@ fn unmeant(
     (0..RANGES.len())
         .map(|i| (i, ((b[i] - a[i]) * 10.0).round() / 10.0))
         .filter(|(i, db)| db.abs() >= DRIFT_DB && (to[*i] - from[*i]) * db.signum() < MEANT_DB)
+        .filter(|(i, _)| a[*i].max(b[*i]) >= TOO_SOFT_DB)
         // Any boost makes the rest quieter, so that only counts when the range fell behind the others too.
         .filter(|(i, db)| if *db > 0.0 { said(*i) >= 0.0 } else { said(*i) <= -DRIFT_DB })
         .collect()
@@ -890,55 +881,60 @@ fn unmeant(
 
 /// Speaks up once when a range stands out clearly more though no filter was meant for it. One change can
 /// do that, and so can several small ones: four cuts in the lows make a song bright, and no single step
-/// looks like the reason. When boosts add up, a range can also get lost.
+/// looks like the reason. When boosts add up, a range can also get lost. It names a word of this change
+/// that brings the range back when it's eased. If there's none, it says nothing, because then there's
+/// nothing to do about it.
 fn side_effect(
     sections: &[Section],
     original: &Description,
     before: Option<&Before>,
     made: &Made,
 ) -> Option<String> {
+    // Taking a word back moves the rest too, and that's what they asked for.
+    if made.version.sound.iter().any(|w| sound::parse_back(w).is_some()) {
+        return None;
+    }
     let now = (&made.heard, &made.recipe.eq);
     let none = Eq::default();
     let mix = (original, &none);
     let was = before.map_or(mix, |b| (&b.heard, &b.recipe.eq));
-    let up = |m: &(usize, f64)| m.1 > 0.0;
-    let step: Vec<_> = unmeant(sections, was, now).into_iter().filter(up).collect();
-    let adds_up = step.is_empty();
-    let (moved, old, than, why) = if adds_up {
+    let (a, b) = (was.0.overall.ranges_db?, now.0.overall.ranges_db?);
+    let step = |i: usize| b[i] - a[i];
+    let mut moved = unmeant(sections, was, now);
+    moved.retain(|m| m.1 > 0.0);
+    let adds_up = moved.is_empty();
+    if adds_up && !filters(was.1).is_empty() {
         let told = unmeant(sections, mix, was);
-        let mut sum = unmeant(sections, mix, now);
-        sum.retain(|m| !told.iter().any(|t| t.0 == m.0 && t.1 * m.1 > 0.0));
-        let cuts = furthest_of(&sum)?.1 > 0.0;
-        sum.retain(|m| up(m) == cuts);
-        (sum, &none, "the mix", if cuts { "The cuts add up" } else { "The boosts add up" })
-    } else {
-        (step, was.1, before.map_or("the mix", |b| &b.name), "Side effect")
-    };
-    let (range, db) = furthest_of(&moved)?;
-    let cause = did_most(range, db, &now.0.overall.ranges_db?, old, now.1);
-    // Taking a word back moves the rest to where it was, and that's no surprise.
-    let is_back = |w: &String| sound::parse_back(w).is_some();
-    let taken_back = |word: &str| made.version.sound.iter().any(|w| is_back(w) && sound::is_word(w, word));
-    let (from, ease) = match cause {
-        Some((word, _)) if !adds_up && taken_back(&word) => return None,
-        // More than one thing added up, so this is only the biggest.
-        Some((word, _)) if adds_up => (format!("The biggest part comes from {word}. "), word),
-        Some((word, from)) => (from + " ", word),
-        // Compression or width can do this too, and then no filters added up.
-        None if adds_up => return None,
-        None => (String::new(), "the last change".into()),
-    };
-    let names = list(moved.iter().map(|m| RANGES[m.0].0.to_string()));
+        moved = unmeant(sections, mix, now);
+        moved.retain(|m| !told.iter().any(|t| t.0 == m.0 && t.1 * m.1 > 0.0));
+        // This change has to move it clearly, and not because it was aimed there.
+        let (from, to) = (lifts(was.1), lifts(now.1));
+        moved.retain(|m| step(m.0) * m.1.signum() >= LAST_DB - 0.01);
+        moved.retain(|m| (to[m.0] - from[m.0]) * m.1.signum() < MEANT_DB);
+    }
+    let (range, most) = furthest_of(&moved)?;
+    let way = most.signum();
+    let words = made.version.sound.iter().filter_map(|w| Some(sound::parse(w).ok()?.0));
+    let eased = words.filter_map(|w| Some((w, if_eased(w, was.1, made)?.map(|db| -db * way))));
+    let (word, back) = eased.max_by(|a, b| a.1[range].total_cmp(&b.1[range]))?;
+    moved.retain(|m| m.1 * way > 0.0 && back[m.0] >= BACK_DB.max(step(m.0).abs() / 3.0));
+    let (_, most) = furthest_of(&moved)?;
     let least = moved.iter().map(|m| m.1.abs()).fold(f64::INFINITY, f64::min);
     let much =
-        if least < db.abs() { format!("{least:.1} to {:.1}", db.abs()) } else { format!("{least:.1}") };
-    let (are, it) = if moved.len() > 1 { ("are", "them") } else { ("is", "it") };
-    let (louder, raise, hear, turn) = if db > 0.0 {
-        ("louder", "raise", format!("hear too much of {it}"), format!("turn {it} down"))
-    } else {
-        ("quieter", "lower", format!("miss {it}"), format!("bring {it} up"))
+        if least < most.abs() { format!("{least:.1} to {:.1}", most.abs()) } else { format!("{least:.1}") };
+    let names = match moved.len() {
+        1 => format!("the {} is", RANGES[moved[0].0].0),
+        2 | 3 => format!("the {} are", list(moved.iter().map(|m| RANGES[m.0].0.to_string()))),
+        _ => "nearly everything else is".into(),
     };
-    Some(format!("{why}: at the same volume, the {names} {are} now {much} dB {louder} than in {than}, though nothing was meant to {raise} {it}. {from}If they now {hear}, ease {ease} or {turn}. If you can't tell which, make both."))
+    let louder = if way > 0.0 { "louder" } else { "quieter" };
+    let (why, than) = match before {
+        _ if adds_up && way > 0.0 => (format!("The cuts add up, and {word} was the last"), "the mix"),
+        _ if adds_up => (format!("The boosts add up, and {word} was the last"), "the mix"),
+        Some(b) => (format!("Side effect of {word}"), b.name.as_str()),
+        None => (format!("Side effect of {word}"), "the mix"),
+    };
+    Some(format!("{why}: at the same volume, {names} {much} dB {louder} than in {than}. If that bothers them, ease {word}."))
 }
 
 fn furthest_of(moved: &[(usize, f64)]) -> Option<(usize, f64)> {
@@ -1871,11 +1867,12 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     Ok(Outcome { body, text, partial: false })
 }
 
-/// Whether an earlier finish already made every one of these files.
+/// Whether an earlier finish already made every one of these files, and they're still there.
 fn same_files(dir: &Path, files: &[Value]) -> bool {
     let Ok(old) = session::read_json::<Value>(&dir.join("result.json")) else { return false };
     let had = |f: &Value| {
-        let same = |o: &Value| ["file", "destination", "pcm_sha256"].iter().all(|k| o[k] == f[k]);
+        let there = f["file"].as_str().is_some_and(|name| dir.join(name).is_file());
+        let same = |o: &Value| there && ["file", "destination", "pcm_sha256"].iter().all(|k| o[k] == f[k]);
         old["files"].as_array().is_some_and(|all| all.iter().any(same))
     };
     files.iter().all(had)

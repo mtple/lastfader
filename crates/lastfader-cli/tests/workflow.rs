@@ -1203,8 +1203,17 @@ fn finishing_again_says_what_is_the_same_and_what_was_saved() {
         again["warnings"].to_string().contains("Nothing has changed since final, so this file"),
         "{again}"
     );
-    // With the old files gone, there's nothing to be the same as.
+    // With the old files gone, there's nothing to be the same as, even if the rest of the folder is there.
     for folder in ["final", "final-2"] {
+        for file in std::fs::read_dir(d.join("s").join(folder)).unwrap().map(|f| f.unwrap().path()) {
+            if file.extension().is_some_and(|e| e == "wav") {
+                std::fs::remove_file(file).unwrap();
+            }
+        }
+    }
+    let gone = ok(d, &["finish", "s"]);
+    assert!(!gone["warnings"].to_string().contains("Nothing has changed"), "{gone}");
+    for folder in ["final", "final-2", "final-3"] {
         std::fs::remove_dir_all(d.join("s").join(folder)).unwrap();
     }
     let new = ok(d, &["finish", "s"]);
@@ -1271,30 +1280,67 @@ fn the_note_on_big_moves_comes_in_full_once() {
     assert!(later.contains("The EQ now lifts the air by up to") && !later.contains("biggest"), "{later}");
 }
 
+/// A song with a steady tone in it, so a cut there makes everything else stand out.
+fn save_heavy_mix(path: &Path, hz: f64) {
+    let song = fixtures::song(48_000, 42).slice(14 * 48_000, 12 * 48_000);
+    let tone = fixtures::tone(48_000, hz, -24.0, song.seconds());
+    let both = song.samples().iter().zip(tone.samples()).map(|(a, b)| a * 0.5 + b).collect();
+    write_wav(path, &lastfader::Audio::new(48_000, both).unwrap(), Format::Pcm24, 1).unwrap();
+}
+
+/// Makes a version, and gives its note on side effects, if there is one.
+fn side_note(d: &Path, from: &str, sound: &str) -> String {
+    let v = ok(d, &["change", "s", "--from", from, "--sound", sound]);
+    let notes = v["warnings"].as_array().unwrap().clone();
+    let mut about = notes.iter().filter_map(|n| n.as_str()).filter(|n| n.contains("at the same volume"));
+    about.next().unwrap_or("").to_string()
+}
+
 #[test]
 fn what_a_cut_brings_up_is_said_once() {
     let t = tempfile::tempdir().unwrap();
     let d = t.path();
-    // Much of the sound is in the boxy range, so a cut there makes everything else stand out.
-    let song = fixtures::song(48_000, 42).slice(14 * 48_000, 12 * 48_000);
-    let boxy = fixtures::tone(48_000, 480.0, -24.0, song.seconds());
-    let both = song.samples().iter().zip(boxy.samples()).map(|(a, b)| a * 0.5 + b).collect();
-    let mix = lastfader::Audio::new(48_000, both).unwrap();
-    write_wav(&d.join("mix.wav"), &mix, Format::Pcm24, 1).unwrap();
+    save_heavy_mix(&d.join("mix.wav"), 480.0);
     ok(d, &["start", "mix.wav", "--out", "s"]);
-    let note = |from: &str, sound: &str| {
-        let v = ok(d, &["change", "s", "--from", from, "--sound", sound]);
-        let notes = v["warnings"].as_array().unwrap().clone();
-        let mut about = notes.iter().filter_map(|n| n.as_str()).filter(|n| n.contains("at the same volume"));
-        about.next().unwrap_or("").to_string()
-    };
-    let one = note("v1", "less-boxy");
-    assert!(one.starts_with("Side effect: ") && one.contains("low end"), "{one}");
-    assert!(one.contains("louder than in v1") && one.contains("It comes from less-boxy."), "{one}");
-    assert_eq!(note("v2", "brighter=little"), "", "once is enough");
-    assert_eq!(note("v2", "less-boxy=back"), "");
+    let one = side_note(d, "v1", "less-boxy");
+    assert!(one.starts_with("Side effect of less-boxy: at the same volume, nearly everything else"), "{one}");
+    assert!(
+        one.contains("louder than in v1") && one.ends_with("ease less-boxy.") && one.len() < 160,
+        "{one}"
+    );
+    assert_eq!(side_note(d, "v2", "brighter=little"), "", "once is enough");
     // Small cuts that each say nothing can add up.
-    assert_eq!(note("v1", "less-boxy=little"), "");
-    let sum = note("v5", "less-nasal=little,clearer=little");
-    assert!(sum.starts_with("The cuts add up: ") && sum.contains("than in the mix"), "{sum}");
+    assert_eq!(side_note(d, "v1", "less-boxy=little"), "");
+    let sum = side_note(d, "v4", "clearer=little");
+    assert!(sum.starts_with("The cuts add up, and clearer was the last: "), "{sum}");
+    assert!(sum.contains("than in the mix") && sum.ends_with("ease clearer."), "{sum}");
+}
+
+#[test]
+fn a_side_effect_is_blamed_on_a_word_that_can_undo_it() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_heavy_mix(&d.join("mix.wav"), 200.0);
+    ok(d, &["start", "mix.wav", "--out", "s", "--sound", "warmer=lot"]);
+    // This works by taking back most of what warmer did, so easing warmer would only make it worse.
+    let note = side_note(d, "v1", "clearer=lot");
+    assert!(note.starts_with("Side effect of clearer: ") && note.ends_with("ease clearer."), "{note}");
+    ok(d, &["change", "s", "--from", "v2", "--sound", "clearer=back"]);
+    let air = |v: &str| {
+        let heard = std::fs::read(d.join("s").join(v).join("heard.json")).unwrap();
+        let heard: Value = serde_json::from_slice(&heard).unwrap();
+        heard["this"]["overall"]["ranges_db"][6].as_f64().unwrap()
+    };
+    assert!(air("v2") > air("v1") + 0.9 && air("v3") < air("v2") - 0.5, "easing it brings the air back");
+}
+
+#[test]
+fn taking_a_word_back_has_no_side_effect() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_heavy_mix(&d.join("mix.wav"), 480.0);
+    ok(d, &["start", "mix.wav", "--out", "s", "--sound", "less-boxy"]);
+    ok(d, &["change", "s", "--sound", "less-boxy"]);
+    assert_eq!(side_note(d, "v2", "less-boxy=back"), "");
+    assert_eq!(side_note(d, "v2", "less-boxy=back-little,clearer=lot"), "");
 }
