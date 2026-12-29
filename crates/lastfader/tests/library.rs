@@ -129,6 +129,13 @@ fn wavs_from_every_kind_of_program_open_the_same() {
     let bottom = whole(&want, 24, 4);
     let mut no_sign = bottom.clone();
     no_sign.iter_mut().skip(3).step_by(4).for_each(|top| *top = 0);
+    // Peaks at full scale or over it, from a program that doesn't stop them.
+    let mut peaks = bottom.clone();
+    peaks[..4].copy_from_slice(&(1i32 << 23).to_le_bytes());
+    let mut peaked = want.clone();
+    peaked[0] = -1.0;
+    let mut over = bottom.clone();
+    over[..4].copy_from_slice(&(1i32 << 23 | 512).to_le_bytes());
     let long_kind = part(b"fmt ", &[&kind(3, 32, 4, None)[8..], &[0; 24]].concat());
     let big = |size: u64| {
         let sizes = part(b"ds64", &[0, size, 200].map(u64::to_le_bytes).concat());
@@ -184,6 +191,17 @@ fn wavs_from_every_kind_of_program_open_the_same() {
     check("16-bit audio at the bottom of 32", &coarse, 24, boxed(&whole(&coarse, 24, 4)));
     let quiet: Vec<f32> = want.iter().map(|s| (s * 8192.0).floor() / 2f32.powi(30)).collect();
     check("very quiet, all 32 bits", &quiet, 32, called(32, 4, &whole(&quiet, 32, 4)));
+    check("a peak at full scale, at the bottom of 32", &peaked, 24, boxed(&peaks));
+    let mut coarse_peak = whole(&coarse, 24, 4);
+    coarse_peak[..4].copy_from_slice(&(1i32 << 23).to_le_bytes());
+    let peaked = [&[-1.0], &coarse[1..]].concat();
+    check("a peak at full scale in 16-bit audio at the bottom", &peaked, 24, boxed(&coarse_peak));
+    let peaked = [&[-1.0 + 2f32.powi(-14)], &want[1..]].concat();
+    check("a peak over full scale, at the bottom of 32", &peaked, 24, boxed(&over));
+    // A quiet recording with one loud moment, in all 32 bits.
+    let mut quiet: Vec<f32> = want.iter().map(|s| (s * 1e6).floor() / 2f32.powi(31)).collect();
+    quiet[200] = 0.5;
+    check("quiet with a loud moment, 32 bits called 24", &quiet, 24, boxed(&whole(&quiet, 32, 4)));
     let loud: Vec<f32> = want.iter().map(|s| s * 32768.0).collect();
     let as_float: Vec<u8> = loud.iter().flat_map(|s| s.to_le_bytes()).collect();
     check(
@@ -227,17 +245,48 @@ fn wavs_that_cannot_be_used_say_why() {
         assert!(e.message.contains(says) && e.hint.is_some(), "{says}: {e}");
     }
 
-    // Audio that isn't used gets a note, and notes from other programs don't.
+    // Audio that isn't used gets a note, and other things after it don't.
     let data = part(b"data", &audio);
-    let second = [data.clone(), part(b"LIST", b"INFOx"), data.clone()].concat();
-    let goes_on = [data.clone(), vec![200; 300_000]].concat();
-    let tag = [data, b"ID3".to_vec(), vec![200; 300_000]].concat();
-    for (says, rest) in [("a second piece of audio", second), ("1 more seconds", goes_on), ("", tag)] {
+    let after = |what: &[u8]| [&data, what].concat();
+    let tone: Vec<f32> = (0..96_000).map(|i| (i as f32 * 0.02).sin() * 0.3).collect();
+    // Bytes as in a picture.
+    let mut x = 1u32;
+    let mut byte = || {
+        x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (x >> 24) as u8
+    };
+    let picture: Vec<u8> = (0..400_000).map(|_| byte()).collect();
+    for (name, says, rest) in [
+        ("two pieces", "a second piece of audio", after(&data)),
+        (
+            "two pieces with a note between",
+            "a second piece of audio",
+            after(&[part(b"LIST", b"INFOx"), data.clone()].concat()),
+        ),
+        ("a short size", "1 more seconds", after(&whole(&tone, 24, 3))),
+        ("a tag", "", after(&[b"ID3", &picture[..]].concat())),
+        ("a picture that was cut off", "", after(&sized(500_000, &picture))),
+        ("a picture with its size backwards", "", after(&[b"id3 \0\x06\x1A\x80", &picture[..]].concat())),
+        ("a part with an odd name", "", after(&[b"\x01\x02\x03\x04\x80\x1A\x06\0", &picture[..]].concat())),
+        ("silence", "", after(&[0; 400_000])),
+    ] {
         std::fs::write(&p, riff(&[&plain, &rest])).unwrap();
         let (a, info) = read_wav(&p).unwrap();
         let note = info.left_out.unwrap_or_default();
-        assert_eq!(a.samples(), steps(), "{says}");
-        assert!(note.contains(says) && note.is_empty() == says.is_empty(), "{says}: {note}");
+        assert_eq!(a.samples(), steps(), "{name}");
+        assert!(note.contains(says) && note.is_empty() == says.is_empty(), "{name}: {note}");
+    }
+    // An odd length of audio, with a spare byte that isn't zero before the next part.
+    let mono = |more: &[u8]| {
+        let mut one = kind(1, 24, 3, None);
+        one[10] = 1;
+        one[20] = 3;
+        riff(&[&one, &sized(1197, &audio[..1197]), b"\xFF", more])
+    };
+    for (says, more) in [("", part(b"id3 ", &picture)), ("a second piece of audio", data.clone())] {
+        std::fs::write(&p, mono(&more)).unwrap();
+        let note = read_wav(&p).unwrap().1.left_out.unwrap_or_default();
+        assert!(note.contains(says) && note.is_empty() == says.is_empty(), "{note}");
     }
 
     // A terabyte that's nearly all holes. It has to stop before asking for the memory.

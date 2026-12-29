@@ -172,12 +172,6 @@ impl Wav {
         } else {
             out.try_reserve_exact(expected as usize).map_err(no_room)?;
         }
-        // Whole numbers go to the top of 32 bits first, whatever their size.
-        let whole = |b: &[u8]| {
-            let mut top = [0u8; 4];
-            top[4 - bytes..].copy_from_slice(b);
-            i32::from_le_bytes(top)
-        };
         let mut block = vec![0u8; frame as usize * 8192];
         let mut got = 0u64;
         loop {
@@ -191,16 +185,11 @@ impl Wav {
                 out.try_reserve(read / bytes).map_err(no_room)?;
             }
             // A last frame that isn't whole is left off.
-            let each = block[..read - read % frame as usize].chunks_exact(bytes);
-            match (float, bytes) {
-                _ if boxed => kept.extend(each.map(whole)),
-                (true, 4) => out.extend(each.map(|b| f32::from_le_bytes(b.try_into().expect("4 bytes")))),
-                (true, _) => {
-                    out.extend(each.map(|b| f64::from_le_bytes(b.try_into().expect("8 bytes")) as f32))
-                }
-                // One byte counts from 0 to 255, with silence at 128.
-                (false, 1) => out.extend(each.map(|b| (b[0] as f32 - 128.0) / 128.0)),
-                (false, _) => out.extend(each.map(|b| (whole(b) as f64 / (1u64 << 31) as f64) as f32)),
+            let frames = &block[..read - read % frame as usize];
+            if boxed {
+                kept.extend(frames.chunks_exact(bytes).map(whole));
+            } else {
+                decode(layout, frames, &mut out);
             }
             if out.len().max(kept.len()) as u64 > MOST_SAMPLES {
                 return Err(long(MOST_SAMPLES));
@@ -222,6 +211,24 @@ impl Wav {
         let more = left.unwrap_or(0).saturating_sub(got);
         let left_out = if more > 0 { left_out(&mut file, got, more, layout) } else { None };
         Ok(Samples { samples: out, layout, left_out })
+    }
+}
+
+/// A whole number at the top of 32 bits, whatever its size.
+fn whole(b: &[u8]) -> i32 {
+    let mut top = [0u8; 4];
+    top[4 - b.len()..].copy_from_slice(b);
+    i32::from_le_bytes(top)
+}
+
+fn decode(l: Layout, b: &[u8], out: &mut Vec<f32>) {
+    let each = b.chunks_exact(l.bytes);
+    match (l.float, l.bytes) {
+        (true, 4) => out.extend(each.map(|b| f32::from_le_bytes(b.try_into().expect("4 bytes")))),
+        (true, _) => out.extend(each.map(|b| f64::from_le_bytes(b.try_into().expect("8 bytes")) as f32)),
+        // One byte counts from 0 to 255, with silence at 128.
+        (false, 1) => out.extend(each.map(|b| (b[0] as f32 - 128.0) / 128.0)),
+        (false, _) => out.extend(each.map(|b| (whole(b) as f64 / (1u64 << 31) as f64) as f32)),
     }
 }
 
@@ -292,32 +299,56 @@ fn is_tag(b: &[u8]) -> bool {
     [&b"ID3"[..], b"TAG", b"APETAGEX"].iter().any(|t| b.starts_with(t))
 }
 
-/// Says so when there's more audio after the part that was read.
+/// Says so when there's more audio after the part that was read. `got` is how long that was.
 fn left_out(file: &mut BufReader<File>, got: u64, more: u64, l: Layout) -> Option<String> {
-    let seconds = |bytes: u64| bytes as f64 / (l.bytes as f64 * l.channels as f64 * l.rate as f64);
+    let rate = l.bytes as u64 * l.channels as u64 * l.rate as u64;
+    let seconds = |bytes: u64| bytes as f64 / rate as f64;
     let mut left = more;
-    // `got` says which byte comes next, and only whether it's odd matters.
-    if got % 2 == 1 && file.fill_buf().ok()?.first() == Some(&0) {
+    let next = file.fill_buf().ok()?;
+    let is_known = |b: &[u8], left| is_part(b, left) || is_tag(b);
+    if got % 2 == 1 && next.len() > 8 && is_known(&next[1..], left - 1) {
         file.consume(1);
         left -= 1;
+    } else if !is_known(next, left) {
+        // Audio that goes on does so in whole frames.
+        let frame = l.bytes as u64 * l.channels as u64;
+        let mut after = Vec::new();
+        some(file, (frame - got % frame) % frame).ok()?;
+        decode(l, &some(file, rate).ok()?, &mut after);
+        return (seconds(left) >= 1.0 && is_music(&after, l.channels as usize)).then(|| {
+            format!(
+                "There are {:.0} more seconds in the file after the end it gives for the audio. They're not used. If the song stops too soon, export it again.",
+                seconds(left)
+            )
+        });
     }
-    for first in std::iter::once(true).chain(std::iter::repeat_n(false, 1000)) {
+    for _ in 0..1000 {
         let head = some(file, 8).ok()?;
         if !is_part(&head, left) {
-            let real = first && !is_tag(&head) && head.iter().any(|b| *b != 0) && seconds(left) >= 1.0;
-            return real.then(|| {
-                format!("There are {:.0} more seconds in the file after the end it gives for the audio. They're not used. If the song stops too soon, export it again.", seconds(left))
-            });
+            return None;
         }
         let size = long(&head[4..]);
         if head.starts_with(b"data") && size > 0 {
-            return Some(format!("The file has a second piece of audio, {:.1} seconds long, that isn't used. If part of the song is missing, export it again.", seconds(size)));
+            return Some(format!(
+                "The file has a second piece of audio, {:.1} seconds long, that isn't used. If part of the song is missing, export it again.",
+                seconds(size)
+            ));
         }
         let skip = size + size % 2;
         file.seek_relative(skip as i64).ok()?;
         left = left.checked_sub(8 + skip)?;
     }
     None
+}
+
+/// Whether these samples are music, and not a picture or something else read as samples. In music
+/// each sample is close to the one before it. In the rest they jump about.
+fn is_music(samples: &[f32], channels: usize) -> bool {
+    let mean = samples.iter().map(|s| *s as f64).sum::<f64>() / samples.len() as f64;
+    let size: f64 = samples.iter().map(|s| (*s as f64 - mean).abs()).sum();
+    let steps: f64 =
+        samples.iter().zip(samples.iter().skip(channels)).map(|(a, b)| (*b as f64 - *a as f64).abs()).sum();
+    steps > 0.0 && steps < size
 }
 
 /// Finds where the bits are in a bigger box. They belong at the top, but programs also put them at
@@ -330,11 +361,19 @@ fn unbox(mut all: Vec<i32>, mut layout: Layout) -> (Vec<f32>, Layout) {
         // Its full scale is that of 16-bit audio.
         return (all.into_iter().map(|v| f32::from_bits(v as u32) / 32768.0).collect(), layout);
     }
-    let all_of = |f: &dyn Fn(i32) -> bool| all.iter().all(|v| f(*v));
+    let count = |f: &dyn Fn(i32) -> bool| all.iter().filter(|v| **v != 0 && f(**v)).count();
     let down = 32 - box_bits;
-    let signed = all_of(&|v| matches!(v >> (down + bits - 1), 0 | -1));
-    let unsigned = all_of(&|v| (v as u32 >> down) >> bits == 0);
-    let uses_bottom = all.iter().any(|v| v.trailing_zeros() < 32 - bits);
+    let sound = count(&|_| true);
+    let low = count(&|v| v.trailing_zeros() < 32 - bits);
+    let uses_bottom = low > 0;
+    // Sound that uses the lowest bits is at the bottom even when a few peaks don't fit there, as some
+    // programs let them go over. When they're over 12 dB too high, it's quiet audio at the top.
+    let far = count(&|v| (v >> down).unsigned_abs() >> (bits + 1) != 0) > 0;
+    let few = if low > sound / 2 && !far { sound / 100 } else { 0 };
+    // Full scale itself is one more than fits, and it's written that way a lot.
+    let full = |v: i32| v >> down == 1 << (bits - 1);
+    let signed = count(&|v| !matches!(v >> (down + bits - 1), 0 | -1) && !full(v)) <= few;
+    let unsigned = count(&|v| (v as u32 >> down) >> bits != 0) <= few;
     // Quiet audio at the top can look the same as audio at the bottom that has nothing in its
     // lowest bits. For 24 bits it has always counted as the bottom, so songs keep their sound.
     if (signed || unsigned) && (uses_bottom || bits == 24) {
