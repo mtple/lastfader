@@ -50,6 +50,7 @@ main() {
     *) echo "To run it by name, add this line to ~/.zshrc or ~/.bashrc: export PATH=\"$bin:\$PATH\"" ;;
   esac
   echo "To teach Claude Code to use it: \"$bin/lastfader\" skill --install"
+  echo "To teach Hermes: \"$bin/lastfader\" skill --install ~/.hermes/skills"
 }
 
 checksum() {

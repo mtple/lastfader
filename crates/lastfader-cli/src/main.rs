@@ -34,7 +34,7 @@ enum Cmd {
     Guide,
     /// A skill that tells an agent when and how to use Last Fader.
     #[command(
-        after_help = "Examples:\n  lastfader skill                       Print it\n  lastfader skill --install              Add it to Claude Code, in ~/.claude/skills\n  lastfader skill --install some/folder  Add it to another agent's skills folder"
+        after_help = "Examples:\n  lastfader skill                       Print it\n  lastfader skill --install              Add it to Claude Code, in ~/.claude/skills\n  lastfader skill --install ~/.hermes/skills  Add it to Hermes\n  lastfader skill --install some/folder  Add it to another agent's skills folder"
     )]
     Skill {
         /// Save it in a skills folder. Default: Claude Code's.

@@ -103,6 +103,8 @@ fn the_skill_can_be_installed_twice() {
     // Agents ignore a skill whose description is longer than this.
     let description = skill.lines().find_map(|l| l.strip_prefix("description: ")).unwrap();
     assert!(description.len() < 1024 && !description.contains(": "), "{description}");
+    // Hermes lists only the first 60 characters, so the first sentence has to say it all.
+    assert!(description.split_once(". ").unwrap().0.len() < 60, "{description}");
 
     for _ in 0..2 {
         let r = ok(t.path(), &["skill", "--install", "skills"]);

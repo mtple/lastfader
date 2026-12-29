@@ -27,8 +27,9 @@ This puts one file, `lastfader`, in `~/.local/bin`. It doesn't need an admin pas
 Then teach your agent about it:
 
 ```sh
-lastfader skill --install                # Claude Code
-lastfader skill --install some/folder    # another agent's skills folder
+lastfader skill --install                      # Claude Code
+lastfader skill --install ~/.hermes/skills     # Hermes
+lastfader skill --install some/folder          # another agent's skills folder
 ```
 
 Start a new conversation and say *"Help me master mix.wav."* An agent without skills works too: say *"Run `lastfader guide`, then help me master mix.wav."* It only has to be able to run commands on your computer.
