@@ -961,3 +961,24 @@ fn a_mix_can_come_through_a_pipe() {
     let v: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!((&v["measured"], &v["format"]), (&file["measured"], &file["format"]), "{v}");
 }
+
+#[test]
+fn a_version_that_comes_from_itself_is_refused() {
+    let t = tempfile::tempdir().unwrap();
+    save_mix(&t.path().join("mix.wav"), 48_000);
+    ok(t.path(), &["start", "mix.wav", "--out", "s"]);
+    ok(t.path(), &["change", "s", "--sound", "warmer=1"]);
+    let file = t.path().join("s/song.json");
+    let good: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    // From itself, and from a later one that comes from it.
+    for from in ["v1", "v2"] {
+        let mut song = good.clone();
+        song["versions"][0]["from"] = from.into();
+        std::fs::write(&file, song.to_string()).unwrap();
+        for args in [&["status", "s"][..], &["change", "s", "--sound", "wider=1"], &["finish", "s"]] {
+            let (code, v) = run(t.path(), args);
+            assert_eq!((code, v["error"]["code"].as_str()), (2, Some("damaged_file")), "{v}");
+            assert!(v["error"]["hint"].as_str().unwrap().contains("backup"));
+        }
+    }
+}

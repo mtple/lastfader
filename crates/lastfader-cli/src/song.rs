@@ -107,7 +107,13 @@ fn load(dir: &Path) -> Result<Song> {
         return Err(Error::invalid("song_not_found", format!("{} is not a song folder", dir.display()))
             .hint("Make one with: lastfader start mix.wav --out mysong"));
     }
-    session::read_json(&file)
+    let song: Song = session::read_json(&file)?;
+    // Each version comes from the original or an earlier one. Following them back would never end otherwise.
+    if (0..song.versions.len()).any(|i| song.versions[i..].iter().any(|v| v.name == song.versions[i].from)) {
+        return Err(Error::invalid("damaged_file", format!("{} has its versions mixed up", file.display()))
+            .hint("Bring it back from a backup, or start the song again from the mix."));
+    }
+    Ok(song)
 }
 
 fn save(dir: &Path, song: &Song) -> Result<()> {
