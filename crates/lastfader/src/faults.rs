@@ -243,45 +243,74 @@ fn sudden(name: &str, places: Vec<usize>, rate: u32, text: impl Fn(String) -> St
     Some(fault(name, text(times)).between(at(places[0]), at(places[0])))
 }
 
-/// Wave tops cut flat at the loudest level in the file.
-fn clipping(sides: &[Vec<f32>], rate: u32) -> Option<Finding> {
-    // Room for the dither in a 16-bit file.
-    const FLAT: f32 = 1.3e-4;
-    let shortest = rate as usize / 8000;
-    let mut runs: Vec<(usize, usize)> = Vec::new();
-    for x in sides {
-        let top = peak(x);
-        if top < 0.1 {
+/// How far under a flat top a sample can be and still belong to it: room for the dither in a 16-bit file.
+pub(crate) const FLAT: f32 = 1.3e-4;
+
+/// The level one side was cut at, if it's clipped.
+pub(crate) fn cut_at(x: &[f32], rate: u32) -> Option<f32> {
+    clipped(&flat_tops(x, rate), x, rate).then(|| peak(x))
+}
+
+/// Runs of samples at the highest level of one side, as (first, how many). Round peaks don't count.
+fn flat_tops(x: &[f32], rate: u32) -> Vec<(usize, usize)> {
+    let top = peak(x);
+    let mut runs = Vec::new();
+    if top < 0.1 {
+        return runs;
+    }
+    let mut i = 0;
+    while i < x.len() {
+        if x[i].abs() < top - FLAT {
+            i += 1;
             continue;
         }
-        let mut i = 0;
-        while i < x.len() {
-            if x[i].abs() < top - FLAT {
-                i += 1;
-                continue;
-            }
-            let sign = x[i].signum();
-            let len = x[i..].iter().take_while(|s| **s * sign >= top - FLAT).count();
-            let (from, to) = (i, i + len);
-            i = to;
-            let far = (len / 2).max(2);
-            if len < shortest || from < far + 1 || to + far + 1 > x.len() {
-                continue;
-            }
-            let edge = |step: usize, near: usize, next: usize| {
-                let drop = top - x[step] * sign;
-                // A round peak falls away slowly. A square wave jumps to the other side, and
-                // a bit-crushed one moves in steps.
-                drop > FLAT * 10.0 && x[near] * sign > -0.9 * top && (x[near] - x[next]).abs() > FLAT
-            };
-            if edge(from - far, from - 1, from - 2) && edge(to + far - 1, to, to + 1) {
-                runs.push((from, len));
-            }
+        let sign = x[i].signum();
+        let len = x[i..].iter().take_while(|s| **s * sign >= top - FLAT).count();
+        let (from, to) = (i, i + len);
+        i = to;
+        let far = (len / 2).max(2);
+        if len < shortest(rate) / 2 || from < far + 1 || to + far + 1 > x.len() {
+            continue;
+        }
+        let edge = |step: usize, near: usize, next: usize| {
+            let drop = top - x[step] * sign;
+            // A round peak falls away slowly. A square wave jumps to the other side, and
+            // a bit-crushed one moves in steps.
+            drop > FLAT * 10.0 && x[near] * sign > -0.9 * top && (x[near] - x[next]).abs() > FLAT
+        };
+        if edge(from - far, from - 1, from - 2) && edge(to + far - 1, to, to + 1) {
+            runs.push((from, len));
         }
     }
-    let longest = runs.iter().map(|r| r.1).max()?;
-    // A very fast limiter leaves short flat spots too. Clipping leaves longer ones.
-    if longest < shortest * 2 {
+    runs
+}
+
+/// An eighth of a millisecond.
+fn shortest(rate: u32) -> usize {
+    rate as usize / 8000
+}
+
+/// A very fast limiter leaves a few short flat spots too. Clipping leaves longer ones, or so many that
+/// flat tops hold ten times more samples than the levels just under them.
+fn clipped(runs: &[(usize, usize)], x: &[f32], rate: u32) -> bool {
+    let Some(longest) = runs.iter().map(|r| r.1).max() else { return false };
+    let top = peak(x);
+    let step = (top * 0.001).max(FLAT);
+    let flat: usize = runs.iter().map(|r| r.1).sum();
+    let under = x.iter().filter(|s| (top - 2.0 * step..top - step).contains(&s.abs())).count();
+    longest >= shortest(rate) * 2 || flat > 10 * under.max(1)
+}
+
+/// Wave tops cut flat at the loudest level of a side.
+fn clipping(sides: &[Vec<f32>], rate: u32) -> Option<Finding> {
+    let mut runs: Vec<(usize, usize)> = Vec::new();
+    for x in sides {
+        let flat = flat_tops(x, rate);
+        if clipped(&flat, x, rate) {
+            runs.extend(flat);
+        }
+    }
+    if runs.is_empty() {
         return None;
     }
     runs.sort_unstable();
@@ -306,7 +335,7 @@ fn clipping(sides: &[Vec<f32>], rate: u32) -> Option<Finding> {
     let times = list(times.iter().map(|t| clock(*t)));
     let places = if n == 1 { format!("at {times}") } else { format!("in {n} places, worst around {times}") };
     let text = format!(
-        "It's clipped {places}: the tops of the waves are cut flat, which adds distortion that mastering can't undo. If that isn't the sound you want, turn the mix bus down and export again."
+        "It's clipped {places}: the tops of the waves are cut flat, which adds distortion. If that isn't the sound you want, turn the mix bus down and export again. If that's not possible, --set declip.enabled=true rebuilds the tops by guessing."
     );
     Some(fault("clipping", text).between(worst, worst))
 }

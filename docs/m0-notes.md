@@ -218,7 +218,7 @@ On 195 sentences built from words in forum threads, articles and studies, and ke
 | Missing side | A side that stops dead for half a second or more while the other plays on, in up to 4 places |
 | Dropout | A gap of 1 to 60 ms with the same level on both sides of it. Longer gaps are usually on purpose |
 | Click | A jump at least 8 to 20 times bigger than anything near it, in up to 8 places. More than that is crackle or a buzzy synth |
-| Clipping | Flat tops at the file's highest level, one of them at least 0.25 ms long. A very fast limiter leaves shorter ones |
+| Clipping | Flat tops at a side's highest level. One of them lasts at least 0.25 ms, or together they hold ten times more samples than the levels just under them. A very fast limiter leaves a few short ones |
 | Offset | At least 1% of full scale, steady from start to end |
 | Lossy copy | A drop of 30 dB or more within about 600 Hz, somewhere from 16 to 19 kHz |
 
@@ -226,7 +226,7 @@ On 195 sentences built from words in forum threads, articles and studies, and ke
 
 **Endings** aren't faults, but get a note when the last moment is less than 30 dB under the song's loudness. The old limit was -60 dB for every song, and it fired on a real fade that ended 33 dB under. When the last moment is within 15 dB, the music is still playing, which is normal for a clip, and the note says so.
 
-On four synthetic songs in 106 versions, it reported only files that really were clipped. It was also quiet on dark, very wide, sparse and hard-limited signals. It misses mild clipping, clicks under bright drums, a side that's missing from the very start, MP3 at 320 and some AAC.
+On four synthetic songs in 106 versions, it reported only files that really were clipped. It was also quiet on dark, very wide, sparse and hard-limited signals. It misses clipping that was saved as an MP3 or resampled afterwards, clicks under bright drums, a side that's missing from the very start, MP3 at 320 and some AAC.
 
 ## Checks in `finish`
 
@@ -266,6 +266,15 @@ All effects are Last Fader's own, so there's nothing to install and the same inp
 - **`smoother`:** watches nine narrow ranges from 2 to 12.7 kHz and turns one down only while it's louder than it is in four moments out of five. On nine mixes ([the test songs](#the-test-songs)), one step took 1 to 2 dB off the harshest moments, and ordinary moments stayed as sharp as before, within 1%. The average level of the highs still fell by 0.3 to 1.7 dB, because those moments hold much of it. An earlier version was a plain EQ cut, which made everything darker.
 - **`--at`:** moves are in place before their part starts and let go over 0.8 seconds.
 - **Changing the sample rate:** flat to 20 kHz. A trip to 44.1 kHz and back leaves an error more than 100 dB down.
+- **`declip`:** rebuilds wave tops that were cut flat, for a clipped mix that can't be exported again. It's off unless someone asks, and it's a guess. Each cut sample is predicted from the 128 samples on both sides, never lower than the cut ([Janssen, Veldhuis and Vries, 1986](https://doi.org/10.1109/TASSP.1986.1164824)). It first repairs waves in the same song that weren't cut, to see how much of a prediction to keep. We clipped 12 finished songs that it wasn't tuned on:
+
+  | Pushed over the top by | Steps from the clean song, clipped | Repaired |
+  |---|---|---|
+  | 1 dB | 0.59 | 0.40 |
+  | 3 dB | 2.88 | 1.63 |
+  | 6 dB | 8.36 | 5.58 |
+
+  From 2 dB up, all 12 came closer. At 3 and 6 dB we also mastered them to -14 and -9 LUFS, and all 12 were still closer. The peaks grow back by a few dB, so the limiter has more to do. Files that aren't clipped stay the same, bit for bit. So do soft-clipped files and files saved as an MP3 or resampled after clipping, because no flat tops are left to find. A song whose waves were flat on purpose can come out worse: one went from 3.2 to 5.2 steps at 1 dB. Nobody has listened yet.
 
 ## The limiter
 
@@ -329,7 +338,7 @@ The suggested pass mark is 12 of 15 across three songs. Guessing gets there abou
 
 ## Speed
 
-About 25 seconds for a new version of a five-minute song, and about two minutes for finished files for all six destinations, on a 2-core cloud machine. Songs over five minutes are finished one or two files at a time to save memory. Most of it is trying the limiter at different levels.
+About 25 seconds for a new version of a five-minute song, and about two minutes for finished files for all six destinations, on a 2-core cloud machine. Songs over five minutes are finished one or two files at a time to save memory. Most of it is trying the limiter at different levels. `declip` adds about 20 seconds to each new version of a three-minute song that was pushed 3 dB over, and about a minute at 6 dB.
 
 ## How well one request works
 

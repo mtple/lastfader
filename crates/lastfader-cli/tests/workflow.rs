@@ -516,6 +516,47 @@ mod with_effects {
     }
 
     #[test]
+    fn clipping_is_repaired_only_when_someone_asks() {
+        let t = tempfile::tempdir().unwrap();
+        let d = t.path();
+        // 44.1 kHz, because the repair has to come before the file is brought to 48 kHz.
+        let clean = fixtures::song(44_100, 42).slice(14 * 44_100, 12 * 44_100).gained(4.0);
+        let cut = clean.samples().iter().map(|s| s.clamp(-0.6, 0.6)).collect();
+        write_wav(&d.join("hot.wav"), &Audio::new(44_100, cut).unwrap(), Format::Pcm24, 1).unwrap();
+        write_wav(&d.join("clean.wav"), &clean, Format::Float32, 1).unwrap();
+        let v = ok(d, &["start", "hot.wav", "--out", "hot", "--starting-point", "mix"]);
+        assert!(texts(&v["faults"]).contains("declip.enabled=true"), "{v}");
+        assert!(!v["effects"].to_string().contains("declip"), "{v}");
+        let v = ok(d, &["change", "hot", "--set", "declip.enabled=true"]);
+        assert!(v["effects"].to_string().contains("declip"), "{v}");
+        ok(d, &["start", "clean.wav", "--out", "clean", "--starting-point", "mix"]);
+        let made = |v: &str| read_wav(&d.join(v).join("audio/0001.wav")).unwrap().0;
+        // How far each one is from the clean mix, mastered the same way.
+        let off = |a: &Audio, right: &Audio| {
+            let dot = |x: &Audio, y: &Audio| {
+                x.samples().iter().zip(y.samples()).map(|(x, y)| (x * y) as f64).sum::<f64>()
+            };
+            1.0 - dot(a, right).powi(2) / (dot(a, a) * dot(right, right))
+        };
+        let right = made("clean/v1");
+        let (clipped, repaired) = (off(&made("hot/v1"), &right), off(&made("hot/v2"), &right));
+        assert!(repaired < clipped / 2.0, "{clipped} {repaired}");
+        // The setting stays with the song: later versions and finished files have it too.
+        ok(d, &["change", "hot", "--sound", "quieter"]);
+        ok(d, &["finish", "hot"]);
+        for recipe in ["v3/recipes/0001.toml", "final/recipes/streaming.toml"] {
+            let text = std::fs::read_to_string(d.join("hot").join(recipe)).unwrap();
+            assert!(lastfader::Recipe::from_toml(&text).unwrap().declip.enabled, "{recipe}");
+        }
+        let v = ok(d, &["change", "clean", "--set", "declip.enabled=true"]);
+        assert!(texts(&v["warnings"]).contains("Nothing in this file is clipped"), "{v}");
+        assert_eq!(made("clean/v2"), right, "a clean song stays the same, bit for bit");
+        ok(d, &["change", "clean", "--sound", "quieter"]);
+        let later = off(&made("hot/v3"), &made("clean/v3"));
+        assert!(later < clipped / 2.0, "{clipped} {later}");
+    }
+
+    #[test]
     fn a_song_they_already_mastered_is_left_alone() {
         let t = song(48_000);
         let d = t.path();

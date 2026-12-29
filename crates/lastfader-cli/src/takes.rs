@@ -2,6 +2,7 @@
 use crate::session::{self, Candidate, Run, Source, Staging};
 use crate::{backend, Outcome, RenderArgs, ReviseArgs};
 use lastfader::audio::file_sha256;
+use lastfader::declip::declip;
 use lastfader::describe::{
     describe, findings, stands_out, starting_point_in, Description, Profile, Reading, Reductions, RANGES,
 };
@@ -271,6 +272,20 @@ pub struct Mix {
     pub source: Source,
 }
 
+impl Mix {
+    /// Does the repairs a recipe asks for, and says when there was nothing to repair.
+    pub fn repair(&mut self, b: &dyn Backend, r: &Recipe) -> Result<Option<String>> {
+        if !r.declip.enabled {
+            return Ok(None);
+        }
+        let Some(repaired) = declip(&read_wav(&self.source.path)?.0) else {
+            return Ok(Some("Nothing in this file is clipped, so declip left it as it is.".into()));
+        };
+        self.audio = prepare(b, &repaired)?;
+        Ok(None)
+    }
+}
+
 pub fn open_mix(b: &dyn Backend, input: &Path) -> Result<Mix> {
     let (native, format) = read_wav(input)?;
     let path = std::fs::canonicalize(input).unwrap_or_else(|_| input.to_path_buf());
@@ -378,7 +393,7 @@ pub fn render(a: &RenderArgs) -> Result<Outcome> {
     // Check the audio before looking for a backend, so a bad file gets the clearer message.
     let (native, format) = read_wav(&a.input)?;
     let b = backend()?;
-    let mix = open_mix(&*b, &a.input)?;
+    let mut mix = open_mix(&*b, &a.input)?;
     let mut warnings = source_warnings(&mix.audio, &format, mix.source.measured.integrated_lufs);
     warnings.extend(faults(&native, format.channels).into_iter().map(|f| f.text));
     let (mut done, mut attempts, mut failures) = (Vec::new(), Vec::new(), Vec::new());
@@ -400,6 +415,7 @@ pub fn render(a: &RenderArgs) -> Result<Outcome> {
             adapted = p.adapted_with.clone();
         }
         let parent = recipe.provenance.as_ref().and_then(|p| p.parent.clone());
+        warnings.extend(mix.repair(&*b, &recipe)?);
         let result = resolve(&*b, &mix.audio, &recipe).and_then(|(r, fresh)| {
             save_take(&*b, &st, &mix, i + 1, &Job { recipe: r, adapted: fresh.or(adapted), parent })
         });
@@ -490,7 +506,8 @@ pub fn revise(a: &ReviseArgs) -> Result<Outcome> {
     let source = session::locate_source(&run, a.input.as_deref())?;
     let st = Staging::new(&a.out)?;
     let b = backend()?;
-    let mix = open_mix(&*b, &source)?;
+    let mut mix = open_mix(&*b, &source)?;
+    mix.repair(&*b, &old)?;
     let mut warnings = Vec::new();
 
     // Rebuild the parent first: this proves the saved settings still make the same
@@ -508,6 +525,10 @@ pub fn revise(a: &ReviseArgs) -> Result<Outcome> {
         ));
     }
 
+    if new.declip != old.declip {
+        mix = open_mix(&*b, &source)?;
+        warnings.extend(mix.repair(&*b, &new)?);
+    }
     let run_name = dir.file_name().map_or("takes".into(), |n| n.to_string_lossy().into_owned());
     let parent_ref = format!("{run_name}/{}", parent.label);
     new.name = format!("{} (revised)", old.name.trim_end_matches(" (revised)"));

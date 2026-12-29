@@ -3,7 +3,8 @@ use crate::dsp::WIDTHS;
 use crate::error::{Error, Result};
 use serde::{Deserialize, Serialize};
 
-pub const ORDER: [&str; 11] = [
+pub const ORDER: [&str; 12] = [
+    "declip",
     "trim",
     "eq",
     "tame",
@@ -30,6 +31,8 @@ pub struct Recipe {
     pub seed: u64,
     #[serde(default = "order")]
     pub order: Vec<String>,
+    #[serde(default)]
+    pub declip: Declip,
     #[serde(default)]
     pub trim: Trim,
     #[serde(default)]
@@ -82,6 +85,10 @@ macro_rules! stage {
     };
 }
 
+stage!(
+    /// Rebuilds clipped wave tops. It needs the file's own samples, so run `declip::declip` on them
+    /// before `prepare`. `render` starts after that and doesn't do it.
+    Declip { enabled: bool = false });
 stage!(Trim { enabled: bool = false, gain_db: f64 = 0.0 });
 stage!(Eq {
     enabled: bool = false,
@@ -382,9 +389,8 @@ impl Recipe {
         let (stage, field) = key.split_once('.').ok_or_else(|| {
             Error::invalid("bad_setting", format!("'{key}' should look like compressor.ratio"))
         })?;
-        if !["trim", "eq", "tame", "width", "compressor", "punch", "clipper", "limiter"].contains(&stage)
-            || field == "internal_limit_db"
-        {
+        let stages = ["declip", "trim", "eq", "tame", "width", "compressor", "punch", "clipper", "limiter"];
+        if !stages.contains(&stage) || field == "internal_limit_db" {
             return Err(Error::invalid(
                 "unknown_setting",
                 format!("'{key}' is not a setting you can change"),
@@ -432,6 +438,7 @@ impl Recipe {
 
     pub fn active_effects(&self) -> Vec<&'static str> {
         let on = [
+            ("declip", self.declip.enabled),
             ("trim", self.trim.enabled),
             ("eq", self.eq.enabled),
             ("tame", self.tame.enabled),

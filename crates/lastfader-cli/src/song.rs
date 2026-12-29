@@ -1082,7 +1082,7 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
         .map(|w| sound::parse_back(w).unwrap_or_else(|| sound::parse(w)))
         .collect::<Result<_>>()?;
     let b = backend()?;
-    let mix = open_source(&a.song, &song, &*b)?;
+    let mut mix = open_source(&a.song, &song, &*b)?;
     let tone = Curve::read(&mix.audio);
     let afresh = a.from.as_deref().is_some_and(|f| f.eq_ignore_ascii_case("original"));
     let from =
@@ -1197,6 +1197,7 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     }
     let recipes = song.versions.iter().filter_map(|v| version_recipe(&a.song, &v.name).ok());
     let earlier: Vec<Eq> = recipes.map(|r| r.1.eq).collect();
+    warnings.extend(mix.repair(&*b, &recipe)?);
     let say = Say { from: &from, said: &a.said, meant: &a.meant, sound: &a.sound, set: &a.set, at: &a.at };
     let made = make_version(&*b, &a.song, &mut song, &mix, &heard.original, recipe, say)?;
     // Those readings are of the whole song, so they'd miss a change to one part.
@@ -1858,6 +1859,7 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     let (_, recipe) = version_recipe(&a.song, &version)?;
     let b = backend()?;
     let mut mix = open_source(&a.song, &song, &*b)?;
+    mix.repair(&*b, &recipe)?;
     let silence = ending(&mix.audio).silence_seconds;
     if a.trim_silence && silence > 1.0 {
         let keep = mix.audio.frames() - ((silence - 1.0) * mix.audio.rate() as f64) as usize;

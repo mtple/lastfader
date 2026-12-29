@@ -398,6 +398,43 @@ fn finds_each_fault_and_says_where() {
 }
 
 #[test]
+fn rebuilds_clipped_tops_and_leaves_the_rest_alone() {
+    use lastfader::declip::declip;
+    // How far the error is under the song, in dB.
+    let under = |song: &Audio, other: &Audio| {
+        let power = |x: &mut dyn Iterator<Item = f32>| x.map(|v| (v as f64).powi(2)).sum::<f64>();
+        let off = power(&mut song.samples().iter().zip(other.samples()).map(|(a, b)| a - b));
+        10.0 * (power(&mut song.samples().iter().copied()) / off).log10()
+    };
+    let song = changed(|_, l, r| [l, r]);
+    let top = 0.6 * song.samples().iter().fold(0f32, |m, v| m.max(v.abs()));
+    let cut = |x: f32| x.clamp(-top, top);
+    let clipped = changed(|_, l, r| [cut(l), cut(r)]);
+    // Turned down afterwards too, because clipping doesn't have to end at full scale.
+    for db in [0.0, -7.0] {
+        let (song, clipped) = (song.gained(db), clipped.gained(db));
+        let top = clipped.sample_peak_db();
+        let repaired = declip(&clipped).expect("it's clipped");
+        let (was, now) = (under(&song, &clipped), under(&song, &repaired));
+        assert!(now > was + 5.0, "{was:.1} dB before, {now:.1} dB after");
+        for (a, b) in clipped.samples().iter().zip(repaired.samples()) {
+            let at_the_top = 20.0 * (a.abs().max(1e-9) as f64).log10() > top - 0.01;
+            assert!(if at_the_top { b.abs() >= a.abs() && a * b > 0.0 } else { a == b }, "{a} {b}");
+        }
+        assert_eq!(declip(&clipped), Some(repaired), "it always comes out the same");
+    }
+    // Only the side that's clipped.
+    let left = changed(|_, l, r| [cut(l), r]);
+    let [_, right] = declip(&left).unwrap().channels();
+    assert_eq!(right, left.channels()[1]);
+    // Nothing wrong, and a limiter.
+    for (what, fine) in [("clean", song.clone()), ("limited", limited(&song, 14.0))] {
+        assert_eq!(declip(&fine), None, "{what}");
+    }
+    assert_eq!(declip(&Audio::new(48_000, vec![0.0; 960]).unwrap()), None);
+}
+
+#[test]
 fn healthy_songs_have_no_faults() {
     let tau = std::f64::consts::TAU;
     let song = changed(|_, l, r| [l, r]);
@@ -566,6 +603,9 @@ fn recipes_round_trip_and_reject_mistakes() {
     for r in &all {
         assert_eq!(&Recipe::from_toml(&r.to_toml()).unwrap(), r);
     }
+    // Songs saved before there was a repair keep their clipping.
+    let old = all[1].to_toml().replace("[declip]\nenabled = false\n", "").replace("\"declip\",", "");
+    assert!(!old.contains("declip") && !Recipe::from_toml(&old).unwrap().declip.enabled, "{old}");
     let mut r = all[1].clone();
     assert_eq!(r.set("compressor.ratio", "1.75").unwrap(), 3.0);
     assert_eq!(r.compressor.ratio, 1.75);
