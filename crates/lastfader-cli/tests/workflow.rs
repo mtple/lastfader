@@ -1159,3 +1159,31 @@ fn a_song_that_moves_with_its_mix_carries_on() {
         assert!(hint.contains("Put the one from the start in") && !hint.contains("--input"), "{hint}");
     }
 }
+
+#[test]
+fn a_second_try_settles_nothing_and_a_choice_isnt_passed_over() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    ok(d, &["start", "mix.wav", "--out", "s"]);
+    let next = |from: &str, sound: &str| {
+        ok(d, &["change", "s", "--from", from, "--sound", sound]);
+        ok(d, &["status", "s"])["undecided"].to_string()
+    };
+    next("v1", "brighter");
+    next("v1", "darker");
+    next("v2", "wider");
+    assert_eq!(next("v3", "wider"), r#"["v4","v5"]"#);
+    assert_eq!(next("v3", "narrower"), r#"["v4","v5","v6"]"#, "another try from v3 says nothing about v4");
+    // Something came after the one they chose, and they turned it down. A newer one from elsewhere
+    // doesn't replace their choice.
+    ok(d, &["pick", "s", "v3"]);
+    assert_eq!(next("v1", "warmer"), r#"["v3","v7"]"#);
+    let (_, e) = run(d, &["change", "s", "--sound", "punchier"]);
+    assert_eq!(e["error"]["code"], "which_version", "{e}");
+    assert!(e["error"]["hint"].as_str().unwrap().contains("--from v3"), "{e}");
+    assert_eq!(next("v3", "punchier"), "[]", "now they've gone on from it");
+    // The same when they'd gone on from another one before they chose it.
+    ok(d, &["pick", "s", "v4"]);
+    assert_eq!(next("v1", "fuller"), r#"["v4","v9"]"#);
+}

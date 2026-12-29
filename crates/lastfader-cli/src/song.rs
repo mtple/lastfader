@@ -221,9 +221,14 @@ impl Song {
                 && !self.line(&p.version).iter().any(|w| w.name == v.name)
         })
     }
+    /// Whether nothing was made from it, not counting what they turned down.
+    fn is_last(&self, v: &Version) -> bool {
+        let after = |w: &&Version| w.name != v.name && self.line(&w.name).iter().any(|l| l.name == v.name);
+        self.versions.iter().filter(after).all(|w| self.turned_down(w))
+    }
     /// The versions that could still be the one, when there's more than one and nobody has said which.
-    /// Going on from a version settles it against the other ways they'd tried by then. Going back to one
-    /// that lost settles nothing, so both stay.
+    /// Going on from a version settles it against the other ways they'd tried by then. A second try from
+    /// the same place settles nothing, and neither does going back to one that lost, so those all stay.
     fn undecided(&self) -> Vec<&str> {
         if self.settled().is_some() {
             return vec![];
@@ -231,16 +236,24 @@ impl Song {
         let has = |line: &[&Version], v: &str| line.iter().any(|l| l.name == v);
         let mut lost: Vec<&str> = Vec::new();
         for (i, new) in self.versions.iter().enumerate() {
+            if let Some(p) = self.picked.as_ref().filter(|p| p.of == i) {
+                // Choosing one brings it back, even if they'd gone on from another.
+                let line = self.line(&p.version);
+                lost.retain(|v| !has(&line, v));
+            }
             let line = self.line(&new.from);
             if lost.contains(&new.from.as_str()) {
                 lost.retain(|v| !has(&line, v));
             } else if !line.is_empty() {
-                let others = self.versions[..i].iter().map(|v| v.name.as_str());
+                let earlier = &self.versions[..i];
+                if earlier.iter().any(|v| v.from == new.from && !self.turned_down(v)) {
+                    continue;
+                }
+                let others = earlier.iter().map(|v| v.name.as_str());
                 lost.extend(others.filter(|v| !has(&line, v) && !has(&self.line(v), &new.from)));
             }
         }
-        let last = |v: &&Version| !self.versions.iter().any(|w| w.from == v.name);
-        let open = self.versions.iter().filter(last).filter(|v| !self.turned_down(v));
+        let open = self.versions.iter().filter(|v| self.is_last(v) && !self.turned_down(v));
         let all: Vec<&str> = open.map(|v| v.name.as_str()).filter(|v| !lost.contains(v)).collect();
         if all.len() > 1 {
             all
