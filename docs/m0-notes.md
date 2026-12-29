@@ -145,12 +145,14 @@ Nobody has judged these moves by ear yet.
 
 ## One loud bass note
 
-**`evener-bass`** listens to every quarter tone from 48 to 210 Hz and picks the note that gets loudest over the others when it plays. How often a note plays doesn't count, so the song's main note isn't cut for being the main note. The cut is a narrow bell, 0.7 dB for each dB over 3 and 6 dB at most.
+**`evener-bass`** listens to every quarter tone from 48 to 210 Hz and picks the note that gets loudest over the others when it plays. How often a note plays doesn't count, so the song's main note isn't cut for being the main note. The cut is a narrow bell, 0.7 dB for each dB over 3 and 3 dB at most. Asking again goes further.
 
 - We raised one note by 4 or 8 dB in 67 openly licensed songs, in four ways, and picked the rule on half of them. On the other half it found the right note six times in ten: 48% of the time at 4 dB and 75% at 8 dB. That's why it says which note it found.
-- It repairs 40% of an 8 dB resonance and 17% of a 4 dB one. `leaner` made those worse, because it cuts every note. When only the player hits a note harder, neither helps, and the bass track has to be fixed.
-- On 14 songs where somebody else had raised one bass note by 1 to 7 dB, it turned down the right one on 8, did nothing on 5 where little stood out, and picked the wrong one once. The strict score went from 1.09 steps off to 0.69, and `leaner` made it 1.40. On 18 songs with nothing wrong it moved 0.18 steps on average and 1.3 at most.
-- It doesn't look under 48 Hz, so it misses the lowest notes of a bass guitar. The kick is down there too.
+- It repairs 36% of an 8 dB resonance and 19% of a 4 dB one. `leaner` made those worse, because it cuts every note. When only the player hits a note harder, neither helps, and the bass track has to be fixed.
+- On 14 songs where somebody else had raised one bass note by 1 to 7 dB, it turned down the right one on 8, did nothing on 5 where little stood out, and picked the wrong one once. The strict score went from 1.09 steps off to 0.72, and `leaner` made it 1.40. On 18 songs with nothing wrong it moved 0.18 steps on average. The most was 1.25, on a song where one note really is almost 8 dB over the others.
+- It stops at 3 dB because bigger cuts repaired little more and did the most harm when nothing was wrong. With 6 dB, the worst of 34 finished songs we hadn't used moved twice as far. Counting from 4 dB would do less than half the harm to good songs, but it missed one of the eight right notes above.
+- It doesn't look under 48 Hz, so it misses the low E of a bass guitar at 41 Hz. We tried 38 Hz. It cut the right low note 8 times in 24 and something wrong down there 15 times, a stricter limit lost both alike, and how long a sound holds doesn't tell a note from a kick. So it says when the strongest pitch under 48 Hz is louder than every note above it. On songs we hadn't used, that was 5 of 8 with a low note raised by 8 dB, and 3 of 34 left as they were.
+- Other words don't move its filter or take it back, because it's about one note.
 - A filter that only cuts while the note is loud did no better, so there's no new effect. Comparing a note with the loudest one nearby, instead of with the average, looked better on the first half and did worse on the other, so we left it.
 
 **`narrower`** stayed as it is. On 17 songs whose sides had been raised it helped every time. Reading each range on its own didn't do better. It can't bring back what cancels in mono, because it only turns the sides down.

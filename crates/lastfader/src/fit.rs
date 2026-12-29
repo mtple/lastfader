@@ -50,7 +50,8 @@ pub const USUAL_NOTE_DB: f64 = 3.0;
 /// Turns down the bass note that stands out most over the others, or most `within` a stretch, in
 /// seconds. If none does, nothing changes.
 pub fn evener_bass(mix: &Audio, r: &mut Recipe, part: f64, within: Option<(f64, f64)>) {
-    const MOST_DB: f64 = 6.0;
+    // A bigger cut repairs little more, and does the most harm when the note was fine.
+    const MOST_DB: f64 = 3.0;
     let Some(note) = loudest(mix, within) else { return };
     let db = round2(part * (0.7 * (note.over_db - USUAL_NOTE_DB)).clamp(0.0, MOST_DB));
     if db < 0.1 {

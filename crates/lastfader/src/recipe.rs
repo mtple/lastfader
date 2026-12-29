@@ -163,14 +163,12 @@ stage!(Compressor {
 });
 stage!(
     /// Lifts the start of each hit. Negative values soften it.
-    Punch { enabled: bool = false, amount_db: f64 = 0.0 }
-);
+    Punch { enabled: bool = false, amount_db: f64 = 0.0 });
 stage!(Saturation { enabled: bool = false, drive_db: f64 = 0.0 });
 stage!(
     /// Hard clipper. The signal is raised by `drive_db`, clipped at full scale,
     /// then lowered by `compensation_db`.
-    Clipper { enabled: bool = false, drive_db: f64 = 0.0, compensation_db: f64 = 0.0 }
-);
+    Clipper { enabled: bool = false, drive_db: f64 = 0.0, compensation_db: f64 = 0.0 });
 stage!(Limiter {
     enabled: bool = false,
     drive_db: f64 = 0.0, attack_ms: f64 = 1.0, release_ms: f64 = 10.0,
@@ -193,8 +191,7 @@ pub struct Ride {
 }
 stage!(
     /// Plain gain after everything else.
-    Output { enabled: bool = false, gain_db: f64 = 0.0 }
-);
+    Output { enabled: bool = false, gain_db: f64 = 0.0 });
 stage!(Delivery {
     ceiling: bool = true,
     ceiling_dbtp: f64 = -1.0,

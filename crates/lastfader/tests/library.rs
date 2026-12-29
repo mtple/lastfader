@@ -1600,6 +1600,12 @@ fn evener_bass_finds_the_loud_note_and_not_the_one_that_plays_most() {
     let both = song(&[(82.4, 8.0), (65.4, 6.0)]);
     let near = loudest(&both, Some((0.35, 0.5))).unwrap();
     assert_eq!(near.name(), "C", "{near:?}");
+    // A low E is under the notes it looks at. It says so, and only when there's a lot of it.
+    let low_e = |db: f64| bass_line(&[(110.0, 0.0), (41.2, db), (73.4, 0.0), (82.4, 0.0)].repeat(10));
+    assert!((lastfader::note::under(&low_e(4.0)).unwrap() / 41.2).log2().abs() < 0.05);
+    assert_eq!((lastfader::note::under(&low_e(-12.0)), lastfader::note::under(&mix)), (None, None));
+    let low_g = bass_line(&[(110.0, 0.0), (49.0, 6.0), (73.4, 0.0), (82.4, 0.0)].repeat(10));
+    assert_eq!(lastfader::note::under(&low_g), None);
     // One note alone has nothing to stand out from.
     assert_eq!(loudest(&bass_line(&[(55.0, 0.0); 20]), None), None);
 }

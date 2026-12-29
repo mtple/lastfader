@@ -19,7 +19,7 @@ use lastfader::faults::faults;
 use lastfader::fit::{evener_bass, EVENER_BASS, USUAL_NOTE_DB};
 use lastfader::meter::{loudest_passage, loudness};
 use lastfader::mono::lost_in_mono;
-use lastfader::note::{loudest, Note};
+use lastfader::note::{self, loudest, Note};
 use lastfader::preview::{match_passage, FORMAT};
 use lastfader::recipe::{differences, Eq};
 use lastfader::relate::{ending, relate, Relation};
@@ -469,9 +469,29 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
 
 fn find_note(mix: &Audio, within: Option<(f64, f64)>) -> Result<Note> {
     loudest(mix, within).filter(|n| n.over_db > USUAL_NOTE_DB).ok_or_else(|| {
+        let ask = "Ask when it booms, and use evener-bass with --at for that moment. If it's all of the bass, use leaner.";
+        let hint = under_the_notes(mix).map_or(ask.to_string(), |u| format!("{ask} {u}"));
         Error::invalid("no_loud_note", "no bass note stands out from the others, so none was turned down")
-            .hint("Ask when it booms, and use evener-bass with --at for that moment. If it's all of the bass, use leaner.")
+            .hint(hint)
     })
+}
+
+fn an(name: &str) -> &'static str {
+    if name.starts_with(['A', 'E', 'F']) {
+        "an"
+    } else {
+        "a"
+    }
+}
+
+/// Speaks up when there's a lot under the lowest note that `evener-bass` looks at.
+fn under_the_notes(mix: &Audio) -> Option<String> {
+    let hz = note::under(mix)?;
+    let name = note::name(hz);
+    Some(format!(
+        "There's also a lot at around {hz:.0} Hz, about {} {name}. evener-bass doesn't look under 48 Hz, because a low note and a kick drum look alike there. Ask if it's the lowest bass note that booms. If so, use --set eq.enabled=true --set eq.bell_hz={hz:.0} --set eq.bell_q=6 --set eq.bell_gain_db=-3.",
+        an(name)
+    ))
 }
 
 /// Says which bass note `evener-bass` turned down, so they can say if that's the one.
@@ -486,11 +506,12 @@ fn bass_note(words: &[String], mix: &Audio, eq: &Eq, within: Option<(f64, f64)>)
     let band =
         eq.bands.iter().find(|b| b.word.as_deref() == Some(EVENER_BASS) && (b.hz - note.hz).abs() < 1.0)?;
     let (name, over) = (note.name(), note.over_db);
+    let under = under_the_notes(mix).map_or(String::new(), |u| format!(" {u}"));
     let unsure = if over < 5.0 { " That isn't much, so it may not be the one they mean." } else { "" };
     Some(format!(
-        "The bass note that stands out most is around {:.0} Hz, about {} {name}, and it's loudest at {}. It gets {over:.0} dB louder than the others, and it's now {:.1} dB lower.{unsure} Ask if that's the note. If it isn't, ask when it booms, go back a version and use evener-bass with --at for that moment.",
+        "The bass note that stands out most is around {:.0} Hz, about {} {name}, and it's loudest at {}. It gets {over:.0} dB louder than the others, and it's now {:.1} dB lower.{unsure} Ask if that's the note. If it isn't, ask when it booms, go back a version and use evener-bass with --at for that moment.{under}",
         note.hz,
-        if name.starts_with(['A', 'E', 'F']) { "an" } else { "a" },
+        an(name),
         clock(note.at_seconds),
         -band.gain_db
     ))

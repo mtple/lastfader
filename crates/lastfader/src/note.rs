@@ -29,10 +29,15 @@ pub struct Note {
 impl Note {
     /// The nearest note on a keyboard, such as "E".
     pub fn name(&self) -> &'static str {
-        const NAMES: [&str; 12] =
-            ["A", "B flat", "B", "C", "C sharp", "D", "E flat", "E", "F", "F sharp", "G", "A flat"];
-        NAMES[((self.hz / 440.0).log2() * 12.0).round().rem_euclid(12.0) as usize]
+        name(self.hz)
     }
+}
+
+/// The nearest note on a keyboard, such as "E".
+pub fn name(hz: f64) -> &'static str {
+    const NAMES: [&str; 12] =
+        ["A", "B flat", "B", "C", "C sharp", "D", "E flat", "E", "F", "F sharp", "G", "A flat"];
+    NAMES[((hz / 440.0).log2() * 12.0).round().rem_euclid(12.0) as usize]
 }
 
 fn hz(step: usize) -> f64 {
@@ -93,6 +98,24 @@ fn standing_out(top: &[f64; STEPS]) -> Vec<(usize, f64)> {
         (all > 0.2).then(|| (n, top[n] - sum / all))
     };
     peaks.iter().filter_map(|n| over(*n)).collect()
+}
+
+/// The strongest pitch under the lowest note it names, in Hz, when that gets louder than all the notes
+/// above it. It can be a low E or a kick drum, and those look too much alike to pick one.
+pub fn under(audio: &Audio) -> Option<f64> {
+    let all = levels(audio);
+    let top = |l: &[f64; STEPS]| l.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let loud = percentile(&all.iter().map(top).collect::<Vec<_>>(), 0.9) - 20.0;
+    let gets =
+        |n: usize| percentile(&all.iter().filter(|l| top(l) > loud).map(|l| l[n]).collect::<Vec<_>>(), 0.97);
+    let most = |from: usize, to: usize| {
+        (from..to).map(|n| (n, gets(n))).max_by(|a, b| a.1.total_cmp(&b.1)).expect("there are steps")
+    };
+    let first = (0..STEPS).position(|n| hz(n) >= *NOTES.start()).expect("some are named");
+    let (low, rest) = (most(0, first), most(first, STEPS));
+    // The skirt of a G at 49 Hz reaches down there too, so it has to be a peak of its own.
+    let peak = low.1 > gets(low.0 + 1);
+    (peak && low.1 > rest.1 && low.1 > -60.0).then(|| hz(low.0))
 }
 
 /// The note that stands out most, or the one that does among those heard `within` a stretch, in

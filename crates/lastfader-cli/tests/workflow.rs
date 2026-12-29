@@ -720,7 +720,7 @@ mod with_effects {
             ok(d, &["change", "s", "--from", "original", "--sound", "evener-bass", "--at", "0:05-0:05.5"]);
         assert!(texts(&v2["warnings"]).contains("about a C"), "{v2}");
         // Which note it was came from a part, but taking it back works on the whole song.
-        let v3 = ok(d, &["change", "s", "--sound", "evener-bass=back"]);
+        let v3 = ok(d, &["change", "s", "--from", "v2", "--sound", "evener-bass=back"]);
         let gain = |v: &Value| v["tone_moves"][0]["gain_db"].as_f64().unwrap();
         assert!(gain(&v2) < gain(&v3) && gain(&v3) < 0.0, "{v3}");
         assert!(!texts(&v3["warnings"]).contains("stands out"), "{v3}");
