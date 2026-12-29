@@ -529,6 +529,8 @@ mod with_effects {
         assert!(!v["effects"].to_string().contains("declip"), "{v}");
         let v = ok(d, &["change", "hot", "--set", "declip.enabled=true"]);
         assert!(v["effects"].to_string().contains("declip"), "{v}");
+        // The readings hardly see it, which doesn't mean nobody hears it.
+        assert!(!texts(&v["warnings"]).contains("almost the same"), "{v}");
         ok(d, &["start", "clean.wav", "--out", "clean", "--starting-point", "mix"]);
         let made = |v: &str| read_wav(&d.join(v).join("audio/0001.wav")).unwrap().0;
         // How far each one is from the clean mix, mastered the same way.
@@ -768,6 +770,28 @@ mod with_effects {
                 assert_eq!((code, v["error"]["code"].as_str()), (2, Some("no_loud_note")), "{v}");
             }
         }
+    }
+
+    #[test]
+    fn a_clear_cut_to_one_bass_note_isnt_called_too_small() {
+        let t = tempfile::tempdir().unwrap();
+        let d = t.path();
+        // Eight notes under a chord, half a second each. One is 4.5 dB louder, so a cut there hardly
+        // shows in the broad readings.
+        let line = [110.0, 82.4, 73.4, 65.4, 98.0, 55.0, 123.5, 61.7];
+        let s = (0..48_000 * 16).flat_map(|i| {
+            let sine = |hz: f64| (std::f64::consts::TAU * hz * i as f64 / 48_000.0).sin();
+            let (n, t) = (i / 24_000 % 8, (i % 24_000) as f64 / 48_000.0);
+            let gain = if n == 1 { 0.168 } else { 0.1 } * (t / 0.02).min((0.5 - t) / 0.05).min(1.0);
+            let chord = sine(220.0) + 0.7 * sine(700.0) + 0.4 * sine(3000.0) + 0.2 * sine(9000.0);
+            let v = (gain * sine(line[n]) + 0.25 * chord) as f32;
+            [v, v]
+        });
+        write_wav(&d.join("m.wav"), &Audio::new(48_000, s.collect()).unwrap(), Format::Pcm24, 1).unwrap();
+        ok(d, &["start", "m.wav", "--out", "s"]);
+        let v = ok(d, &["change", "s", "--sound", "evener-bass"]);
+        assert!(v["tone_moves"][0]["gain_db"].as_f64().unwrap() <= -1.0, "{v}");
+        assert!(!texts(&v["warnings"]).contains("almost the same"), "{v}");
     }
 
     #[test]

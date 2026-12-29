@@ -1200,8 +1200,9 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     warnings.extend(mix.repair(&*b, &recipe)?);
     let say = Say { from: &from, said: &a.said, meant: &a.meant, sound: &a.sound, set: &a.set, at: &a.at };
     let made = make_version(&*b, &a.song, &mut song, &mix, &heard.original, recipe, say)?;
-    // Those readings are of the whole song, so they'd miss a change to one part.
-    if a.at.is_empty() {
+    // Those readings are of the whole song in broad ranges, so they'd miss a change to one part, to one
+    // bass note, or to clipped peaks.
+    if a.at.is_empty() && !one_note(&a.sound, &old, &made.recipe) && old.declip == made.recipe.declip {
         warnings.extend(alike(&a.song, &song, &made)?);
     }
     warnings.extend(within.iter().filter_map(|w| bass_note(&a.sound, &mix.audio, &made.recipe.eq, *w)));
@@ -1216,6 +1217,15 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     Ok(done(&a.song, body, &made))
 }
 
+/// Whether all a change did was move one bass note, by at least 1 dB.
+fn one_note(sound: &[String], old: &Recipe, new: &Recipe) -> bool {
+    let word = "evener-bass";
+    let cut = |r: &Recipe| {
+        r.eq.bands.iter().filter(|b| b.word.as_deref() == Some(word)).map(|b| b.gain_db).sum::<f64>()
+    };
+    sound.iter().all(|w| sound::is_word(w, word)) && (cut(new) - cut(old)).abs() >= 1.0
+}
+
 /// A note when nobody would hear the difference from the version it came from, or from one it's
 /// being compared with.
 fn alike(dir: &Path, song: &Song, made: &Made) -> Result<Option<String>> {
@@ -1227,7 +1237,7 @@ fn alike(dir: &Path, song: &Song, made: &Made) -> Result<Option<String>> {
     }
     let mut same = Vec::new();
     for name in others {
-        let heard: Heard = session::read_json(&dir.join(name).join("heard.json"))?;
+        let heard = heard(dir, song, name)?;
         if too_alike(&song.sections, &heard.this, &made.heard) {
             same.push(name.to_string());
         }
