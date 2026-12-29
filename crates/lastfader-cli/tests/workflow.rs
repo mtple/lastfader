@@ -996,15 +996,10 @@ fn names(folder: &Path) -> Vec<String> {
 
 #[cfg(unix)]
 #[test]
-fn two_changes_at_once_are_both_kept_and_stopped_ones_leave_nothing() {
+fn two_changes_at_once_are_both_kept() {
     let t = tempfile::tempdir().unwrap();
     save_mix(&t.path().join("mix.wav"), 48_000);
-    // Two starts that were stopped, one of them early.
-    std::fs::create_dir_all(t.path().join("song.partial-1/v1")).unwrap();
-    std::fs::create_dir(t.path().join("song.partial-2")).unwrap();
     ok(t.path(), &["start", "mix.wav", "--out", "song"]);
-    assert_eq!(names(t.path()), ["mix.wav", "song"]);
-
     std::thread::scope(|s| {
         for word in ["warmer=1", "brighter=1"] {
             let dir = t.path();
@@ -1013,15 +1008,50 @@ fn two_changes_at_once_are_both_kept_and_stopped_ones_leave_nothing() {
     });
     let v = ok(t.path(), &["status", "song"]);
     assert_eq!((v["versions"].as_array().unwrap().len(), v["newest"].as_str()), (3, Some("v3")), "{v}");
+}
+
+#[cfg(unix)]
+#[test]
+fn stopped_commands_leave_nothing() {
+    let t = tempfile::tempdir().unwrap();
+    save_mix(&t.path().join("mix.wav"), 48_000);
+    // Two starts that were stopped, one of them early.
+    std::fs::create_dir_all(t.path().join("song.partial-1/v1")).unwrap();
+    std::fs::create_dir(t.path().join("song.partial-2")).unwrap();
+    ok(t.path(), &["start", "mix.wav", "--out", "song"]);
+    assert_eq!(names(t.path()), ["mix.wav", "song"]);
 
     // One change was stopped halfway, and one just before it was written down.
     let song = t.path().join("song");
-    std::fs::create_dir_all(song.join("v4/audio")).unwrap();
-    std::fs::create_dir_all(song.join("v5.partial-1/audio")).unwrap();
+    std::fs::create_dir_all(song.join("v2/audio")).unwrap();
+    std::fs::create_dir_all(song.join("v3.partial-1/audio")).unwrap();
     std::fs::write(song.join("listen.partial-1"), "half").unwrap();
-    assert_eq!(
-        ok(t.path(), &["change", "song", "--from", "v3", "--sound", "airier=1"])["version"]["name"],
-        "v5"
-    );
-    assert_eq!(names(&song), ["listen.html", "song.json", "v1", "v2", "v3", "v4", "v5"]);
+    assert_eq!(ok(t.path(), &["change", "song", "--sound", "airier=1"])["version"]["name"], "v3");
+    assert_eq!(names(&song), ["listen.html", "song.json", "v1", "v2", "v3"]);
+}
+
+#[test]
+fn a_song_that_changed_in_the_meantime_is_not_saved_over() {
+    let t = tempfile::tempdir().unwrap();
+    save_mix(&t.path().join("mix.wav"), 48_000);
+    ok(t.path(), &["start", "mix.wav", "--out", "song"]);
+    let song = t.path().join("song");
+    let file = song.join("song.json");
+    for (args, making) in [
+        (&["change", "song", "--sound", "warmer=1"][..], "v2.partial-"),
+        (&["finish", "song", "--for", "streaming"][..], "final.partial-"),
+    ] {
+        let theirs = std::fs::read_to_string(&file).unwrap().replace("\"title\": \"", "\"title\": \"New ");
+        let (code, v) = std::thread::scope(|s| {
+            let ours = s.spawn(|| run(t.path(), args));
+            while !ours.is_finished() && !names(&song).iter().any(|n| n.starts_with(making)) {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            std::fs::write(&file, &theirs).unwrap();
+            ours.join().unwrap()
+        });
+        assert_eq!((code, v["error"]["code"].as_str()), (2, Some("song_changed")), "{v}");
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), theirs);
+        assert_eq!(names(&song), ["listen.html", "song.json", "v1"]);
+    }
 }

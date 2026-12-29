@@ -55,6 +55,9 @@ struct Song {
     finished: Vec<Finished>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     picked: Option<Picked>,
+    /// song.json as it was read, to notice when another command saves it in the meantime.
+    #[serde(skip)]
+    read: Option<Vec<u8>>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -107,7 +110,8 @@ fn load(dir: &Path) -> Result<Song> {
         return Err(Error::invalid("song_not_found", format!("{} is not a song folder", dir.display()))
             .hint("Make one with: lastfader start mix.wav --out mysong"));
     }
-    let song: Song = session::read_json(&file)?;
+    let read = std::fs::read(&file).ok();
+    let song = Song { read, ..session::read_json(&file)? };
     // Each version comes from the original or an earlier one. Following them back would never end otherwise.
     if (0..song.versions.len()).any(|i| song.versions[i..].iter().any(|v| v.name == song.versions[i].from)) {
         return Err(Error::invalid("damaged_file", format!("{} has its versions mixed up", file.display()))
@@ -116,8 +120,23 @@ fn load(dir: &Path) -> Result<Song> {
     Ok(song)
 }
 
-fn save(dir: &Path, song: &Song) -> Result<()> {
-    replace(&dir.join("song.json"), session::pretty(song).as_bytes())
+fn save(dir: &Path, song: &mut Song) -> Result<()> {
+    still_the_same(dir, song)?;
+    let text = session::pretty(song).into_bytes();
+    replace(&dir.join("song.json"), &text)?;
+    song.read = Some(text);
+    Ok(())
+}
+
+/// Another command can save the song while this one is paused, or where folders can't be locked.
+/// Saving over it would lose that.
+fn still_the_same(dir: &Path, song: &Song) -> Result<()> {
+    if std::fs::read(dir.join("song.json")).ok() == song.read {
+        return Ok(());
+    }
+    let why = "another command changed this song in the meantime, so this wasn't saved";
+    Err(Error::invalid("song_changed", why)
+        .hint("See what's there now with: lastfader status mysong. Then do this again if it's still needed."))
 }
 
 /// Writes beside the target, then swaps it in, so a crash can't leave half a file.
@@ -132,7 +151,7 @@ fn replace(path: &Path, bytes: &[u8]) -> Result<()> {
 }
 
 /// Saves the song along with a folder that was just made for it. If that fails, neither stays.
-fn save_with(dir: &Path, song: &Song, made: &str) -> Result<()> {
+fn save_with(dir: &Path, song: &mut Song, made: &str) -> Result<()> {
     save(dir, song).inspect_err(|_| drop(std::fs::remove_dir_all(dir.join(made))))
 }
 
@@ -326,6 +345,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         versions: vec![],
         finished: vec![],
         picked: None,
+        read: None,
     };
     let mut warnings = source_warnings(&mix.audio, &format, mix.source.measured.integrated_lufs);
     if let Some((p, r)) = a.my_master.as_ref().zip(song.my_master_relation.as_ref()) {
@@ -364,7 +384,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     let mut body = report(&song, &made, None, &original, warnings);
     body["faults"] = json!(faults);
     write_page(st.path(), &song, &*b, None)?;
-    save(st.path(), &song)?;
+    save(st.path(), &mut song)?;
     let dir = st.finish()?;
     Ok(done(&dir, body, &made))
 }
@@ -514,6 +534,8 @@ fn make_version(
         peak: c.report.output.true_peak_dbtp,
         warnings: c.report.warnings.clone(),
     };
+    // Another command may have made a version with this name.
+    still_the_same(dir, song)?;
     save_run(b, st, mix, vec![c], &attempts, parent, "version", json!({"warnings": made.warnings}))?;
     song.versions.push(made.version.clone());
     Ok(made)
@@ -880,7 +902,7 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     }
     let before = (!afresh).then_some(Before { name: from, recipe: old, heard: heard.this });
     let body = report(&song, &made, before.as_ref(), &heard.original, warnings);
-    save_with(&a.song, &song, &made.version.name)?;
+    save_with(&a.song, &mut song, &made.version.name)?;
     write_page(&a.song, &song, &*b, None).map_err(|e| Error {
         message: format!("{} is saved, but its listening page isn't: {}", made.version.name, e.message),
         hint: Some("Don't make the change again. Fix this first, then run: lastfader listen mysong".into()),
@@ -982,7 +1004,7 @@ pub fn pick(a: &PickArgs) -> Result<Outcome> {
     }
     let version = song.version(Some(&a.version))?.name.clone();
     song.pick(version.clone(), a.said.clone());
-    save(&a.song, &song)?;
+    save(&a.song, &mut song)?;
     // The choice is saved by now. The page only shows it, and it can't be made if the mix has moved.
     let page = backend().and_then(|b| write_page(&a.song, &song, &*b, None));
     let notes: Vec<String> = (page.err().iter())
@@ -1121,7 +1143,7 @@ pub fn listen(a: &ListenArgs) -> Result<Outcome> {
             ));
         }
         song.passage = (s, a.duration.min(end - s));
-        save(&a.song, &song)?;
+        save(&a.song, &mut song)?;
     }
     let b = backend()?;
     let mut text = String::new();
@@ -1131,7 +1153,7 @@ pub fn listen(a: &ListenArgs) -> Result<Outcome> {
         let mut notes = master_notes(p, &relation)?;
         (song.my_master, song.my_master_heard) = (Some(input), Some(heard));
         song.my_master_relation = Some(relation);
-        save(&a.song, &song)?;
+        save(&a.song, &mut song)?;
         notes.iter_mut().for_each(|n| text.push_str(&format!("Note: {n}\n")));
         warnings = notes;
     }
@@ -1575,9 +1597,10 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
         &st.path().join("result.json"),
         session::pretty(&crate::envelope("finish", "ok", body.clone())),
     )?;
+    still_the_same(&a.song, &song)?;
     let dir = st.finish()?;
     song.finished.push(Finished {
-        folder,
+        folder: folder.clone(),
         version: version.clone(),
         destinations: dests.iter().map(|d| d.key.to_string()).collect(),
     });
@@ -1587,7 +1610,7 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     if a.version.is_some() && other.is_none() {
         song.pick(version.clone(), None);
     }
-    save_with(&a.song, &song, &song.finished[song.finished.len() - 1].folder)?;
+    save_with(&a.song, &mut song, &folder)?;
     body["run_dir"] = json!(dir);
     if let Some(p) = other {
         let note = format!("They chose {p}, and this is {version}. {p} stays the one they chose. If they changed their mind, save it with pick.");
