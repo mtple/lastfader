@@ -10,7 +10,7 @@ use lastfader::finished::{against_finished, how_much_it_means};
 use lastfader::meter::{loudest_passage, measure, GainTrace};
 use lastfader::phrases::means;
 use lastfader::preview::{level_difference_db, match_passage, spread_lu};
-use lastfader::recipe::{presets, Recipe};
+use lastfader::recipe::{presets, Eq, Recipe};
 use lastfader::records::{all, find, sounding, Record};
 use lastfader::relate::{ending, relate};
 use lastfader::sound::{apply, ask, big_move, eq_gain_db, parse, take_back, Use, WORDS};
@@ -738,6 +738,40 @@ fn tone_words_go_on_from_each_other() {
     assert_eq!(made, ["less-boxy", "warmer", "warmer", "less-nasal"]);
     assert_eq!(both[0], asked("less-boxy", &song).eq.bands[0]);
     assert_eq!(gains("brighter,warmer")[0], first, "warmer adds body and leaves the top they asked for");
+}
+
+#[test]
+fn fuller_adds_body_even_when_the_bass_takes_up_the_level() {
+    use lastfader::recipe::Shape;
+    let with_bass = |db| filtered(&noise_with(3000.0, 0.0), &[Biquad::low_shelf(90.0, db, 48_000)]);
+    let (even, boomy) = (with_bass(-9.0), with_bass(6.0));
+    let loud = |a: &Audio| measure(a).unwrap().integrated_lufs.unwrap();
+    // How much of the loudness is body.
+    let body = |a: &Audio| {
+        let ends = [Biquad::high_pass(120.0, 48_000), Biquad::low_pass(300.0, 48_000)];
+        loud(&filtered(a, &ends)) - loud(a)
+    };
+    let made = |words: &str, song: &Audio| asked(words, &Curve::read(song)).eq;
+    let rise = |eq: &Eq, song: &Audio| body(&filtered(song, &eq_filters(eq, 48_000))) - body(song);
+
+    let usual = made("fuller", &even);
+    assert_eq!((usual.bands.len(), usual.bands[0].shape), (1, Shape::LowShelf));
+    assert!(rise(&usual, &even) > 0.0 && rise(&usual, &boomy) < 0.0, "the usual filter backfires there");
+    let (once, twice) = (made("fuller", &boomy), made("fuller,fuller", &boomy));
+    assert_eq!((once.bands.len(), once.bands[0].shape), (1, Shape::Bell));
+    assert!(rise(&once, &boomy) > 0.5 && rise(&twice, &boomy) > rise(&once, &boomy) + 0.5);
+    assert_eq!((twice.bands.len(), twice.bands[0].hz), (1, once.bands[0].hz), "again goes on from there");
+    let little = made("fuller=little", &boomy).bands[0].gain_db;
+    assert!((little - 0.5 * once.bands[0].gain_db).abs() < 0.02);
+
+    // "Too far" finds the filter it used, and other words keep adding bass when they're asked to.
+    let recipe = |eq: &Eq| Recipe { eq: eq.clone(), ..Recipe::from_toml("schema_version = 1").unwrap() };
+    let (before, after) = (recipe(&Eq::default()), recipe(&once));
+    let mut back = after.clone();
+    take_back(&mut back, "fuller", 0.67, &[Use { before, after, sound: vec!["fuller".into()] }]).unwrap();
+    assert!((back.eq.bands[0].gain_db - 0.33 * once.bands[0].gain_db).abs() < 0.02);
+    let heavier = made("heavier", &boomy).bands;
+    assert_eq!((heavier.len(), heavier[0].shape), (1, Shape::LowShelf));
 }
 
 #[test]

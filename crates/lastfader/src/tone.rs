@@ -3,7 +3,8 @@
 //! Most of the answer is a sensible size. The song's own tone moves it a little, because finished
 //! songs differ from each other nearly as much as rough ones do. See docs/m0-notes.md.
 use crate::audio::Audio;
-use crate::dsp::band_filter;
+use crate::describe::RANGES;
+use crate::dsp::{band_filter, Biquad};
 use crate::recipe::{Band, Eq, Recipe, Shape};
 use crate::sound::eq_gain_db;
 use rustfft::{num_complex::Complex, FftPlanner};
@@ -58,6 +59,9 @@ const MOVES: [Move; 13] = [
     mv("less-nasal", Shape::Bell, 600.0, 1500.0, 1.2, -1.0),
 ];
 
+/// What "fuller" does where the bass takes up so much of the level that lifting it leaves less body.
+const BODY: Move = mv("fuller", Shape::Bell, 150.0, 350.0, 0.7, 1.0);
+
 /// Whether a word can be fitted to the song.
 pub fn fits(word: &str) -> bool {
     MOVES.iter().any(|m| m.word == word)
@@ -66,7 +70,7 @@ pub fn fits(word: &str) -> bool {
 /// Whether a word would move this filter: the same shape, in the same part of the range.
 pub(crate) fn moves(word: &str, b: &Band) -> bool {
     let here = |m: &Move| m.shape != Shape::Bell || (m.from_hz..=m.to_hz).contains(&b.hz);
-    !one_note(b) && MOVES.iter().any(|m| m.word == word && m.shape == b.shape && here(m))
+    !one_note(b) && MOVES.iter().chain([&BODY]).any(|m| m.word == word && m.shape == b.shape && here(m))
 }
 
 /// `evener-bass` is about one note, so no other word moves its filter or takes it back.
@@ -126,6 +130,17 @@ impl Curve {
         Self(std::array::from_fn(|i| self.0[i] + eq_gain_db(eq, middle(i))))
     }
 
+    /// How loud the body is against the whole song. Every part of the range counts the same, so a lift
+    /// next to the bass can't pass for more body.
+    fn body_db(&self) -> f64 {
+        let (_, from, to) = RANGES[1];
+        let power = |i: usize| 10f64.powf((self.0[i] + weight_db(middle(i))) / 10.0);
+        let loudness = 10.0 * (0..THIRDS).map(power).sum::<f64>().log10();
+        let body: Vec<f64> =
+            (0..THIRDS).filter(|i| (from..to).contains(&middle(*i))).map(|i| self.0[i]).collect();
+        body.iter().sum::<f64>() / body.len() as f64 - loudness
+    }
+
     /// How far to move a filter and where to put it, when someone says the song needs it.
     ///
     /// Each place is a possible cause of what they heard. The more the song's curve bends there,
@@ -163,6 +178,13 @@ impl Curve {
     }
 }
 
+/// How much each frequency counts towards loudness, after ITU-R BS.1770.
+fn weight_db(hz: f64) -> f64 {
+    let low = (hz / 38.135).powi(2);
+    20.0 * (low / (1.0 + low)).log10()
+        + Biquad::high_shelf(1682.0, 4.0, crate::WORK_RATE).gain_db(hz, crate::WORK_RATE)
+}
+
 fn band(m: &Move, hz: f64, gain_db: f64) -> Band {
     Band { shape: m.shape, hz, q: m.q, gain_db, word: Some(m.word.into()), last_move_db: None }
 }
@@ -193,24 +215,40 @@ pub fn ask(recipe: &mut Recipe, word: &str, part: f64, song: &Curve) {
     eq.enabled = true;
     let now = song.after(eq);
     for m in MOVES.iter().filter(|m| m.word == word) {
-        // A side move doesn't take back what another word did.
-        if m.way.abs() < 1.0 && eq.bands.iter().any(|b| against(b, m)) {
-            continue;
+        let before = eq.clone();
+        push(eq, m, part, &now);
+        // Versions are played at the same loudness, so more bass turns the rest down.
+        if word == BODY.word && (lifts_body(&before) || song.after(eq).body_db() < now.body_db()) {
+            *eq = before;
+            push(eq, &BODY, part, &now);
         }
-        if let Some(b) = earlier(eq, m) {
-            let last = b.last_move_db.unwrap_or(FIRST_DB * m.way);
-            let share = if last * m.way > 0.0 { AGAIN } else { BACK };
-            // Songs that need more top are often far short of it, so that's a whole new move each time,
-            // fitted to the song as it is by now.
-            let more_top = m.shape == Shape::HighShelf && m.way > 0.0 && last > 0.0;
-            let size = if more_top { now.fit(m).0 } else { last.abs() * share };
-            let step = round(size * part * m.way.signum());
-            (b.gain_db, b.last_move_db) = (round(b.gain_db + step), Some(step));
-        } else {
-            let (size, hz) = now.fit(m);
-            let gain_db = round(size * part * m.way);
-            eq.bands.push(Band { last_move_db: Some(gain_db), ..band(m, hz.round(), gain_db) });
-        }
+    }
+}
+
+/// Whether "fuller" already lifts only the body here, because the bass takes up too much of the level.
+pub fn lifts_body(eq: &Eq) -> bool {
+    eq.bands.iter().any(|b| b.word.as_deref() == Some(BODY.word) && b.shape == BODY.shape)
+}
+
+/// Moves one filter of a word, or adds it. `now` is the song as it is by now.
+fn push(eq: &mut Eq, m: &Move, part: f64, now: &Curve) {
+    // A side move doesn't take back what another word did.
+    if m.way.abs() < 1.0 && eq.bands.iter().any(|b| against(b, m)) {
+        return;
+    }
+    if let Some(b) = earlier(eq, m) {
+        let last = b.last_move_db.unwrap_or(FIRST_DB * m.way);
+        let share = if last * m.way > 0.0 { AGAIN } else { BACK };
+        // Songs that need more top are often far short of it, so that's a whole new move each time,
+        // fitted to the song as it is by now.
+        let more_top = m.shape == Shape::HighShelf && m.way > 0.0 && last > 0.0;
+        let size = if more_top { now.fit(m).0 } else { last.abs() * share };
+        let step = round(size * part * m.way.signum());
+        (b.gain_db, b.last_move_db) = (round(b.gain_db + step), Some(step));
+    } else {
+        let (size, hz) = now.fit(m);
+        let gain_db = round(size * part * m.way);
+        eq.bands.push(Band { last_move_db: Some(gain_db), ..band(m, hz.round(), gain_db) });
     }
 }
 

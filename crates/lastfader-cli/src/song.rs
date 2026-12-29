@@ -25,7 +25,7 @@ use lastfader::recipe::{differences, Eq};
 use lastfader::relate::{ending, relate, Relation};
 use lastfader::render::{fit_level, format_name, prepare, render, render_until, resolve, Rendered};
 use lastfader::styles::{self, Style, ABOUT};
-use lastfader::tone::Curve;
+use lastfader::tone::{lifts_body, Curve};
 use lastfader::vinyl::{bass_out_of_phase, s_sounds, OutOfPhase, BASS_HZ};
 use lastfader::{measure, read_wav, sound, Audio, Backend, Error, Recipe, Result, WORK_RATE};
 use serde::{Deserialize, Serialize};
@@ -723,6 +723,9 @@ fn report(
 ) -> Value {
     warnings.extend(made.warnings.iter().cloned());
     warnings.extend(big_move(earlier, &made.recipe.eq));
+    if lifts_body(&made.recipe.eq) && !before.is_some_and(|b| lifts_body(&b.recipe.eq)) {
+        warnings.push("The bass takes up so much of the level here that lifting it would leave less body, so `fuller` only lifts the body. Ask if there's too much bass. If so, `leaner` brings the body out more. If they want more bass as well, use `heavier`.".into());
+    }
     warnings.extend(side_effect(&song.sections, original, before, made));
     let name = &made.version.name;
     let rows: Vec<Value> = song

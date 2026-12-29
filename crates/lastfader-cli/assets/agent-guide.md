@@ -112,7 +112,7 @@ With a number, a tone word is a fixed step of about 1 dB: `warmer=0.5` for a tou
 
     lastfader change mysong --at 4 --sound louder=0.5 --said "the chorus should lift" --json
 
-**warmer** adds body and softens the top, **fuller** adds body and bass, and **heavier** adds weight from the deep bass up. **brighter** lifts the highs, from about 5 kHz in most songs, **airier** only the very top, and **forward** the bite below that, where voices stand out.
+**warmer** adds body and softens the top, **fuller** adds body and bass, and **heavier** adds weight from the deep bass up. If the bass already takes up most of the level, `fuller` lifts only the body and the reply says so. Then ask if there's too much bass, and use `leaner` if there is. **brighter** lifts the highs, from about 5 kHz in most songs, **airier** only the very top, and **forward** the bite below that, where voices stand out.
 
 The most common cases:
 

@@ -15,7 +15,7 @@ pub const WORDS: [(&str, &str); 22] = [
     ("brighter", "more upper-mids and highs, and a little less low end"),
     ("airier", "more of the very top"),
     ("darker", "less highs"),
-    ("fuller", "more low end and low-mids"),
+    ("fuller", "more body, with more low end if that leaves room for it"),
     ("heavier", "more weight, from the deep bass up"),
     ("leaner", "less low end"),
     ("evener-bass", "finds the bass note that's louder than the others and turns it down"),
