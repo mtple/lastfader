@@ -454,7 +454,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     let recipe = from_original(&a.sound, &Curve::read(&mix.audio), &dests[0], &song)?;
     let say = Say { from: "original", said: &a.said, meant: &a.meant, sound: &a.sound, set: &[], at: &[] };
     let made = make_version(&*b, st.path(), &mut song, &mix, &original, recipe, say)?;
-    let mut body = report(&song, &made, None, &original, warnings);
+    let mut body = report(&song, &made, None, &[], &original, warnings);
     body["faults"] = json!(faults);
     write_page(st.path(), &song, &*b, None)?;
     save(st.path(), &mut song)?;
@@ -650,13 +650,13 @@ fn report(
     song: &Song,
     made: &Made,
     before: Option<&Before>,
+    earlier: &[Eq],
     original: &Description,
     mut warnings: Vec<String>,
 ) -> Value {
     warnings.extend(made.warnings.iter().cloned());
-    warnings.extend(big_move(before.map(|b| &b.recipe.eq), &made.recipe.eq));
-    let was = before.map(|b| (&b.heard, &b.recipe.eq));
-    warnings.extend(drifted(&song.sections, original, was, (&made.heard, &made.recipe.eq)));
+    warnings.extend(big_move(earlier, &made.recipe.eq));
+    warnings.extend(side_effect(&song.sections, original, before, made));
     let name = &made.version.name;
     let rows: Vec<Value> = song
         .sections
@@ -735,72 +735,214 @@ fn in_style(song: &Song) -> Option<Style> {
     song.style.as_deref().and_then(|s| styles::find(s).ok())
 }
 
+/// One filter that's doing something, by its sound word or its name in `--set`.
+struct Filter {
+    name: String,
+    gain_db: f64,
+    hz: f64,
+    /// An EQ with only this filter in it.
+    alone: Eq,
+}
+
+/// Every filter that's doing something. Words come first, then what was set by hand.
+fn filters(eq: &Eq) -> Vec<Filter> {
+    let none = Eq { enabled: eq.enabled, ..Eq::default() };
+    let mut all: Vec<Filter> = (eq.bands.iter())
+        .map(|b| Filter {
+            name: b.word.clone().unwrap_or("filter".into()),
+            gain_db: b.gain_db,
+            hz: b.hz,
+            alone: Eq { bands: vec![b.clone()], ..none.clone() },
+        })
+        .collect();
+    let mut add = |name: &str, gain_db, hz, alone| all.push(Filter { name: name.into(), gain_db, hz, alone });
+    let (hz, gain) = (eq.low_shelf_hz, eq.low_shelf_gain_db);
+    add("low_shelf", gain, hz, Eq { low_shelf_hz: hz, low_shelf_gain_db: gain, ..none.clone() });
+    let (hz, gain, q) = (eq.low_mid_hz, eq.low_mid_gain_db, eq.low_mid_q);
+    add("low_mid", gain, hz, Eq { low_mid_hz: hz, low_mid_gain_db: gain, low_mid_q: q, ..none.clone() });
+    let (hz, gain, q) = (eq.bell_hz, eq.bell_gain_db, eq.bell_q);
+    add("bell", gain, hz, Eq { bell_hz: hz, bell_gain_db: gain, bell_q: q, ..none.clone() });
+    let (hz, gain) = (eq.high_shelf_hz, eq.high_shelf_gain_db);
+    add("high_shelf", gain, hz, Eq { high_shelf_hz: hz, high_shelf_gain_db: gain, ..none });
+    all.retain(|f| eq.enabled && f.gain_db.abs() >= 0.05);
+    all
+}
+
+/// The filters in one line, such as "darker -2.2 dB at 6028 Hz, high_shelf -2.0 dB at 2500 Hz".
+fn filters_now(eq: &Eq) -> String {
+    let mut all: Vec<String> =
+        filters(eq).iter().map(|f| format!("{} {:+.1} dB at {:.0} Hz", f.name, f.gain_db, f.hz)).collect();
+    if eq.enabled && eq.low_cut_hz > 0.0 {
+        all.push(format!("low_cut at {:.0} Hz", eq.low_cut_hz));
+    }
+    all.join(", ")
+}
+
 /// The biggest tone move we've found on a published master: Stuart Hawkes put 3 dB and 1 dB near
 /// 10 kHz on a dull mix. Bob Ludwig already calls 3 dB a lot.
 const BIGGEST_MOVE_DB: f64 = 4.0;
+/// Once they know that, it has to go this much further to be worth another line.
+const MOVE_GREW_DB: f64 = 2.0;
 
-/// Speaks up when the EQ first goes past what's been done on finished masters. Every version
-/// starts from the original mix, so the recipe's EQ is the whole change.
-fn big_move(before: Option<&Eq>, now: &Eq) -> Option<String> {
-    let furthest = |eq: &Eq| -> (f64, f64) {
-        // A low cut always goes far, and it has its own note.
-        let eq = &Eq { low_cut_hz: 0.0, ..eq.clone() };
-        let at = |i: i32| 30.0 * 2f64.powf(i as f64 / 8.0);
-        let curve: Vec<(f64, f64)> = (0..=72).map(|i| (at(i), sound::eq_gain_db(eq, at(i)))).collect();
-        // A lift everywhere is only level, so measure from the middle of the curve.
-        let middle = percentile(&curve.iter().map(|c| c.1).collect::<Vec<_>>(), 0.5);
-        let from_middle = curve.into_iter().map(|(hz, db)| (hz, db - middle));
-        from_middle.max_by(|a, b| a.1.abs().total_cmp(&b.1.abs())).unwrap_or_default()
-    };
-    let (hz, most) = furthest(now);
-    let was = before.map_or(0.0, |e| furthest(e).1.abs()).max(BIGGEST_MOVE_DB);
-    // Once is enough, unless it keeps growing.
-    if most.abs() <= was + if was > BIGGEST_MOVE_DB { 1.0 } else { 0.05 } {
-        return None;
-    }
-    let place = RANGES.iter().find(|r| hz < r.2).map_or("air", |r| r.0);
-    let way = if most > 0.0 { "lifts" } else { "cuts" };
-    Some(format!(
-        "The EQ now {way} the {place} by up to {:.1} dB from the original mix. The biggest move we've found on a published master is about 4. If they like it, keep it, and if they still want more, keep going. If they can still open the mix, look for one instrument that needs it instead.",
-        most.abs()
-    ))
+/// Where an EQ goes furthest from the mix, and how far.
+fn furthest(eq: &Eq) -> (&'static str, f64) {
+    // A low cut always goes far, and it has its own note.
+    let eq = &Eq { low_cut_hz: 0.0, ..eq.clone() };
+    let at = |i: i32| 30.0 * 2f64.powf(i as f64 / 8.0);
+    let curve: Vec<(f64, f64)> = (0..=72).map(|i| (at(i), sound::eq_gain_db(eq, at(i)))).collect();
+    // A lift everywhere is only level, so measure from the middle of the curve.
+    let middle = percentile(&curve.iter().map(|c| c.1).collect::<Vec<_>>(), 0.5);
+    let from_middle = curve.into_iter().map(|(hz, db)| (hz, db - middle));
+    let (hz, most) = from_middle.max_by(|a, b| a.1.abs().total_cmp(&b.1.abs())).unwrap_or_default();
+    (RANGES.iter().find(|r| hz < r.2).map_or("air", |r| r.0), most)
 }
 
-/// A range this far from where it was in the mix is easy to hear.
-const DRIFT_DB: f64 = 1.0;
-
-/// Speaks up when a range stands out more (or less) than in the mix though no filter touched it,
-/// because the filters elsewhere added up. Four cuts in the lows make a song bright, and no single
-/// step looks like the reason.
-fn drifted(
-    sections: &[Section],
-    original: &Description,
-    before: Option<(&Description, &Eq)>,
-    now: (&Description, &Eq),
-) -> Option<String> {
-    let untouched = |(heard, eq): (&Description, &Eq)| -> Vec<(&'static str, f64)> {
-        let moved = findings(sections, ("the mix", original), ("now", heard));
-        (RANGES.iter())
-            .filter(|r| sound::eq_gain_db(eq, (r.1 * r.2).sqrt()).abs() < 0.5)
-            .filter_map(|r| {
-                let f = moved.iter().find(|f| f.kind == "tone" && f.range == [r.0])?;
-                (f.change_db.abs() >= DRIFT_DB).then_some((r.0, f.change_db))
-            })
-            .collect()
+/// Speaks up when the EQ goes past what's been done on finished masters. Every version starts from the
+/// original mix, so the recipe's EQ is the whole change. `earlier` is the EQ of every version so far:
+/// the whole note comes once for a song, and after that a short one when a move has clearly grown.
+fn big_move(earlier: &[Eq], now: &Eq) -> Option<String> {
+    let mut told: Vec<(&str, f64)> = Vec::new();
+    let mut is_news = |eq: &Eq| {
+        let (place, most) = furthest(eq);
+        let last = told.iter().rev().find(|t| t.0 == place && t.1 * most > 0.0);
+        let news = most.abs() > last.map_or(BIGGEST_MOVE_DB + 0.05, |t| t.1.abs() + MOVE_GREW_DB);
+        if news {
+            told.push((place, most));
+        }
+        news
     };
-    let told = before.map_or(vec![], untouched);
-    let new = untouched(now).into_iter().filter(|r| !told.iter().any(|t| t.0 == r.0 && t.1 * r.1 > 0.0));
-    let eq = now.1;
-    let (range, db) = new.max_by(|a, b| a.1.abs().total_cmp(&b.1.abs()))?;
-    // Compression or width can do this too, and then no filter is to blame.
-    if !RANGES.iter().any(|r| sound::eq_gain_db(eq, (r.1 * r.2).sqrt()) * -db.signum() >= 0.5) {
+    let before = earlier.iter().filter(|eq| is_news(eq)).count();
+    if !is_news(now) {
         return None;
     }
-    let (moves, word, much) = if db > 0.0 { ("cuts", "up", "much") } else { ("boosts", "down", "little") };
-    Some(format!(
-        "The {moves} elsewhere add up: the {range} stands {:.1} dB further {word} against the rest than in the mix, though no filter touched it. If they now hear too {much} of it, ease one of those {moves} first.",
-        db.abs()
-    ))
+    let (place, most) = furthest(now);
+    let way = if most > 0.0 { "lifts" } else { "cuts" };
+    let more = if before == 0 {
+        "The biggest move we've found on a published master is about 4. If they like it, keep it, and if they still want more, keep going. If they can still open the mix, look for one instrument that needs it instead."
+    } else {
+        "Their ears still decide."
+    };
+    Some(format!("The EQ now {way} the {place} by up to {:.1} dB from the original mix. {more}", most.abs()))
+}
+
+/// A range that comes out this much louder or quieter, with the whole song at the same volume, is easy
+/// to hear.
+const DRIFT_DB: f64 = 1.0;
+/// A filter that moves a range this much was meant for it.
+const MEANT_DB: f64 = 0.5;
+/// About how much each of `RANGES` counts toward loudness.
+const COUNTS: [f64; 7] = [0.6, 1.0, 1.0, 1.1, 2.0, 2.5, 2.5];
+
+/// How much an EQ lifts each range, on average.
+fn lifts(eq: &Eq) -> [f64; 7] {
+    RANGES.map(|(_, from, to)| {
+        let at = |i: i32| from * (to / from).powf((i as f64 + 0.5) / 5.0);
+        (0..5).map(|i| sound::eq_gain_db(eq, at(i))).sum::<f64>() / 5.0
+    })
+}
+
+/// Which filter did most to one range between two versions, as a sentence. A cut anywhere brings up
+/// everything else, because the whole song is played at the same volume again. Compression and width
+/// can move a range too, and then no filter is to blame.
+fn did_most(range: usize, db: f64, tone: &[f64; 7], old: &Eq, new: &Eq) -> Option<(String, String)> {
+    let share: Vec<f64> = tone.iter().zip(COUNTS).map(|(t, c)| c * 10f64.powf(t / 10.0)).collect();
+    let all: f64 = share.iter().sum();
+    let did = |f: &Filter| {
+        let lift = lifts(&f.alone);
+        lift[range] - lift.iter().zip(&share).map(|(l, s)| l * s).sum::<f64>() / all
+    };
+    let mut sums: Vec<(String, f64)> = Vec::new();
+    for (eq, sign) in [(old, -1.0), (new, 1.0)] {
+        for f in filters(eq) {
+            let much = sign * db.signum() * did(&f);
+            match sums.iter_mut().find(|s| s.0 == f.name) {
+                Some(s) => s.1 += much,
+                None => sums.push((f.name, much)),
+            }
+        }
+    }
+    let (word, most) = sums.into_iter().max_by(|a, b| a.1.total_cmp(&b.1))?;
+    let part = if most >= 0.75 * db.abs() { "It" } else { "The biggest part" };
+    (most >= 0.25 * db.abs()).then(|| (word.clone(), format!("{part} comes from {word}.")))
+}
+
+/// The ranges that came out clearly louder or quieter from one version to another, with the whole song
+/// at the same volume, though no filter was meant for them.
+fn unmeant(
+    sections: &[Section],
+    (was, old): (&Description, &Eq),
+    (is, new): (&Description, &Eq),
+) -> Vec<(usize, f64)> {
+    let (Some(a), Some(b)) = (was.overall.ranges_db, is.overall.ranges_db) else { return vec![] };
+    let (from, to) = (lifts(old), lifts(new));
+    let found = findings(sections, ("before", was), ("after", is));
+    // How far it moved against the middle range, which is what the findings say.
+    let said = |i: usize| {
+        found.iter().find(|f| f.kind == "tone" && f.range == [RANGES[i].0]).map_or(0.0, |f| f.change_db)
+    };
+    (0..RANGES.len())
+        .map(|i| (i, ((b[i] - a[i]) * 10.0).round() / 10.0))
+        .filter(|(i, db)| db.abs() >= DRIFT_DB && (to[*i] - from[*i]) * db.signum() < MEANT_DB)
+        // Any boost makes the rest quieter, so that only counts when the range fell behind the others too.
+        .filter(|(i, db)| if *db > 0.0 { said(*i) >= 0.0 } else { said(*i) <= -DRIFT_DB })
+        .collect()
+}
+
+/// Speaks up once when a range stands out clearly more though no filter was meant for it. One change can
+/// do that, and so can several small ones: four cuts in the lows make a song bright, and no single step
+/// looks like the reason. When boosts add up, a range can also get lost.
+fn side_effect(
+    sections: &[Section],
+    original: &Description,
+    before: Option<&Before>,
+    made: &Made,
+) -> Option<String> {
+    let now = (&made.heard, &made.recipe.eq);
+    let none = Eq::default();
+    let mix = (original, &none);
+    let was = before.map_or(mix, |b| (&b.heard, &b.recipe.eq));
+    let up = |m: &(usize, f64)| m.1 > 0.0;
+    let step: Vec<_> = unmeant(sections, was, now).into_iter().filter(up).collect();
+    let adds_up = step.is_empty();
+    let (moved, old, than, why) = if adds_up {
+        let told = unmeant(sections, mix, was);
+        let mut sum = unmeant(sections, mix, now);
+        sum.retain(|m| !told.iter().any(|t| t.0 == m.0 && t.1 * m.1 > 0.0));
+        let cuts = furthest_of(&sum)?.1 > 0.0;
+        sum.retain(|m| up(m) == cuts);
+        (sum, &none, "the mix", if cuts { "The cuts add up" } else { "The boosts add up" })
+    } else {
+        (step, was.1, before.map_or("the mix", |b| &b.name), "Side effect")
+    };
+    let (range, db) = furthest_of(&moved)?;
+    let cause = did_most(range, db, &now.0.overall.ranges_db?, old, now.1);
+    // Taking a word back moves the rest to where it was, and that's no surprise.
+    let is_back = |w: &String| sound::parse_back(w).is_some();
+    let taken_back = |word: &str| made.version.sound.iter().any(|w| is_back(w) && sound::is_word(w, word));
+    let (from, ease) = match cause {
+        Some((word, _)) if !adds_up && taken_back(&word) => return None,
+        // More than one thing added up, so this is only the biggest.
+        Some((word, _)) if adds_up => (format!("The biggest part comes from {word}. "), word),
+        Some((word, from)) => (from + " ", word),
+        // Compression or width can do this too, and then no filters added up.
+        None if adds_up => return None,
+        None => (String::new(), "the last change".into()),
+    };
+    let names = list(moved.iter().map(|m| RANGES[m.0].0.to_string()));
+    let least = moved.iter().map(|m| m.1.abs()).fold(f64::INFINITY, f64::min);
+    let much =
+        if least < db.abs() { format!("{least:.1} to {:.1}", db.abs()) } else { format!("{least:.1}") };
+    let (are, it) = if moved.len() > 1 { ("are", "them") } else { ("is", "it") };
+    let (louder, raise, hear, turn) = if db > 0.0 {
+        ("louder", "raise", format!("hear too much of {it}"), format!("turn {it} down"))
+    } else {
+        ("quieter", "lower", format!("miss {it}"), format!("bring {it} up"))
+    };
+    Some(format!("{why}: at the same volume, the {names} {are} now {much} dB {louder} than in {than}, though nothing was meant to {raise} {it}. {from}If they now {hear}, ease {ease} or {turn}. If you can't tell which, make both."))
+}
+
+fn furthest_of(moved: &[(usize, f64)]) -> Option<(usize, f64)> {
+    moved.iter().copied().max_by(|a, b| a.1.abs().total_cmp(&b.1.abs()))
 }
 
 /// The separate ideas in a change. Each sound word is one, and so is each effect or EQ band,
@@ -829,14 +971,10 @@ fn ideas(words: &[(&'static str, f64)], set: &[String]) -> Vec<String> {
 
 fn done(dir: &Path, mut body: Value, made: &Made) -> Outcome {
     let mut text = format!("{} ({})\n", made.version.name, unit(made.loudness, "LUFS"));
-    if made.limiter["verdict"].as_str().is_some_and(|v| v != "hidden") {
-        text.push_str(&format!("  {}\n", made.limiter["text"].as_str().unwrap_or("")));
-    }
-    let filters: Vec<String> = (made.recipe.eq.bands.iter())
-        .filter_map(|b| Some(format!("{} {:+.1} dB at {:.0} Hz", b.word.as_ref()?, b.gain_db, b.hz)))
-        .collect();
+    text.push_str(&format!("  {}\n", made.limiter["text"].as_str().unwrap_or("")));
+    let filters = filters_now(&made.recipe.eq);
     if !filters.is_empty() {
-        text.push_str(&format!("  Filters now: {}\n", filters.join(", ")));
+        text.push_str(&format!("  Filters now: {filters}\n"));
     }
     let key =
         if body["findings"]["since_previous"].is_array() { "since_previous" } else { "against_original" };
@@ -862,6 +1000,7 @@ fn done(dir: &Path, mut body: Value, made: &Made) -> Outcome {
     {
         text.push_str(&format!("Note: {n}\n"));
     }
+    text.push_str(&format!("Audio: {}\n", dir.join(&made.version.name).join("audio/0001.wav").display()));
     text.push_str(&format!("Listen: {}", dir.join("listen.html").display()));
     body["run_dir"] = json!(dir);
     Outcome { body, text, partial: false }
@@ -980,6 +1119,8 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
             list(ideas.iter().cloned())
         ));
     }
+    let recipes = song.versions.iter().filter_map(|v| version_recipe(&a.song, &v.name).ok());
+    let earlier: Vec<Eq> = recipes.map(|r| r.1.eq).collect();
     let say = Say { from: &from, said: &a.said, meant: &a.meant, sound: &a.sound, set: &a.set, at: &a.at };
     let made = make_version(&*b, &a.song, &mut song, &mix, &heard.original, recipe, say)?;
     // Those readings are of the whole song, so they'd miss a change to one part.
@@ -987,7 +1128,7 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
         warnings.extend(alike(&a.song, &song, &made)?);
     }
     let before = (!afresh).then_some(Before { name: from, recipe: old, heard: heard.this });
-    let body = report(&song, &made, before.as_ref(), &heard.original, warnings);
+    let body = report(&song, &made, before.as_ref(), &earlier, &heard.original, warnings);
     save_with(&a.song, &mut song, &made.version.name)?;
     write_page(&a.song, &song, &*b, None).map_err(|e| Error {
         message: format!("{} is saved, but its listening page isn't: {}", made.version.name, e.message),
@@ -1602,6 +1743,7 @@ fn finish_one(f: &Finishing, b: &dyn Backend, d: &Destination, dir: &Path) -> Re
             c.detail
         ));
     }
+    text.push_str(&format!("  Tell them: {}\n", d.listen_for));
     let result = json!({
             "destination": d.key,
             "file": file,

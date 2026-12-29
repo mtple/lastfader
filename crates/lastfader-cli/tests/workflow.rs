@@ -1228,3 +1228,73 @@ fn every_change_to_smoother_is_listed() {
     let sum = |v: &Value| v.as_array().unwrap().iter().map(|r| r.as_f64().unwrap()).sum::<f64>();
     assert!(sum(&ranges["to"]) < sum(&ranges["from"]) * 0.5, "{ranges}");
 }
+
+/// Runs a command without `--json` and returns what it printed.
+fn plain(dir: &Path, args: &[&str]) -> String {
+    let out = Command::new(env!("CARGO_BIN_EXE_lastfader")).current_dir(dir).args(args).output().unwrap();
+    assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    String::from_utf8(out.stdout).unwrap()
+}
+
+#[test]
+fn the_short_output_has_what_an_agent_needs() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    let v1 = plain(d, &["start", "mix.wav", "--out", "s", "--sound", "less-boxy"]);
+    assert!(v1.contains("Audio: s/v1/audio/0001.wav") && v1.contains("The limiter is"), "{v1}");
+    let set = ["--set", "eq.high_shelf_hz=2500", "--set", "eq.high_shelf_gain_db=-2"];
+    let v2 = plain(d, &["change", "s", set[0], set[1], set[2], set[3]]);
+    let filters = v2.lines().find(|l| l.contains("Filters now")).unwrap();
+    assert!(filters.contains("less-boxy -") && filters.contains("high_shelf -2.0 dB at 2500 Hz"), "{v2}");
+    let f = plain(d, &["finish", "s", "--for", "streaming,vinyl"]);
+    let tell: Vec<&str> = f.lines().filter(|l| l.contains("Tell them: ")).collect();
+    assert!(tell.len() == 2 && tell[0].contains("next to a song you like"), "{f}");
+}
+
+#[test]
+fn the_note_on_big_moves_comes_in_full_once() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    ok(d, &["start", "mix.wav", "--out", "s"]);
+    let to = |db: &str| {
+        let set = format!("eq.high_shelf_gain_db={db}");
+        let v = ok(d, &["change", "s", "--from", "v1", "--set", "eq.enabled=true", "--set", &set]);
+        let notes = v["warnings"].as_array().unwrap().clone();
+        notes.iter().filter_map(|n| n.as_str()).find(|n| n.contains("The EQ now")).map(String::from)
+    };
+    assert_eq!(to("3"), None);
+    assert!(to("5").unwrap().contains("biggest move we've found"));
+    assert_eq!((to("5"), to("6.5")), (None, None), "they know, and it hasn't grown much");
+    let later = to("8").unwrap();
+    assert!(later.contains("The EQ now lifts the air by up to") && !later.contains("biggest"), "{later}");
+}
+
+#[test]
+fn what_a_cut_brings_up_is_said_once() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    // Much of the sound is in the boxy range, so a cut there makes everything else stand out.
+    let song = fixtures::song(48_000, 42).slice(14 * 48_000, 12 * 48_000);
+    let boxy = fixtures::tone(48_000, 480.0, -24.0, song.seconds());
+    let both = song.samples().iter().zip(boxy.samples()).map(|(a, b)| a * 0.5 + b).collect();
+    let mix = lastfader::Audio::new(48_000, both).unwrap();
+    write_wav(&d.join("mix.wav"), &mix, Format::Pcm24, 1).unwrap();
+    ok(d, &["start", "mix.wav", "--out", "s"]);
+    let note = |from: &str, sound: &str| {
+        let v = ok(d, &["change", "s", "--from", from, "--sound", sound]);
+        let notes = v["warnings"].as_array().unwrap().clone();
+        let mut about = notes.iter().filter_map(|n| n.as_str()).filter(|n| n.contains("at the same volume"));
+        about.next().unwrap_or("").to_string()
+    };
+    let one = note("v1", "less-boxy");
+    assert!(one.starts_with("Side effect: ") && one.contains("low end"), "{one}");
+    assert!(one.contains("louder than in v1") && one.contains("It comes from less-boxy."), "{one}");
+    assert_eq!(note("v2", "brighter=little"), "", "once is enough");
+    assert_eq!(note("v2", "less-boxy=back"), "");
+    // Small cuts that each say nothing can add up.
+    assert_eq!(note("v1", "less-boxy=little"), "");
+    let sum = note("v5", "less-nasal=little,clearer=little");
+    assert!(sum.starts_with("The cuts add up: ") && sum.contains("than in the mix"), "{sum}");
+}
