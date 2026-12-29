@@ -1116,6 +1116,61 @@ fn a_winner_is_saved_and_never_guessed() {
 }
 
 #[test]
+fn wishes_versions_and_praise_are_read_as_what_they_are() {
+    let one = |word: &'static str| tried(&[(word, "")]);
+    let two = tried(&[("wider", ""), ("darker", "")]);
+    for (said, versions, follow, moves, from) in [
+        // What they're after, and what they liked, isn't a complaint.
+        ("I want a late night feeling, nothing shiny about it", vec![], "new", "darker", None),
+        ("nothing bright about this", vec![], "unsure", "", None),
+        ("I liked it dark", one("brighter"), "toofar", "brighter=back", None),
+        // The mix they sent is the original.
+        ("the mix I sent you was nicer", two.clone(), "back", "", Some("original")),
+        ("the first one still had it", two.clone(), "back", "", Some("v1")),
+        ("not the first one", two.clone(), "unsure", "", None),
+        ("can you make it brighter than version one?", one("brighter"), "better", "brighter", None),
+        ("that's brighter than I wanted", one("brighter"), "toofar", "brighter=back", None),
+        // Naming our word isn't asking for it.
+        ("if that's what warmer does, give me loads more", one("warmer"), "better", "warmer=lot", None),
+        ("so that's what warmer does. too much", one("warmer"), "toofar", "warmer=back", None),
+        ("if that's what warmer does, no thanks", one("warmer"), "toofar", "warmer=back", None),
+        ("warmer", one("warmer"), "better", "warmer", None),
+        ("still not warm", one("warmer"), "same", "warmer", None),
+        ("is this warmer?", one("warmer"), "unsure", "", None),
+        ("aucune diff\u{e9}rence", one("warmer"), "same", "warmer", None),
+        ("d\u{e9}jalo as\u{ed}", one("warmer"), "happy", "", None),
+        ("fica assim", one("warmer"), "happy", "", None),
+        ("la voz se pierde", vec![], "new", "forward", None),
+    ] {
+        let n = lastfader::reply::next(said, &versions);
+        assert_eq!(
+            (n.follow, n.moves.join(" ").as_str(), n.from.as_deref()),
+            (follow, moves, from),
+            "{said}: {n:?}"
+        );
+    }
+    let n = lastfader::reply::next("the vocal is great, please keep that. more bass", &[]);
+    assert_eq!((n.keep.join(" ").as_str(), n.moves.join(" ").as_str()), ("vocal", "heavier"), "{n:?}");
+    let n = lastfader::reply::next("that's perfect, don't touch it", &one("wider"));
+    assert_eq!((n.follow, n.keep.len(), n.moves.len()), ("happy", 0, 0), "{n:?}");
+}
+
+#[test]
+fn one_word_in_a_story_is_not_a_request() {
+    for said in [
+        "my aunt's loud kitchen, everyone talking over the radio while the soup burned",
+        "it reminds me of a cold barn",
+        "he told us a heavier story about his brother and the boat",
+    ] {
+        let n = lastfader::reply::next(said, &[]);
+        assert_eq!((n.follow, n.moves.len()), ("unsure", 0), "{said}: {n:?}");
+    }
+    // A picture that says the same thing again doesn't make it less clear.
+    let n = lastfader::reply::next("it's cold, like a hospital corridor at four in the morning", &[]);
+    assert_eq!(n.moves, ["warmer"], "{n:?}");
+}
+
+#[test]
 fn a_worry_is_not_a_second_request() {
     for (said, moves) in [
         ("push the level, I'm scared it's too quiet beside the others", "louder"),

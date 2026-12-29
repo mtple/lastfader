@@ -991,6 +991,12 @@ fn a_reply_is_read_against_the_song() {
     // Half an answer isn't a sure one.
     let v = ok(t.path(), &["means", "it's muddy and the vibe is weird"]);
     assert_eq!((v["sure"].as_bool(), v["not_read"].as_array().unwrap().len()), (Some(false), 1), "{v}");
+    // One familiar word in a story gets no move, but it still says which word that was.
+    let v = ok(
+        t.path(),
+        &["means", "my aunt's loud kitchen, everyone talking over the radio while the soup burned"],
+    );
+    assert_eq!((v["moves"].as_array().unwrap().len(), v["understood"][0].as_str()), (0, Some("loud")), "{v}");
     // A mix has no versions to compare with, but its readings still count.
     assert!(ok(t.path(), &["means", "it's dull", "--song", "mix.wav"])["song"].is_object());
 }
