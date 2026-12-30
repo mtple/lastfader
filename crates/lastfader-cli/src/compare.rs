@@ -73,11 +73,11 @@ pub struct Entry {
 pub fn compare(a: &CompareArgs) -> Result<Outcome> {
     let mut entries: Vec<Entry> = Vec::new();
     let mut audio: Vec<Audio> = Vec::new();
-    let mut first: Option<Run> = None;
+    let mut first: Option<(PathBuf, Run)> = None;
     let mut include_original = a.include_original;
     for path in &a.takes {
         let (dir, run, takes) = session::load(path)?;
-        if let Some(f) = &first {
+        if let Some((_, f)) = &first {
             if f.source.sha256 != run.source.sha256 {
                 return Err(Error::invalid("different_sources", "these takes come from different mixes"));
             }
@@ -104,9 +104,9 @@ pub fn compare(a: &CompareArgs) -> Result<Outcome> {
                 average_compression_db: c.report.compressor.and_then(|g| g.average_db),
             });
         }
-        first.get_or_insert(run);
+        first.get_or_insert((dir, run));
     }
-    let run = first.expect("at least one path");
+    let (dir, run) = first.expect("at least one path");
     if a.identify.is_some() && entries.len() != 2 {
         return Err(Error::invalid("two_takes_needed", "--identify compares exactly two takes"));
     }
@@ -114,8 +114,8 @@ pub fn compare(a: &CompareArgs) -> Result<Outcome> {
         return Err(Error::invalid("bad_trials", "--trials must be between 1 and 50"));
     }
 
-    let source = session::locate_source(&run, a.input.as_deref())?;
-    let (native, _) = read_wav(&source)?;
+    let source = session::locate_source(&dir, &run, a.input.as_deref(), None)?;
+    let (native, _) = source.read()?;
     let original = if native.rate() == WORK_RATE { native } else { prepare(&*backend()?, &native)? };
     let (start, frames) = passage(a, &original, &audio, &run.source.sha256)?;
     if include_original && a.identify.is_none() {

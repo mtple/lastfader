@@ -1,4 +1,5 @@
 //! analyze, render, revise and fixtures.
+use crate::given::Given;
 use crate::session::{self, Candidate, Run, Source, Staging};
 use crate::{backend, Outcome, RenderArgs, ReviseArgs};
 use lastfader::audio::file_sha256;
@@ -6,7 +7,6 @@ use lastfader::declip::declip;
 use lastfader::describe::{
     describe, findings, stands_out, starting_point_in, Description, Profile, Reading, Reductions, RANGES,
 };
-use lastfader::faults::faults;
 use lastfader::finished::{against_finished, how_much_it_means};
 use lastfader::meter::{loudest_passage, GainTrace, METER};
 use lastfader::recipe::{presets, Adapted, Provenance};
@@ -18,7 +18,7 @@ use lastfader::{
     WORK_RATE,
 };
 use serde_json::{json, Value};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// How a song compares with released records in a style.
 pub fn against_style(style: &Style, heard: &Reading) -> Value {
@@ -105,9 +105,10 @@ pub fn analyze(
     style: Option<&str>,
 ) -> Result<Outcome> {
     let style = style.map(styles::find).transpose()?;
-    let (native, info) = read_wav(input)?;
+    let given = Given::open(input, None)?;
+    let (native, info) = given.read()?;
     let m = measure(&native)?;
-    let faults = faults(&native, info.channels);
+    let faults = given.faults(&native, &info);
     let audio = audible(native)?;
     let (start, len) = loudest_passage(&audio, 30.0)?;
     let rate = audio.rate() as f64;
@@ -119,7 +120,7 @@ pub fn analyze(
     let d = profile.describe(&sections, &Reductions::default())?;
     let reference = match reference {
         Some(p) => {
-            let (r, _) = read_wav(p)?;
+            let (r, _) = Given::open(p, None)?.read()?;
             Some(describe(&audible(r)?, &[], &Reductions::default())?)
         }
         None => None,
@@ -173,7 +174,7 @@ pub fn analyze(
     });
     let against = match against {
         Some(p) => {
-            let mut other = read_wav(p)?.0;
+            let mut other = Given::open(p, None)?.read()?.0;
             if other.rate() != audio.rate() {
                 other = backend()?.resample(&other, audio.rate())?;
             }
@@ -203,7 +204,7 @@ pub fn analyze(
         .collect();
     Ok(Outcome {
         body: json!({
-            "source_sha256": file_sha256(input)?,
+            "source_sha256": file_sha256(&given.wav)?,
             "format": info,
             "measured": m,
             "meter": METER,
@@ -269,6 +270,8 @@ pub struct Job {
 
 pub struct Mix {
     pub audio: Audio,
+    /// Where it is now. The folder that `source` says may not have its real name yet.
+    wav: PathBuf,
     pub source: Source,
 }
 
@@ -278,7 +281,7 @@ impl Mix {
         if !r.declip.enabled {
             return Ok(None);
         }
-        let Some(repaired) = declip(&read_wav(&self.source.path)?.0) else {
+        let Some(repaired) = declip(&read_wav(&self.wav)?.0) else {
             return Ok(Some("Nothing in this file is clipped, so declip left it as it is.".into()));
         };
         self.audio = prepare(b, &repaired)?;
@@ -286,12 +289,12 @@ impl Mix {
     }
 }
 
-pub fn open_mix(b: &dyn Backend, input: &Path) -> Result<Mix> {
-    let (native, format) = read_wav(input)?;
-    let path = std::fs::canonicalize(input).unwrap_or_else(|_| input.to_path_buf());
+pub fn open_mix(b: &dyn Backend, input: &Given) -> Result<Mix> {
+    let (native, format) = input.read()?;
+    let path = input.saved.clone();
     session::nameable(&path)?;
-    let source = Source { path, sha256: file_sha256(input)?, format, measured: measure(&native)? };
-    Ok(Mix { audio: prepare(b, &native)?, source })
+    let source = Source { path, sha256: file_sha256(&input.wav)?, format, measured: measure(&native)? };
+    Ok(Mix { audio: prepare(b, &native)?, source, wav: input.wav.clone() })
 }
 
 pub fn save_take(
@@ -391,11 +394,12 @@ pub fn render(a: &RenderArgs) -> Result<Outcome> {
     };
     let st = Staging::new(&a.out)?;
     // Check the audio before looking for a backend, so a bad file gets the clearer message.
-    let (native, format) = read_wav(&a.input)?;
+    let given = Given::open(&a.input, st.keep("mix"))?;
+    let (native, format) = given.read()?;
     let b = backend()?;
-    let mut mix = open_mix(&*b, &a.input)?;
+    let mut mix = open_mix(&*b, &given)?;
     let mut warnings = source_warnings(&mix.audio, &format, mix.source.measured.integrated_lufs);
-    warnings.extend(faults(&native, format.channels).into_iter().map(|f| f.text));
+    warnings.extend(given.faults(&native, &format).into_iter().map(|f| f.text));
     let (mut done, mut attempts, mut failures) = (Vec::new(), Vec::new(), Vec::new());
     for (i, recipe) in recipes.into_iter().enumerate() {
         let id = format!("{:04}", i + 1);
@@ -447,6 +451,7 @@ pub fn render(a: &RenderArgs) -> Result<Outcome> {
     let body = json!({
         "warnings": warnings,
         "failures": failures.into_iter().map(|f| f.0).collect::<Vec<_>>(),
+        "converted": given.converted,
     });
     let body = save_run(&*b, st, &mix, done, &attempts, None, "render", body)?;
     Ok(Outcome { body, text, partial })
@@ -503,8 +508,8 @@ pub fn revise(a: &ReviseArgs) -> Result<Outcome> {
     if new == old {
         return Err(Error::invalid("nothing_changed", "those settings already have those values"));
     }
-    let source = session::locate_source(&run, a.input.as_deref())?;
     let st = Staging::new(&a.out)?;
+    let source = session::locate_source(&dir, &run, a.input.as_deref(), st.keep("mix"))?;
     let b = backend()?;
     let mut mix = open_mix(&*b, &source)?;
     mix.repair(&*b, &old)?;

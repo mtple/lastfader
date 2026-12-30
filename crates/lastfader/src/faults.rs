@@ -39,6 +39,12 @@ fn fault(name: &str, text: String) -> Finding {
     Finding { fault: Some(name.into()), ..Finding::new("fault", 0.0, text) }
 }
 
+/// For a file that is one of those, whether or not its highs show it.
+pub fn lossy_copy(what: &str) -> Finding {
+    let text = format!("This is {what}, which leaves out part of the sound to save space. If there's a WAV from the mix session, use that. If not, carry on, and don't expect much from lifting the very top.");
+    fault("lossy copy", text)
+}
+
 fn side(audio: &Audio, c: usize) -> Vec<f32> {
     audio.samples().iter().skip(c).step_by(2).copied().collect()
 }

@@ -1751,3 +1751,186 @@ fn taking_a_word_back_has_no_side_effect() {
     assert_eq!(side_note(d, "v2", "less-boxy=back"), "");
     assert_eq!(side_note(d, "v2", "less-boxy=back-little,clearer=lot"), "");
 }
+
+/// Runs with another FFmpeg.
+fn run_with(ffmpeg: &Path, dir: &Path, args: &[&str]) -> (i32, Value) {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_lastfader"));
+    let out = c.current_dir(dir).env("LASTFADER_FFMPEG", ffmpeg).args(args).arg("--json").output().unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    (out.status.code().unwrap(), serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {text}")))
+}
+
+/// The start of a FLAC, which says how long it is.
+fn flac(frames: u64) -> Vec<u8> {
+    let mut b = b"fLaC\0\0\0\x22".to_vec();
+    b.extend([0; 13]);
+    b.extend(frames.to_be_bytes()[3..].iter());
+    b.extend([0; 99]);
+    b
+}
+
+#[test]
+fn without_ffmpeg_other_files_get_a_way_out() {
+    let t = tempfile::tempdir().unwrap();
+    let none = t.path().join("nothing");
+    let files: [(&str, &str, Vec<u8>); 7] = [
+        ("a.flac", "a FLAC file", flac(1000)),
+        ("a.mp3", "an MP3 file", b"\xFF\xFB\x90\x64 and so on".to_vec()),
+        ("tagged.mp3", "an MP3 file", b"ID3\x03\0\0\0\0\0\x02..\xFF\xFB\x90\x64 and so on".to_vec()),
+        ("a.m4a", "an M4A file", b"\0\0\0\x1Cftypm4a and so on".to_vec()),
+        ("a.ogg", "an Ogg file", b"OggS\0 and so on and on".to_vec()),
+        ("a.aac", "an AAC file", b"\xFF\xF1\x50\x80 and so on".to_vec()),
+        // What it's called doesn't matter.
+        ("wrong.wav", "a FLAC file", flac(1000)),
+    ];
+    for (name, is, bytes) in &files {
+        std::fs::write(t.path().join(name), bytes).unwrap();
+        for args in [&["analyze", name][..], &["start", name, "--out", "song"]] {
+            let (code, v) = run_with(&none, t.path(), args);
+            let (message, hint) = (v["error"]["message"].as_str(), v["error"]["hint"].as_str());
+            assert_eq!((code, v["error"]["code"].as_str()), (2, Some("needs_ffmpeg")), "{v}");
+            assert!(message.unwrap().starts_with(&format!("{name} is {is}")), "{v}");
+            // Exporting a WAV comes first. FFmpeg is only the other way.
+            let (export, install) = (hint.unwrap().find("export a stereo WAV"), hint.unwrap().find("FFmpeg"));
+            assert!(export.is_some() && export < install, "{v}");
+        }
+    }
+    assert_eq!(std::fs::read_dir(t.path()).unwrap().count(), files.len(), "nothing is left behind");
+    save_mix(&t.path().join("wav.mp3"), 48_000);
+    let (code, v) = run_with(&none, t.path(), &["start", "wav.mp3", "--out", "song"]);
+    assert_eq!((code, &v["converted"]), (0, &Value::Null), "{v}");
+    assert!(!t.path().join("song/mix.wav").exists(), "a WAV is used where it is");
+}
+
+/// An FFmpeg that says `about` for any file and gives `wav` as its audio.
+#[cfg(unix)]
+fn pretend(dir: &Path, about: &str, wav: &str) -> std::path::PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    let program = dir.join("pretend");
+    // The WAV to write is the last thing it's given.
+    let script = format!(
+        "#!/bin/sh\necho \"$*\" >> '{0}/asked'\nfor last; do :; done\ncase \"$*\" in\n*pcm_*) cp '{0}/{wav}' \"${{last#file:}}\";;\n*) printf '%s\\n' '{about}' >&2; exit 1;;\nesac\n",
+        dir.display()
+    );
+    std::fs::write(&program, script).unwrap();
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+    program
+}
+
+#[test]
+#[cfg(unix)]
+fn a_flac_becomes_the_songs_own_wav() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("made.wav"), 48_000);
+    let about = "  Duration: 00:00:20.00, start: 0.000000, bitrate: 1538 kb/s\n  Stream #0:0: Audio: flac, 48000 Hz, stereo, s32 (24 bit)";
+    let ffmpeg = pretend(d, about, "made.wav");
+    // A name that FFmpeg would take for a place on the network.
+    let name = "http:my song.flac";
+    std::fs::write(d.join(name), flac(20 * 48_000)).unwrap();
+    let args = ["start", name, "--out", "song", "--my-master", name, "--sound", "warmer"];
+    let (code, v) = run_with(&ffmpeg, d, &args);
+    assert_eq!(code, 0, "{v}");
+    assert_eq!((&v["converted"]["from"], &v["converted"]["lossless"]), (&name.into(), &true.into()), "{v}");
+    assert_eq!(v["title"], "http:my song");
+    let asked = std::fs::read_to_string(d.join("asked")).unwrap();
+    for line in asked.lines() {
+        let from = format!("-protocol_whitelist file -f flac -i file:{}", d.join(name).display());
+        assert!(line.contains(&from), "{line}");
+    }
+    assert!(asked.contains("pcm_s24le"), "all 24 bits are kept: {asked}");
+    let made = std::fs::read(d.join("made.wav")).unwrap();
+    for file in ["song/mix.wav", "song/my-master.wav"] {
+        assert!(std::fs::read(d.join(file)).unwrap() == made, "{file}");
+    }
+
+    // The song doesn't need the FLAC or FFmpeg any more, wherever it goes.
+    std::fs::remove_file(d.join(name)).unwrap();
+    std::fs::create_dir(d.join("away")).unwrap();
+    std::fs::rename(d.join("song"), d.join("away/song")).unwrap();
+    let nothing = d.join("nothing");
+    let again = |args: &[&str]| {
+        let (code, v) = run_with(&nothing, d, args);
+        assert_eq!(code, 0, "{args:?}: {v}");
+        v
+    };
+    again(&["change", "away/song", "--sound", "airier=1"]);
+    again(&["compare", "away/song/v1", "--include-original", "--out", "page"]);
+    let v = again(&["status", "away/song"]);
+    assert_eq!((&v["original_found"], &v["original_made_from"]), (&true.into(), &name.into()));
+    // And it sounds the same as one made from that WAV.
+    again(&["start", "made.wav", "--out", "plain", "--my-master", "made.wav", "--sound", "warmer"]);
+    let v1 = |song: &str| std::fs::read(d.join(song).join("v1/audio/0001.wav")).unwrap();
+    assert!(v1("away/song") == v1("plain"));
+
+    // One that only opens halfway isn't used, and leaves nothing.
+    std::fs::write(d.join("half.flac"), flac(40 * 48_000)).unwrap();
+    let (code, v) = run_with(&ffmpeg, d, &["start", "half.flac", "--out", "half"]);
+    assert_eq!((code, v["error"]["code"].as_str()), (2, Some("unreadable_audio")), "{v}");
+    assert!(v["error"]["message"].as_str().unwrap().contains("50% of the audio is missing"), "{v}");
+    let left =
+        std::fs::read_dir(d).unwrap().flatten().any(|f| f.file_name().to_string_lossy().starts_with("half."));
+    assert!(left && !d.join("half").exists() && std::fs::read_dir(d).unwrap().count() == 7, "only half.flac");
+}
+
+#[test]
+#[cfg(unix)]
+fn a_lossy_file_is_opened_and_said_once() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("made.wav"), 48_000);
+    std::fs::write(d.join("a.mp3"), b"\xFF\xFB\x90\x64 and so on").unwrap();
+    // With and without the tag that says how much silence the encoder added.
+    for (start, notes) in [("0.023021", 0), ("0.000000", 1)] {
+        let about = format!("  Duration: 00:00:20.02, start: {start}, bitrate: 320 kb/s\n  Stream #0:0: Audio: mp3, 48000 Hz, stereo, fltp, 320 kb/s\n  Stream #0:1: Video: png, rgb24(pc), 300x300, 90k tbr (attached pic)");
+        let ffmpeg = pretend(d, &about, "made.wav");
+        let (code, v) = run_with(&ffmpeg, d, &["analyze", "a.mp3"]);
+        assert_eq!(code, 0, "{v}");
+        let lossy = v["faults"].as_array().unwrap().iter().filter(|f| f["fault"] == "lossy copy").count();
+        assert_eq!(lossy, 1, "{v}");
+        let said = v["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|w| w.as_str().unwrap().contains("silence was added"));
+        assert_eq!(said.count(), notes, "{v}");
+    }
+}
+
+/// Only where there is one. GitHub's machines may not have it.
+#[test]
+fn a_real_ffmpeg_gives_back_every_sample() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    let encode = |name: &str, args: &[&str]| {
+        let mut c = Command::new("ffmpeg");
+        c.current_dir(d).args(["-nostdin", "-v", "error", "-i", "mix.wav"]).args(args).arg(name);
+        c.status().is_ok_and(|s| s.success())
+    };
+    let mix = lastfader::read_wav(&d.join("mix.wav")).unwrap().0;
+    for (name, args, lossless) in [
+        ("a.flac", &["-sample_fmt", "s32"][..], true),
+        ("a.m4a", &["-c:a", "alac", "-sample_fmt", "s32p"], true),
+        ("b.m4a", &["-c:a", "aac", "-b:a", "256k"], false),
+        ("a.mp3", &["-c:a", "libmp3lame", "-b:a", "320k"], false),
+        ("a.ogg", &["-c:a", "libvorbis", "-q:a", "8"], false),
+    ] {
+        if !encode(name, args) {
+            eprintln!("No FFmpeg that can make {name}, so it wasn't checked.");
+            continue;
+        }
+        let out = name.replace('.', "-");
+        let v = ok(d, &["start", name, "--out", &out]);
+        assert_eq!(v["converted"]["lossless"], lossless, "{v}");
+        let back = lastfader::read_wav(&d.join(&out).join("mix.wav")).unwrap().0;
+        if lossless {
+            assert!(back == mix, "{name}");
+        } else {
+            // It starts at the same moment, and is less than one block of the format longer.
+            let off = lastfader::relate::relate(&mix, &back).starts_later_seconds;
+            let more = back.frames() as i64 - mix.frames() as i64;
+            assert!(off.abs() < 0.002 && (0..2048).contains(&more), "{name}: {off} s, {more} samples");
+        }
+    }
+}

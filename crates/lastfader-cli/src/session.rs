@@ -1,4 +1,5 @@
 //! Saved runs on disk: finding takes, checking the original, writing folders safely.
+use crate::given::{Given, Keep};
 use lastfader::audio::{file_sha256, WavInfo};
 use lastfader::render::Report;
 use lastfader::{Error, Measurement, Recipe, Result};
@@ -103,9 +104,25 @@ pub fn load(path: &Path) -> Result<(PathBuf, Run, Vec<Candidate>)> {
     Ok((dir.to_path_buf(), run, vec![c]))
 }
 
-/// Finds the original and refuses anything but the exact same file.
-pub fn locate_source(run: &Run, override_path: Option<&Path>) -> Result<PathBuf> {
+/// Finds the original of the takes in `dir`, and refuses anything but the exact same file. A file
+/// that isn't a WAV was saved as one, and that WAV is with the takes or the song they belong to.
+/// `keep` is for one that's given again.
+pub fn locate_source(
+    dir: &Path,
+    run: &Run,
+    override_path: Option<&Path>,
+    keep: Option<Keep>,
+) -> Result<Given> {
+    let same = |p: &Path| file_sha256(p).is_ok_and(|sha| sha == run.source.sha256);
     let path = override_path.unwrap_or(&run.source.path);
+    let given = Given::open(path, keep.filter(|_| override_path.is_some()));
+    if let (None, false, Some(name)) = (override_path, path.is_file(), path.file_name()) {
+        let song = dir.join("..");
+        let near = [Some(dir.join(name)), song.join("song.json").is_file().then(|| song.join(name))];
+        if let Some(found) = near.into_iter().flatten().find(|p| same(p)) {
+            return Ok(found.into());
+        }
+    }
     if !path.is_file() {
         return Err(Error::invalid(
             "original_missing",
@@ -113,14 +130,15 @@ pub fn locate_source(run: &Run, override_path: Option<&Path>) -> Result<PathBuf>
         )
         .hint("Point to it with --input."));
     }
-    if file_sha256(path)? != run.source.sha256 {
+    let given = given?;
+    if !same(&given.wav) {
         return Err(Error::invalid(
             "original_changed",
             format!("{} is not the file these takes were made from", path.display()),
         )
         .hint("Point to the unchanged original with --input."));
     }
-    Ok(path.to_path_buf())
+    Ok(given)
 }
 
 pub fn load_recipe(dir: &Path, c: &Candidate) -> Result<Recipe> {
@@ -233,6 +251,10 @@ impl Staging {
     }
     pub fn path(&self) -> &Path {
         &self.tmp
+    }
+    /// Where to save the WAV of a file that isn't one.
+    pub fn keep<'a>(&'a self, name: &'a str) -> Option<Keep<'a>> {
+        Some(Keep { now: &self.tmp, later: &self.out, name })
     }
     pub fn dir(&self, name: &str) -> Result<PathBuf> {
         let d = self.tmp.join(name);

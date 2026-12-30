@@ -1,6 +1,7 @@
 //! One folder per song: start, change, status, listen and finish.
 //! Every version is a normal run folder, so compare and reveal work on them too.
 use crate::compare::page_html;
+use crate::given::{Given, Keep};
 use crate::session::{self, Run, Staging};
 use crate::takes::{
     against_style, brief, finished_table, open_mix, save_run, save_take, source_warnings, unit, Job, Mix,
@@ -69,6 +70,16 @@ struct Song {
 struct Input {
     path: PathBuf,
     sha256: String,
+    /// The name of the file they gave, if that wasn't a WAV. This one was made from it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    made_from: Option<String>,
+}
+
+impl Input {
+    fn new(given: &Given) -> Result<Self> {
+        let made_from = given.converted.as_ref().map(|c| c.from.clone());
+        Ok(Self { path: given.saved.clone(), sha256: file_sha256(&given.wav)?, made_from })
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -373,7 +384,7 @@ impl Song {
 }
 
 fn open_source(dir: &Path, song: &Song, b: &dyn Backend) -> Result<Mix> {
-    open_mix(b, &find_source(dir, song)?)
+    open_mix(b, &find_source(dir, song)?.into())
 }
 
 /// A file they gave, where it was at the start. If it moved along with the song, it's next to
@@ -409,7 +420,12 @@ fn find_source(dir: &Path, song: &Song) -> Result<PathBuf> {
             "original_missing",
             format!("the original mix is not at {}", song.source.path.display()),
         )
-        .hint(format!("{put} to carry on.")),
+        .hint(match &song.source.made_from {
+            Some(file) => format!(
+                "It was made from {file}. Bring it back from a backup, or start a new song with that file."
+            ),
+            None => format!("{put} to carry on."),
+        }),
     })
 }
 
@@ -431,24 +447,28 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         a.destinations.iter().map(|d| destination::find(d)).collect::<Result<_>>()?;
     a.sound.iter().try_for_each(|w| sound::parse(w).map(drop))?;
     let style = a.style.as_deref().map(styles::find).transpose()?;
-    let (native, format) = read_wav(&a.input)?;
-    let faults = faults(&native, format.channels);
     let st = Staging::new(&a.out)?;
+    let given = Given::open(&a.input, st.keep("mix"))?;
+    let (native, format) = given.read()?;
+    let faults = given.faults(&native, &format);
     let b = backend()?;
-    let mix = open_mix(&*b, &a.input)?;
+    let mix = open_mix(&*b, &given)?;
     let reference = match &a.reference {
-        Some(p) => Some(describe(&prepare(&*b, &read_wav(p)?.0)?, &[], &Reductions::default())?.overall),
+        Some(p) => Some(
+            describe(&prepare(&*b, &Given::open(p, None)?.read()?.0)?, &[], &Reductions::default())?.overall,
+        ),
         None => None,
     };
     let profile = Profile::new(&mix.audio);
     let sections = profile.sections();
     let original = profile.describe(&sections, &Reductions::default())?;
     let mut relation = None;
-    let (my_master, my_master_heard) = match &a.my_master {
-        Some(p) => {
-            let (input, heard, r) = open_master(&*b, p, &mix.audio, &sections)?;
+    let theirs = a.my_master.as_ref().map(|p| Given::open(p, st.keep("my-master"))).transpose()?;
+    let (my_master, my_master_heard) = match &theirs {
+        Some(m) => {
+            let (heard, r) = open_master(&*b, m, &mix.audio, &sections)?;
             relation = Some(r);
-            (Some(input), Some(heard))
+            (Some(Input::new(m)?), Some(heard))
         }
         None => (None, None),
     };
@@ -458,7 +478,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
             Some(t) if !t.is_empty() => t.into(),
             _ => title_of(&a.input),
         },
-        source: Input { path: mix.source.path.clone(), sha256: mix.source.sha256.clone() },
+        source: Input::new(&given)?,
         starting_point: a.starting_point.unwrap_or(StartingPoint::Mix),
         destinations: dests.iter().map(|d| d.key.to_string()).collect(),
         my_master,
@@ -474,7 +494,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         read: None,
     };
     let mut warnings = source_warnings(&mix.audio, &format, mix.source.measured.integrated_lufs);
-    if let Some((p, r)) = a.my_master.as_ref().zip(song.my_master_relation.as_ref()) {
+    if let Some((p, r)) = theirs.as_ref().zip(song.my_master_relation.as_ref()) {
         warnings.extend(master_notes(p, r)?);
     }
     let (m, usual) = (&mix.source.measured, style.unwrap_or_else(Style::any));
@@ -510,6 +530,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     warnings.extend(bass_note(&a.sound, &mix.audio, &made.recipe.eq, None));
     let mut body = report(&song, &made, None, &[], &original, warnings);
     body["faults"] = json!(faults);
+    body["converted"] = json!(given.converted);
     write_page(st.path(), &song, &*b, None)?;
     save(st.path(), &mut song)?;
     let dir = st.finish()?;
@@ -619,11 +640,11 @@ fn from_original(words: &[String], tone: &Curve, dest: &Destination, song: &Song
 /// Opens the musician's own master and lines its length up with the mix.
 fn open_master(
     b: &dyn Backend,
-    path: &Path,
+    given: &Given,
     mix: &Audio,
     sections: &[Section],
-) -> Result<(Input, Description, Relation)> {
-    let audio = prepare(b, &read_wav(path)?.0)?;
+) -> Result<(Description, Relation)> {
+    let audio = prepare(b, &given.read()?.0)?;
     let relation = relate(mix, &audio);
     let audio = audio.starting_at(relation.starts_later_seconds);
     let (short, long) = if audio.frames() < mix.frames() { (&audio, mix) } else { (mix, &audio) };
@@ -640,9 +661,7 @@ fn open_master(
         .hint("Use a master of the same mix. For a different song, use --reference."));
     }
     let heard = describe(&audio.with_frames(mix.frames()), sections, &Reductions::default())?;
-    let input =
-        Input { path: std::fs::canonicalize(path).unwrap_or(path.to_path_buf()), sha256: file_sha256(path)? };
-    Ok((input, heard, relation))
+    Ok((heard, relation))
 }
 
 /// Starts shortly before the loudest section, so the change into it can be heard.
@@ -1472,7 +1491,7 @@ pub fn readings(path: &Path) -> Result<Description> {
         let song = load(path)?;
         return Ok(heard(path, &song, &song.version(song.settled())?.name)?.this);
     }
-    describe(&read_wav(path)?.0, &[], &Reductions::default())
+    describe(&Given::open(path, None)?.read()?.0, &[], &Reductions::default())
 }
 
 /// Every version so far, for reading a reply, with the one they're talking about last. A plain mix has none.
@@ -1596,6 +1615,7 @@ pub fn status(dir: &Path) -> Result<Outcome> {
             "destinations": song.destinations,
             "style": song.style,
             "original_found": missing.is_none(),
+            "original_made_from": song.source.made_from,
             "my_master_relation": song.my_master_relation,
             "versions": versions,
             "what_their_words_meant": words,
@@ -1621,7 +1641,7 @@ pub fn status(dir: &Path) -> Result<Outcome> {
 }
 
 /// What to know about their own master: whether it's the same mix, and any faults in the file.
-fn master_notes(path: &Path, relation: &Relation) -> Result<Vec<String>> {
+fn master_notes(given: &Given, relation: &Relation) -> Result<Vec<String>> {
     let mut notes = Vec::new();
     if relation.verdict != "same mix" {
         notes.push(format!(
@@ -1633,7 +1653,7 @@ fn master_notes(path: &Path, relation: &Relation) -> Result<Vec<String>> {
             relation.meaning
         ));
     }
-    let (native, format) = read_wav(path)?;
+    let (native, format) = given.read()?;
     notes.extend(faults(&native, format.channels).iter().map(|f| format!("In their master: {}", f.text)));
     Ok(notes)
 }
@@ -1666,9 +1686,10 @@ pub fn listen(a: &ListenArgs) -> Result<Outcome> {
     let mut text = String::new();
     if let Some(p) = &a.my_master {
         let mix = open_source(&a.song, &song, &*b)?;
-        let (input, heard, relation) = open_master(&*b, p, &mix.audio, &song.sections)?;
-        let mut notes = master_notes(p, &relation)?;
-        (song.my_master, song.my_master_heard) = (Some(input), Some(heard));
+        let given = Given::open(p, Some(Keep { now: &a.song, later: &a.song, name: "my-master" }))?;
+        let (heard, relation) = open_master(&*b, &given, &mix.audio, &song.sections)?;
+        let mut notes = master_notes(&given, &relation)?;
+        (song.my_master, song.my_master_heard) = (Some(Input::new(&given)?), Some(heard));
         song.my_master_relation = Some(relation);
         save(&a.song, &mut song)?;
         notes.iter_mut().for_each(|n| text.push_str(&format!("Note: {n}\n")));

@@ -149,16 +149,21 @@ impl Wav {
         Err("has no audio in it. The export or the copy may have stopped early".into())
     }
 
+    /// How much audio is there. A pipe doesn't say.
+    pub fn frames(&self) -> Option<u64> {
+        let there = self.size.into_iter().chain(self.left).min()?;
+        Some(there / (self.layout.bytes as u64 * self.layout.channels as u64))
+    }
+
     pub fn samples(self) -> Result<Samples> {
+        let expected = self.frames().unwrap_or(0) * self.layout.channels as u64;
         let Wav { mut layout, size, mut file, left } = self;
         let Layout { bytes, bits, float, channels, .. } = layout;
         let frame = bytes as u64 * channels as u64;
-        let there = size.into_iter().chain(left).min();
         let long = |samples: u64| {
             let hours = (samples as f64 / channels as f64 / layout.rate.max(1) as f64 / 3600.0).floor();
             format!("is over {hours} hours long, which is too much to work on. Export one song at a time")
         };
-        let expected = there.unwrap_or(0) / frame * channels as u64;
         if expected > MOST_SAMPLES {
             return Err(long(expected));
         }

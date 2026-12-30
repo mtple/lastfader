@@ -141,7 +141,13 @@ fn damaged(samples: &[f32]) -> Option<(usize, &'static str)> {
 
 /// Opens a mono or stereo WAV. A mono file is played from both sides.
 pub fn read_wav(path: &Path) -> Result<(Audio, WavInfo)> {
-    let refuse = |code: &'static str, why: String| Error::invalid(code, format!("{} {why}", path.display()));
+    read_wav_named(path, path)
+}
+
+/// The same for a WAV that was made from another file. If something's wrong with it, the message
+/// names the file they know.
+pub fn read_wav_named(path: &Path, name: &Path) -> Result<(Audio, WavInfo)> {
+    let refuse = |code: &'static str, why: String| Error::invalid(code, format!("{} {why}", name.display()));
     let bad = |why: String| {
         refuse("unreadable_wav", why).hint("Export a stereo WAV: 16, 24 or 32-bit PCM, or 32-bit float.")
     };
@@ -182,6 +188,11 @@ pub fn read_wav(path: &Path) -> Result<(Audio, WavInfo)> {
         note,
     };
     Ok((Audio::new(kind.rate, samples)?, info))
+}
+
+/// How many frames of audio a WAV holds, without reading them.
+pub fn wav_frames(path: &Path) -> Option<u64> {
+    Wav::open(path).ok()?.frames()
 }
 
 /// Small deterministic generator used for dither and fixtures.
