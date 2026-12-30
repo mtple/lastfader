@@ -88,7 +88,8 @@ macro_rules! stage {
 stage!(
     /// Rebuilds clipped wave tops. It needs the file's own samples, so run `declip::declip` on them
     /// before `prepare`. `render` starts after that and doesn't do it.
-    Declip { enabled: bool = false });
+    Declip { enabled: bool = false }
+);
 stage!(Trim { enabled: bool = false, gain_db: f64 = 0.0 });
 stage!(Eq {
     enabled: bool = false,
@@ -170,12 +171,14 @@ stage!(Compressor {
 });
 stage!(
     /// Lifts the start of each hit. Negative values soften it.
-    Punch { enabled: bool = false, amount_db: f64 = 0.0 });
+    Punch { enabled: bool = false, amount_db: f64 = 0.0 }
+);
 stage!(Saturation { enabled: bool = false, drive_db: f64 = 0.0 });
 stage!(
     /// Hard clipper. The signal is raised by `drive_db`, clipped at full scale,
     /// then lowered by `compensation_db`.
-    Clipper { enabled: bool = false, drive_db: f64 = 0.0, compensation_db: f64 = 0.0 });
+    Clipper { enabled: bool = false, drive_db: f64 = 0.0, compensation_db: f64 = 0.0 }
+);
 stage!(Limiter {
     enabled: bool = false,
     drive_db: f64 = 0.0, attack_ms: f64 = 1.0, release_ms: f64 = 10.0,
@@ -188,17 +191,29 @@ stage!(Limiter {
     #[serde(skip_serializing_if = "Option::is_none")]
     internal_limit_db: Option<f64> = None,
 });
-/// Raises or lowers one stretch of the song.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// Changes the level or the tone of one stretch of the song.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Ride {
     pub start_seconds: f64,
     pub end_seconds: f64,
     pub gain_db: f64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bands: Vec<Band>,
+    /// Keeps the part as loud as it was without these filters. Measured by `keep_level`.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub level_db: f64,
+    /// Hands over to a part that starts soon after, so two fades never add up. Off in older songs.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hands_over: bool,
+}
+fn is_zero(v: &f64) -> bool {
+    *v == 0.0
 }
 stage!(
     /// Plain gain after everything else.
-    Output { enabled: bool = false, gain_db: f64 = 0.0 });
+    Output { enabled: bool = false, gain_db: f64 = 0.0 }
+);
 stage!(Delivery {
     ceiling: bool = true,
     ceiling_dbtp: f64 = -1.0,
@@ -323,7 +338,7 @@ impl Recipe {
         range("eq.high_shelf_hz", self.eq.high_shelf_hz, 1000.0, 20000.0)?;
         range("eq.high_shelf_gain_db", self.eq.high_shelf_gain_db, -12.0, 12.0)?;
         range("eq.low_cut_hz", self.eq.low_cut_hz, 0.0, 80.0)?;
-        for b in &self.eq.bands {
+        for b in self.eq.bands.iter().chain(self.rides.iter().flat_map(|r| &r.bands)) {
             range("eq.bands.hz", b.hz, 20.0, 20000.0)?;
             range("eq.bands.q", b.q, 0.1, 10.0)?;
             range("eq.bands.gain_db", b.gain_db, -12.0, 12.0)?;
@@ -357,6 +372,7 @@ impl Recipe {
         range("limiter.hide_db", self.limiter.hide_db, 0.0, 6.0)?;
         for r in &self.rides {
             range("rides.gain_db", r.gain_db, -6.0, 6.0)?;
+            range("rides.level_db", r.level_db, -24.0, 24.0)?;
             range("rides.start_seconds", r.start_seconds, 0.0, r.end_seconds)?;
         }
         range("output.gain_db", self.output.gain_db, -60.0, 24.0)?;
@@ -434,6 +450,16 @@ impl Recipe {
         next.validate()?;
         *self = next;
         Ok(serde_json::to_value(old).expect("plain value"))
+    }
+
+    /// The EQ a moment gets: the whole song's, and that of the parts it's in.
+    pub fn eq_at(&self, seconds: f64) -> Eq {
+        let mut eq = self.eq.clone();
+        for r in self.rides.iter().filter(|r| (r.start_seconds..r.end_seconds).contains(&seconds)) {
+            eq.enabled |= !r.bands.is_empty();
+            eq.bands.extend(r.bands.iter().cloned());
+        }
+        eq
     }
 
     pub fn active_effects(&self) -> Vec<&'static str> {

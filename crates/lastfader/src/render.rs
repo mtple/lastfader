@@ -7,6 +7,7 @@ use crate::fit::sides_db;
 use crate::harm::{harm, Harm};
 use crate::meter::{loudest_passage, loudness, measure, GainSummary, GainTrace, Measurement};
 use crate::recipe::{Adapt, Adapted, Clipper, Compressor, Limiter, Recipe, Ride};
+use crate::sound::same_part;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -172,7 +173,7 @@ fn restore_sections(backend: &dyn Backend, mix: &Audio, r: &mut Recipe) -> Resul
         let gain_db = round2((drop - least).min(6.0));
         if gain_db > 0.0 {
             let (start_seconds, end_seconds) = (s.start_seconds, s.end_seconds);
-            r.compressor.restore.push(Ride { start_seconds, end_seconds, gain_db });
+            r.compressor.restore.push(Ride { start_seconds, end_seconds, gain_db, ..Ride::default() });
         }
     }
     Ok(())
@@ -198,9 +199,8 @@ struct Shaped {
     warnings: Vec<String>,
 }
 
-/// Everything ahead of the limiter.
-fn before_limiter(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<Shaped> {
-    let mut warnings = Vec::new();
+/// The song up to where parts are changed.
+fn before_rides(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<(Audio, Option<GainTrace>)> {
     let mut audio = shape(backend, mix, recipe)?;
     let trace = if recipe.compressor.enabled {
         let out = backend.compress(&audio, &recipe.compressor)?;
@@ -213,20 +213,48 @@ fn before_limiter(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result
     } else {
         None
     };
+    if recipe.punch.enabled {
+        audio = punch(&audio, recipe.punch.amount_db);
+    }
+    Ok((audio, trace))
+}
+
+/// Keeps one part as loud as it would be without its own filters, so changing its tone doesn't make
+/// the rest of the song louder or quieter.
+pub fn keep_level(backend: &dyn Backend, mix: &Audio, recipe: &mut Recipe, at: (f64, f64)) -> Result<()> {
+    let here = |r: &Ride| same_part((r.start_seconds, r.end_seconds), at);
+    let Some(i) = recipe.rides.iter().position(here) else { return Ok(()) };
+    let audio = before_rides(backend, mix, &resolve(backend, mix, recipe)?.0)?.0;
+    let mut rides = recipe.rides.clone();
+    let (from, to) = (rides[i].start_seconds, rides[i].end_seconds);
+    let frame = |t: f64| (t * mix.rate() as f64) as usize;
+    let level = |rides: &[Ride]| loudness(&ridden(&audio, rides).slice(frame(from), frame(to - from)));
+    rides[i].level_db = 0.0;
+    let with = level(&rides)?;
+    rides[i].bands.clear();
+    let without = level(&rides)?;
+    recipe.rides[i].level_db = without.zip(with).map_or(0.0, |(a, b)| round2(a - b));
+    recipe.validate()
+}
+
+/// Notes about width. They're only worth saying when the width has just changed.
+pub const AS_WIDE_AS_IT_GOES: &str =
+    "It's as wide as it can go. Any wider, and it would start to fade on a single speaker.";
+pub const HARDLY_ANY_WIDTH: &str = "Both sides of this mix are almost the same, so there's hardly any width to bring out. It has to come from the mix.";
+
+/// Everything ahead of the limiter.
+fn before_limiter(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<Shaped> {
+    let mut warnings = Vec::new();
+    let (mut audio, trace) = before_rides(backend, mix, recipe)?;
     let compressor = trace.as_ref().map(|t| t.summary());
     if compressor.as_ref().is_some_and(|c| c.average_db.is_none()) {
         warnings.push("The compressor never engaged. Lower the threshold to hear it.".into());
     }
     if recipe.width.enabled && !recipe.width.ranges.is_empty() && recipe.width.side_gain_db == 0.0 {
-        warnings.push(
-            "It's as wide as it can go. Any wider, and it would start to fade on a single speaker.".into(),
-        );
+        warnings.push(AS_WIDE_AS_IT_GOES.into());
     }
     if recipe.width.enabled && recipe.width.side_gain_db > 0.0 && sides_db(mix) < -30.0 {
-        warnings.push("Both sides of this mix are almost the same, so there's hardly any width to bring out. It has to come from the mix.".into());
-    }
-    if recipe.punch.enabled {
-        audio = punch(&audio, recipe.punch.amount_db);
+        warnings.push(HARDLY_ANY_WIDTH.into());
     }
     if !recipe.rides.is_empty() {
         audio = ridden(&audio, &recipe.rides);

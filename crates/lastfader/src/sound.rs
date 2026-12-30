@@ -43,7 +43,7 @@ const HOW_MUCH: [(&str, f64); 2] = [("little", 0.5), ("lot", 1.5)];
 /// others wait for `resolve`, which has the sound itself.
 pub fn ask(recipe: &mut Recipe, text: &str, song: &Curve, now: Option<&Report>) -> Result<()> {
     let (word, steps) = parse(text)?;
-    if text.split_once('=').is_some_and(|(_, n)| HOW_MUCH.iter().all(|h| h.0 != n.trim())) {
+    if exact(text) {
         return apply(recipe, word, steps, now);
     }
     if tone::fits(word) {
@@ -56,6 +56,11 @@ pub fn ask(recipe: &mut Recipe, text: &str, song: &Curve, now: Option<&Report>) 
         return Ok(());
     }
     apply(recipe, word, steps, now)
+}
+
+/// Whether it comes with a number, such as "warmer=2".
+fn exact(text: &str) -> bool {
+    text.split_once('=').is_some_and(|(_, n)| HOW_MUCH.iter().all(|h| h.0 != n.trim()))
 }
 
 /// Reads "warmer", "warmer=2" or "warmer=little". Steps run from 0.5 to 3.
@@ -323,23 +328,75 @@ pub fn apply(recipe: &mut Recipe, word: &str, steps: f64, now: Option<&Report>) 
     r.validate()
 }
 
-/// Makes one part of the song louder or quieter, 1 dB for each step.
-pub fn ride(recipe: &mut Recipe, word: &str, steps: f64, (start, end): (f64, f64)) -> Result<()> {
-    let gain_db = match word {
-        "louder" => steps,
-        "quieter" => -steps,
-        _ => {
-            return Err(Error::invalid(
-                "whole_song_only",
-                format!("'{word}' works on the whole song. Only louder and quieter work on one part."),
-            ))
-        }
+/// Whether two places are the same part of the song. Nobody names exactly the same moment twice.
+pub fn same_part(a: (f64, f64), b: (f64, f64)) -> bool {
+    let apart = (a.0 - b.0).abs().max((a.1 - b.1).abs());
+    apart < 0.5 && apart < (a.1 - a.0) / 4.0
+}
+
+/// Takes a word back on one part, the way `take_back` does for the whole song.
+pub fn take_back_at(now: &mut Recipe, word: &str, share: f64, uses: &[Use], at: (f64, f64)) -> Result<()> {
+    let here = |r: &Ride| same_part((r.start_seconds, r.end_seconds), at);
+    // What was done to that part, as if it were a song of its own.
+    let alone = |r: &Recipe| {
+        let ride = r.rides.iter().find(|r| here(r)).cloned().unwrap_or_default();
+        let mut one = Recipe { eq: Eq { bands: ride.bands, ..Eq::default() }, ..r.clone() };
+        one.delivery.loudness_offset_lu = ride.gain_db;
+        one
     };
-    match recipe.rides.iter_mut().find(|r| r.start_seconds == start && r.end_seconds == end) {
-        Some(r) => r.gain_db = round(r.gain_db + gain_db),
-        None => recipe.rides.push(Ride { start_seconds: start, end_seconds: end, gain_db }),
+    // A number moves the part's filter too, so there it's like any other use.
+    let name = |t: &String| match parse_back(t) {
+        Some(_) => t.clone(),
+        None => t.split('=').next().unwrap_or(t).to_string(),
+    };
+    let there = |u: &Use| Use {
+        before: alone(&u.before),
+        after: alone(&u.after),
+        sound: u.sound.iter().map(name).collect(),
+    };
+    let mut one = alone(now);
+    take_back(&mut one, word, share, &uses.iter().map(there).collect::<Vec<_>>())?;
+    for r in now.rides.iter_mut().filter(|r| here(r)) {
+        (r.bands, r.gain_db) = (one.eq.bands.clone(), one.delivery.loudness_offset_lu);
     }
-    recipe.rides.retain(|r| r.gain_db != 0.0);
+    now.validate()
+}
+
+/// Changes one part of the song: its level, 1 dB for each step, or its tone. `part` is how that part
+/// of the untouched mix sounds.
+pub fn ask_at(recipe: &mut Recipe, text: &str, part: &Curve, (start, end): (f64, f64)) -> Result<()> {
+    let (word, steps) = parse(text)?;
+    if !["louder", "quieter"].contains(&word) && !tone::fits(word) {
+        return Err(Error::invalid(
+            "whole_song_only",
+            format!("'{word}' works on the whole song. On one part, use louder, quieter or a tone word, such as less-harsh."),
+        ));
+    }
+    let same = |r: &Ride| same_part((r.start_seconds, r.end_seconds), (start, end));
+    let at = recipe.rides.iter().position(same).unwrap_or_else(|| {
+        recipe.rides.push(Ride {
+            start_seconds: start,
+            end_seconds: end,
+            hands_over: true,
+            ..Ride::default()
+        });
+        recipe.rides.len() - 1
+    });
+    let ride = &mut recipe.rides[at];
+    match word {
+        "louder" => ride.gain_db = round(ride.gain_db + steps),
+        "quieter" => ride.gain_db = round(ride.gain_db - steps),
+        _ => {
+            let mut eq = Eq { bands: std::mem::take(&mut ride.bands), ..Eq::default() };
+            if exact(text) {
+                tone::nudge(&mut eq, word, steps);
+            } else {
+                tone::ask_eq(&mut eq, word, steps, &part.after(&recipe.eq));
+            }
+            ride.bands = eq.bands;
+        }
+    }
+    recipe.rides.retain(|r| r.gain_db != 0.0 || !r.bands.is_empty());
     recipe.validate()
 }
 

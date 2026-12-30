@@ -252,29 +252,47 @@ pub fn clipped(audio: &Audio, c: &Clipper) -> Audio {
     Audio::from_channels(rate, &out).expect("clipping stays finite")
 }
 
-/// Raises or lowers stretches of the song. Each move is done by the time its stretch starts and
-/// takes a little longer to let go.
+/// Changes the level or tone of stretches of the song. Each move is done by the time its stretch
+/// starts and takes a little longer to let go.
 pub fn ridden(audio: &Audio, rides: &[Ride]) -> Audio {
     const IN: f64 = 0.4;
     const OUT: f64 = 0.8;
     let ease = |x: f64| 0.5 - 0.5 * (TAU / 2.0 * x.clamp(0.0, 1.0)).cos();
     let rate = audio.rate() as f64;
-    let out = audio
-        .samples()
+    // How much of a move is in place at a moment, from 0 to 1.
+    let amount = |r: &Ride, t: f64| {
+        let coming = |r: &Ride| ease((t - r.start_seconds + IN) / IN);
+        let mut going = ease((r.end_seconds + OUT - t) / OUT);
+        for n in rides {
+            let gap = n.start_seconds - r.end_seconds;
+            if gap.abs() < 0.01 {
+                // A part that starts right where this one ends takes over from it.
+                going = 1.0 - coming(n);
+                break;
+            } else if gap > 0.0 && gap < IN + OUT && (r.hands_over || n.hands_over) {
+                going = going.min(1.0 - coming(n));
+            }
+        }
+        coming(r) * going
+    };
+    let mut toned = audio.samples().to_vec();
+    for r in rides.iter().filter(|r| !r.bands.is_empty()) {
+        // The filters run all the time and only what they change is faded in, so nothing clicks.
+        let filters: Vec<Biquad> = r.bands.iter().map(|b| band_filter(b, audio.rate())).collect();
+        let (dry, wet) = (audio.samples(), filtered(audio, &filters));
+        for (i, o) in toned.iter_mut().enumerate() {
+            let part = amount(r, (i / 2) as f64 / rate) as f32;
+            if part > 0.0 {
+                *o += part * (wet.samples()[i] - dry[i]);
+            }
+        }
+    }
+    let out = toned
         .chunks_exact(2)
         .enumerate()
         .flat_map(|(i, s)| {
             let t = i as f64 / rate;
-            let db: f64 = rides
-                .iter()
-                .map(|r| {
-                    let coming = |r: &Ride| ease((t - r.start_seconds + IN) / IN);
-                    // A part that starts right where this one ends takes over from it.
-                    let next = rides.iter().find(|n| (n.start_seconds - r.end_seconds).abs() < 0.01);
-                    let going = next.map_or(ease((r.end_seconds + OUT - t) / OUT), |n| 1.0 - coming(n));
-                    r.gain_db * coming(r) * going
-                })
-                .sum();
+            let db: f64 = rides.iter().map(|r| (r.gain_db + r.level_db) * amount(r, t)).sum();
             let g = if db == 0.0 { 1.0 } else { db_to_gain(db) as f32 };
             [s[0] * g, s[1] * g]
         })

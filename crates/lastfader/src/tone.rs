@@ -126,7 +126,7 @@ impl Curve {
     }
 
     /// The same song after an EQ.
-    fn after(&self, eq: &Eq) -> Self {
+    pub(crate) fn after(&self, eq: &Eq) -> Self {
         Self(std::array::from_fn(|i| self.0[i] + eq_gain_db(eq, middle(i))))
     }
 
@@ -211,7 +211,10 @@ fn earlier<'a>(eq: &'a mut Eq, m: &Move) -> Option<&'a mut Band> {
 
 /// Applies a plain tone word. `part` is how much of the usual move, and `song` is the untouched mix.
 pub fn ask(recipe: &mut Recipe, word: &str, part: f64, song: &Curve) {
-    let eq = &mut recipe.eq;
+    ask_eq(&mut recipe.eq, word, part, song);
+}
+
+pub(crate) fn ask_eq(eq: &mut Eq, word: &str, part: f64, song: &Curve) {
     eq.enabled = true;
     let now = song.after(eq);
     for m in MOVES.iter().filter(|m| m.word == word) {
@@ -252,11 +255,11 @@ fn push(eq: &mut Eq, m: &Move, part: f64, now: &Curve) {
     }
 }
 
-/// Moves a word's own filter by an exact amount, for words that only exist as one filter.
+/// Moves a word's own filters by an exact amount.
 pub(crate) fn nudge(eq: &mut Eq, word: &str, db: f64) {
     eq.enabled = true;
     for m in MOVES.iter().filter(|m| m.word == word) {
-        match eq.bands.iter_mut().find(|b| b.word.as_deref() == Some(word)) {
+        match eq.bands.iter_mut().find(|b| b.shape == m.shape && b.word.as_deref() == Some(word)) {
             Some(b) => (b.gain_db, b.last_move_db) = (round(b.gain_db + db * m.way), None),
             None => eq.bands.push(band(m, (m.from_hz * m.to_hz).sqrt().round(), round(db * m.way))),
         }

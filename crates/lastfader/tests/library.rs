@@ -996,6 +996,7 @@ fn looks_up_what_people_mean() {
         ("está muito abafado", "`brighter`"),
         ("the whole thing is harsh", "`less-harsh`"),
         ("it's harsh when it gets loud", "`smoother`"),
+        ("the guitars get harsh in the chorus", "`--at`"),
         ("sounds a bit boxy", "`less-boxy`"),
         ("it sounds thin", "`fuller`"),
     ] {
@@ -2075,9 +2076,46 @@ mod native {
     #[test]
     fn a_ride_lifts_its_part_and_nothing_else() {
         let a = tone(500.0, 0.1, 10);
-        let out = lastfader::dsp::ridden(&a, &[Ride { start_seconds: 4.0, end_seconds: 6.0, gain_db: 2.0 }]);
+        let out = lastfader::dsp::ridden(
+            &a,
+            &[Ride { start_seconds: 4.0, end_seconds: 6.0, gain_db: 2.0, ..Ride::default() }],
+        );
         let lift = |from: usize| rms_db(&out.slice(from, 4800)) - rms_db(&a.slice(from, 4800));
         assert!((lift(4 * 48_000) - 2.0).abs() < 0.01 && (lift(48_000 * 59 / 10) - 2.0).abs() < 0.01);
+        assert!(a.slice(0, 48_000 * 35 / 10) == out.slice(0, 48_000 * 35 / 10));
+        assert!(a.slice(48_000 * 7, 48_000) == out.slice(48_000 * 7, 48_000));
+    }
+
+    #[test]
+    fn a_tone_word_can_change_one_part_only() {
+        use lastfader::{sound::ask_at, tone::Curve};
+        let (low, high) = (tone(200.0, 0.1, 10), tone(3100.0, 0.05, 10));
+        let both = Audio::new(48_000, low.samples().iter().zip(high.samples()).map(|(a, b)| a + b).collect());
+        let (a, mut r) = (both.unwrap(), Recipe::from_toml("schema_version = 1").unwrap());
+        let song = Curve::read(&a);
+        ask_at(&mut r, "less-harsh", &song, (4.0, 6.0)).unwrap();
+        ask_at(&mut r, "less-harsh=2", &song, (4.0, 6.0)).unwrap();
+        ask_at(&mut r, "louder", &song, (4.0, 6.0)).unwrap();
+        assert!(ask_at(&mut r, "smoother", &song, (4.0, 6.0)).is_err());
+        assert!((r.rides.len(), r.rides[0].bands.len(), r.eq.bands.len()) == (1, 1, 0));
+        assert_eq!(Recipe::from_toml(&r.to_toml()).unwrap().rides, r.rides);
+        // Asked again it goes less far, on the same filter, and nobody names the same moment twice.
+        let first = |size: &str, times: usize| {
+            let mut r = Recipe::from_toml("schema_version = 1").unwrap();
+            for i in 0..times {
+                let word = format!("less-harsh{size}");
+                ask_at(&mut r, &word, &song, (4.0 + 0.2 * i as f64, 6.0)).unwrap();
+            }
+            assert!(r.rides.len() == 1 && r.rides[0].bands.len() == 1);
+            r.rides[0].bands[0].gain_db
+        };
+        let (one, close) = (first("", 1), |a: f64, b: f64| (a - b).abs() < 0.02);
+        assert!(close(first("", 2), 1.7 * one) && close(first("=little", 1), 0.5 * one));
+        assert!(close(first("=lot", 1), 1.5 * one));
+        let out = lastfader::dsp::ridden(&a, &r.rides);
+        let high_at = |x: &Audio, from| rms_db(&lastfader::dsp::high_passed(&x.slice(from, 48_000), 2000.0));
+        let moved = high_at(&out, 48_000 * 9 / 2) - high_at(&a, 48_000 * 9 / 2);
+        assert!((-4.0..-2.0).contains(&moved), "{moved}");
         assert!(a.slice(0, 48_000 * 35 / 10) == out.slice(0, 48_000 * 35 / 10));
         assert!(a.slice(48_000 * 7, 48_000) == out.slice(48_000 * 7, 48_000));
     }
@@ -2095,7 +2133,8 @@ fn a_lifted_part_and_softer_spikes_are_named() {
         found.iter().map(|f| f.kind.clone()).collect::<Vec<_>>()
     };
     let s = &sections[1];
-    let ride = Ride { start_seconds: s.start_seconds, end_seconds: s.end_seconds, gain_db: 1.5 };
+    let ride =
+        Ride { start_seconds: s.start_seconds, end_seconds: s.end_seconds, gain_db: 1.5, ..Ride::default() };
     assert!(says(&lastfader::dsp::ridden(&song, &[ride])).contains(&"section_level".to_string()));
     // Softer spikes aren't the same as a darker song.
     let tamed = lastfader::tame::tame(
@@ -2124,10 +2163,33 @@ fn facts_are_found_by_subject_and_have_sources() {
 }
 
 #[test]
+fn rides_with_a_small_gap_never_add_up() {
+    use lastfader::recipe::Ride;
+    let flat = Audio::new(48_000, vec![0.1; 48_000 * 20]).unwrap();
+    let most = |gap: f64, hands_over: bool| {
+        let ride = |start_seconds, end_seconds| Ride {
+            start_seconds,
+            end_seconds,
+            gain_db: 2.0,
+            hands_over,
+            ..Ride::default()
+        };
+        let out = lastfader::dsp::ridden(&flat, &[ride(2.0, 5.0), ride(5.0 + gap, 9.0)]);
+        20.0 * (out.samples().iter().fold(0.0f32, |m, s| m.max(*s)) as f64 / 0.1).log10()
+    };
+    for gap in [0.02, 0.3, 0.8, 1.1] {
+        assert!(most(gap, true) < 2.01, "{gap}");
+    }
+    // Songs saved before that keep their sound.
+    assert!(most(0.3, false) > 2.5);
+}
+
+#[test]
 fn neighbouring_rides_meet_without_a_bump() {
     use lastfader::recipe::Ride;
     let flat = Audio::new(48_000, vec![0.1; 48_000 * 20]).unwrap();
-    let ride = |start_seconds, end_seconds| Ride { start_seconds, end_seconds, gain_db: 2.0 };
+    let ride =
+        |start_seconds, end_seconds| Ride { start_seconds, end_seconds, gain_db: 2.0, ..Ride::default() };
     let out = lastfader::dsp::ridden(&flat, &[ride(2.0, 5.0), ride(5.0, 8.0)]);
     let most = out.sample_peak_db() - flat.sample_peak_db();
     assert!((most - 2.0).abs() < 0.01, "{most}");

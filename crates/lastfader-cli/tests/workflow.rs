@@ -479,6 +479,8 @@ mod with_effects {
         assert_eq!(texts(&v["faults"]), "", "a mono file isn't a fault");
         let v = ok(d, &["change", "m", "--sound", "wider"]);
         assert!(texts(&v["warnings"]).contains("hardly any width"), "{v}");
+        let v = ok(d, &["change", "m", "--sound", "warmer"]);
+        assert!(!texts(&v["warnings"]).contains("hardly any width"), "once is enough: {v}");
         let f = ok(d, &["finish", "m"]);
         let file = &f["files"][0];
         assert!(file["checks"].to_string().contains("Your mix is 96 kHz and this file is 48 kHz"), "{file}");
@@ -853,6 +855,17 @@ mod with_effects {
         assert!(gain(&v2) < gain(&v3) && gain(&v3) < 0.0, "{v3}");
         assert!(!texts(&v3["warnings"]).contains("stands out"), "{v3}");
 
+        let (code, v) =
+            run(d, &["change", "s", "--from", "v2", "--at", "0:05-0:05.5", "--sound", "evener-bass=back"]);
+        assert_eq!((code, v["error"]["code"].as_str()), (2, Some("whole_song_only")));
+        // Next to a tone word, the time is where the tone changes, and still only says which note it is.
+        let both = ["change", "s", "--from", "v1", "--at", "0:04-0:12", "--sound", "evener-bass,warmer"];
+        let v4 = ok(d, &both);
+        let words = |v: &Value| v.to_string().matches("evener-bass").count();
+        assert!(words(&v4["tone_moves"]) == 1 && words(&v4["part_moves"]) == 0, "{v4}");
+        assert_eq!(v4["part_moves"][0]["bands"][0]["word"], "warmer");
+        assert!(!v4["warnings"].to_string().contains("rest of the song"), "{v4}");
+
         // One note has nothing to stand out from.
         let one = Audio::new(48_000, mix.samples()[..48_000].repeat(32)).unwrap();
         write_wav(&d.join("one.wav"), &one, Format::Pcm24, 1).unwrap();
@@ -874,8 +887,15 @@ mod with_effects {
         assert_eq!(ok(d, &["status", "nd"])["versions"][1]["at"][0], "2");
         let (code, v) = run(d, &["change", "nd", "--at", "9", "--sound", "louder"]);
         assert_eq!((code, v["error"]["code"].as_str()), (2, Some("bad_place")));
-        let (code, v) = run(d, &["change", "nd", "--at", "2", "--sound", "warmer"]);
+        let (code, v) = run(d, &["change", "nd", "--at", "2", "--sound", "wider"]);
         assert_eq!((code, v["error"]["code"].as_str()), (2, Some("whole_song_only")));
+        let v3 = ok(d, &["change", "nd", "--at", "2", "--sound", "less-harsh"]);
+        let ride =
+            &v3["changes"].as_array().unwrap().iter().find(|c| c["setting"] == "rides").unwrap()["to"][0];
+        assert_eq!(
+            (ride["gain_db"].as_f64(), ride["bands"][0]["word"].as_str()),
+            (Some(-1.5), Some("less-harsh"))
+        );
         let mastered = ["--starting-point", "mastered", "--sound", "quieter"];
         let start =
             ["start", "Night Drive.wav", "--out", "no", mastered[0], mastered[1], mastered[2], mastered[3]];
@@ -1063,6 +1083,102 @@ fn a_word_can_be_taken_back_and_nobody_guesses_which_version_won() {
     assert_eq!(ok(d, &["finish", "s", "--version", "v7"])["version"], "v7");
     let s = ok(d, &["status", "s"]);
     assert_eq!((&s["picked"]["version"], &s["picked"]["said"]), (&"v7".into(), &serde_json::Value::Null));
+}
+
+#[test]
+fn a_part_changes_its_tone_and_the_rest_stays() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    let mix = fixtures::song(48_000, 42);
+    write_wav(&d.join("mix.wav"), &mix, Format::Pcm24, 1).unwrap();
+    let end = mix.seconds();
+    let part = format!("{}-{}", end - 9.0, end - 3.0);
+    let level = |v: &str, from: f64, seconds: f64| {
+        let audio = lastfader::read_wav(&d.join(format!("s/{v}/audio/0001.wav"))).unwrap().0;
+        lastfader::meter::loudness(&audio.slice((from * 48e3) as usize, (seconds * 48e3) as usize))
+            .unwrap()
+            .unwrap()
+    };
+    let moved = |v: &str, from: f64, seconds: f64| level(v, from, seconds) - level("v1", from, seconds);
+    ok(d, &["start", "mix.wav", "--out", "s"]);
+    let v2 = ok(d, &["change", "s", "--at", &part, "--sound", "warmer=lot"]);
+    let kept = v2["part_moves"][0]["level_db"].as_f64().unwrap();
+    assert!(kept < -0.3, "{v2}");
+    let (rest, here) = (moved("v2", 0.0, end - 10.0), moved("v2", end - 9.0, 6.0));
+    assert!(rest.abs() < 0.3 && here.abs() < 0.3, "{rest} {here}");
+    // Taking it back takes the level along.
+    let v3 = ok(d, &["change", "s", "--sound", "warmer=back"]);
+    let left = v3["part_moves"][0]["level_db"].as_f64().unwrap();
+    assert!((left / kept - 0.33).abs() < 0.12, "{kept} {left}");
+    // Here the level is the point, so the rest gives way, and it says so.
+    let v4 = ok(d, &["change", "s", "--from", "v1", "--at", "4", "--sound", "louder=3"]);
+    assert!(v4["warnings"].to_string().contains("The rest of the song went down by"), "{v4}");
+    // They hear the part that changed.
+    let c = ok(d, &["compare", "s/v1", "s/v2", "--duration", "5", "--out", "c"]);
+    let start = c["passage"]["start_seconds"].as_f64().unwrap();
+    assert!(start > end - 13.0, "{c}");
+}
+
+#[test]
+fn a_word_is_taken_back_where_it_was_used() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    let recipe = |v: &str| {
+        let text = std::fs::read_to_string(d.join("s").join(v).join("recipes/0001.toml")).unwrap();
+        lastfader::Recipe::from_toml(&text).unwrap()
+    };
+    let here = |v: &str| recipe(v).rides.first().map_or(0.0, |r| r.bands[0].gain_db);
+    let all = |v: &str| recipe(v).eq.bands.first().map_or(0.0, |b| b.gain_db);
+    let near = |a: f64, b: f64| (a - b).abs() < 0.011;
+    ok(d, &["start", "mix.wav", "--out", "s"]);
+    ok(d, &["change", "s", "--at", "2", "--sound", "less-harsh"]);
+    // It was only used on a part, so that's what they mean.
+    let v3 = ok(d, &["change", "s", "--sound", "less-harsh=back"]);
+    assert!(near(here("v3"), here("v2") * 0.33) && all("v3") == 0.0, "{} {}", here("v2"), here("v3"));
+    assert!(v3["warnings"].to_string().contains("taken back on part 2 only"), "{v3}");
+    assert_eq!(ok(d, &["status", "s"])["versions"][2]["at"][0], "2");
+    // The same word on the whole song is a move of its own.
+    ok(d, &["change", "s", "--from", "v2", "--sound", "less-harsh"]);
+    assert!(all("v4") < -1.0 && here("v4") == here("v2"));
+    ok(d, &["change", "s", "--from", "v4", "--sound", "less-harsh=back"]);
+    assert!(near(all("v5"), all("v4") * 0.33) && here("v5") == here("v4"));
+    ok(d, &["change", "s", "--from", "v4", "--at", "2", "--sound", "less-harsh=back"]);
+    assert!(all("v6") == all("v4") && near(here("v6"), here("v4") * 0.33));
+    // Two ways open, and one of them only differs on a part.
+    let (_, v) = run(d, &["change", "s", "--sound", "less-harsh=back"]);
+    assert_eq!(v["error"]["code"], "which_version");
+    ok(d, &["pick", "s", "v6"]);
+    let (_, v) = run(d, &["change", "s", "--sound", "less-harsh=back,brighter"]);
+    assert_eq!(v["error"]["code"], "different_parts");
+    let (_, v) = run(d, &["change", "s", "--at", "1", "--sound", "less-harsh=back"]);
+    assert_eq!(v["error"]["code"], "word_not_used");
+    ok(d, &["change", "s", "--sound", "less-harsh=back"]);
+    assert!(all("v7") == all("v6") && here("v7") > here("v6"));
+    // The level too, and a note when the moves on one part add up.
+    ok(d, &["change", "s", "--at", "2", "--sound", "quieter=2"]);
+    ok(d, &["change", "s", "--sound", "quieter=back"]);
+    assert!(near(recipe("v9").rides[0].gain_db, -0.66) && here("v9") == here("v7"));
+    let v10 = ok(d, &["change", "s", "--at", "2", "--sound", "less-harsh=3"]);
+    assert!(v10["warnings"].to_string().contains("the EQ now cuts the bite"), "{v10}");
+    assert!(v10["warnings"].to_string().contains("From 0:"), "{v10}");
+    assert_eq!(v10["part_moves"][0]["bands"][0]["word"], "less-harsh");
+    // Used more than once there: back above the version that wasn't enough, then most of what's left.
+    ok(d, &["change", "s", "--sound", "less-harsh=back"]);
+    assert!(
+        near(here("v11"), here("v9") + 0.33 * (here("v10") - here("v9"))),
+        "{} {}",
+        here("v10"),
+        here("v11")
+    );
+    ok(d, &["change", "s", "--sound", "less-harsh=back"]);
+    assert!(here("v12") > here("v11") * 0.4 && all("v12") == all("v6") && all("v6") < -1.0);
+    // Hardly anything is left there, so now it's about the use before it.
+    let v13 = ok(d, &["change", "s", "--sound", "less-harsh=back"]);
+    assert!(near(all("v13"), all("v6") * 0.33) && here("v13") == here("v12"));
+    assert!(v13["warnings"].to_string().contains("taken back on the whole song"), "{v13}");
+    let (_, v) = run(d, &["change", "s", "--at", "1", "--sound", "less-harsh=back"]);
+    assert!(v["error"]["hint"].as_str().unwrap().contains("the whole song and on part 2"), "{v}");
 }
 
 #[test]

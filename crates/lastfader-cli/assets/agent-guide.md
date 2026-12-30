@@ -108,9 +108,13 @@ With a number, a tone word is a fixed step of about 1 dB: `warmer=0.5` for a tou
 
 **How much:** if they say "just a little" or "a bit", use `less-boxy=little` or `wider=little`, which goes half as far. For "way too much", `=lot` goes half as far again. This works for the tone words and for these four.
 
-**Only one part of the song:** add `--at` with a section number or times, for louder and quieter. (`evener-bass` takes it too, but only to know which note you mean.) To lift the chorus in section 4 by half a dB:
+**Only one part of the song:** add `--at` with a section number or times, for louder, quieter and the tone words. (`evener-bass` takes it too, but only to know which note you mean.) To lift the chorus in section 4 by half a dB:
 
     lastfader change mysong --at 4 --sound louder=0.5 --said "the chorus should lift" --json
+
+If something only goes wrong in one part, such as guitars that turn harsh in the chorus, `--at 4 --sound less-harsh` changes that part and leaves the rest alone. The part stays about as loud as it was, so only its tone changes. Ask where it starts and stops. Half a second off is fine. What a part has is listed in `part_moves`. If it's too far there, `less-harsh=back` finds the last place the word was used. If that was one part, only that part changes back. Use the same `--at` if the word was used in several places.
+
+`louder` and `quieter` are different. The song as a whole stays about as loud, so when a part comes up the rest goes down a little. A warning says by how much when it's 0.5 dB or more. Tell them.
 
 **warmer** adds body and softens the top, **fuller** adds body and bass, and **heavier** adds weight from the deep bass up. If the bass already takes up most of the level, `fuller` lifts only the body and the reply says so. Then ask if there's too much bass, and use `leaner` if there is. **brighter** lifts the highs, from about 5 kHz in most songs, **airier** only the very top, and **forward** the bite below that, where voices stand out.
 
@@ -120,8 +124,9 @@ The most common cases:
 - **It should be smoother:** that can mean two things. If moments jump out up high, `smoother`. If the level jumps about, `tighter`, which brings loud and quiet moments closer together. When the readings don't settle it, make both from the same version.
 - **It should be loud and still smooth:** `tighter` before `louder`. The limiter keeps every small jump in level, so it won't even the song out by itself.
 - **The quiet parts get lost:** lift them with `--at`. Or use `tighter`, then `--set compressor.keep_sections=false`, which brings the sections closer together too. On six real masters we measured, quiet sections came up by 1 to 2.5 dB against loud ones. It also makes the chorus lift less, so only do it when they ask.
+- **The level pumps:** ask for a new export with less compression. `tighter` can't undo it.
 - **It's muddy:** `clearer`.
-- **It's harsh:** all the time, `less-harsh`. Only at moments, `smoother`, which turns down what jumps out and leaves the rest alone. The spikes reading rarely shows which it is, so ask if you can't tell. If the limiter can be heard, `open` first.
+- **It's harsh:** all the time, `less-harsh`. In one section, `less-harsh` with `--at`. Only at moments, `smoother`, which turns down what jumps out and leaves the rest alone. The spikes reading rarely shows which it is, so ask if you can't tell. If the limiter can be heard, `open` first.
 - **One bass note jumps out:** `evener-bass`. It finds the note that's louder than the others when it plays, and turns down only that. The answer names it: "around 82 Hz, about an E, loudest at 0:42". Say that to them and ask if it's the one, because it can pick the wrong one. It doesn't look under 48 Hz, because the kick drum is there too, so it misses the low E of a bass guitar. If there's a lot down there, the answer says so. Then ask if it's the lowest note, and use the setting it gives. If they know when it booms, add `--at 0:42-0:46`. If all of the bass is too much, `leaner`.
 - **It's too wide, or the middle feels empty:** `narrower`. If it fades on a single speaker, that has to be fixed in the mix. Turning the sides down doesn't bring back what cancels.
 - **It's boxy or honky:** `less-boxy` for a cardboard sound, `less-nasal` for a pinched voice or guitar. If they say both, go by the image they use, such as the cardboard box.

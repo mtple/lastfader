@@ -252,6 +252,17 @@ sure = "likely"
 source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
 
 [[phrase]]
+says = ["the chorus is harsh", "it gets harsh in the chorus", "it only hurts in the chorus", "the second verse is harsh", "that part is too harsh"]
+means = "One part has too much at 2 to 5 kHz. The rest of the song is fine."
+check = "Upper-mids of that section, against the others."
+first = "`less-harsh` on that part only, with `--at`."
+or_else = "The whole song is harsh, and the chorus only makes it louder. If the upper-mids are high all the way through, `less-harsh`."
+fix = "partly"
+mix = "Turn down what gets harsh there, or cut 2 to 5 kHz on it."
+sure = "likely"
+source = "https://www.umlsrt.com/wp-content/uploads/KFleck_Audio_Mastering_Complete_Thesis.pdf"
+
+[[phrase]]
 says = ["it's dull and harsh at the same time", "muddy but also piercing", "dark and painful"]
 means = "Too much in the low-mids and the upper-mids, with a dip between or a weak top."
 check = "Low-mids and upper-mids, both high."
@@ -719,7 +730,7 @@ says = ["the chorus is too loud", "the chorus jumps out", "the chorus hits me in
 means = "Too big a step between verse and chorus."
 check = "Chorus loudness minus verse loudness. Over 4 LU is a lot."
 first = "`quieter=0.5` on the chorus only, with `--at`."
-or_else = "It's harsh, not loud. If the upper-mids jump in the chorus, `smoother`."
+or_else = "It's harsh, not loud. If the upper-mids jump in the chorus, `less-harsh` there, with `--at`."
 fix = "yes"
 mix = "Lower the chorus a little."
 sure = "guess"
@@ -740,7 +751,7 @@ source = "https://www.soundonsound.com/techniques/ian-shepherd-loudness-dynamics
 says = ["the bridge feels off", "something's wrong at the bridge", "that part doesn't fit"]
 means = "That section differs from its neighbours in level or tone."
 check = "That section against its neighbours: loudness and all five bands."
-first = "Name what differs. If it's only level, `louder=0.5` or `quieter=0.5` there, with `--at`. Tone has to change in the mix."
+first = "Name what differs. If it's only level, `louder=0.5` or `quieter=0.5` there, with `--at`. If it's tone, a tone word there."
 or_else = "It's the arrangement. If nothing is 2 dB or more off, leave it."
 fix = "partly"
 mix = "Change that section's level or tone, or rework the way into it."

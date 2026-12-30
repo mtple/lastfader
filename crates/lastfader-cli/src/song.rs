@@ -23,7 +23,10 @@ use lastfader::note::{self, Note};
 use lastfader::preview::{match_passage, FORMAT};
 use lastfader::recipe::{differences, Eq};
 use lastfader::relate::{ending, relate, Relation};
-use lastfader::render::{fit_level, format_name, prepare, render, render_until, resolve, Rendered};
+use lastfader::render::{
+    fit_level, format_name, keep_level, prepare, render, render_until, resolve, Rendered,
+};
+use lastfader::render::{AS_WIDE_AS_IT_GOES, HARDLY_ANY_WIDTH};
 use lastfader::styles::{self, Style, ABOUT};
 use lastfader::tone::{lifts_body, Curve};
 use lastfader::vinyl::{bass_out_of_phase, s_sounds, OutOfPhase, BASS_HZ};
@@ -288,13 +291,15 @@ impl Song {
             _ => Ok(v),
         }
     }
-    /// The versions on the way to `from` that used a word on the whole song, or took some of it back,
-    /// oldest first. For `evener-bass`, a part only says which note it is.
-    fn uses(&self, from: &str, word: &str) -> Vec<&Version> {
+    /// The versions on the way to `from` that used a word on the whole song or on this part, or took
+    /// some of it back there, oldest first. For `evener-bass`, a part only says which note it is.
+    fn uses(&self, from: &str, word: &str, at: Option<(f64, f64)>) -> Vec<&Version> {
+        let there = |t: &String, at| part(t, &self.sections).is_ok_and(|p| sound::same_part(at, p));
+        let here = |v: &Version| {
+            word == EVENER_BASS || at.map_or(v.at.is_empty(), |at| v.at.iter().any(|t| there(t, at)))
+        };
         let mut line = self.line(from);
-        line.retain(|v| {
-            (v.at.is_empty() || word == EVENER_BASS) && v.sound.iter().any(|w| sound::is_word(w, word))
-        });
+        line.retain(|v| here(v) && v.sound.iter().any(|w| sound::is_word(w, word)));
         line.reverse();
         line
     }
@@ -304,6 +309,50 @@ impl Song {
         let numbers = self.versions.iter().filter_map(|v| v.name.strip_prefix('v')?.parse::<usize>().ok());
         let next = numbers.max().unwrap_or(0) + 1;
         (next..).map(|n| format!("v{n}")).find(|n| !dir.join(n).exists()).expect("some name is free")
+    }
+    fn newest_use(&self, from: &str, word: &str) -> Option<&Version> {
+        self.line(from).into_iter().find(|v| v.sound.iter().any(|w| sound::is_word(w, word)))
+    }
+    /// Where a word taken back without a place goes: where it was last used, because that's the last
+    /// thing they heard it do. After two times there, hardly anything is left, so it's the use before.
+    fn last_used(&self, from: &str, word: &str) -> Vec<String> {
+        if word == EVENER_BASS {
+            return vec![];
+        }
+        let mut used = self.line(from);
+        used.retain(|v| v.sound.iter().any(|w| sound::is_word(w, word)));
+        let took_back =
+            |v: &&&Version| v.sound.iter().any(|w| sound::is_word(w, word) && sound::parse_back(w).is_some());
+        let spent = |at: Option<&String>| {
+            let at = at.and_then(|t| part(t, &self.sections).ok());
+            self.uses(from, word, at).iter().rev().take_while(took_back).count() >= 2
+        };
+        let left = |v: &&Version| -> Option<Vec<String>> {
+            if v.at.is_empty() {
+                return (!spent(None)).then(Vec::new);
+            }
+            let at: Vec<String> = v.at.iter().filter(|t| !spent(Some(t))).cloned().collect();
+            (!at.is_empty()).then_some(at)
+        };
+        used.iter().find_map(left).unwrap_or_else(|| used.first().map_or(vec![], |v| v.at.clone()))
+    }
+    /// The parts a change is for.
+    fn places(&self, a: &ChangeArgs, from: &str) -> Result<Vec<String>> {
+        let backs: Vec<_> = (a.sound.iter())
+            .filter_map(|w| Some((w, self.last_used(from, sound::parse_back(w)?.ok()?.0))))
+            .collect();
+        let Some((text, at)) = backs.iter().find(|b| !b.1.is_empty()).filter(|_| a.at.is_empty()) else {
+            return Ok(a.at.clone());
+        };
+        if a.set.is_empty() && backs.len() == a.sound.len() && backs.iter().all(|b| b.1 == *at) {
+            return Ok(at.clone());
+        }
+        let why = format!(
+            "{text} is for part {}, where that word was last used, and the rest of this change is for the whole song",
+            at.join(", ")
+        );
+        Err(Error::invalid("different_parts", why)
+            .hint(format!("Make a version with only --sound {text} first, then one with the rest.")))
     }
     /// The newest version, what it came from, and a sibling made from the same place.
     fn to_compare(&self) -> Vec<String> {
@@ -717,13 +766,35 @@ fn report(
     song: &Song,
     made: &Made,
     before: Option<&Before>,
-    earlier: &[Eq],
+    earlier: &[Recipe],
     original: &Description,
     mut warnings: Vec<String>,
 ) -> Value {
     warnings.extend(made.warnings.iter().cloned());
-    warnings.extend(big_move(earlier, &made.recipe.eq));
-    if lifts_body(&made.recipe.eq) && !before.is_some_and(|b| lifts_body(&b.recipe.eq)) {
+    if let Some(w) = before.map(|b| &b.recipe.width) {
+        // They've heard these already.
+        let hardly = w.enabled && w.side_gain_db > 0.0;
+        warnings.retain(|t| {
+            (t != AS_WIDE_AS_IT_GOES || *w != made.recipe.width) && (t != HARDLY_ANY_WIDTH || !hardly)
+        });
+    }
+    warnings.extend(before.and_then(|b| rest_moved(&b.recipe, made)));
+    let eqs = |at: &dyn Fn(&Recipe) -> Eq| -> Vec<Eq> { earlier.iter().map(at).collect() };
+    let whole = big_move(&eqs(&|r| r.eq.clone()), &made.recipe.eq);
+    warnings.extend(whole.or_else(|| {
+        // On a part, the filters of the whole song count too.
+        made.recipe.rides.iter().filter(|r| !r.bands.is_empty()).find_map(|r| {
+            let middle = (r.start_seconds + r.end_seconds) / 2.0;
+            let note = big_move(&eqs(&|r| r.eq_at(middle)), &made.recipe.eq_at(middle))?;
+            let place = format!("From {} to {}, the EQ now", clock(r.start_seconds), clock(r.end_seconds));
+            Some(note.replacen("The EQ now", &place, 1))
+        })
+    }));
+    let body_only = |r: &Recipe| {
+        lifts_body(&r.eq)
+            || r.rides.iter().any(|p| lifts_body(&r.eq_at((p.start_seconds + p.end_seconds) / 2.0)))
+    };
+    if body_only(&made.recipe) && !before.is_some_and(|b| body_only(&b.recipe)) {
         warnings.push("The bass takes up so much of the level here that lifting it would leave less body, so `fuller` only lifts the body. Ask if there's too much bass. If so, `leaner` brings the body out more. If they want more bass as well, use `heavier`.".into());
     }
     warnings.extend(side_effect(&song.sections, original, before, made));
@@ -766,6 +837,7 @@ fn report(
         "changes": changes,
         "effects": made.recipe.active_effects(),
         "tone_moves": made.recipe.eq.bands,
+        "part_moves": made.recipe.rides,
         "loudness_lufs": made.loudness,
         "level_note": made.level_note,
         "limiter": made.limiter,
@@ -855,6 +927,27 @@ fn furthest(eq: &Eq) -> (&'static str, f64) {
     let from_middle = curve.into_iter().map(|(hz, db)| (hz, db - middle));
     let (hz, most) = from_middle.max_by(|a, b| a.1.abs().total_cmp(&b.1.abs())).unwrap_or_default();
     (RANGES.iter().find(|r| hz < r.2).map_or("air", |r| r.0), most)
+}
+
+/// After a change to one part: how far everything else moved, because the song's loudness is set as a whole.
+fn rest_moved(before: &Recipe, made: &Made) -> Option<String> {
+    let level = |r: &Recipe| if r.limiter.enabled { r.limiter.drive_db } else { r.output.gain_db };
+    let moved = level(&made.recipe) - level(before);
+    // With a filter on the whole song, the drive only makes up for what that took away.
+    if made.version.at.is_empty() || before.eq != made.recipe.eq || moved.abs() < 0.5 {
+        return None;
+    }
+    let way = if moved > 0.0 { "up" } else { "down" };
+    Some(format!(
+        "The rest of the song went {way} by {:.1} dB, because the song as a whole stays about as loud as it was.",
+        moved.abs()
+    ))
+}
+
+/// Every filter, on the whole song or on a part, as one EQ.
+fn all_filters(r: &Recipe) -> Eq {
+    let parts = r.rides.iter().flat_map(|r| r.bands.clone());
+    Eq { bands: r.eq.bands.iter().cloned().chain(parts).collect(), ..r.eq.clone() }
 }
 
 /// Speaks up when the EQ goes past what's been done on finished masters. Every version starts from the
@@ -964,10 +1057,13 @@ fn side_effect(
     if made.version.sound.iter().any(|w| sound::parse_back(w).is_some()) {
         return None;
     }
-    let now = (&made.heard, &made.recipe.eq);
+    // A filter on one part was meant for its range too.
+    let all = (before.map(|b| all_filters(&b.recipe)), all_filters(&made.recipe));
+    let now = (&made.heard, &all.1);
     let none = Eq::default();
     let mix = (original, &none);
-    let was = before.map_or(mix, |b| (&b.heard, &b.recipe.eq));
+    let was = before.zip(all.0.as_ref()).map_or(mix, |(b, eq)| (&b.heard, eq));
+    let old = before.map_or(&none, |b| &b.recipe.eq);
     let (a, b) = (was.0.overall.ranges_db?, now.0.overall.ranges_db?);
     let step = |i: usize| b[i] - a[i];
     let mut moved = unmeant(sections, was, now);
@@ -985,7 +1081,7 @@ fn side_effect(
     let (range, most) = furthest_of(&moved)?;
     let way = most.signum();
     let words = made.version.sound.iter().filter_map(|w| Some(sound::parse(w).ok()?.0));
-    let eased = words.filter_map(|w| Some((w, if_eased(w, was.1, made)?.map(|db| -db * way))));
+    let eased = words.filter_map(|w| Some((w, if_eased(w, old, made)?.map(|db| -db * way))));
     let (word, back) = eased.max_by(|a, b| a.1[range].total_cmp(&b.1[range]))?;
     moved.retain(|m| m.1 * way > 0.0 && back[m.0] >= BACK_DB.max(step(m.0).abs() / 3.0));
     let (_, most) = furthest_of(&moved)?;
@@ -1041,6 +1137,19 @@ fn done(dir: &Path, mut body: Value, made: &Made) -> Outcome {
     let filters = filters_now(&made.recipe.eq);
     if !filters.is_empty() {
         text.push_str(&format!("  Filters now: {filters}\n"));
+    }
+    for r in &made.recipe.rides {
+        let here = Eq { enabled: true, bands: r.bands.clone(), ..Eq::default() };
+        let mut moves = vec![filters_now(&here)];
+        moves.retain(|f| !f.is_empty());
+        if r.gain_db != 0.0 {
+            moves.push(format!("{:+.1} dB in level", r.gain_db));
+        }
+        if r.level_db.abs() >= 0.05 {
+            moves.push(format!("{:+.1} dB to stay as loud as it was", r.level_db));
+        }
+        let (from, to) = (clock(r.start_seconds), clock(r.end_seconds));
+        text.push_str(&format!("  Only from {from} to {to}: {}\n", moves.join(", ")));
     }
     let key =
         if body["findings"]["since_previous"].is_array() { "since_previous" } else { "against_original" };
@@ -1099,6 +1208,19 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
         }
         _ => e,
     };
+    let places = if afresh { a.at.clone() } else { song.places(a, &from)? };
+    let recipe_of = |v: &str| match v {
+        "original" => from_original(&[], &tone, &destination::find(&song.destinations[0])?, &song),
+        v => Ok(version_recipe(&a.song, v)?.1),
+    };
+    let used = |word: &str, at: Option<(f64, f64)>| {
+        (song.uses(&from, word, at).into_iter())
+            .map(|v| {
+                let (before, after) = (recipe_of(&v.from)?, recipe_of(&v.name)?);
+                Ok(sound::Use { before, after, sound: v.sound.clone() })
+            })
+            .collect::<Result<Vec<_>>>()
+    };
     let (old, mut recipe) = if afresh {
         let dest = destination::find(&song.destinations[0])?;
         let start = |w: &[_]| from_original(w, &tone, &dest, &song);
@@ -1107,41 +1229,16 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
         let (run, old) = version_recipe(&a.song, &from)?;
         let mut recipe = old.clone();
         recipe.provenance = None;
-        if a.at.is_empty() {
+        if places.is_empty() {
             for w in &a.sound {
                 let Some(back) = sound::parse_back(w) else {
                     sound::ask(&mut recipe, w, &tone, Some(&run.candidates[0].report)).map_err(too_far)?;
                     continue;
                 };
                 let (word, share) = back?;
-                let recipe_of = |v: &str| match v {
-                    "original" => {
-                        from_original(&[], &tone, &destination::find(&song.destinations[0])?, &song)
-                    }
-                    v => Ok(version_recipe(&a.song, v)?.1),
-                };
-                let uses = (song.uses(&from, word).into_iter())
-                    .map(|v| {
-                        let (before, after) = (recipe_of(&v.from)?, recipe_of(&v.name)?);
-                        Ok(sound::Use { before, after, sound: v.sound.clone() })
-                    })
-                    .collect::<Result<Vec<_>>>()?;
+                let uses = used(word, None)?;
                 if uses.is_empty() {
-                    let line = song.line(&from);
-                    let somewhere = line.iter().any(|v| v.sound.iter().any(|w| sound::is_word(w, word)));
-                    let whole = line.iter().rev().filter(|v| v.at.is_empty());
-                    let used: Vec<String> = whole.flat_map(|v| v.sound.clone()).collect();
-                    let place = if somewhere { " on the whole song" } else { "" };
-                    let why = format!(
-                        "'{word}' wasn't used{place} on the way to {from}, so there's nothing to take back"
-                    );
-                    return Err(Error::invalid("word_not_used", why).hint(if somewhere {
-                        "It was only used on a part. For that, use louder or quieter with --at.".into()
-                    } else if used.is_empty() {
-                        "No sound word was used there. Use one the usual way, such as darker.".into()
-                    } else {
-                        format!("Used there: {}.", used.join(", "))
-                    }));
+                    return Err(not_used(&song, &from, word));
                 }
                 sound::take_back(&mut recipe, word, share, &uses)?;
             }
@@ -1150,27 +1247,40 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     };
     // The stretches that say which bass note they mean, or `None` for the whole song.
     let evener = |w: &String| sound::is_word(w, EVENER_BASS) && sound::parse_back(w).is_none();
-    let mut within = if a.at.is_empty() && a.sound.iter().any(evener) { vec![None] } else { vec![] };
-    for place in &a.at {
-        let (from, to) = part(place, &song.sections)?;
+    let mut within = if places.is_empty() && a.sound.iter().any(evener) { vec![None] } else { vec![] };
+    let mut passage = song.passage;
+    for place in &places {
+        let (start, stop) = part(place, &song.sections)?;
         // The page has to play what changed, and a little of what comes before it.
-        let end = song.sections.last().map_or(to, |s| s.end_seconds);
+        let end = song.sections.last().map_or(stop, |s| s.end_seconds);
         let len = 40f64.min(end);
-        song.passage = ((from - 10.0).clamp(0.0, end - len), len);
-        if a.sound.iter().any(|w| sound::parse_back(w).is_some()) {
-            return Err(Error::invalid("whole_song_only", "taking a word back works on the whole song")
-                .hint("For one part, use louder or quieter with a number."));
-        }
-        for (w, steps) in &words {
-            if *w == EVENER_BASS {
+        passage = ((start - 10.0).clamp(0.0, end - len), len);
+        let at = |t: f64| (t * mix.audio.rate() as f64) as usize;
+        let here = Curve::read(&mix.audio.slice(at(start), at(stop - start)));
+        for (w, (_, steps)) in a.sound.iter().zip(&words) {
+            if evener(w) {
                 // The time says which note they mean. The filter works on the whole song.
-                evener_bass(&mix.audio, &mut recipe, *steps, Some((from, to)));
-                within.push(Some((from, to)));
+                evener_bass(&mix.audio, &mut recipe, *steps, Some((start, stop)));
+                within.push(Some((start, stop)));
                 continue;
             }
-            sound::ride(&mut recipe, w, *steps, (from, to)).map_err(too_far)?;
+            let Some(back) = sound::parse_back(w) else {
+                sound::ask_at(&mut recipe, w, &here, (start, stop)).map_err(too_far)?;
+                continue;
+            };
+            let (word, share) = back?;
+            if word == EVENER_BASS {
+                return Err(Error::invalid("whole_song_only", "evener-bass is taken back on the whole song")
+                    .hint("Use evener-bass=back without --at."));
+            }
+            let uses = used(word, Some((start, stop)))?;
+            if uses.is_empty() {
+                return Err(not_used(&song, &from, word));
+            }
+            sound::take_back_at(&mut recipe, word, share, &uses, (start, stop))?;
         }
     }
+    song.passage = passage;
     for s in &a.set {
         let (k, v) = s.split_once('=').ok_or_else(|| {
             Error::invalid("bad_setting", format!("'{s}' should look like compressor.ratio=2"))
@@ -1198,14 +1308,41 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
             list(ideas.iter().cloned())
         ));
     }
+    let backs: Vec<&str> = a
+        .sound
+        .iter()
+        .filter_map(|w| Some(sound::parse_back(w)?.ok()?.0))
+        .filter(|w| *w != EVENER_BASS)
+        .collect();
+    if places != a.at {
+        let at = places.join(", ");
+        warnings.push(format!("That was taken back on part {at} only, because the word was used there."));
+    } else if places.is_empty()
+        && backs.iter().any(|w| song.newest_use(&from, w).is_some_and(|v| !v.at.is_empty()))
+    {
+        warnings.push(
+            "It was taken back twice on one part already, so this time it was taken back on the whole song."
+                .into(),
+        );
+    }
     let recipes = song.versions.iter().filter_map(|v| version_recipe(&a.song, &v.name).ok());
-    let earlier: Vec<Eq> = recipes.map(|r| r.1.eq).collect();
+    let earlier: Vec<Recipe> = recipes.map(|r| r.1).collect();
     warnings.extend(mix.repair(&*b, &recipe)?);
-    let say = Say { from: &from, said: &a.said, meant: &a.meant, sound: &a.sound, set: &a.set, at: &a.at };
+    for place in &places {
+        let at = part(place, &song.sections)?;
+        let bands = |r: &Recipe| {
+            let mut here = r.rides.iter().filter(|r| sound::same_part((r.start_seconds, r.end_seconds), at));
+            here.find_map(|r| Some(r.bands.clone()).filter(|b| !b.is_empty()))
+        };
+        if bands(&old) != bands(&recipe) {
+            keep_level(&*b, &mix.audio, &mut recipe, at).map_err(too_far)?;
+        }
+    }
+    let say = Say { from: &from, said: &a.said, meant: &a.meant, sound: &a.sound, set: &a.set, at: &places };
     let made = make_version(&*b, &a.song, &mut song, &mix, &heard.original, recipe, say)?;
     // Those readings are of the whole song in broad ranges, so they'd miss a change to one part, to one
     // bass note, or to clipped peaks.
-    if a.at.is_empty() && !one_note(&a.sound, &old, &made.recipe) && old.declip == made.recipe.declip {
+    if places.is_empty() && !one_note(&a.sound, &old, &made.recipe) && old.declip == made.recipe.declip {
         warnings.extend(alike(&a.song, &song, &made)?);
     }
     warnings.extend(within.iter().filter_map(|w| bass_note(&a.sound, &mix.audio, &made.recipe.eq, *w)));
@@ -1252,6 +1389,37 @@ fn alike(dir: &Path, song: &Song, made: &Made) -> Result<Option<String>> {
             list(same.into_iter())
         )
     }))
+}
+
+/// Why there's nothing to take back, and what they could do.
+fn not_used(song: &Song, from: &str, word: &str) -> Error {
+    let line = song.line(from);
+    let used: Vec<&Version> =
+        line.iter().rev().copied().filter(|v| v.sound.iter().any(|w| sound::is_word(w, word))).collect();
+    let mut parts: Vec<String> = Vec::new();
+    for t in used.iter().flat_map(|v| &v.at).filter(|t| part(t, &song.sections).is_ok()) {
+        if !parts.contains(t) {
+            parts.push(t.clone());
+        }
+    }
+    let hint = if !parts.is_empty() && used.iter().any(|v| v.at.is_empty()) {
+        let parts = parts.join(", ");
+        format!("It was used on the whole song and on part {parts}. Use --at {parts} to take it back there. Without --at, the last one is taken back.")
+    } else if !parts.is_empty() {
+        format!("It was used on part {}. Use the same --at to take it back there.", parts.join(", "))
+    } else if !used.is_empty() {
+        "It was used on the whole song, and without --at it's taken back there. To ease it on one part, use a word that goes the other way with --at, such as brighter after darker.".into()
+    } else {
+        let all: Vec<String> = line.iter().rev().flat_map(|v| v.sound.clone()).collect();
+        if all.is_empty() {
+            "No sound word was used there. Use one the usual way, such as darker.".into()
+        } else {
+            format!("Used there: {}.", all.join(", "))
+        }
+    };
+    let there = if used.is_empty() { "" } else { " there" };
+    let why = format!("'{word}' wasn't used{there} on the way to {from}, so there's nothing to take back");
+    Error::invalid("word_not_used", why).hint(hint)
 }
 
 /// Reads "4" as section 4, "2-3" as sections 2 to 3, and "2:10-2:45" or "130-165" as times.

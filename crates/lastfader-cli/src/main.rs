@@ -107,7 +107,7 @@ enum Cmd {
     Start(StartArgs),
     /// Change how it sounds and save the result as a new version.
     #[command(
-        after_help = "Examples:\n  lastfader change mysong --sound open --said \"the chorus feels small\" --meant \"less limiting\" --json\n  lastfader change mysong --from v1 --sound punchier=2,brighter --json\n  lastfader change mysong --at 4 --sound louder=0.5 --said \"the chorus should lift\" --json\n  lastfader change mysong --set compressor.attack_ms=40 --json\n\nSound words. Tone words fit themselves to the song. Add =little or =lot for the size, =back to\ntake back most of what a word did (or =back-little, =back-lot), or a number for a fixed step:\n  warmer brighter airier darker fuller heavier leaner clearer forward\n  less-harsh less-boxy less-nasal\n  smoother punchier tighter looser open wider narrower louder quieter"
+        after_help = "Examples:\n  lastfader change mysong --sound open --said \"the chorus feels small\" --meant \"less limiting\" --json\n  lastfader change mysong --from v1 --sound punchier=2,brighter --json\n  lastfader change mysong --at 4 --sound louder=0.5 --said \"the chorus should lift\" --json\n  lastfader change mysong --at 4 --sound less-harsh --said \"it bites in the chorus\" --json\n  lastfader change mysong --set compressor.attack_ms=40 --json\n\nSound words. Tone words fit themselves to the song. Add =little or =lot for the size, =back to\ntake back most of what a word did (or =back-little, =back-lot), or a number for a fixed step:\n  warmer brighter airier darker fuller heavier leaner clearer forward\n  less-harsh less-boxy less-nasal\n  smoother punchier tighter looser open wider narrower louder quieter"
     )]
     Change(ChangeArgs),
     /// Save which version they chose, so change and finish use it.
@@ -219,8 +219,8 @@ pub struct ChangeArgs {
     /// An exact setting, such as compressor.attack_ms=40. Repeatable.
     #[arg(long, value_name = "SETTING=VALUE")]
     pub set: Vec<String>,
-    /// Only this part of the song: sections such as 4 or 2-3, or times such as 2:10-2:45. For louder
-    /// and quieter.
+    /// Only this part of the song: sections such as 4 or 2-3, or times such as 2:10-2:45. For louder,
+    /// quieter and the tone words.
     #[arg(long, value_delimiter = ',', conflicts_with = "set")]
     pub at: Vec<String>,
     /// The version to change, or "original" to start over from the mix. Default: the one saved with pick,

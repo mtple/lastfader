@@ -117,7 +117,7 @@ pub fn compare(a: &CompareArgs) -> Result<Outcome> {
     let source = session::locate_source(&run, a.input.as_deref())?;
     let (native, _) = read_wav(&source)?;
     let original = if native.rate() == WORK_RATE { native } else { prepare(&*backend()?, &native)? };
-    let (start, frames) = passage(a, &original, &run.source.sha256)?;
+    let (start, frames) = passage(a, &original, &audio, &run.source.sha256)?;
     if include_original && a.identify.is_none() {
         audio.push(original);
         entries.push(Entry {
@@ -278,7 +278,7 @@ pub fn compare(a: &CompareArgs) -> Result<Outcome> {
     })
 }
 
-fn passage(a: &CompareArgs, original: &Audio, source: &str) -> Result<(usize, usize)> {
+fn passage(a: &CompareArgs, original: &Audio, takes: &[Audio], source: &str) -> Result<(usize, usize)> {
     if let Some(dir) = &a.passage_from {
         let t: Trial = session::read_json(&dir.join("trial.json"))?;
         if t.source_sha256 != source {
@@ -291,7 +291,10 @@ fn passage(a: &CompareArgs, original: &Audio, source: &str) -> Result<(usize, us
         return Err(Error::invalid("bad_passage", "--duration must be between 3 and 120 seconds"));
     }
     match a.start {
-        None => loudest_passage(original, a.duration),
+        None => {
+            let loudest = loudest_passage(original, a.duration)?;
+            Ok(where_they_differ(takes, loudest))
+        }
         Some(s) if s.is_finite() && s >= 0.0 && s + 3.0 <= original.seconds() => {
             let start = (s * rate) as usize;
             Ok((start, ((a.duration * rate) as usize).min(original.frames() - start)))
@@ -301,4 +304,23 @@ fn passage(a: &CompareArgs, original: &Audio, source: &str) -> Result<(usize, us
             format!("--start must leave at least 3 seconds; the mix is {:.0} s long", original.seconds()),
         )),
     }
+}
+
+/// The loudest passage, unless the takes differ a lot more somewhere else, such as in one part.
+fn where_they_differ(takes: &[Audio], (loudest, frames): (usize, usize)) -> (usize, usize) {
+    let Some((first, others)) = takes.split_first() else { return (loudest, frames) };
+    let second = first.rate() as usize;
+    let mut apart = vec![0.0f64; first.frames().div_ceil(second)];
+    for other in others {
+        let pairs = || first.samples().iter().zip(other.samples()).map(|(a, b)| (*a as f64, *b as f64));
+        // A difference in level alone doesn't count, because the clips are matched.
+        let (both, own) = pairs().fold((0.0, 1e-20), |s, (a, b)| (s.0 + a * b, s.1 + b * b));
+        for (i, (a, b)) in pairs().enumerate() {
+            apart[i / 2 / second] += (a - b * both / own).powi(2);
+        }
+    }
+    let within = |start: usize| apart.iter().skip(start / second).take(frames / second).sum::<f64>();
+    let starts = (0..=first.frames().saturating_sub(frames)).step_by(second);
+    let most = starts.max_by(|a, b| within(*a).total_cmp(&within(*b))).unwrap_or(loudest);
+    (if within(most) > 2.0 * within(loudest) { most } else { loudest }, frames)
 }
