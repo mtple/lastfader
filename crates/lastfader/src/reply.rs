@@ -1,6 +1,6 @@
 //! What to do next: a move for each complaint, with its size, and what a reply such as "better, but
 //! still" or "too far" asks of the last version. When it isn't clear, there's no move.
-use crate::heard::{heard, sizes, thoughts, Ask, Problem, Thought, MOST_WORDS};
+use crate::heard::{heard, heard_after, moments, sizes, thoughts, Ask, Problem, Thought, MOST_WORDS};
 use crate::phrases;
 use crate::words::words;
 use serde::Serialize;
@@ -50,6 +50,8 @@ pub struct Next {
     pub named: bool,
 }
 
+const EVENER: &str = "evener-bass";
+
 /// The sound word that eases a problem. Missing when it's for the mix.
 fn word_for(a: &Ask) -> Option<&'static str> {
     Some(match (a.problem, a.name) {
@@ -69,6 +71,7 @@ fn word_for(a: &Ask) -> Option<&'static str> {
         ("thin", _) => "fuller",
         ("cold", _) => "warmer",
         ("boomy", _) => "leaner",
+        ("one-note", _) => EVENER,
         ("light", _) => "heavier",
         ("spiky", _) => "smoother",
         ("buried", _) => "forward",
@@ -88,7 +91,7 @@ fn word_for(a: &Ask) -> Option<&'static str> {
 /// What each word helps with, for finding the one that was used, and what it brings on when it
 /// goes too far. The last one is its opposite, if there is one.
 #[rustfmt::skip]
-const EFFECTS: [(&str, &str, &str, &str); 21] = [
+const EFFECTS: [(&str, &str, &str, &str); 22] = [
     ("warmer", "cold thin harsh bright", "muddy", "clearer"),
     ("brighter", "dull buried", "bright", "darker"),
     ("airier", "dull", "bright", "darker"),
@@ -96,6 +99,7 @@ const EFFECTS: [(&str, &str, &str, &str); 21] = [
     ("fuller", "thin cold light", "muddy boomy", "leaner"),
     ("heavier", "light thin", "boomy", "leaner"),
     ("leaner", "boomy muddy", "light thin", "heavier"),
+    ("evener-bass", "one-note", "lost-note", ""),
     ("clearer", "muddy boomy dull buried", "thin cold", "warmer"),
     ("forward", "buried hollow dull soft", "harsh vocal", "less-harsh"),
     ("less-harsh", "harsh spiky bright", "buried", "forward"),
@@ -1025,15 +1029,50 @@ fn half_undone<'a>(problem: Problem, line: &[&'a Tried]) -> Option<(&'a Tried, &
 
 /// Reads what they said about a song. `tried` is every version so far, oldest first.
 pub fn next(said: &str, tried: &[Tried]) -> Next {
+    let mut out = answer(said, tried);
+    let same_note = |m: &String| split(m).0 == EVENER && !is_back(m);
+    // When they hear it says which note it is. Otherwise it's the one from before.
+    if !out.moves.is_empty() && out.moves.iter().all(same_note) {
+        let before = || tried.iter().rev().find(|t| t.sound.iter().any(same_note)).map(|t| t.at.clone());
+        let when = moments(said);
+        out.at = if when.is_empty() { before().unwrap_or_default() } else { when };
+    }
+    out
+}
+
+fn answer(said: &str, tried: &[Tried]) -> Next {
     if words(said).len() > MOST_WORDS {
         let because =
             format!("That's more than {MOST_WORDS} words, so nothing here read it. Go by your own reading.");
         return Next { follow: "unsure", because, ..Next::default() };
     }
-    let hears = heard(said);
+    // Which of the two for the bass came last.
+    let bass = tried
+        .iter()
+        .rev()
+        .flat_map(|t| &t.sound)
+        .map(|s| split(s).0)
+        .find(|w| ["leaner", EVENER].contains(w));
+    let one_note = bass == Some(EVENER);
+    let hears = heard_after(said, one_note);
     let all = thoughts(said);
     let last = tried.last();
     let mut asks = hears.asks.clone();
+    for a in asks.iter_mut().filter(|_| one_note) {
+        let c = &all[a.thought].words;
+        let whole = any(c, "bass all whole overall everything");
+        let boomy = a.problem == "boomy" && a.name == "boomy";
+        let since = last.is_some_and(|l| l.sound.iter().any(|s| split(s).0 == EVENER && !is_back(s)));
+        // "Still boomy" and "less boomy", after one note was turned down, are about that note.
+        if boomy && !whole && (a.less || a.compares || any(c, LEFT)) {
+            a.problem = "one-note";
+        }
+        // "Now the bass is thin" blames the last change. "More bass" doesn't, and taking it back would bring the
+        // loud note back.
+        if ["light", "thin"].contains(&a.problem) && since && any(c, "now got became went lost gone") {
+            a.problem = "lost-note";
+        }
+    }
     // Complaints and wishes are told apart by their form: "it's thin" and "make it fuller".
     let wishing =
         |a: &Ask| a.compares || any(&all[a.thought].words, "more make want need add please mas plus mais");
@@ -1449,6 +1488,7 @@ pub fn next(said: &str, tried: &[Tried]) -> Next {
                 let less = match a.problem {
                     "wet" => Some("use less reverb".into()),
                     "dry" => Some("add a little reverb".into()),
+                    "one-note" => None,
                     p => fader(p, &all[a.thought].words),
                 };
                 if out.moves.len() == had && less.is_some() {
@@ -1456,7 +1496,10 @@ pub fn next(said: &str, tried: &[Tried]) -> Next {
                 }
                 out.in_the_mix.extend(less);
                 if out.moves.len() > had {
-                    out.parts.extend(crate::heard::players(&all, a.thought));
+                    // "One bass note is louder than the guitar" isn't about the guitar.
+                    if a.problem != "one-note" {
+                        out.parts.extend(crate::heard::players(&all, a.thought));
+                    }
                 }
                 // "Great, only the hats are still sharp" has one thing left to fix. "Love it, but the voice
                 // sank" is something new.
@@ -1464,7 +1507,9 @@ pub fn next(said: &str, tried: &[Tried]) -> Next {
                 let better = last.is_none() && (told(&Better) || told(&More)) || last.is_some() && left;
                 follow.push(if better { "better" } else { "new" });
                 if out.moves.len() > had {
-                    why.push(format!("they hear {}", a.problem));
+                    let hear =
+                        if a.problem == "one-note" { "one bass note that's too loud" } else { a.problem };
+                    why.push(format!("they hear {hear}"));
                 }
             }
         }
@@ -1703,8 +1748,10 @@ fn clearly_fine(c: &[String]) -> bool {
     // "It doesn't need more bass", but not "it doesn't need the mud"
     let asks = any(c, "need needs want") && !any(c, "more any change") && !c.iter().any(|t| compares(t));
     let unless = any(c, "could would should if id wish hope hoped unless until");
+    let note = crate::heard::one_note(c).is_some();
     let known = |t: &String| {
-        has(turns, t)
+        note && has("note notes low that this a b c d e f g stick sticks jump jumps stand stands out", t)
+            || has(turns, t)
             || has(glue, t)
             || has(good, t)
             || has("need needs want", t)
@@ -1753,7 +1800,9 @@ fn fader(problem: Problem, clause: &[String]) -> Option<String> {
 /// version before it with less.
 fn undo(out: &mut Next, version: Option<&Tried>, sounds: &[String], size: Option<&str>) {
     out.too_far.extend(sounds.iter().map(|s| split(s).0.to_string()));
-    let Some(t) = version.filter(|t| !t.at.is_empty()) else {
+    // For one bass note, the part only says which note it is, so that can be taken back.
+    let one_note = sounds.iter().all(|s| split(s).0 == EVENER);
+    let Some(t) = version.filter(|t| !t.at.is_empty() && !one_note) else {
         out.moves.extend(sounds.iter().map(|s| match split(s).0 {
             // It was already on its way back and that went too far, so it goes forward again. Tone words
             // land in between by themselves.

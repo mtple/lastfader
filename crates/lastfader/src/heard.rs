@@ -84,12 +84,14 @@ const SOUNDS: [(&str, Sort, Problem, Problem); 51] = [
 ];
 
 /// Problems at the two ends of one scale. A move for one makes the other worse.
-const OPPOSITES: [(Problem, Problem); 14] = [
+const OPPOSITES: [(Problem, Problem); 16] = [
     ("dull", "bright"),
     ("dull", "harsh"),
     ("light", "boomy"),
     ("thin", "muddy"),
     ("thin", "boomy"),
+    ("light", "one-note"),
+    ("thin", "one-note"),
     ("cold", "muddy"),
     ("cold", "bright"),
     ("buried", "harsh"),
@@ -524,7 +526,7 @@ fn swap(text: String, from: &str, to: &str) -> String {
 }
 
 pub(crate) fn thoughts(said: &str) -> Vec<Thought> {
-    let mut plain = format!(" {} ", said.to_lowercase().replace('\u{2019}', "'"));
+    let mut plain = format!(" {} ", without_times(said).to_lowercase().replace('\u{2019}', "'"));
     for dash in [" - ", "\u{2014}", "\u{2013}", "(", ")", "\n", "/", "...", "\"", "“", "”", "¡", "¿"] {
         plain = plain.replace(dash, ". ");
     }
@@ -570,9 +572,9 @@ pub(crate) fn thoughts(said: &str) -> Vec<Thought> {
             // "Loud but still dynamic" already has the second one, or wants to keep it.
             let fault = |t: &String| kind(t).is_some_and(|k| SOUNDS[k.0].1 == Fault);
             let but = w[0] > 0 || tokens.first().is_some_and(|t| t == "but");
-            let kept = all
-                .last()
-                .is_some_and(|a: &Thought| a.words.iter().any(|t| sound(t)) && !any(&a.words, REPLY));
+            let kept = all.last().is_some_and(|a: &Thought| {
+                a.words.iter().any(|t| sound(t)) && !any(&a.words, REPLY) && one_note(&a.words).is_none()
+            });
             if but
                 && kept
                 && piece.len() < 4
@@ -887,7 +889,9 @@ fn plainer(tokens: Vec<String>) -> Vec<String> {
             continue;
         }
         let soft = tokens[i] == "soft" && any(&tokens, SINGER);
-        let took = word.is_some() && (mids || noun);
+        // "Some low notes boom" is about those, so the notes stay.
+        let notes = range == "bass" && any(next, "notes");
+        let took = word.is_some() && (mids || noun && !notes);
         out.push(word.map_or_else(|| if soft { "quiet".into() } else { tokens[i].clone() }, String::from));
         i += if took { 2 } else { 1 };
     }
@@ -1086,6 +1090,11 @@ fn size_of(c: &[String], i: usize) -> Option<&'static str> {
 /// Reads which way each sound word in a sentence points. Nothing is guessed: a word whose
 /// direction isn't clear is left out.
 pub fn heard(said: &str) -> Heard {
+    heard_after(said, false)
+}
+
+/// The same, after a version that turned one bass note down. Then "that note" is the one they mean.
+pub(crate) fn heard_after(said: &str, turned_down: bool) -> Heard {
     let mut out = Heard::default();
     let low = format!(" {} ", said.to_lowercase());
     // "Warm but not muddy" is a wish for warm. "Better but still muddy" isn't.
@@ -1117,6 +1126,18 @@ pub fn heard(said: &str) -> Heard {
             out.protected.push(n);
             out.keep.extend(of.map(|w| own_words(said, &w)));
             out.content = true;
+        }
+        match about_one_note(said, clause, turned_down) {
+            Some(ask) if ask.problem.is_empty() => {
+                out.content = true;
+                out.read.push(n);
+                continue;
+            }
+            Some(ask) => {
+                out.push(Ask { thought: n, ..ask });
+                continue;
+            }
+            None => {}
         }
         // "The mix is crisp but this isn't" is about what this one lacks.
         let unlike = all.get(n + 1).is_some_and(|c| {
@@ -1176,7 +1197,7 @@ pub fn heard(said: &str) -> Heard {
             let (names, sort, over, under) = SOUNDS[row];
             // "Murky in the middle" says where, and "too loud" is often about one part.
             if (sort == Part && placed(clause, i))
-                || (["loud", "quiet"].contains(&name) && any(clause, PIECES))
+                || (["loud", "quiet"].contains(&name) && (any(clause, PIECES) || one_note(clause).is_some()))
             {
                 out.unclear = true;
                 let mixed = "guitar guitars solo piano synth toms strings keys horns backing";
@@ -1361,6 +1382,31 @@ pub fn heard(said: &str) -> Heard {
             }
         }
     }
+    // "The bass booms, but only on one note" and "one note in the bass, it's too loud" are about that note too.
+    let only_a_note = |n: usize| {
+        let c = &all[n].words;
+        let own =
+            !out.read.contains(&n) || out.asks.iter().any(|a| a.thought == n && a.problem == "one-note");
+        own && !all[n].asked && one_note(c).is_some() && !any(c, NOT) && !c.iter().any(|t| plays(t))
+    };
+    let near = |a: &Ask| {
+        let whole = "all whole overall general everything everywhere mix song master track";
+        let low = |n: &usize| turned_down || in_the_bass(&all[*n].words);
+        let mut beside =
+            (a.thought.saturating_sub(1)..all.len().min(a.thought + 2)).filter(|n| only_a_note(*n));
+        beside
+            .find(|n| *n == a.thought || a.problem == "boomy" || low(n))
+            .filter(|_| !any(&all[a.thought].words, whole))
+    };
+    let found = out.asks.iter().enumerate().filter(|(_, a)| ["boomy", "loud"].contains(&a.problem));
+    if let Some((i, n)) = found.filter_map(|(i, a)| Some((i, near(a)?))).next() {
+        let ask = Ask { problem: "one-note", name: "note", ..out.asks.remove(i) };
+        // "That note is less boomy, but still too loud"
+        out.asks.retain(|a| a.problem != "one-note" || !a.less);
+        out.push(ask);
+        out.read.push(n);
+        out.problems = out.asks.iter().map(|a| a.problem).collect();
+    }
     // "Bright, but in a good way"
     if let Some(n) = all.iter().position(|t| run(&t.words, "good way")) {
         let liked = |a: &Ask| a.thought + 1 == n || a.thought == n;
@@ -1373,6 +1419,203 @@ pub fn heard(said: &str) -> Heard {
     out.keep.dedup();
     out.content &= out.problems.is_empty();
     out
+}
+
+const NOTES: &str = "note notes nota notas";
+
+/// Where they name one note, or a few: "one note", "some of the bass notes", "the low E", "it booms on the F".
+/// The first and last word of it.
+pub(crate) fn one_note(c: &[String]) -> Option<(usize, usize)> {
+    let is = |i: usize, list: &str| any(c.get(i..i + 1).unwrap_or(&[]), list);
+    // "In the key of A", "a flat sound" and "the bass a bit" name no note, so what's around a letter has to fit.
+    let letter = |i: usize| {
+        let t = c[i].trim_end_matches(|x: char| x.is_ascii_digit());
+        let sharp = is(i + 1, "sharp flat") as usize;
+        let name = matches!(t, "a" | "b" | "c" | "d" | "e" | "f" | "g" | "ab" | "bb" | "db" | "eb" | "gb");
+        let string = is(i + 1 + sharp, "string") as usize;
+        let next = i + 1 + sharp + string;
+        let goes_on = "note is was isnt keeps still really just sounds feels gets in on at and when every booms boom booming rings \
+            ringing sticks stands jumps pokes pops sticking standing jumping poking disappears disappeared got has every hits plays a the too now it its anymore";
+        let ends = next == c.len() || is(next, goes_on) && !(t == "a" && is(next, "a the too"));
+        let low = i > 0 && is(i - 1, "low bass deep lowest open");
+        let lead = if low { i.checked_sub(2) } else { i.checked_sub(1) };
+        let led = match lead {
+            Some(l) => {
+                // "It plays an F", but not "give me a C on bass"
+                let plays = l > 0 && is(l, "a an") && is(l - 1, "on plays play hits hit");
+                is(l, "the that this every each")
+                    || plays
+                    || is(l, "on at around hits hit of") && (low || t != "a")
+            }
+            None => low,
+        };
+        // "The song is in the key of E", "the end of A"
+        let key = lead.is_some_and(|l| is(l, "of") && !low);
+        (name && ends && led && !key).then(|| {
+            (lead.map_or(0, |l| l + !is(l, "the that this every each") as usize), i + sharp + string)
+        })
+    };
+    // "On that note" can also be a way to go on to something else.
+    let saying = |i: usize| i == 2 && run(&c[..3], "on that note");
+    let picks = "one single certain that this same particular specific some few couple several lowest another different two three no none una uma une esa essa cette algunas \
+        algumas certaines quelques";
+    let between = "of the those these low bass bassline deep sub bottom root 808 single particular specific certain little odd loud boomy";
+    let noted = |i: usize| {
+        // "The bass note", but not "the bass notes"
+        let picks = |j: usize| is(j, picks) || !c[i].ends_with('s') && is(j, "the a");
+        let from = (0..i).rev().take_while(|j| is(*j + 1, between) || *j + 1 == i).find(|j| picks(*j))?;
+        // "On more than one note" and "not just one note"
+        let more = from > 0 && is(from - 1, "than not just only") && any(&c[..from], "than not isnt");
+        (!more && !saying(i)).then_some((from, i))
+    };
+    let then = |i: usize| run(&c[i..c.len().min(i + 4)], "in that moment");
+    (0..c.len()).find_map(|i| match is(i, NOTES) {
+        true => noted(i).or_else(|| then(i).then_some((i, i))),
+        false => letter(i),
+    })
+}
+
+/// Other names for the bass, when it's about a note.
+const LOW: &str = "low deep lowest bajo baixo basse 808 bassline";
+fn in_the_bass(c: &[String]) -> bool {
+    any(c, LOW) || c.iter().any(|t| kind(t).is_some_and(|k| SOUNDS[k.0].2 == "boomy"))
+}
+
+/// "One bass note is too loud" and "the low E booms": that note, not all of the bass. After it was turned down, it can
+/// also be too quiet. With no problem, it's good news.
+fn about_one_note(said: &str, clause: &[String], turned_down: bool) -> Option<Ask> {
+    let (from, to) = one_note(clause)?;
+    // The rest reads like any other sentence about the bass.
+    let mut c: Vec<String> = clause[..from].to_vec();
+    let other =
+        |t: &String| !any(std::slice::from_ref(t), LOW) && kind(t).is_none_or(|k| first_name(k.0) == "boomy");
+    c.extend(clause[from..to].iter().filter(|t| (t.len() > 2 || *t == "no") && other(t)).cloned());
+    let elsewhere = |t: &String| any(std::slice::from_ref(t), "bajo baixo basse 808 bassline");
+    let rest: Vec<String> =
+        clause[to + 1..].iter().map(|t| if elsewhere(t) { "bass".into() } else { t.clone() }).collect();
+    // "That note went too far" is about the change.
+    if !(turned_down || in_the_bass(clause)) || run(&rest, "too far") {
+        return None;
+    }
+    // "One note on the piano" is for the mix. "Louder than the guitar" and "covers the vocal" only say how loud.
+    let over =
+        |t: &String| t == "than" || any(std::slice::from_ref(t), COVERS) || t == "masking" || t == "masks";
+    let covers = rest.iter().position(over);
+    let than = covers.unwrap_or(rest.len());
+    let player = |t: &String| plays(t) && t != "bassline";
+    if clause[..to].iter().chain(&rest[..than]).any(player) {
+        return None;
+    }
+    let at = c.len();
+    c.push("bass".into());
+    c.extend(rest[..than].iter().cloned());
+    // "One bass note is distorted" is about something else.
+    let else_wrong = |t: &String| {
+        kind(t).is_some_and(|k| {
+            SOUNDS[k.0].1 != Part
+                && k.1 != "poke"
+                && ![SOUNDS[k.0].2, SOUNDS[k.0].3].iter().any(|p| ["boomy", "loud"].contains(p))
+        })
+    };
+    if c.iter().any(else_wrong) {
+        return None;
+    }
+    let ways: Vec<Way> = (c.iter().enumerate())
+        .filter_map(|(i, t)| kind(t).map(|k| (i, k)).filter(|(_, k)| SOUNDS[k.0].2 == "boomy"))
+        .map(|(i, k)| way(&c, i, SOUNDS[k.0].1, false, false))
+        .collect();
+    let outs = "jump jumps jumping stick sticks sticking stand stands standing poke pokes poking pop pops popping leap leaps ring rings";
+    let evener = "consistent even evened";
+    let out = c.windows(2).any(|w| any(&w[..1], outs) && w[1] == "out")
+        || covers.is_some() && !any(&rest, "quieter")
+        || any(&c[..at], evener)
+        || any(&c, "rings ringing resonates resonating resonance overpowers dominates")
+        // "Take a bit more off that note"
+        || run(&c, "more off");
+    let not = any(&c, NOT);
+    let cut = !out && any(&c, "cut took taken off out") && (run(&c, "too much") || run(&c, "too far"));
+    let louder = any(&c, "louder") && covers.is_none() && any(&c, "liked loved preferred");
+    let problem = match () {
+        _ if turned_down && (cut || louder) => "lost-note",
+        // "You didn't turn it down enough"
+        _ if not && run(&c, "down enough") => "one-note",
+        // "It sticks out less", "it isn't as loud"
+        _ if out && any(&c, "less") || not && (out || run(&c, "as loud") || run(&c, "as boomy")) => "",
+        // "That note is gone" and "I don't hear it anymore" can be good news.
+        _ if turned_down
+            && (any(&c, "gone disappeared vanished") || any(&c, "hear") && any(&c, "cant dont")) =>
+        {
+            return None
+        }
+        _ if ways.contains(&Way::Fine) => return None,
+        _ if ways.contains(&Way::Over) || out => "one-note",
+        _ if ways.contains(&Way::Under) && turned_down => "lost-note",
+        _ => return None,
+    };
+    let less = c.windows(2).any(|w| w[0] == "less" && is_fault(&w[1]));
+    Some(Ask {
+        size: size_of(&c, at),
+        less,
+        said: own_words(said, &clause[from..=to]),
+        ..ask(problem, "note")
+    })
+}
+
+/// The times in a message, such as 1:10, as places in the text.
+fn times(said: &str) -> Vec<(usize, usize)> {
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    let mut from = None;
+    for (i, c) in said.char_indices().chain([(said.len(), ' ')]) {
+        let inside = c.is_ascii_digit() || c == ':';
+        match from {
+            None if c.is_ascii_digit() => from = Some(i),
+            Some(f) if !inside => {
+                let good = said[f..i].split_once(':').is_some_and(|(m, s)| m.len() < 3 && s.len() == 2);
+                out.extend(good.then_some((f, i)));
+                from = None;
+            }
+            _ => {}
+        }
+    }
+    out
+}
+fn seconds(time: &str) -> usize {
+    time.split(':').fold(0, |sum, n| sum * 60 + n.parse::<usize>().unwrap_or(0))
+}
+
+/// When they hear it, ready for `--at`: "0:42" is from just before that to a little after.
+pub(crate) fn moments(said: &str) -> Vec<String> {
+    let clock = |s: usize| format!("{}:{:02}", s / 60, s % 60);
+    let mut out: Vec<(usize, usize, usize)> = Vec::new();
+    for (from, to) in times(said) {
+        let at = seconds(&said[from..to]);
+        match out.last_mut() {
+            // "From 0:42 to 0:46"
+            Some(l) if ["-", "\u{2013}", "to"].contains(&said[l.2..from].trim()) && at > l.0 + 1 => {
+                (l.1, l.2) = (at, to)
+            }
+            _ => out.push((at.saturating_sub(1), at + 3, to)),
+        }
+    }
+    out.iter().map(|(a, b, _)| format!("{}-{}", clock(*a), clock(*b))).collect()
+}
+
+/// "The bass note at 0:42 is too loud" says which note by saying when. The time itself has nothing to read.
+fn without_times(said: &str) -> String {
+    let mut out = said.to_string();
+    for (from, to) in times(said).into_iter().rev() {
+        let before = out[..from].trim_end();
+        let lead = ["at", "around", "near", "about", "from", "to", "-", "\u{2013}"];
+        let lead =
+            lead.iter().find(|l| before.ends_with(&format!(" {l}")) || !l.is_ascii() && before.ends_with(*l));
+        let from = lead.map_or(from, |l| before.len() - l.len());
+        out.replace_range(from..to, "in that moment");
+    }
+    if one_note(&words(&out)).is_some() {
+        out
+    } else {
+        said.into()
+    }
 }
 
 fn ask(problem: Problem, name: &'static str) -> Ask {

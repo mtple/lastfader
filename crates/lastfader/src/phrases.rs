@@ -49,13 +49,14 @@ const CLOSE: f64 = 0.52;
 /// The same when no sound word says which way it points. A wrong move is worse than no answer.
 const CLOSE_ENOUGH_ALONE: f64 = 0.62;
 /// The wording that stands for each problem, for when the direction is clear and no wording is close.
-const LEADS: [(Problem, &str); 27] = [
+const LEADS: [(Problem, &str); 28] = [
     ("dull", "it's dull"),
     ("bright", "it's too bright"),
     ("muddy", "it's muddy"),
     ("thin", "it's thin"),
     ("cold", "it's cold"),
     ("boomy", "it's boomy"),
+    ("one-note", "one bass note is too loud"),
     ("light", "more bass"),
     ("harsh", "it's harsh"),
     ("spiky", "the S sounds are too sharp"),
@@ -345,13 +346,14 @@ pub fn means(said: &str) -> Result<Vec<Match>> {
 }
 
 /// What people often mean instead. Too little punch can be a squashed master, and so on.
-const INSTEAD: [(Problem, Problem); 15] = [
+const INSTEAD: [(Problem, Problem); 16] = [
     ("dull", "muddy"),
     ("bright", "harsh"),
     ("harsh", "spiky"),
     ("spiky", "harsh"),
     ("muddy", "boomy"),
     ("boomy", "muddy"),
+    ("one-note", "boomy"),
     ("thin", "light"),
     ("light", "thin"),
     ("cold", "thin"),

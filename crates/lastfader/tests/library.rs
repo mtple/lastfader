@@ -1440,6 +1440,86 @@ fn barely_enough_is_not_enough() {
 }
 
 #[test]
+fn one_loud_bass_note_is_not_all_of_the_bass() {
+    let first = |said: &str| lastfader::reply::next(said, &[]);
+    for (said, moves) in [
+        ("one bass note is way too loud", "evener-bass=lot"),
+        ("a couple of the bass notes are a bit too loud", "evener-bass=little"),
+        ("the bass booms on a certain note", "evener-bass"),
+        ("one of the low notes pokes out", "evener-bass"),
+        ("the low G sharp is too strong", "evener-bass"),
+        ("it gets boomy on the C", "evener-bass"),
+        ("it booms every time the bass plays an E", "evener-bass"),
+        ("the open A string is booming", "evener-bass"),
+        ("the bass is boomy, mostly on one note", "evener-bass"),
+        ("there's a single note in the bass, it's too loud", "evener-bass"),
+        ("one bass note covers the piano", "evener-bass"),
+        ("the low D booms and it's a bit dull", "evener-bass brighter=little"),
+        ("una nota del bajo retumba", "evener-bass"),
+        // All of the bass
+        ("the bass booms", "leaner"),
+        ("the bass notes are too loud", "leaner"),
+        ("the bass booms on every note", "leaner"),
+        ("the low notes are too loud", "leaner"),
+        ("it's not just one note, all of the bass booms", "leaner"),
+        ("the bass is uneven", "tighter"),
+        // A letter isn't always a note.
+        ("it's in the key of A and the bass is too loud", "leaner"),
+        ("the song is in G minor and the bass booms", "leaner"),
+        ("the A section is boomy", "leaner"),
+        ("the bass is too loud in part B", "leaner"),
+        ("turn the bass down a notch", "leaner=little"),
+        ("a flat sound with a boomy low end", "leaner"),
+        ("on a side note, the bass is too loud", "leaner"),
+        // Something else, or nothing at all
+        ("one note on the piano sticks out", ""),
+        ("one bass note is distorted", "open"),
+        ("some notes are harsh", "smoother"),
+        ("no bass note sticks out", ""),
+        ("I love the low E", ""),
+    ] {
+        let n = first(said);
+        assert_eq!(n.moves.join(" "), moves, "{said}: {n:?}");
+    }
+    for (said, at) in [
+        ("one bass note booms at 0:42", "0:41-0:45"),
+        ("the bass note at 1:00 is too loud", "0:59-1:03"),
+        ("the low F jumps out from 0:58 to 1:04", "0:57-1:04"),
+        ("one bass note booms in the chorus", ""),
+        // Only a note needs the time.
+        ("the bass is too loud at 0:42", ""),
+        ("one bass note booms at 0:42, and it's dull", ""),
+    ] {
+        let n = first(said);
+        assert_eq!(n.at.join(" "), at, "{said}: {n:?}");
+    }
+    let mut one = tried(&[("evener-bass", "one bass note booms at 0:42")]);
+    one[0].at = vec!["0:41-0:45".into()];
+    for (said, follow, moves, at) in [
+        ("that note is still too loud", "same", "evener-bass", "0:41-0:45"),
+        ("still booms", "same", "evener-bass", "0:41-0:45"),
+        ("better, but that note still sticks out a bit", "better", "evener-bass=little", "0:41-0:45"),
+        ("that note still booms at 1:30", "same", "evener-bass", "1:29-1:33"),
+        ("you didn't turn that note down enough", "same", "evener-bass", "0:41-0:45"),
+        ("too far", "toofar", "evener-bass=back", ""),
+        ("now that note is a bit too quiet", "toofar", "evener-bass=back-little", ""),
+        ("you cut that note too much", "toofar", "evener-bass=back", ""),
+        ("now the bass got thin", "toofar", "evener-bass=back", ""),
+        ("more bass", "new", "heavier", ""),
+        ("the bass booms", "new", "leaner", ""),
+        ("no bass note sticks out anymore", "happy", "", ""),
+        ("that note is less boomy, thanks", "happy", "", ""),
+    ] {
+        let n = lastfader::reply::next(said, &one);
+        let got = (n.follow, n.moves.join(" "), n.at.join(" "));
+        assert_eq!((got.0, got.1.as_str(), got.2.as_str()), (follow, moves, at), "{said}: {n:?}");
+    }
+    let both = tried(&[("evener-bass", "one bass note booms"), ("leaner", "the bass is boomy")]);
+    let n = lastfader::reply::next("still boomy", &both);
+    assert_eq!(n.moves, ["leaner"], "the last one for the bass is what's left to do: {n:?}");
+}
+
+#[test]
 fn only_clear_praise_is_happy() {
     let one = tried(&[("wider", "it's narrow")]);
     for (said, happy) in [
