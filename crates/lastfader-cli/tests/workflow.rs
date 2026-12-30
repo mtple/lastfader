@@ -1934,3 +1934,91 @@ fn a_real_ffmpeg_gives_back_every_sample() {
         }
     }
 }
+
+/// An AIFF by its parts. `kind` makes it the newer sort, which can hold other samples.
+fn aiff(kind: Option<&[u8; 4]>, channels: u16, frames: u32, bits: u16, data: &[u8]) -> Vec<u8> {
+    let part = |name: &[u8; 4], b: &[u8]| {
+        let mut p = [&name[..], &(b.len() as u32).to_be_bytes(), b].concat();
+        p.resize(p.len().next_multiple_of(2), 0);
+        p
+    };
+    // 48000 with 80 bits.
+    let rate = [0x40, 0x0E, 0xBB, 0x80, 0, 0, 0, 0, 0, 0];
+    let mut about = [&channels.to_be_bytes()[..], &frames.to_be_bytes(), &bits.to_be_bytes(), &rate].concat();
+    about.extend(kind.iter().flat_map(|k| [&k[..], b"\x02ab\0"].concat()));
+    let sound = [&[0; 8], data].concat();
+    let form = if kind.is_some() { b"AIFC" } else { b"AIFF" };
+    let parts =
+        [part(b"NAME", b"odd"), part(b"COMM", &about), part(b"SSND", &sound), part(b"ID3 ", &[9; 40])];
+    part(b"FORM", &[&form[..], &parts.concat()].concat())
+}
+
+#[test]
+fn an_aiff_opens_without_ffmpeg() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    let mix = std::fs::read(d.join("mix.wav")).unwrap();
+    let (audio, _) = lastfader::read_wav(&d.join("mix.wav")).unwrap();
+    let n = audio.frames() as u32;
+    let turn =
+        |b: &[u8], size| b.chunks_exact(size).flat_map(|s| s.iter().rev().copied()).collect::<Vec<_>>();
+    let pcm = &mix[44..];
+    let float: Vec<u8> = audio.samples().iter().flat_map(|s| s.to_be_bytes()).collect();
+    let double: Vec<u8> = audio.samples().iter().flat_map(|s| (*s as f64).to_be_bytes()).collect();
+    // With four bytes for 24 bits, the last one is empty.
+    let four: Vec<u8> = pcm.chunks_exact(3).flat_map(|s| [s[2], s[1], s[0], 0]).collect();
+    let good = [
+        ("a.aiff", aiff(None, 2, n, 24, &turn(pcm, 3))),
+        ("called.wav", aiff(None, 2, n, 24, &turn(pcm, 3))),
+        ("32.aif", aiff(None, 2, n, 32, &four)),
+        ("little.aifc", aiff(Some(b"sowt"), 2, n, 24, pcm)),
+        ("float.aiff", aiff(Some(b"fl32"), 2, n, 32, &float)),
+        ("double.aiff", aiff(Some(b"fl64"), 2, n, 64, &double)),
+    ];
+    let none = d.join("nothing");
+    for (name, bytes) in &good {
+        std::fs::write(d.join(name), bytes).unwrap();
+        let (code, v) = run_with(&none, d, &["render", name, "--variations", "1", "--out", "takes"]);
+        assert_eq!((code, &v["converted"]["lossless"]), (0, &true.into()), "{name}: {v}");
+        assert!(lastfader::read_wav(&d.join("takes/mix.wav")).unwrap().0 == audio, "{name}");
+        std::fs::remove_dir_all(d.join("takes")).unwrap();
+    }
+    // One byte counts from 0 in a WAV, and from the middle in an AIFF. One side has odd lengths.
+    let small: Vec<u8> = pcm.chunks_exact(6).map(|s| s[2]).take(400_001).collect();
+    for (name, bytes, middle) in [
+        ("8.aiff", aiff(None, 1, 400_001, 8, &small), 0),
+        ("raw.aiff", aiff(Some(b"raw "), 1, 400_001, 8, &small), 128),
+    ] {
+        std::fs::write(d.join(name), bytes).unwrap();
+        lastfader::aiff::to_wav(&d.join(name), &d.join("8.wav")).unwrap().unwrap();
+        let back = lastfader::read_wav(&d.join("8.wav")).unwrap().0;
+        let same = (back.samples().iter().step_by(2).zip(&small)).all(|(s, b)| {
+            let value = if middle == 0 { *b as i8 as f32 } else { *b as f32 - 128.0 };
+            *s == value / 128.0
+        });
+        assert!(same && back.frames() == small.len(), "{name}");
+    }
+
+    // Damaged ones, and one that was never closed.
+    let whole = &good[0].1;
+    std::fs::write(d.join("half.aiff"), &whole[..whole.len() / 2]).unwrap();
+    let (code, v) = run_with(&none, d, &["analyze", "half.aiff"]);
+    assert_eq!((code, v["error"]["code"].as_str()), (2, Some("unreadable_audio")), "{v}");
+    assert!(v["error"]["message"].as_str().unwrap().contains("50% of the audio is missing"), "{v}");
+    let mut open = aiff(None, 2, 0, 24, &turn(pcm, 3));
+    let at = open.windows(4).position(|w| w == b"SSND").unwrap();
+    open[at + 4..at + 8].fill(0);
+    std::fs::write(d.join("open.aiff"), &open).unwrap();
+    let (code, v) = run_with(&none, d, &["analyze", "open.aiff"]);
+    assert_eq!(code, 0, "{v}");
+    // Talk stored as ulaw needs FFmpeg, and nonsense never gets anywhere.
+    let odd = [aiff(Some(b"ulaw"), 2, n, 16, pcm), whole[..30].to_vec(), b"FORM\0\0\0\0AIFF".to_vec()];
+    let wild = [aiff(None, 0, n, 24, pcm), aiff(None, 2, n, 0, pcm), aiff(None, 9, u32::MAX, 32, &[1; 64])];
+    for bytes in odd.iter().chain(&wild) {
+        std::fs::write(d.join("odd.aiff"), bytes).unwrap();
+        let (code, v) = run_with(&none, d, &["analyze", "odd.aiff"]);
+        assert_eq!(code, 2, "{v}");
+        assert!(v["error"]["hint"].as_str().is_some() || v["error"]["message"].as_str().is_some(), "{v}");
+    }
+}

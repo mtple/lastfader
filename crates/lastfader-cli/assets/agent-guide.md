@@ -186,7 +186,7 @@ When they say it's done:
 - **Long silence at the end:** offer `--trim-silence`.
 - **Stopped short of its loudness target:** that was to protect the sound. `louder` is there if they want it.
 - **Turned down:** either Spotify's advice for loud songs or a lossy copy that was clipping. The streaming file is often about 1 dB quieter than the version they chose. Only the level changed, not the sound.
-- **`needs_ffmpeg`:** the file isn't a WAV. Ask for a WAV export first. With FFmpeg installed, FLAC, AIFF, MP3, M4A and Ogg open as they are, and `start` saves a WAV of the file in the song folder and uses that from then on.
+- **`needs_ffmpeg`:** the file isn't a WAV or AIFF. Ask for a WAV export first. With FFmpeg installed, FLAC, MP3, M4A and Ogg open as they are, and `start` saves a WAV of the file in the song folder and uses that from then on.
 - **Lossy copies weren't checked:** that needs FFmpeg. Everything else works without it.
 - **Peaks:** the ceiling is a safe choice, not a law. If they want their peaks somewhere else, use `--ceiling -0.5`, up to 0. Lossy copies may then clip, and you'll get a note saying so.
 - **Vinyl:** ask how long the longest side will be and add `--side-minutes 18`. If the bass cancels between the sides, you'll get the times. Fixing it in the mix is better than centering it.

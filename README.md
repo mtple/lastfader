@@ -34,7 +34,7 @@ lastfader skill --install some/folder          # another agent's skills folder
 
 Start a new conversation and say *"Help me master mix.wav."* An agent without skills works too: say *"Run `lastfader guide`, then help me master mix.wav."* It only has to be able to run commands on your computer.
 
-If [FFmpeg](https://ffmpeg.org) is installed, FLAC, AIFF, MP3, M4A and Ogg files work as well as WAV, and `finish` also checks what streaming's lossy copies do to your master.
+If [FFmpeg](https://ffmpeg.org) is installed, FLAC, MP3, M4A and Ogg files work as well as WAV and AIFF, and `finish` also checks what streaming's lossy copies do to your master.
 
 To remove everything, delete `~/.local/bin/lastfader` and `~/.claude/skills/lastfader`.
 

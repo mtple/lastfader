@@ -1,6 +1,8 @@
 //! The file they have. A WAV is used as it is. FLAC, AIFF, MP3, M4A and Ogg are saved as a WAV
-//! once, and that WAV is the song from then on, so another FFmpeg can't change how it sounds.
+//! once, and that WAV is the song from then on, so another FFmpeg can't change how it sounds. Only
+//! AIFF opens without FFmpeg.
 use crate::ffmpeg;
+use lastfader::aiff;
 use lastfader::audio::{read_wav_named, wav_frames, WavInfo};
 use lastfader::describe::Finding;
 use lastfader::faults::{faults, lossy_copy};
@@ -105,27 +107,15 @@ impl Given {
     fn convert(&mut self, kind: &Kind) -> Result<()> {
         let (file, name) = (&self.name, self.name.display());
         let refuse = |why: String| Error::invalid("unreadable_audio", format!("{name} {why}")).hint(EXPORT);
-        let about = ffmpeg::open(file, kind.demuxer, None).ok_or_else(|| {
-            let why = format!("{name} is {}, and Last Fader needs FFmpeg to open those", kind.name);
-            Error::invalid("needs_ffmpeg", why)
-                .hint(format!("{EXPORT} With FFmpeg installed, this file would open as it is."))
-        })?;
-        if about.contains("(drms / ") || about.contains("(enca / ") {
-            return Err(refuse(format!(
-                "is {} with copy protection, so only its own player can open it",
-                kind.name
-            )));
-        }
-        let stream = Stream::read(&about)
-            .ok_or_else(|| refuse(format!("is {} that can't be read. It may be damaged", kind.name)))?;
-        let said = ffmpeg::open(file, kind.demuxer, Some((&self.wav, stream.samples)))
-            .ok_or_else(|| refuse("took FFmpeg over 10 minutes to open, so it was stopped".into()))?;
-        if said.contains("No space left") {
-            return Err(Error::runtime(
-                "write_failed",
-                format!("there's no room on the disk to open {name}"),
-            ));
-        }
+        let plain = match kind.demuxer {
+            "aiff" => aiff::to_wav(file, &self.wav)
+                .map_err(|e| Error::runtime("write_failed", format!("couldn't save {name} as a WAV: {e}")))?,
+            _ => None,
+        };
+        let stream = match plain {
+            Some(a) => Stream::plain(a.rate, a.frames),
+            None => self.through_ffmpeg(kind)?,
+        };
         let frames = wav_frames(&self.wav).filter(|n| *n > 0);
         let frames =
             frames.ok_or_else(|| refuse("has no audio that can be read. It may be damaged".into()))?;
@@ -163,6 +153,30 @@ impl Given {
             saved: self.saved.file_name().unwrap_or_default().to_string_lossy().into_owned(),
         });
         Ok(())
+    }
+
+    /// Saves the WAV with an installed FFmpeg, and gives what that says about the file.
+    fn through_ffmpeg(&self, kind: &Kind) -> Result<Stream> {
+        let (file, name) = (&self.name, self.name.display());
+        let refuse = |why: String| Error::invalid("unreadable_audio", format!("{name} {why}")).hint(EXPORT);
+        let about = ffmpeg::open(file, kind.demuxer, None).ok_or_else(|| {
+            let why = format!("{name} is {}, and Last Fader needs FFmpeg to open it", kind.name);
+            Error::invalid("needs_ffmpeg", why)
+                .hint(format!("{EXPORT} With FFmpeg installed, this file would open as it is."))
+        })?;
+        if about.contains("(drms / ") || about.contains("(enca / ") {
+            let why = format!("is {} with copy protection, so only its own player can open it", kind.name);
+            return Err(refuse(why));
+        }
+        let stream = Stream::read(&about)
+            .ok_or_else(|| refuse(format!("is {} that can't be read. It may be damaged", kind.name)))?;
+        let said = ffmpeg::open(file, kind.demuxer, Some((&self.wav, stream.samples)))
+            .ok_or_else(|| refuse("took FFmpeg over 10 minutes to open, so it was stopped".into()))?;
+        if said.contains("No space left") {
+            let why = format!("there's no room on the disk to open {name}");
+            return Err(Error::runtime("write_failed", why));
+        }
+        Ok(stream)
     }
 
     pub fn read(&self) -> Result<(Audio, WavInfo)> {
@@ -257,6 +271,11 @@ struct Stream {
 }
 
 impl Stream {
+    fn plain(rate: u32, frames: u64) -> Stream {
+        let seconds = Some(frames as f64 / rate as f64);
+        Stream { rate, lossless: true, samples: "", seconds, trimmed: true }
+    }
+
     /// Reads lines such as
     /// `  Duration: 00:03:12.00, start: 0.025056, bitrate: 321 kb/s` and
     /// `  Stream #0:0: Audio: flac, 48000 Hz, stereo, s32 (24 bit)`.

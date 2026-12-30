@@ -3,6 +3,7 @@
 //!
 //! The library never prints, never touches the network and never modifies its input.
 
+pub mod aiff;
 pub mod audio;
 pub mod declip;
 pub mod deep;
