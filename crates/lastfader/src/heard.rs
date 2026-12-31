@@ -588,11 +588,13 @@ pub(crate) fn thoughts(said: &str) -> Vec<Thought> {
         cuts.push(tokens.len());
         for w in cuts.windows(2) {
             let mut piece = &tokens[w[0]..w[1]];
+            let mut turns = false;
             let more = more || piece.get(1).is_some_and(|t| sound(t) && !any(piece, "demais"));
             if piece
                 .first()
                 .is_some_and(|t| any(std::slice::from_ref(t), TURNS) || !more && (t == "mais" || t == "mas"))
             {
+                turns = (piece[0] == "mais" || piece[0] == "mas") && piece.iter().any(|t| sound(t));
                 piece = &piece[1..];
             }
             // "Loud but still dynamic" already has the second one, or wants to keep it.
@@ -616,8 +618,8 @@ pub(crate) fn thoughts(said: &str) -> Vec<Thought> {
                 (w[0] > 0 && !any(std::slice::from_ref(t), "because then"))
                     || any(std::slice::from_ref(t), "but though although however except pero porem")
             });
-            // "A bit dull though"
-            let but = but || w[1] + 1 == tokens.len() && any(&tokens[w[1]..], "though tho");
+            // "Mais trop brillante", "a bit dull though"
+            let but = but || turns || w[1] + 1 == tokens.len() && any(&tokens[w[1]..], "though tho");
             // "Ça manque pas un peu de basses ?" says it does, like "isn't it too bright?"
             let says_so = mark
                 && any(piece, "manque falta trop demasiado demais peu poco pouco muy muito")
@@ -629,7 +631,9 @@ pub(crate) fn thoughts(said: &str) -> Vec<Thought> {
                 all.extend(at_and(&rest).into_iter().map(|t| Thought { but, ..held(t) }));
                 continue;
             }
-            let asked = asks_something(piece, mark);
+            let missing = went_missing(piece);
+            let asked = missing.is_none() && asks_something(piece, mark);
+            let piece = missing.as_deref().unwrap_or(piece);
             all.extend(at_and(piece).into_iter().flat_map(ease_apart).map(|t| Thought {
                 asked,
                 but,
@@ -639,6 +643,43 @@ pub(crate) fn thoughts(said: &str) -> Vec<Thought> {
     }
     all.retain(|t| !t.words.is_empty() || !t.hold.is_empty());
     all
+}
+
+/// "Why did the voice lose its warmth when you made it wider?" says the voice lost its warmth.
+fn went_missing(c: &[String]) -> Option<Vec<String>> {
+    let from = c.iter().position(|t| !any(std::slice::from_ref(t), "so and ok okay hey but well wait"))?;
+    let c = &c[from..];
+    let is = |i: usize, list: &str| c.get(i).is_some_and(|t| any(std::slice::from_ref(t), list));
+    let come = is(0, "how") && is(1, "come");
+    let does = is(1, "did does do has have is are");
+    if !(come || is(0, "why where how") && does || is(0, "what") && is(1, "happened") && is(2, "to")) {
+        return None;
+    }
+    // What was done to it is no wish.
+    let end = (2..c.len()).find(|i| is(*i, "when since after once now because")).unwrap_or(c.len());
+    let short = end == c.len();
+    let c = &c[..end];
+    let heard = |t: &String| kind(t).is_some_and(|k| SOUNDS[k.0].1 != Fault);
+    let faults = c.iter().any(|t| is_fault(t));
+    if faults || any(c, "not isnt") || any(c, "you we i") && !any(c, "lose") {
+        return None;
+    }
+    let lost = c.iter().position(|t| any(std::slice::from_ref(t), "lose loses losing lost less no little"));
+    let whose = match lost {
+        Some(at) => &c[2..at.max(2)],
+        None if short => return None,
+        None if is(0, "where") && any(c, "go") || is(1, "happened") => &c[2..2],
+        None => return None,
+    };
+    let from = lost.unwrap_or(2);
+    let sound = from + c[from..].iter().position(heard)?;
+    let whose =
+        if any(whose, "there you we i") || whose.is_empty() { &["it".to_string()][..] } else { whose };
+    let whose = whose.iter().filter(|t| !any(std::slice::from_ref(t), "has have had got get gotten so such"));
+    // "In the verse"
+    let part = &c[sound + 1..];
+    let part = if any(&part[..part.len().min(1)], "in on at during") { part } else { &[] };
+    Some(whose.cloned().chain(["lacks".into(), c[sound].clone()]).chain(part.iter().cloned()).collect())
 }
 
 /// Asked after a statement, these want to hear that it's right.

@@ -1895,6 +1895,53 @@ fn a_version_is_not_chosen_by_a_word_that_turns_it_down() {
     assert_eq!(next("number 1 is better", &versions(&made, 1)).from.as_deref(), Some("v1"));
 }
 
+/// An order to go back wins over the reason for it, and a wish next to praise for a version is for that version.
+#[test]
+fn a_wish_or_a_reason_goes_with_the_right_version() {
+    use lastfader::reply::next;
+    let two = tried(&[("punchier", ""), ("heavier", "")]);
+    for (said, from, moves) in [
+        ("restore v1. the bass was hurting", Some("v1"), ""),
+        ("can you bring the original back? it got too boomy", Some("original"), ""),
+        ("scrap v2 and go back to v1, the bass was too loud", Some("v1"), ""),
+        ("restore my mix but with more air", Some("original"), "airier"),
+        ("v1 was great until v2 made it boomy, less of that boom", Some("v1"), ""),
+        ("v1 sounded fine before v2 made it boomy, less boomy please", Some("v1"), ""),
+        ("v2 undid the point of v1, it's boomy again", None, "heavier=back"),
+        ("why did the song lose its punch when you made it wider", None, "punchier"),
+        ("how come it lost its air when you turned it up", None, "airier"),
+        ("don't restore v1, just more air", None, "airier"),
+    ] {
+        let n = next(said, &two);
+        assert_eq!((n.from.as_deref(), n.moves.join(" ").as_str()), (from, moves), "{said}: {n:?}");
+    }
+    let picked = versions(&[(1, 0, "punchier", "it's soft"), (2, 1, "wider", "it's narrow")], 1);
+    for (said, moves) in [
+        ("I'm fond of the sides on v2, though the top is a bit dull", "brighter=little"),
+        ("v2 won me over, just needs more bass", "heavier"),
+        ("me tira más la 2, pero con más graves", "heavier"),
+        ("je craque pour la v2, mais un peu plus chaud", "warmer=little"),
+        ("ich nehme doch lieber v2, aber etwas wärmer", "warmer"),
+        ("curti a v2, mas falta grave", "heavier"),
+    ] {
+        let n = next(said, &picked);
+        assert_eq!((n.from.as_deref(), n.moves.join(" ").as_str()), (Some("v2"), moves), "{said}: {n:?}");
+    }
+    // They picked v1 before, so what bothered them was in the one they heard since.
+    for said in ["take me back to v1, the bass was hurting", "can we go back to v1? too much bass"] {
+        let n = next(said, &picked);
+        assert!(n.follow == "back" && n.from.as_deref() == Some("v1") && n.moves.is_empty(), "{said}: {n:?}");
+    }
+    assert_eq!(next("go back to v1, less bass please", &picked).moves, ["leaner"]);
+    // It may be a wish for either one, so they get asked and nothing changes.
+    for said in
+        ["v2 sounded weird in a good way, but a bit louder", "v2 was a big step, but it's still harsh"]
+    {
+        let n = next(said, &picked);
+        assert!(n.because.contains("Ask if they mean v2 or v1") && n.moves.is_empty(), "{said}: {n:?}");
+    }
+}
+
 /// "I like the extra low end" is no wish for more of it, and "the bass got huge" is too much.
 #[test]
 fn what_they_like_is_not_asked_for_again() {
