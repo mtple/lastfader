@@ -708,6 +708,8 @@ fn a_plain_tone_word_fits_the_song() {
     }
     let size = |word: &str| one(word, &even);
     let (whole, little, lot) = (size("less-boxy"), size("less-boxy=little"), size("less-boxy=lot"));
+    let some = size("less-boxy=some");
+    assert!(some.0 == whole.0 && (some.1 - 0.75 * whole.1).abs() < 0.02, "{some:?}");
     assert_eq!(whole.0, little.0, "a little goes to the same place");
     assert!((little.1 - 0.5 * whole.1).abs() < 0.02 && (lot.1 - 1.5 * whole.1).abs() < 0.02);
 }
@@ -722,7 +724,9 @@ fn tone_words_go_on_from_each_other() {
     assert!((two[0] - 1.7 * one).abs() < 0.02 && (three[0] - 2.19 * one).abs() < 0.02, "{three:?}");
     // More top is a whole move every time, even after "just a little".
     for word in ["brighter", "airier"] {
-        for from in [word.to_string(), format!("{word}=little"), format!("{word},{word}")] {
+        for from in
+            [word.to_string(), format!("{word}=little"), format!("{word}=some"), format!("{word},{word}")]
+        {
             let (before, after) = (gains(&from), gains(&format!("{from},{word}")));
             assert!(after.len() == 1 && (1.5..=3.0).contains(&(after[0] - before[0])), "{from}: {after:?}");
         }
@@ -1064,20 +1068,20 @@ fn a_word_goes_on_for_the_complaint_it_was_used_for() {
 #[test]
 fn every_complaint_gets_a_move_with_its_size() {
     for (said, moves) in [
-        ("it's a bit muddy", "clearer=little"),
-        ("way too boomy and a bit dull", "leaner=lot brighter=little"),
+        ("it's a bit muddy", "clearer=some"),
+        ("way too boomy and a bit dull", "leaner=lot brighter=some"),
         ("it's bright and lightweight", "darker fuller"),
         ("not enough low end and not enough stereo", "heavier wider"),
-        ("it's slightly muddy, and the bottom is overpowering", "leaner clearer=little"),
+        ("it's slightly muddy, and the bottom is overpowering", "leaner clearer=some"),
         ("it's not muddy anymore, just a little harsh", "less-harsh=little"),
         ("it's thin and there's no bass", "fuller"),
         ("boxy, like a cardboard box", "less-boxy"),
         ("not enough air", "airier"),
         ("too much bass and way too little treble", "brighter=lot leaner"),
         // "Bit" isn't "bite", so this isn't harsh.
-        ("there's a bit too much low end", "leaner=little"),
-        ("está muy oscuro y le falta un poco de grave", "brighter heavier=little"),
-        ("c'est un peu trop brillant", "darker=little"),
+        ("there's a bit too much low end", "leaner=some"),
+        ("está muy oscuro y le falta un poco de grave", "brighter heavier=some"),
+        ("c'est un peu trop brillant", "darker=some"),
         ("a voz está muito atrás", "forward"),
     ] {
         assert_eq!(lastfader::reply::next(said, &[]).moves.join(" "), moves, "{said}");
@@ -1457,7 +1461,7 @@ fn soft_words_are_read_but_say_no_size() {
         let n = next(said, &[]);
         assert!(n.moves == ["brighter"] && n.not_read.is_empty(), "{said}: {n:?}");
     }
-    assert_eq!(next("it's a bit dark", &[]).moves, ["brighter=little"]);
+    assert_eq!(next("it's a bit dark", &[]).moves, ["brighter=some"]);
     let n = next("now it's kinda boomy", &tried(&[("fuller", "thin")]));
     assert!(n.moves == ["fuller=back"] && n.not_read.is_empty(), "{n:?}");
 }
@@ -1910,8 +1914,64 @@ fn a_worry_is_not_a_second_request() {
 }
 
 #[test]
+fn a_small_flaw_gets_more_than_a_small_wish() {
+    use lastfader::reply::next;
+    for (said, moves) in [
+        ("slightly harsh", "less-harsh=some"),
+        ("the bass is a bit much", "leaner=some"),
+        ("it's lacking a bit of air", "airier=some"),
+        ("not quite enough low end", "heavier=some"),
+        ("it's muddy, just a bit", "clearer=some"),
+        ("it's a bit weak", "fuller=some"),
+        ("suena un poco apagado", "brighter=some"),
+        ("um pouco grave demais", "leaner=some"),
+        ("c'est un peu sourd", "brighter=some"),
+        ("it's a bit muddy, can you turn the bass down a little", "clearer=some leaner=little"),
+        // What they want is small.
+        ("a bit brighter", "brighter=little"),
+        ("a touch more air", "airier=little"),
+        ("needs a little more bass", "heavier=little"),
+        ("turn the bass down a bit", "leaner=little"),
+        ("less bass, just a bit", "leaner=little"),
+        ("it's too dark, brighten it up a bit", "brighter=little"),
+        ("it's a bit dull, make it a bit brighter", "brighter=little"),
+        ("un poco más de graves", "heavier=little"),
+        ("um pouco mais de brilho", "brighter=little"),
+        ("un peu plus de chaleur", "warmer=little"),
+        // This can be either.
+        ("a bit of air", "airier=little"),
+        ("it's kinda muddy", "clearer"),
+        // A reply, whatever it's about.
+        ("better, but a bit dull", "brighter=little"),
+        ("still a bit harsh", "less-harsh=little"),
+    ] {
+        assert_eq!(next(said, &[]).moves.join(" "), moves, "{said}");
+    }
+    for said in ["it's a bit dull", "slightly harsh", "there's not quite enough bass", "it's a bit weak"] {
+        let n = next(said, &tried(&[("wider", "make it wide")]));
+        assert!(n.moves.len() == 1 && n.moves[0].ends_with("=little"), "{said}: {n:?}");
+    }
+    // What comes after it.
+    let some = tried(&[("clearer=some", "it's a bit muddy")]);
+    for (said, moves) in [
+        ("too far", "clearer=back"),
+        ("a bit too far", "clearer=back-little"),
+        ("better, but still a bit muddy", "clearer=little"),
+        ("better, more", "clearer"),
+        ("still muddy", "clearer"),
+    ] {
+        assert_eq!(next(said, &some).moves, [moves], "{said}");
+    }
+    // One part starts again from before it, with less.
+    let mut part = tried(&[("clearer=some", "it's a bit muddy")]);
+    part[0].at = vec!["4".into()];
+    let n = next("too far", &part);
+    assert!(n.moves == ["clearer=little"] && n.from.as_deref() == Some("original"), "{n:?}");
+}
+
+#[test]
 fn every_move_it_gives_is_one_the_program_takes() {
-    let sizes = ["", "=little", "=lot", "=2", "=0.5", "=back", "=back-little", "=back-lot"];
+    let sizes = ["", "=little", "=some", "=lot", "=2", "=0.5", "=back", "=back-little", "=back-lot"];
     for (word, _) in lastfader::sound::WORDS {
         for size in sizes {
             let used = format!("{word}{size}");
@@ -1975,7 +2035,7 @@ fn ranges_levels_and_praise_are_read_the_way_people_write_them() {
         ("low frequencies are too strong", "leaner"),
         ("lacking high frequencies", "brighter"),
         ("too much low mid", "clearer"),
-        ("bass a little high in the chorus", "leaner=little"),
+        ("bass a little high in the chorus", "leaner=some"),
         ("bassy", "leaner"),
         ("way too little up top", "brighter=lot"),
         ("not bassy enough", "heavier"),
@@ -2148,12 +2208,12 @@ fn going_back_leaves_the_complaint_behind() {
 #[test]
 fn barely_enough_is_not_enough() {
     for (said, moves) in [
-        ("there's not quite enough bass", "heavier=little"),
-        ("there's barely enough bass", "heavier=little"),
-        ("hardly enough air up there", "airier=little"),
-        ("scarcely enough body", "fuller=little"),
-        ("it's barely loud enough", "louder=little"),
-        ("barely even enough punch", "punchier=little"),
+        ("there's not quite enough bass", "heavier=some"),
+        ("there's barely enough bass", "heavier=some"),
+        ("hardly enough air up there", "airier=some"),
+        ("scarcely enough body", "fuller=some"),
+        ("it's barely loud enough", "louder=some"),
+        ("barely even enough punch", "punchier=some"),
         ("there's enough bass", ""),
         ("it's hardly harsh enough to notice", ""),
         ("I can hardly get enough of the bass", ""),
@@ -2172,7 +2232,7 @@ fn one_loud_bass_note_is_not_all_of_the_bass() {
     let first = |said: &str| lastfader::reply::next(said, &[]);
     for (said, moves) in [
         ("one bass note is way too loud", "evener-bass=lot"),
-        ("a couple of the bass notes are a bit too loud", "evener-bass=little"),
+        ("a couple of the bass notes are a bit too loud", "evener-bass=some"),
         ("the bass booms on a certain note", "evener-bass"),
         ("one of the low notes pokes out", "evener-bass"),
         ("the low G sharp is too strong", "evener-bass"),
@@ -2182,7 +2242,7 @@ fn one_loud_bass_note_is_not_all_of_the_bass() {
         ("the bass is boomy, mostly on one note", "evener-bass"),
         ("there's a single note in the bass, it's too loud", "evener-bass"),
         ("one bass note covers the piano", "evener-bass"),
-        ("the low D booms and it's a bit dull", "evener-bass brighter=little"),
+        ("the low D booms and it's a bit dull", "evener-bass brighter=some"),
         ("una nota del bajo retumba", "evener-bass"),
         // All of the bass
         ("the bass booms", "leaner"),
@@ -2360,7 +2420,7 @@ fn a_time_or_a_section_goes_to_at() {
     for (said, moves, at) in [
         ("the synths are harsh from 1:05 to 1:20", "less-harsh", "1:05-1:20"),
         ("make 1:05 to 1:20 warmer", "warmer", "1:05-1:20"),
-        ("between 1:05 and 1:20 it's a bit boomy", "leaner=little", "1:05-1:20"),
+        ("between 1:05 and 1:20 it's a bit boomy", "leaner=some", "1:05-1:20"),
         ("it's too bright at 2:10", "darker", "2:09-2:13"),
         ("too bright at 2:10 and 3:00", "darker", "2:09-2:13 2:59-3:03"),
         ("it's thin until 0:20", "fuller", "0:00-0:20"),
@@ -2494,7 +2554,7 @@ fn wishes_for_less_are_complaints() {
         ("I don't enjoy the mud", "clearer"),
         ("not as warm please", "clearer"),
         ("not as harsh please", "less-harsh"),
-        ("ça manque pas un peu de basses ?", "heavier=little"),
+        ("ça manque pas un peu de basses ?", "heavier=some"),
         ("ça manque pas de basses", ""),
         ("stop making it louder", ""),
         ("the bass isn't loud, it's boomy", "leaner"),
@@ -2629,7 +2689,7 @@ fn a_reply_says_what_it_could_not_read() {
     assert_eq!((n.moves.as_slice(), n.not_read.len()), (&["clearer".to_string()][..], 1), "{n:?}");
     // Fog could be in two places, so it names both.
     let n = lastfader::reply::next("it's a bit foggy", &[]);
-    assert_eq!((n.moves.join(" ").as_str(), n.or.as_deref()), ("clearer=little", Some("less-boxy=little")));
+    assert_eq!((n.moves.join(" ").as_str(), n.or.as_deref()), ("clearer=some", Some("less-boxy=some")));
     // Without a move there's nothing to try by mistake.
     for said in ["what time is it", "hmm, not sure", "it reminds me of my uncle"] {
         let n = lastfader::reply::next(said, &tried(&[("clearer", "it's muddy")]));

@@ -3,8 +3,8 @@
 use crate::describe::{Description, RANGES};
 use crate::finished::against_finished;
 use crate::heard::{
-    another_note, eases_that, everywhere, heard, heard_after, places, sizes, thoughts, turned_down, unmarked,
-    without_mark, Ask, Problem, Spot, Thought, MOST_WORDS, REST,
+    another_note, eases_that, everywhere, heard, heard_after, places, sizes, small_flaw, thoughts,
+    turned_down, unmarked, without_mark, Ask, Problem, Spot, Thought, MOST_WORDS, REST,
 };
 use crate::phrases;
 use crate::words::words;
@@ -2026,6 +2026,10 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         }
     }
     let told = |c: &Cue| cues.iter().any(|x| x.as_ref() == Some(c));
+    // "Better, but a bit dull" is a reply, also when they don't say which song it's about.
+    let reply_words = cues.iter().flatten().any(|c| !matches!(c, Happy | Unsure | Unclear))
+        || all.iter().any(|t| any(&t.words, LEFT) || over(&t.words));
+    let first_message = tried.is_empty() && !reply_words;
     let there = |n: &usize| fader("", &all[*n].words).unwrap_or_else(|| all[*n].words.join(" "));
     let in_the_mix = hears.one_part.iter().map(there).collect();
     let known = all.iter().any(|t| t.asked) || cues.iter().any(Option::is_some);
@@ -2501,9 +2505,14 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             match hears.content {
                 true => {
                     let left = out.not_read.clone();
-                    table(&mut out, "", &left);
+                    table(&mut out, "", &left, first_message);
                 }
-                false => table(&mut out, said, &all.iter().map(|t| t.words.join(" ")).collect::<Vec<_>>()),
+                false => table(
+                    &mut out,
+                    said,
+                    &all.iter().map(|t| t.words.join(" ")).collect::<Vec<_>>(),
+                    first_message,
+                ),
             }
             if !out.moves.is_empty() {
                 out.parts.extend((0..all.len()).flat_map(|n| crate::heard::players(&all, n)));
@@ -2577,6 +2586,10 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         aimed(&mut out, had, there(t), String::new());
         follow.push("toofar");
         why.push(format!("{before} {} {after}", split(s).0));
+    }
+    if first_message {
+        let flaws: Vec<usize> = (0..asks.len()).filter(|i| flaw(&asks[*i], &all)).collect();
+        flaws.into_iter().for_each(|i| asks[i].size = Some("some"));
     }
     for a in &asks {
         let c = &all[a.thought].words;
@@ -2776,7 +2789,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
     // A part with no sound word in it can still be a wording we know.
     for part in out.not_read.clone() {
         let mut more = Next::default();
-        table(&mut more, &part, &[]);
+        table(&mut more, &part, &[], first_message);
         if let (false, Some(n)) = (more.moves.is_empty(), all.iter().position(|t| t.words.join(" ") == part))
         {
             out.parts.extend(crate::heard::players(&all, n));
@@ -2814,7 +2827,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
     // What bothers them most goes first.
     let rank = |m: &String| match split(m).1 {
         "lot" | "back-lot" => 0,
-        "little" | "back-little" => 2,
+        "little" | "some" | "back-little" => 2,
         _ => 1,
     };
     out.moves.sort_by_key(rank);
@@ -2950,6 +2963,29 @@ pub fn lower_than_air(next: &mut Next, song: &Description, tried: &[Tried]) -> b
     true
 }
 
+/// "It's a bit muddy", in a first message, gets three quarters of a step. "A bit brighter" gets half.
+fn flaw(a: &Ask, all: &[Thought]) -> bool {
+    let small = |t: &Thought| sizes(&t.words).iter().any(|s| s.2 == "little");
+    if a.size != Some("little") {
+        return false;
+    }
+    // "It's a bit dull, brighten it a little" says how far to go.
+    let wish = |t: &Thought| {
+        let asks = heard(&t.words.join(" ")).asks;
+        small(t) && !small_flaw(&t.words, asks.first()) && asks.iter().all(|b| b.problem == a.problem)
+    };
+    let own = &all[a.thought];
+    let rest = &all[a.thought + 1..];
+    match small(own) {
+        true => small_flaw(&own.words, Some(a)) && !rest.iter().any(wish),
+        // "It's muddy, just a bit"
+        false => {
+            let both = |t: &Thought| own.words.iter().chain(&t.words).cloned().collect::<Vec<_>>();
+            rest.iter().find(|t| small(t)).is_some_and(|t| small_flaw(&both(t), Some(a)))
+        }
+    }
+}
+
 /// First moves for new complaints.
 fn add(out: &mut Next, asks: &[Ask], size: Option<&str>, all: &[Thought], parts: &[Option<Spot>]) {
     for a in asks {
@@ -2975,7 +3011,7 @@ fn hedges(c: &[String]) -> bool {
 }
 
 /// "Make it wider", "can you ease it", "with more bass"
-fn tells(c: &[String]) -> bool {
+pub(crate) fn tells(c: &[String]) -> bool {
     let lead = "and then also please maybe lets let us can could would you we i id im want like need it needs to with y et e";
     let verbs = "make add give turn tame reduce cut lower raise boost lift fix bring take push ease dial pull scale tone roll back widen \
         brighten darken soften tighten warm open more less mas plus mais menos moins hazlo haz ponle dale fais mets ajoute faz deixa";
@@ -3124,7 +3160,7 @@ fn undo(out: &mut Next, version: Option<&Tried>, sounds: &[String], size: Option
         _ if !sounds.contains(s) => Some(s.clone()),
         (w, _) if is_back(s) => Some(take_back(w, Some("little"))),
         (w, "lot") => Some(w.into()),
-        (w, "") => Some(sized(w, Some("little"))),
+        (w, "" | "some") => Some(sized(w, Some("little"))),
         (w, n) => n.parse().ok().filter(|n| *n >= 1.0).map(|n: f64| format!("{w}={}", n / 2.0)),
     };
     match t.sound.iter().map(less).collect::<Option<Vec<_>>>() {
@@ -3326,12 +3362,12 @@ fn reply(
 /// "It's weak" has no telling word in it, but the table knows it.
 fn in_table(c: &[String]) -> bool {
     let mut found = Next::default();
-    table(&mut found, &c.join(" "), &[]);
+    table(&mut found, &c.join(" "), &[], false);
     !found.moves.is_empty()
 }
 
 /// Wordings that no sound word covers, such as "the chorus doesn't lift", if one is nearly the same.
-fn table(out: &mut Next, said: &str, parts: &[String]) {
+fn table(out: &mut Next, said: &str, parts: &[String], first_message: bool) {
     for part in std::iter::once(said).chain(parts.iter().map(String::as_str)).filter(|p| words(p).len() > 1) {
         let Ok(found) = phrases::means(part) else { continue };
         let Some(m) = found.first().filter(|m| m.closeness >= 0.8) else { continue };
@@ -3355,7 +3391,10 @@ fn table(out: &mut Next, said: &str, parts: &[String]) {
             let whole = !first.contains(" only");
             let clear = whole && first.starts_with('`') || first.starts_with("If ") && m.phrase.sure == "yes";
             if let (true, Some(w)) = (clear, phrases::first_sound(&m.phrase)) {
-                out.moves.push(sized(&w, size_said(&[&words(part)])));
+                let said = words(part);
+                let small = first_message && small_flaw(&said, None);
+                let size = size_said(&[&said]);
+                out.moves.push(sized(&w, if small && size == Some("little") { Some("some") } else { size }));
             }
         }
         if part == said {

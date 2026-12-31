@@ -115,7 +115,7 @@ pub struct Ask {
     pub problem: Problem,
     /// The sound it came from. "Air" and "treble" are both "dull", and need different words.
     pub name: &'static str,
-    /// "little" or "lot", if they said how much.
+    /// "little" or "lot", if they said how much. `reply` makes it "some" for a small flaw in a first message.
     pub size: Option<&'static str>,
     /// "Less muddy", which can also be good news about the last change.
     pub less: bool,
@@ -1075,7 +1075,7 @@ pub(crate) fn turned_down(c: &[String]) -> Option<(usize, usize)> {
     const THAT: &str = "that it this them those eso esto ca isso isto disso disto";
     const SIZE: &str = "a bit little touch notch hair tad some slightly smidge half most lot of way right un um poco peu pouco poquito \
         pouquinho petit de just then please bitte";
-    let is = |i: usize, list: &str| any(c.get(i..i + 1).unwrap_or(&[]), list);
+    let is = |i: usize, list: &str| c.get(i).is_some_and(|t| any(std::slice::from_ref(t), list));
     // "Ease off, it needs more air": that "it" starts the next thought.
     let next_one =
         |i: usize| is(i, THAT) && is(i + 1, "needs need could wants should is has sounds feels lacks would");
@@ -1387,6 +1387,54 @@ pub(crate) fn sizes(c: &[String]) -> Vec<(usize, usize, &'static str)> {
 fn size_of(c: &[String], i: usize) -> Option<&'static str> {
     let far = |s: &(usize, usize, &str)| if s.0 < i { 2 * i.saturating_sub(s.1) } else { 2 * (s.0 - i) + 1 };
     sizes(c).into_iter().min_by_key(far).map(|s| s.2)
+}
+
+/// Whether a small word says how it sounds now, such as "a bit muddy", "a bit too much bass" or "lacking a bit of
+/// air". In "a bit brighter" and "turn the bass down a bit" it's about the change they want. When it isn't clear,
+/// this says no.
+pub(crate) fn small_flaw(c: &[String], a: Option<&Ask>) -> bool {
+    let Some((from, to, _)) = sizes(c).into_iter().find(|s| s.2 == "little") else { return false };
+    let is = |i: usize, list: &str| any(c.get(i..i + 1).unwrap_or(&[]), list);
+    let has = |list: &str| any(c, list);
+    if is(to, "quite enough") && has("enough") || is(to + 1, "too much trop") {
+        return true;
+    }
+    let wants = "want wants wanna need needs would should could id please give wish hoping make let lets svp plait quiero \
+        quisiera quero queria gostaria veux voudrais aimerais necesita precisa faudrait faut podria poderia pourrait";
+    let asks =
+        ["can you", "can we", "can i", "puedes", "puede", "peux tu", "pode", "how about", "what about"];
+    if has(wants) || asks.iter().any(|w| run(c, w)) || crate::reply::tells(c) {
+        return false;
+    }
+    if has("demasiado demais demasiada") && !has("mas mais menos") {
+        return true;
+    }
+    if has("lack lacks lacking missing miss sobra sobran falta faltan faltando manque manquent") {
+        return true;
+    }
+    // "A bit darker than my other songs" is how it sounds. "A bit darker" is a wish.
+    let more = |t: &String| {
+        t.len() > 4 && t.ends_with("er") && !any(std::slice::from_ref(t), "under never after other")
+    };
+    let next = c.get(to + 1);
+    if a.is_some_and(|a| a.less || a.compares)
+        || c.iter().any(|t| t.ends_with("er") && says_sound(t))
+        || has("more less extra mas plus mais menos moins")
+        || next.is_some_and(more)
+    {
+        return has("than") && any(&c[..from], "its is sounds feels seems are");
+    }
+    // "Bass down a bit"
+    let before = &c[..from - usize::from(from > 0 && is(from - 1, "a un um"))];
+    if before.last().is_some_and(|t| any(std::slice::from_ref(t), "up down back off out")) {
+        return false;
+    }
+    let sort = |t: &str| kind(t).map(|k| SOUNDS[k.0].1);
+    // "A bit of air" and "a little bass" can be a wish, and so can "smooth the top slightly".
+    let of = c.iter().skip(to + 1).find(|t| !any(std::slice::from_ref(*t), "of de d the"));
+    let wish = a.is_some_and(|a| sort(a.name) == Some(Quality) && too_little(a.name) == a.problem);
+    let of_it = a.is_none() && is(to + 1, "of de d");
+    !wish && !of_it && of.is_none_or(|t| sort(t) != Some(Part))
 }
 
 /// Reads which way each sound word in a sentence points. Nothing is guessed: a word whose
@@ -2430,7 +2478,7 @@ fn likes_the_extra(c: &[String], i: usize) -> bool {
 
 /// "I want more bass", "raise the highs", "throw in some air": what asks for it is right before the word.
 fn asked_for(c: &[String], i: usize) -> bool {
-    let is = |i: usize, list: &str| any(c.get(i..i + 1).unwrap_or(&[]), list);
+    let is = |i: usize, list: &str| c.get(i).is_some_and(|t| any(std::slice::from_ref(t), list));
     let at = c[..i]
         .iter()
         .rposition(|t| !any(std::slice::from_ref(t), "the some of a bit little my in up"))

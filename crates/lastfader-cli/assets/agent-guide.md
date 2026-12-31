@@ -111,7 +111,7 @@ With a number, a tone word is a fixed step of about 1 dB: `warmer=0.5` for a tou
 
 **smoother, tighter, wider and narrower** work best without a number, because then they fit themselves to the song. `smoother` finds the part of the upper range that jumps out and takes about half off each jump. `tighter` draws all moments together a little (1.2:1, from under the quiet ones up) and leaves the sections as far apart as they were. `wider` adds about 1 to 3 dB at the sides, leaves the bass alone, and holds back where the sound would fade on a single speaker. Say the same word again to go further. With a number, they're fixed steps.
 
-**How much:** if they say "just a little" or "a bit", use `less-boxy=little` or `wider=little`, which goes half as far. For "way too much", `=lot` goes half as far again. This works for the tone words and for these four.
+**How much:** "a bit wider" is `wider=little`, half as far. "It's a bit boxy", at the start, is `less-boxy=some`, three quarters. "Way too much" is `=lot`, half as far again. This works for the tone words and these four.
 
 **Only one part of the song:** add `--at` with a section number or times, for louder, quieter and the tone words. With `evener-bass`, the time only says which note they mean, and that note gets quieter in the whole song. To lift the chorus in section 4 by half a dB:
 
