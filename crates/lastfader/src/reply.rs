@@ -1007,8 +1007,12 @@ fn used_for<'a>(a: &Ask, tried: &[&'a Tried]) -> Option<(String, &'a Tried)> {
         // One word for two complaints was for the first of them.
         let said = heard(&t.said).problems;
         let about = said.iter().take(t.sound.len()).any(|p| *p == a.problem);
-        let helps = |s: &&String| EFFECTS.iter().any(|e| e.0 == split(s).0 && has(e.1, a.problem));
-        t.sound.iter().find(helps).filter(|_| about).map(word)
+        // How early the problem comes in what the word helps with. "Not enough air" was for brighter, not forward.
+        let helps = |s: &&String| {
+            EFFECTS.iter().find(|e| e.0 == split(s).0)?.1.split(' ').position(|p| p == a.problem)
+        };
+        let used = t.sound.iter().filter(|s| helps(s).is_some()).min_by_key(helps);
+        used.filter(|_| about).map(word)
     };
     tried.iter().rev().find_map(|t| Some((exact(t).or_else(|| other(t))?, *t)))
 }

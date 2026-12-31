@@ -1050,6 +1050,17 @@ fn tried(versions: &[(&str, &str)]) -> Vec<lastfader::reply::Tried> {
 }
 
 #[test]
+fn a_word_goes_on_for_the_complaint_it_was_used_for() {
+    use lastfader::reply::next;
+    // `forward` is listed first and helps a dull song a little, but `brighter` was the one for the air.
+    for sounds in ["forward,brighter=little", "brighter,forward"] {
+        let before = tried(&[(sounds, "not enough air and not enough presence")]);
+        assert_eq!(next("better, but there's not enough air", &before).moves, ["brighter"], "{sounds}");
+        assert_eq!(next("better, but there's not enough presence", &before).moves, ["forward"], "{sounds}");
+    }
+}
+
+#[test]
 fn every_complaint_gets_a_move_with_its_size() {
     for (said, moves) in [
         ("it's a bit muddy", "clearer=little"),
