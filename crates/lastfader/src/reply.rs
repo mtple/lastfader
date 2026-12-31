@@ -302,6 +302,18 @@ fn place(c: &[String]) -> Option<Place> {
                 return Some(if t == "number" { Place::Nth(n) } else { Place::Number(n) });
             }
         }
+        // "2 sounds better" and "I like 2 more", but not "2 dB more"
+        if let Ok(n @ 1..=2) = t.parse() {
+            let wins = i == 0
+                && has("sounds is was wins feels", next(i))
+                && (next(i) == "wins" || any(&c[1..], "better best nicer winner"));
+            let chosen = i > 0
+                && has("like liked love prefer pick choose", &c[i - 1])
+                && (next(i).is_empty() || has("better more best", next(i)));
+            if wins || chosen {
+                return Some(Place::Nth(n));
+            }
+        }
         let nth = [
             "first 1st primera primeira premiere",
             "second 2nd segunda deuxieme",
@@ -1199,6 +1211,12 @@ pub fn next(said: &str, tried: &[Tried]) -> Next {
     out
 }
 
+/// "It isn't dark anymore" and "no more mud"
+fn over(c: &[String]) -> bool {
+    (any(c, "anymore") && any(c, "not isnt no aint arent") || runs(c, &["no more"]))
+        && !any(c, "want need make please")
+}
+
 /// No complaint may drop out of the answer. One that got no move, whatever the rest of the reply says, is passed on
 /// as not read.
 fn keep_complaints(out: &mut Next, said: &str, all: &[Thought], tried: &[Tried]) {
@@ -1212,11 +1230,24 @@ fn keep_complaints(out: &mut Next, said: &str, all: &[Thought], tried: &[Tried])
     if all.is_empty() || said.split_whitespace().count() > MOST_WORDS {
         return;
     }
+    // "It sounds boomy I love it", without a comma, isn't happy yet.
+    if out.follow == "happy" && out.moves.is_empty() && out.not_read.is_empty() {
+        let named: Vec<String> =
+            all.iter().filter(|t| crate::heard::complains(&t.words)).map(|t| t.words.join(" ")).collect();
+        if !named.is_empty() {
+            out.follow = "unsure";
+            out.because =
+                "They sound happy with it, but they named a problem too. Ask if they want that changed."
+                    .into();
+            out.not_read = named;
+        }
+    }
     let hears = heard(said);
     for a in &hears.asks {
         let Some(t) = all.get(a.thought) else { continue };
         // "Less muddy" and "warmer" can be good news, and "the first one was dull" is about an old version.
         let wish = a.less || a.compares || any(&t.words, "more mas plus mais");
+        let gone = out.follow == "happy" && over(&t.words);
         let older = place(&t.words).is_some()
             && any(&t.words, "was had were wasnt werent era tenia etait avait tinha");
         let about = |m: &String| {
@@ -1233,6 +1264,7 @@ fn keep_complaints(out: &mut Next, said: &str, all: &[Thought], tried: &[Tried])
         let start = runs(&t.words, &["as the base", "as a base"]);
         let mix = out.because.contains("for the mix");
         if !(wish
+            || gone
             || older
             || undone
             || start
@@ -1753,8 +1785,22 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         let ours = last.is_some_and(|l| used_for(a, &[l]).is_some());
         a.compares && says && ours && !unsure_yet && !any(c, wishes) && !any(c, "not isnt no but than half")
     };
+    // "It isn't dark anymore" is good news when dark was the complaint, or when they love it. "It isn't warm
+    // anymore" on its own can be a loss.
+    let gone = |a: &Ask| {
+        let theirs = |w: &String| w.len() > 3 && has(&words(&a.said).join(" "), w);
+        // They said it was dark, and didn't ask for dark.
+        let named =
+            |t: &Tried| words(&t.said).iter().any(theirs) && !heard(&t.said).problems.contains(&a.problem);
+        let before = tried.iter().any(named);
+        over(&all[a.thought].words) && (told(&Happy) || before)
+    };
     let mut fixed = false;
     asks.retain(|a| {
+        if gone(a) {
+            fixed = true;
+            return false;
+        }
         if describes(a) && !told(&More) && !told(&Happy) {
             heard_it = true;
             return false;
@@ -2250,7 +2296,9 @@ fn compares(t: &str) -> bool {
 /// Whether something said after "go back to v1" is about v1. Otherwise it's why they're going back, and goes away
 /// with the version that had it. "It's worse" is about the newest one, and so is what comes with it.
 fn about_older(c: &[String], but: bool, worse: bool) -> bool {
-    let newest = any(c, "now went gone got gets became made makes turned lost ahora maintenant agora")
+    // "Number 1 is better, but it lost a little sparkle" is about number 1.
+    let newest = any(c, "now went gone got gets became made makes turned ahora maintenant agora")
+        || !but && any(c, "lost")
         || c.first().is_some_and(|t| has("this these that thats", t));
     let states = any(c, "its is was are sounds feels theres has have");
     let wish = tells(c) || !states && c.iter().any(|t| compares(t)) || any(c, "mas plus mais") && !states;

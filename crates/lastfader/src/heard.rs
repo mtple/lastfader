@@ -852,6 +852,10 @@ fn turned(mut t: Vec<String>) -> Vec<String> {
         }
         i += took.max(1);
     }
+    let ended = ["no longer", "ya no", "ja nao"].iter().any(|s| run(&t, s));
+    if ended && !any(&out, "anymore") {
+        out.push("anymore".into());
+    }
     out
 }
 
@@ -913,6 +917,20 @@ fn plainer(tokens: Vec<String>) -> Vec<String> {
     out
 }
 
+/// Words that say how much they like the whole of it.
+const HAPPY: &str = "good nailed love loving adore dig perfect great amazing awesome beautiful gorgeous lovely wow happy wonderful brilliant \
+    encanta gusta perfecto precioso genial adore jadore jaime parfait superbe magnifique adoro adorei amei lindo perfeito";
+
+/// "It's still dull" and "it's harsh" name a problem, whatever praise is next to them. "It's dark" on its own can be
+/// what they like, and "not harsh any more" is a problem that's gone.
+pub(crate) fn complains(c: &[String]) -> bool {
+    let fault = |t: &String| kind(t).is_some_and(|k| SOUNDS[k.0].1 == Fault);
+    let much = "still too bit little sigue todavia aun demasiado muy trop encore toujours demais ainda muito";
+    let gone = "not no isnt aint arent aren doesnt dont wouldnt couldnt never none neither nor nothing nothings zero hardly avoid \
+        less gone fixed was were wasnt werent used expected without anymore ya pas plus moins menos nao mais sin sans sem";
+    c.iter().any(|t| sound(t)) && (c.iter().any(fault) || any(c, much)) && !any(c, gone)
+}
+
 /// "Way too boomy and a bit dull" is two complaints with their own sizes, and "more warmth and air"
 /// is one wish for two things.
 fn at_and(tokens: &[String]) -> Vec<Vec<String>> {
@@ -946,7 +964,10 @@ fn at_and(tokens: &[String]) -> Vec<Vec<String>> {
             let choice = any(right, "number version first second original back undo v1 v2 v3 v4 v5")
                 && any(right, "like liked prefer better best go undo")
                 || ["thanks", "thank", "much better"].iter().any(|s| right.join(" ").starts_with(s));
-            if (verb && !same || choice) && sounds(left).is_some() {
+            let gone = run(left, "no more");
+            if (verb && !same || choice || (gone || complains(left)) && any(right, HAPPY))
+                && sounds(left).is_some()
+            {
                 out.push(left.to_vec());
                 start = i + 1;
             }
@@ -963,6 +984,8 @@ fn at_and(tokens: &[String]) -> Vec<Vec<String>> {
         );
         let clause =
             answers && sounds(right).is_some_and(|at| any(&right[..at], "its is are sounds feels gets"));
+        // "Gorgeous and still harsh"
+        let clause = clause || any(left, HAPPY) && complains(right);
         if sounds(left).is_none() && (!whole || praise) && !clause {
             continue;
         }

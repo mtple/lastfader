@@ -1217,6 +1217,45 @@ fn soft_words_are_read_but_say_no_size() {
     assert!(n.moves == ["fuller=back"] && n.not_read.is_empty(), "{n:?}");
 }
 
+#[test]
+fn praise_never_hides_a_problem_they_name() {
+    use lastfader::reply::next;
+    let one = tried(&[("warmer", "")]);
+    for (said, moves) in [
+        ("beautiful and still a little harsh", "less-harsh=little"),
+        ("it's still dark and I love it", "brighter"),
+        ("adoro e ainda tá abafado", "brighter"),
+        ("it's nasal and it's perfect", "less-nasal"),
+    ] {
+        assert_eq!(next(said, &one).moves.join(" "), moves, "{said}");
+    }
+    // Run together, it can't tell where one ends, so it asks.
+    let n = next("love this so much still boxy", &one);
+    assert!(n.follow != "happy" || !n.moves.is_empty() || !n.not_read.is_empty(), "{n:?}");
+    for said in [
+        "it isn't dark anymore, I love it",
+        "no more mud and it's gorgeous",
+        "it was thin and now it's perfect",
+    ] {
+        let n = next(said, &one);
+        assert!(n.follow == "happy" && n.moves.is_empty() && n.not_read.is_empty(), "{said}: {n:?}");
+    }
+    // They said it was dark, so that's what's gone. Nobody said it was too warm.
+    let dark = tried(&[("brighter", "it's dark")]);
+    assert_eq!(next("it's no longer dark", &dark).follow, "happy");
+    assert_eq!(next("it isn't warm anymore", &dark).moves, ["warmer"]);
+    let two = tried(&[("darker", ""), ("warmer", "")]);
+    for (said, from, moves) in [
+        ("2 sounds nicer", "v2", ""),
+        ("I like 1 more", "v1", ""),
+        ("v1 is better, but it lost some air", "v1", "darker=back"),
+    ] {
+        let n = next(said, &two);
+        assert_eq!((n.from.as_deref(), n.moves.join(" ").as_str()), (Some(from), moves), "{said}: {n:?}");
+    }
+    assert_eq!(next("2 dB more bass", &two).from, None);
+}
+
 /// Whatever is said around it, a complaint gets a move, is passed on, or is undone by going back.
 #[test]
 fn no_complaint_is_lost() {
