@@ -247,6 +247,12 @@ impl Song {
                 && !self.line(&p.version).iter().any(|w| w.name == v.name)
         })
     }
+    /// Whether it was up against the one they chose: made from it, or from the same version. Others may
+    /// have lost earlier, or never been played, and the folder doesn't say which.
+    fn beside_the_pick(&self, v: &Version) -> bool {
+        let chosen = self.picked.as_ref().and_then(|p| self.versions.iter().find(|w| w.name == p.version));
+        chosen.is_some_and(|p| v.from == p.name || v.from == p.from)
+    }
     /// Whether nothing was made from it, not counting what they turned down.
     fn is_last(&self, v: &Version) -> bool {
         let after = |w: &&Version| w.name != v.name && self.line(&w.name).iter().any(|l| l.name == v.name);
@@ -546,6 +552,8 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     let made = make_version(&*b, st.path(), &mut song, &mix, &original, recipe, say)?;
     warnings.extend(bass_note(&a.sound, &mix.audio, &made.recipe.eq, None));
     let mut body = report(&song, &made, None, &[], &original, warnings);
+    let louder = made.loudness.zip(original.overall.loudness_lufs).map(|(now, mix)| now - mix);
+    body["louder_than_mix_db"] = json!(louder.map(|db| (db * 10.0).round() / 10.0));
     body["faults"] = json!(faults);
     body["converted"] = json!(given.converted);
     write_page(st.path(), &song, &*b, None)?;
@@ -1186,6 +1194,11 @@ fn ideas(words: &[(&'static str, f64)], set: &[String]) -> Vec<String> {
 fn done(dir: &Path, mut body: Value, made: &Made) -> Outcome {
     let mut text = format!("{} ({})\n", made.version.name, unit(made.loudness, "LUFS"));
     text.push_str(&format!("  {}\n", made.limiter["text"].as_str().unwrap_or("")));
+    if let Some(db) = body["louder_than_mix_db"].as_f64().filter(|db| *db >= 1.0) {
+        text.push_str(&format!(
+            "  It's {db:.1} dB louder than the mix, and louder nearly always seems better. The page plays both at the same volume.\n"
+        ));
+    }
     let filters = filters_now(&made.recipe.eq);
     if !filters.is_empty() {
         text.push_str(&format!("  Filters now: {filters}\n"));
@@ -1741,7 +1754,8 @@ pub fn status(dir: &Path) -> Result<Outcome> {
             let mut words = json!({"said": v.said.as_ref()?, "meant": v.meant, "version": v.name});
             let tie = song.picked.as_ref().is_some_and(|p| p.tie.contains(&v.name));
             if song.turned_down(v) && !tie {
-                words["turned_down"] = json!(true);
+                let how = if song.beside_the_pick(v) { "turned_down" } else { "not_chosen" };
+                words[how] = json!(true);
             }
             Some(words)
         })

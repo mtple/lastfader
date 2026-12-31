@@ -138,6 +138,11 @@ fn missing_side(sides: &[Vec<f32>; 2], rate: u32) -> Option<Finding> {
     found.sort_unstable();
     let at = |frame: usize| frame as f64 / rate as f64;
     let places = list(found.iter().map(|(from, to, c)| {
+        let seconds = at(to - from);
+        // Clock times alone would say "from 0:38 to 0:38".
+        if seconds < 2.0 {
+            return format!("the {} side at {}, for {seconds:.1} seconds", SIDES[*c], clock(at(*from)));
+        }
         format!("the {} side from {} to {}", SIDES[*c], clock(at(*from)), clock(at(*to)))
     }));
     let text = format!(

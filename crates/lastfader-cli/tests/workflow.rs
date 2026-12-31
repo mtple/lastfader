@@ -1399,6 +1399,55 @@ fn a_choice_outlives_other_versions() {
 }
 
 #[test]
+fn only_what_was_up_against_the_choice_was_turned_down() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    ok(d, &["start", "mix.wav", "--out", "s", "--said", "dull"]);
+    let next = |from: &str, sound: &str| {
+        ok(d, &["change", "s", "--from", from, "--sound", sound, "--said", "dull"]);
+    };
+    // Nobody may ever have played v2.
+    next("original", "clearer");
+    next("v1", "brighter");
+    next("v3", "brighter");
+    next("v3", "wider");
+    ok(d, &["pick", "s", "v4"]);
+    let s = ok(d, &["status", "s"]);
+    let how = |i: usize| {
+        let words = &s["what_their_words_meant"][i];
+        (words["turned_down"] == true, words["not_chosen"] == true)
+    };
+    let (down, unknown, chosen) = ((true, false), (false, true), (false, false));
+    assert_eq!([0, 1, 2, 3, 4].map(how), [chosen, unknown, chosen, chosen, down], "{s}");
+}
+
+#[test]
+fn how_much_louder_it_is_and_what_fades_in_mono_are_said() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    // Quiet, with so much at the sides that a lot of it goes on one speaker.
+    let song = fixtures::song(48_000, 42).slice(14 * 48_000, 20 * 48_000);
+    let wide = |s: &[f32]| {
+        let (mid, side) = ((s[0] + s[1]) / 8.0, (s[0] - s[1]) * 0.7);
+        [mid + side, mid - side]
+    };
+    let wide = song.samples().chunks_exact(2).flat_map(wide).collect();
+    write_wav(&d.join("mix.wav"), &lastfader::Audio::new(48_000, wide).unwrap(), Format::Pcm24, 1).unwrap();
+    let found = ok(d, &["analyze", "mix.wav"]);
+    assert!(found["stands_out"].as_array().unwrap().iter().any(|f| f["kind"] == "mono"), "{found}");
+    let mix = found["measured"]["integrated_lufs"].as_f64().unwrap();
+    let v = ok(d, &["start", "mix.wav", "--out", "s"]);
+    let louder = v["louder_than_mix_db"].as_f64().unwrap();
+    assert!(louder >= 1.0 && (louder - v["loudness_lufs"].as_f64().unwrap() + mix).abs() < 0.11, "{louder}");
+    let text = plain(d, &["start", "mix.wav", "--out", "s2"]);
+    assert!(text.contains(&format!("It's {louder:.1} dB louder than the mix")), "{text}");
+    // The file for social media has its own check for mono.
+    let said = |to: &str| ok(d, &["finish", "s", "--for", to])["warnings"].to_string();
+    assert!(said("streaming").contains("dB when played in mono") && !said("social").contains("in mono"));
+}
+
+#[test]
 fn a_change_nobody_would_hear_names_one_they_would() {
     let t = tempfile::tempdir().unwrap();
     let d = t.path();

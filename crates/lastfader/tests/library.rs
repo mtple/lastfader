@@ -362,6 +362,16 @@ fn brick_wall(a: &Audio, hz: f64) -> Audio {
 }
 
 #[test]
+fn a_short_gap_on_one_side_says_how_long_it_is() {
+    let gone = |from: f64, to: f64| {
+        let within = move |i: usize| (from..to).contains(&(i as f64 / RATE as f64));
+        faults(&changed(|i, l, r| [l, if within(i) { 0.0 } else { r }]), 2)[0].text.clone()
+    };
+    assert!(gone(10.1, 10.8).contains("the right side at 0:10, for 0.7 seconds"), "{}", gone(10.1, 10.8));
+    assert!(gone(10.1, 13.0).contains("the right side from 0:10 to 0:13"));
+}
+
+#[test]
 fn finds_each_fault_and_says_where() {
     let at = |i: usize, t: f64| i == (t * RATE as f64) as usize;
     let within = |i: usize, a: f64, b: f64| (a..b).contains(&(i as f64 / RATE as f64));
