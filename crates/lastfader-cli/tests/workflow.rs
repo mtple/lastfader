@@ -96,6 +96,31 @@ fn the_agent_guide_names_real_commands_and_words() {
 }
 
 #[test]
+fn the_help_for_change_lists_every_sound_word() {
+    let t = tempfile::tempdir().unwrap();
+    let help = plain(t.path(), &["change", "--help"]);
+    let listed: Vec<&str> = help.split("Sound words.").nth(1).unwrap().split_whitespace().collect();
+    for (word, _) in lastfader::sound::WORDS {
+        assert!(listed.contains(&word), "the help for change should list '{word}'");
+    }
+}
+
+#[test]
+fn the_song_never_recommends_another_word_than_the_moves() {
+    let t = tempfile::tempdir().unwrap();
+    save_mix(&t.path().join("mix.wav"), 48_000);
+    for said in ["it's muffled", "it has no punch", "not enough air", "it's dull and muddy"] {
+        let v = ok(t.path(), &["means", said, "--song", "mix.wav"]);
+        let (moves, song) = (v["moves"].as_array().unwrap(), &v["song"]);
+        let first = &song["meanings"][0];
+        assert!(!moves.is_empty() && first["problem"].is_string(), "{v}");
+        for word in [&song["recommend"], &first["sound"]].into_iter().filter_map(|w| w.as_str()) {
+            assert!(moves.iter().any(|m| m.as_str().unwrap().split('=').next() == Some(word)), "{v}");
+        }
+    }
+}
+
+#[test]
 fn the_skill_can_be_installed_twice() {
     let t = tempfile::tempdir().unwrap();
     let skill = ok(t.path(), &["skill"])["skill"].as_str().unwrap().to_string();

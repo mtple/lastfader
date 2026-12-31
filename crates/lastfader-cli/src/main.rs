@@ -108,7 +108,7 @@ enum Cmd {
     Start(StartArgs),
     /// Change how it sounds and save the result as a new version.
     #[command(
-        after_help = "Examples:\n  lastfader change mysong --sound open --said \"the chorus feels small\" --meant \"less limiting\" --json\n  lastfader change mysong --from v1 --sound punchier=2,brighter --json\n  lastfader change mysong --at 4 --sound louder=0.5 --said \"the chorus should lift\" --json\n  lastfader change mysong --at 4 --sound less-harsh --said \"it bites in the chorus\" --json\n  lastfader change mysong --set compressor.attack_ms=40 --json\n\nSound words. Tone words fit themselves to the song. Add =little, =some or =lot for the size, =back\nto take back most of what a word did (or =back-little, =back-lot), or a number for a fixed step:\n  warmer brighter airier darker fuller heavier leaner clearer forward\n  less-harsh less-boxy less-nasal less-hollow\n  smoother punchier tighter looser open wider narrower louder quieter"
+        after_help = "Examples:\n  lastfader change mysong --sound open --said \"the chorus feels small\" --meant \"less limiting\" --json\n  lastfader change mysong --from v1 --sound punchier=2,brighter --json\n  lastfader change mysong --at 4 --sound louder=0.5 --said \"the chorus should lift\" --json\n  lastfader change mysong --at 4 --sound less-harsh --said \"it bites in the chorus\" --json\n  lastfader change mysong --set compressor.attack_ms=40 --json\n\nSound words. Tone words fit themselves to the song. Add =little, =some or =lot for the size, =back\nto take back most of what a word did (or =back-little, =back-lot), or a number for a fixed step:\n  warmer brighter airier darker fuller heavier leaner clearer forward\n  less-harsh less-boxy less-nasal less-hollow evener-bass\n  smoother punchier tighter looser open wider narrower louder quieter"
     )]
     Change(ChangeArgs),
     /// Save which version they chose, so change and finish use it.
@@ -447,6 +447,23 @@ fn facts(about: &str, most: usize) -> Result<Outcome> {
     Ok(Outcome { body: json!({ "facts": found, "note": note }), text, partial: false })
 }
 
+/// The moves know what was tried, and the readings don't. So where the two name different words, only the
+/// moves count. What else they might mean stays.
+fn agree(settled: &mut lastfader::phrases::Settled, moves: &[String]) {
+    use lastfader::sound::{is_word, parse_back};
+    let moved = |word: &str| moves.iter().any(|m| is_word(m, word) && parse_back(m).is_none());
+    if moves.is_empty() {
+        return;
+    }
+    settled.recommend.take_if(|word| !moved(word));
+    if let Some(first) = settled.meanings.first_mut().filter(|m| m.sound != settled.recommend) {
+        first.sound = settled.recommend.clone();
+        if let Some((reading, _)) = settled.because.split_once(" Go by their ears and make") {
+            settled.because = format!("{reading} Go by their ears.");
+        }
+    }
+}
+
 fn means(said: &str, song: Option<&std::path::Path>) -> Result<Outcome> {
     use lastfader::{phrases, reply};
     let tried = song.map_or(Ok(vec![]), song::tried)?;
@@ -518,8 +535,11 @@ fn means(said: &str, song: Option<&std::path::Path>) -> Result<Outcome> {
         }
         _ => None,
     };
-    if let Some(s) = settled.as_mut().filter(|_| lower) {
-        s.recommend = Some("brighter".into());
+    if let Some(s) = settled.as_mut() {
+        if lower {
+            s.recommend = Some("brighter".into());
+        }
+        agree(s, &next.moves);
     }
     if let Some(s) = &settled {
         text.push_str(&format!("In the song {}\n", s.because));
