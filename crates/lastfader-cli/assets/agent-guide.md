@@ -9,7 +9,7 @@ Most songs only need this: `analyze`, `start` with a word for what bothers them,
 ## Start
 
 1. Find out where the song is going: streaming, social, cd, vinyl, club or download. If they don't say, use streaming.
-2. Run `lastfader analyze mix.wav --json`. `stands_out` lists places where the song differs from itself. They're places to listen, not faults. Ask about the one or two that matter most: "The highs build up from 3:00. Is that on purpose?" `against_finished` shows how unusual the song is, which isn't the same as wrong (see [Reading the numbers](#reading-the-numbers)). `faults` is different: those are problems in the file itself, such as clipping, a gap or an upside-down side. Mastering can't fix most of them, and the text says when it can. It's usually empty. If it isn't, bring it up first, with the times, and offer to wait for a new export. It can be wrong, so ask them to check. A lossy copy, such as an MP3, is milder: ask once if there's a WAV, and carry on if there isn't. Then look at `starting_point`.
+2. Run `lastfader analyze mix.wav --json`. `stands_out` lists places where the song differs from itself. They're places to listen, not faults. Ask about the one or two that matter most: "The highs build up from 3:00. Is that on purpose?" `against_finished` shows how unusual the song is, which isn't the same as wrong (see [Reading the numbers](#reading-the-numbers)). `faults` is different: those are problems in the file itself, such as clipping, a gap or an upside-down side. Mastering can't fix most of them, and the text says when it can. If there are any, bring them up first, with the times, and offer to wait for a new export. They can be wrong, so ask them to check. A lossy copy, such as an MP3, is milder: ask once if there's a WAV, and carry on if there isn't. Then look at `starting_point`.
    - **Loud and clipped:** a mix that was exported too loud shows the same signs as a master. If `faults` says it's clipped, ask which it is. For a mix, ask for a new export with the peaks under 0. If there isn't one, start with `--starting-point mix`. Then make a version with `lastfader change mysong --set declip.enabled=true`, which rebuilds the cut tops by guessing, and let them compare. Only do it if they agree, because some people clip on purpose. It stays on for later versions, unless you start again with `--from original`.
    - **Likely mastered:** ask if this is the sound they want. If so, use `--starting-point mastered`, which leaves the sound alone. A version without the limiter is better to work from, with their master added as `--my-master`. Ask if they have one. If there's `advice`, the file is already denser than nine in ten records, so ask before anything else.
    - **Possibly mastered:** ask in one line whether it's been through a limiter. If they don't know, treat it as a mix. Once they've said it's a mix, add `--starting-point mix` to `start`, because what they say counts for more than the signs in the file.
@@ -18,13 +18,13 @@ Most songs only need this: `analyze`, `start` with a word for what bothers them,
 
        lastfader start mix.wav --out mysong --title "Night Drive" --for streaming,vinyl --sound warmer --said "warmer, but don't lose the snare" --meant "more body, almost no compression" --json
 
-   Use the song's real name for `--title`. Export names like `mix-v7-final` mean nothing on the page, and it's also the name of the finished file. If you don't know the title, ask for it when you ask where the song is going.
+   Use the song's real name for `--title`, not an export name like `mix-v7-final`. It's on the page, and it names the finished file. If you don't know it, ask when you ask where the song is going. If nobody says, use `Untitled`. They can rename the file.
    If they already said what bothers them, fix it in this first version. There's no song folder yet, so `means` takes the mix: `lastfader means "it's a bit harsh" --song mix.wav --json`. If you see two likely meanings, run `start` with one and then `change mysong --from original` with the other.
    If they named one instrument, make this version anyway. In the same message, tell them what to change in the mix, because that's the better place for it.
    `--json` gives every reading. Leave it out for a short version with what changed, the limiter and the notes, which is enough for most steps. It also gives the path to the audio.
 4. Give them the page at `page` to listen to. On a Mac, `open mysong/listen.html` opens it in their browser. Tell them what you did in a sentence or two, without numbers unless they help.
    If a note says there's a lot of deep bass, ask in one sentence, such as "There's a very low note around 30 Hz that most speakers can't play. Is that on purpose?" If it isn't, or they want the song louder or tighter down low, make a version with the cut the note gives and let them compare on speakers that reach that low. If they can still open the mix, the best place to fix it is the kick or bass that makes it.
-   The page starts at matched volume, which is fair for judging the sound but hides what loudness adds. Last Fader already goes as loud as records in the song's style if nobody should hear the limiting, so don't ask how loud unless they bring it up. If they do, ask them to switch to **Real volume**. Louder can cost smoothness or punch, and that's their call. Streaming, TikTok and Instagram level songs as they play, so extra loudness mostly helps downloads, clubs and players with leveling off.
+   The page starts at matched volume. Let them compare with their mix there, not as two audio files: the first version can be 8 dB louder, and louder nearly always seems better. Last Fader already goes as loud as records in the song's style if nobody should hear the limiting, so don't ask how loud unless they bring it up. If they do, ask them to switch to **Real volume**. Louder can cost smoothness or punch, and that's their call. Streaming, TikTok and Instagram level songs as they play, so extra loudness mostly helps downloads, clubs and players with leveling off.
 
 ## Talk
 
@@ -54,20 +54,20 @@ When they say what they hear:
 
        lastfader change mysong --sound open --said "the chorus feels smaller" --meant "ease the limiter so the chorus can grow" --json
 
-4. **If you see two likely meanings, make both.** Run `change` twice with the same `--from`. The page shows both next to each other. Ask which is closer, and describe each one in words, because their "number 2" may not be your `v2`. The two should differ in one clear way, so use whole steps, not `=little`. If a note says they sound almost the same, make a bigger change first.
+4. **If you see two likely meanings, make both.** Run `change` twice with the same `--from`. The page shows both. Ask which is closer, and describe each one in words, because their "number 2" may not be your `v2`. The two should differ in one clear way, so use whole steps, even if they said "a bit". If a note says they sound almost the same, make the bigger change it suggests first.
 5. **If the readings don't explain what they hear, say so.** Don't invent a reason. Their ears win. Try something, or ask which instrument it is.
 6. **Going back is free.** Use `--from v1` to branch from an earlier version, or `--from original` to start over from the mix.
-7. **If they name one instrument, the mix is the better place.** A master changes every instrument at once. Make the version, and in the same message tell them what `in_the_mix` says and which way to go, such as "turn the guitars down a little around 3 kHz". If they can open the mix, that beats any move here. If they can't, the version is second best.
+7. **If they name one instrument, the mix is the better place.** A master changes every instrument at once. Make the version, and in the same message tell them what `in_the_mix` says and which way to go, such as "turn the guitars down a little around 3 kHz". If they can open the mix, that beats any move here.
 8. **If a new complaint could come from one of your own changes, take some of that back first.** It isn't always the last one. If it's boomy after `heavier`, use `heavier=back` instead of adding a cut. If two of your words could have done it, ease the one that adds the most there.
 
 What they say next, and what to do:
 
-- **"Better, but still":** the same word again. After `airier`, go on with `brighter=little`.
+- **"Better, but still":** the same word again, with `=little` if it's nearly there. Play them that one version, because two small steps sound alike. After `airier`, go on with `brighter=little`.
 - **"Too far":** the word with `=back`, such as `brighter=back`. It takes back about two thirds of the last time you used that word, so it stays above the version that wasn't enough. If it's still too far, use it again: then it takes from all that's left. For "a bit too far", `=back-little` takes back half of it, and for "way too far", `=back-lot` takes back nearly all of it. If a word you used twice went way too far, it may have been the wrong word. Ask what they still miss.
 - **"I can't hear a difference":** a bigger step, not another small one.
 - **"Make it sound like a real record", or nothing to go on:** play them the first version with no sound words, and ask what's missing. Don't pick a problem from the numbers.
 - **"Number 1 is better":** save it with `lastfader pick mysong v2 --said "number 1 is better" --json`. The next change starts there.
-- **"I like them about the same":** go on from the one that changed less, and save both: `lastfader pick mysong v2 --tie v3 --said "about the same" --json`. Then neither counts as turned down.
+- **"I like them about the same":** go on from the one with the smaller moves in `tone_moves`, and save both: `lastfader pick mysong v2 --tie v3 --said "about the same" --json`. Then neither counts as turned down.
 - **"That's the one":** save it with `pick`, stop there, and [finish](#finish).
 
 Do as little as the song needs, and say why. If a note says the EQ has gone further than published masters do, and they can still open the mix, ask if one instrument needs it instead. If they love how it sounds, that settles it.
@@ -128,7 +128,7 @@ The most common cases:
 - **The chorus feels small, or the snare got soft:** if `limiter` says it can be heard, `open`. If not, lift the chorus with `--at`.
 - **It should be smoother:** that can mean two things. If moments jump out up high, `smoother`. If the level jumps about, `tighter`, which brings loud and quiet moments closer together. When the readings don't settle it, make both from the same version.
 - **It should be loud and still smooth:** `tighter` before `louder`. The limiter keeps every small jump in level, so it won't even the song out by itself.
-- **The quiet parts get lost:** lift them with `--at`. Or use `tighter`, then `--set compressor.keep_sections=false`, which brings the sections closer together too. On six real masters we measured, quiet sections came up by 1 to 2.5 dB against loud ones. It also makes the chorus lift less, so only do it when they ask.
+- **The quiet parts get lost:** lift them with `--at`. Or use `tighter`, then `--set compressor.keep_sections=false`, which brings the sections closer together too. It also makes the chorus lift less, so only do it when they ask.
 - **The level pumps:** ask for a new export with less compression. `tighter` can't undo it.
 - **It's muddy:** `clearer`.
 - **It's harsh:** all the time, `less-harsh`. In one section, `less-harsh` with `--at`. Only at moments, `smoother`, which turns down what jumps out and leaves the rest alone. The spikes reading rarely shows which it is, so ask if you can't tell. If the limiter can be heard, `open` first.
@@ -157,18 +157,18 @@ The most common cases:
 | peaks | peaks above the loudness | spiky, quiet | squashed |
 
 - **Finished songs differ a lot.** Most have 1 to 6 of the 11 outside the span, and nothing's wrong with them. Never tell a musician that a reading is a fault.
-- **It can't find the problem for you.** On songs we spoiled on purpose, the most unusual reading was the real problem 1 time in 8. The right reading was outside the span, in the right direction, 1 time in 3.
+- **It can't find the problem for you.** On songs we spoiled on purpose, the most unusual reading was the real problem 1 time in 8.
 - **A huge number isn't a huge problem.** If the top is 20 dB under, the song may simply have nothing up there. Go by the size of their words, not the size of the number.
 - **Use it to back up what they said.** If they say boxy and the boxy range is outside the span on the high side, that's a good sign. If it isn't, try what they said anyway, with a small step. When they turn a version down, that counts for more than readings that favor it.
 - **Follow their answer, not the table.** `findings` shows how far each range really moved. If they say "better, but still", go further the same way. If a new complaint appears, look at what else moved: a cut at 450 Hz takes body with it, and makes the low end stand out. A note that starts with "Side effect" or "The cuts add up" says which range came up and which word did it. When `because` from `means` says "Some of that is ours", don't blame the mix for it. Don't fix it before they mention it. If they do, ease that word with `=back-little`.
 - **Those notes compare at the same volume,** which is how they listen. `findings` compares each range with the middle one, so the numbers can differ.
 - **The words in `means` are wider.** Low-mids are the body and boxy ranges, mids are mostly the nasal range, upper-mids are bite, and highs are sizzle and air.
 
-The table is measured on 65 songs, so it's rough: the middle can be off by about half a dB, and the top two ranges by more. For spikes, swing and peaks it uses a typical 4 seconds, so songs of any length compare.
+The table is rough: the middle can be off by about half a dB, and the top two ranges by more. For spikes, swing and peaks it uses a typical 4 seconds, so songs of any length compare.
 
 ## Their own master
 
-If they mention one later, add it with `lastfader listen mysong --my-master theirs.wav --json`. The page and the comparisons include it from then on. Pass on any fault it finds in their file.
+If they mention one later, add it with `lastfader listen mysong --my-master theirs.wav --json`. It's on the page and in the comparisons from then on. Pass on any fault it finds in their file.
 
 ## When they're not sure it's better
 
@@ -186,7 +186,7 @@ When they say it's done:
     lastfader pick mysong v3 --said "that's the one" --json
     lastfader finish mysong --json
 
-`pick` matters, because the newest version may be one they turned down. `finish` makes one file for each destination and checks it. Run it once: if nothing changed since the last time, a note says so. Pass on every warning in plain words, and the `listen_for` line (`Tell them` in the short version). Pass on a note if it changes what they'd do next.
+`pick` matters, because the newest version may be one they turned down. `finish` makes one file for each destination and checks it. If nothing changed, running it again makes no new files. Pass on every warning in plain words, and the `listen_for` line (`Tell them` in the short version). Pass on a note if it changes what they'd do next.
 
 - **Different from the version they chose:** each destination sets its own level, so a file can be louder or denser than what they heard. The notes say by how much and whether the limiter can be heard. Tell them, and offer `--no-louder` to keep the level they chose.
 - **Still in the finished files:** a fault from the start that nobody fixed. Say it again before they release it.
