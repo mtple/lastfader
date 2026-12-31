@@ -96,16 +96,16 @@ h2 { font-size: 19px; margin: 0; }
   <p class="dim small">This page works offline. It contains playable copies of your music, so treat it as private.</p>
 </main>
 <script type="application/json" id="data">__LASTFADER_DATA__</script>
-<script>
+<!-- Each clip has a block of its own, so only one at a time is unpacked. -->
+__LASTFADER_CLIPS__<script>
 "use strict";
 const $ = id => document.getElementById(id);
-const holder = $("data");
-const data = JSON.parse(holder.textContent);
-holder.textContent = "";
+const data = JSON.parse($("data").textContent);
+const clips = [...document.querySelectorAll(".clip")];
 const FADE = 0.012;
 const test = data.mode === "identify";
 const talk = data.mode === "talk";
-const count = test ? 2 : data.clips.length;
+const count = test ? 2 : clips.length;
 let buffers = [], ctx = null, voices = [], playing = false, offset = 0, startedAt = 0, current = 0;
 let round = 0, picks = "", heard = new Set(), length = 1;
 
@@ -127,9 +127,9 @@ function bytes(b64) {
 }
 async function load() {
   const off = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 48000);
-  for (let i = 0; i < data.clips.length; i++) {
-    buffers.push(await off.decodeAudioData(bytes(data.clips[i])));
-    data.clips[i] = null;
+  for (const clip of clips) {
+    buffers.push(await off.decodeAudioData(bytes(clip.textContent)));
+    clip.remove();
   }
   length = Math.min(...buffers.map(b => b.duration));
 }
@@ -346,7 +346,9 @@ load().then(() => {
   draw(); tick();
 }).catch(e => {
   $("title").textContent = "This browser couldn't open the audio";
-  $("intro").textContent = "Try a current version of Safari, Chrome or Firefox. The same clips are in the clips folder next to this page. (" + e.message + ")";
+  $("intro").textContent = "Try a current version of Safari, Chrome or Firefox. " + (talk
+    ? "If it plays the whole song, a phone may not have room for it, so try a computer."
+    : "The same clips are in the clips folder next to this page.") + " (" + e.message + ")";
 });
 </script>
 </body>

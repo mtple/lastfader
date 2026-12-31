@@ -16,10 +16,17 @@ use std::path::PathBuf;
 
 const PAGE: &str = include_str!("../assets/page.html");
 
-/// Puts a page's data into the player.
-pub fn page_html(data: &serde_json::Value) -> String {
+/// Puts a page's data and its clips, which are WAV files, into the player.
+pub fn page_html(data: &serde_json::Value, clips: &[Vec<u8>]) -> String {
+    let mut blocks = String::new();
+    for clip in clips {
+        blocks.push_str("<script type=\"text/plain\" class=\"clip\">");
+        base64::engine::general_purpose::STANDARD.encode_string(clip, &mut blocks);
+        blocks.push_str("</script>\n");
+    }
     // Keep "</script>" in a file name from ending the script block.
-    PAGE.replace("__LASTFADER_DATA__", &data.to_string().replace('<', "\\u003c"))
+    PAGE.replace("__LASTFADER_CLIPS__", &blocks)
+        .replace("__LASTFADER_DATA__", &data.to_string().replace('<', "\\u003c"))
 }
 
 /// Below this, a compression change is probably too small to hear. A starting guess.
@@ -159,13 +166,12 @@ pub fn compare(a: &CompareArgs) -> Result<Outcome> {
     let st = Staging::new(&a.out)?;
     let clips_dir = st.dir("clips")?;
     let mut decoded = Vec::new();
-    let mut encoded = Vec::new();
+    let mut files = Vec::new();
     for (i, clip) in matched.clips.iter().enumerate() {
         let p = clips_dir.join(format!("{}.wav", i + 1));
         write_wav(&p, clip, FORMAT, 1)?;
         decoded.push(read_wav(&p)?.0);
-        let bytes = std::fs::read(&p).map_err(|e| Error::runtime("read_failed", e.to_string()))?;
-        encoded.push(base64::engine::general_purpose::STANDARD.encode(bytes));
+        files.push(std::fs::read(&p).map_err(|e| Error::runtime("read_failed", e.to_string()))?);
     }
     let spread = spread_lu(&decoded)?;
     if spread > MATCH_TOLERANCE_LU {
@@ -235,10 +241,10 @@ pub fn compare(a: &CompareArgs) -> Result<Outcome> {
         (!a.blind).then(|| entries.iter().map(|e| format!("{} ({})", e.name, e.take)).collect());
     let data = json!({
         "trial": trial_id, "mode": mode, "question": question, "rounds": rounds,
-        "names": names, "clips": encoded,
+        "names": names,
         "songStart": start as f64 / WORK_RATE as f64, "songLength": length,
     });
-    session::write(&st.path().join("index.html"), page_html(&data))?;
+    session::write(&st.path().join("index.html"), page_html(&data, &files))?;
     session::write(&st.path().join("trial.json"), session::pretty(&trial))?;
     let key = Key { trial_id: trial_id.clone(), choices: entries, answers, question };
     session::write(&st.dir("private")?.join("key.json"), session::pretty(&key))?;

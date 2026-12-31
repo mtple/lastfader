@@ -2596,6 +2596,14 @@ fn the_part_that_plays_is_named_everywhere() {
     );
     let page = on_the_page(&d.join("s"));
     assert_eq!((page["songStart"].as_f64(), page["songLength"].as_f64()), (Some(5.0), Some(20.0)));
+    // The whole song is for this page only.
+    let v = ok(d, &["listen", "s", "--whole"]);
+    let whole = v["passage"]["text"].as_str().unwrap();
+    assert!(whole.starts_with("The page plays the whole song, 0:20. It's "), "{whole}");
+    assert!(whole.ends_with("The next version goes back to 0:05 to 0:15."), "{whole}");
+    assert_eq!(on_the_page(&d.join("s"))["songStart"].as_f64(), Some(0.0));
+    let (code, _) = run(d, &["listen", "s", "--whole", "--start", "3"]);
+    assert_eq!(code, 2);
     // The next version plays the same part, and says so.
     assert!(plain(d, &["change", "s", "--sound", "darker"]).trim_end().ends_with(text));
     assert_eq!(ok(d, &["status", "s"])["passage"]["text"], text);

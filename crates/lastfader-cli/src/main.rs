@@ -119,7 +119,7 @@ enum Cmd {
     Status { song: PathBuf },
     /// Rebuild the listening page, for another passage or other versions.
     #[command(
-        after_help = "Examples:\n  lastfader listen mysong --start 1:10 --json\n  lastfader listen mysong --versions v1,v3 --json"
+        after_help = "Examples:\n  lastfader listen mysong --start 1:10 --json\n  lastfader listen mysong --whole --json\n  lastfader listen mysong --versions v1,v3 --json"
     )]
     Listen(ListenArgs),
     /// Make and check the finished files for each destination.
@@ -251,6 +251,9 @@ pub struct ListenArgs {
     /// How many seconds it plays, from 3 to 120. Default: 40.
     #[arg(long, value_name = "SECONDS")]
     pub duration: Option<f64>,
+    /// Play the whole song this once. The page gets big: about 15 MB a minute for each version.
+    #[arg(long, conflicts_with_all = ["start", "duration"])]
+    pub whole: bool,
     /// Add the musician's own master of the same mix, to compare from now on.
     #[arg(long)]
     pub my_master: Option<PathBuf>,

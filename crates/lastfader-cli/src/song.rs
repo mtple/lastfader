@@ -8,7 +8,6 @@ use crate::takes::{
     Mix,
 };
 use crate::{backend, ChangeArgs, FinishArgs, ListenArgs, Outcome, PickArgs, StartArgs, StartingPoint};
-use base64::Engine;
 use lastfader::audio::{encode_wav, file_sha256};
 use lastfader::deep;
 use lastfader::describe::{
@@ -559,7 +558,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     body["louder_than_mix_db"] = json!(louder.map(|db| (db * 10.0).round() / 10.0));
     body["faults"] = json!(faults);
     body["converted"] = json!(given.converted);
-    write_page(st.path(), &song, &*b, None)?;
+    write_page(st.path(), &song, &*b, None, song.passage)?;
     save(st.path(), &mut song)?;
     let dir = st.finish()?;
     Ok(done(&dir, body, &made))
@@ -905,7 +904,7 @@ fn report(
         }),
         "my_master_relation": song.my_master_relation,
         "page": "listen.html",
-        "passage": plays(song),
+        "passage": plays(song, song.passage),
         "artifacts": {
             "page": "listen.html",
             "audio": format!("{name}/audio/0001.wav"),
@@ -1423,7 +1422,7 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     let before = (!afresh).then_some(Before { name: from, recipe: old, heard: heard.this });
     let body = report(&song, &made, before.as_ref(), &earlier, &heard.original, warnings);
     save_with(&a.song, &mut song, &made.version.name)?;
-    write_page(&a.song, &song, &*b, None).map_err(|e| Error {
+    write_page(&a.song, &song, &*b, None, song.passage).map_err(|e| Error {
         message: format!("{} is saved, but its listening page isn't: {}", made.version.name, e.message),
         hint: Some("Don't make the change again. Fix this first, then run: lastfader listen mysong".into()),
         ..e
@@ -1742,7 +1741,7 @@ pub fn pick(a: &PickArgs) -> Result<Outcome> {
     song.pick(version.clone(), a.said.clone(), tie.clone());
     save(&a.song, &mut song)?;
     // The choice is saved by now. The page only shows it, and it can't be made if the mix has moved.
-    let page = backend().and_then(|b| write_page(&a.song, &song, &*b, None));
+    let page = backend().and_then(|b| write_page(&a.song, &song, &*b, None, song.passage));
     let notes: Vec<String> = (page.err().iter())
         .map(|e| format!("The listening page doesn't show the choice yet: {}", e.message))
         .collect();
@@ -1840,7 +1839,7 @@ pub fn status(dir: &Path) -> Result<Outcome> {
             "sections": song.sections,
             "finished": song.finished,
             "page": "listen.html",
-            "passage": plays(&song),
+            "passage": plays(&song, song.passage),
             "artifacts": {"page": "listen.html"},
         }),
         partial: false,
@@ -1907,9 +1906,19 @@ pub fn listen(a: &ListenArgs) -> Result<Outcome> {
         warnings = notes;
     }
     let chosen = (!a.versions.is_empty()).then_some(a.versions.as_slice());
-    write_page(&a.song, &song, &*b, chosen)?;
+    // Only for this page. The next version would take long to load if all of them played the whole song.
+    let passage = if a.whole { (0.0, song.length()) } else { song.passage };
+    let mb = write_page(&a.song, &song, &*b, chosen, passage)?;
     let page = a.song.join("listen.html");
-    let plays = plays(&song);
+    let mut plays = plays(&song, passage);
+    if passage != song.passage {
+        let more = format!(
+            " It's {mb:.0} MB, which can be too much for a phone, so open it on a computer. The next version goes back to {} to {}.",
+            on_the_clock(song.passage.0),
+            on_the_clock(song.passage.0 + song.passage.1)
+        );
+        plays["text"] = json!(plays["text"].as_str().unwrap_or("").to_string() + &more);
+    }
     text.push_str(&format!("Listen: {}\n{}", page.display(), plays["text"].as_str().unwrap_or("")));
     Ok(Outcome {
         text,
@@ -1921,6 +1930,7 @@ pub fn listen(a: &ListenArgs) -> Result<Outcome> {
             "page": "listen.html",
             "artifacts": {"page": "listen.html"},
             "passage": plays,
+            "page_mb": mb,
         }),
         partial: false,
     })
@@ -1932,13 +1942,13 @@ fn on_the_clock(seconds: f64) -> String {
 }
 
 /// Which part of the song the page plays, so nobody is sent to a time that isn't on it.
-fn plays(song: &Song) -> Value {
-    let ((start, len), all) = (song.passage, song.length());
+fn plays(song: &Song, (start, len): (f64, f64)) -> Value {
+    let all = song.length();
     let text = if len > all - 1.0 {
         format!("The page plays the whole song, {}.", on_the_clock(all))
     } else {
         format!(
-            "The page plays only {} to {} of {}. For another part, use listen with --start 1:10.",
+            "The page plays only {} to {} of {}. For another part, use listen with --start 1:10, or --whole for all of it.",
             on_the_clock(start),
             on_the_clock(start + len),
             on_the_clock(all)
@@ -1963,7 +1973,14 @@ fn find_master(dir: &Path, song: &Song) -> Result<Option<PathBuf>> {
 }
 
 /// Writes the player: the original, their own master if there is one, then versions.
-fn write_page(dir: &Path, song: &Song, b: &dyn Backend, versions: Option<&[String]>) -> Result<()> {
+/// Returns how big the page is, in MB.
+fn write_page(
+    dir: &Path,
+    song: &Song,
+    b: &dyn Backend,
+    versions: Option<&[String]>,
+    (start, len): (f64, f64),
+) -> Result<f64> {
     let original = prepare(b, &read_wav(&find_source(dir, song)?)?.0)?;
     let frames = original.frames();
     let first = if song.hands_off() { "Your master" } else { "Original" };
@@ -1995,20 +2012,18 @@ fn write_page(dir: &Path, song: &Song, b: &dyn Backend, versions: Option<&[Strin
     }
     let rate = WORK_RATE as f64;
     let refs: Vec<&Audio> = audio.iter().collect();
-    let (start, len) = song.passage;
     let matched = match_passage(&refs, (start * rate) as usize, (len * rate) as usize)?;
-    let clips: Vec<String> = matched
-        .clips
-        .iter()
-        .map(|c| Ok(base64::engine::general_purpose::STANDARD.encode(encode_wav(c, FORMAT, 1)?)))
-        .collect::<Result<_>>()?;
+    let clips: Vec<Vec<u8>> =
+        matched.clips.iter().map(|c| encode_wav(c, FORMAT, 1)).collect::<Result<_>>()?;
     // How much louder each file really is than its matched clip.
     let real: Vec<f64> = matched.gains_db.iter().map(|g| (-g * 100.0).round() / 100.0 + 0.0).collect();
     let data = json!({
         "mode": "talk", "title": song.title, "songStart": start, "songLength": frames as f64 / rate,
-        "pads": pads, "realDb": real, "clips": clips
+        "pads": pads, "realDb": real,
     });
-    replace(&dir.join("listen.html"), page_html(&data).as_bytes())
+    let page = page_html(&data, &clips);
+    replace(&dir.join("listen.html"), page.as_bytes())?;
+    Ok((page.len() as f64 / 1e5).round() / 10.0)
 }
 
 /// Peaks this low leave enough room for lossy copies. It's what Spotify asks of loud songs.
