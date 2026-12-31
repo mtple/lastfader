@@ -448,15 +448,19 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     a.sound.iter().try_for_each(|w| sound::parse(w).map(drop))?;
     let style = a.style.as_deref().map(styles::find).transpose()?;
     let st = Staging::new(&a.out)?;
-    let given = Given::open(&a.input, st.keep("mix"))?;
-    given.fits(Work::Start)?;
+    let given = Given::open(&a.input, st.keep("mix"), Work::Start)?;
     let (native, format) = given.read()?;
     let faults = given.faults(&native, &format);
     let b = backend()?;
     let mix = open_mix(&*b, &given)?;
     let reference = match &a.reference {
         Some(p) => Some(
-            describe(&prepare(&*b, &Given::open(p, None)?.read()?.0)?, &[], &Reductions::default())?.overall,
+            describe(
+                &prepare(&*b, &Given::open(p, None, Work::Look)?.read()?.0)?,
+                &[],
+                &Reductions::default(),
+            )?
+            .overall,
         ),
         None => None,
     };
@@ -464,7 +468,8 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     let sections = profile.sections();
     let original = profile.describe(&sections, &Reductions::default())?;
     let mut relation = None;
-    let theirs = a.my_master.as_ref().map(|p| Given::open(p, st.keep("my-master"))).transpose()?;
+    let theirs =
+        a.my_master.as_ref().map(|p| Given::open(p, st.keep("my-master"), Work::Look)).transpose()?;
     let (my_master, my_master_heard) = match &theirs {
         Some(m) => {
             let (heard, r) = open_master(&*b, m, &mix.audio, &sections)?;
@@ -1494,7 +1499,7 @@ pub fn readings(path: &Path) -> Result<Description> {
         let song = load(path)?;
         return Ok(heard(path, &song, &song.version(song.settled())?.name)?.this);
     }
-    describe(&Given::open(path, None)?.read()?.0, &[], &Reductions::default())
+    describe(&Given::open(path, None, Work::Look)?.read()?.0, &[], &Reductions::default())
 }
 
 /// Every version so far, for reading a reply, with the one they're talking about last. A plain mix has none.
@@ -1689,9 +1694,11 @@ pub fn listen(a: &ListenArgs) -> Result<Outcome> {
     let mut text = String::new();
     if let Some(p) = &a.my_master {
         let mix = open_source(&a.song, &song, &*b)?;
-        let given = Given::open(p, Some(Keep { now: &a.song, later: &a.song, name: "my-master" }))?;
+        let keep = Keep { now: &a.song, later: &a.song, name: "my-master" };
+        let mut given = Given::open(p, Some(keep), Work::Look)?;
         let (heard, relation) = open_master(&*b, &given, &mix.audio, &song.sections)?;
         let mut notes = master_notes(&given, &relation)?;
+        given.settle()?;
         (song.my_master, song.my_master_heard) = (Some(Input::new(&given)?), Some(heard));
         song.my_master_relation = Some(relation);
         save(&a.song, &mut song)?;

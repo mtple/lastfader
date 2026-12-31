@@ -1,5 +1,5 @@
 //! Saved runs on disk: finding takes, checking the original, writing folders safely.
-use crate::given::{Given, Keep};
+use crate::given::{Given, Keep, Work};
 use lastfader::audio::{file_sha256, WavInfo};
 use lastfader::render::Report;
 use lastfader::{Error, Measurement, Recipe, Result};
@@ -115,7 +115,7 @@ pub fn locate_source(
 ) -> Result<Given> {
     let same = |p: &Path| file_sha256(p).is_ok_and(|sha| sha == run.source.sha256);
     let path = override_path.unwrap_or(&run.source.path);
-    let given = Given::open(path, keep.filter(|_| override_path.is_some()));
+    let given = Given::open(path, keep.filter(|_| override_path.is_some()), Work::Known);
     if let (None, false, Some(name)) = (override_path, path.is_file(), path.file_name()) {
         let song = dir.join("..");
         let near = [Some(dir.join(name)), song.join("song.json").is_file().then(|| song.join(name))];
@@ -194,7 +194,7 @@ pub fn my_turn(song: &Path) -> Option<File> {
     for file in std::fs::read_dir(song).into_iter().flatten().flatten() {
         let name = file.file_name();
         let name = name.to_string_lossy();
-        if name.starts_with("song.partial-") || name.starts_with("listen.partial-") {
+        if ["song", "listen", "mix", "my-master"].iter().any(|n| name.starts_with(&format!("{n}.partial-"))) {
             let _ = std::fs::remove_file(file.path());
         }
     }
@@ -221,6 +221,8 @@ pub struct Staging {
     tmp: PathBuf,
     out: PathBuf,
     done: bool,
+    /// Folders that weren't there before. They go too if this is given up.
+    made: Vec<PathBuf>,
     _held: Option<File>,
 }
 
@@ -237,6 +239,8 @@ impl Staging {
             .into_owned();
         clear_abandoned(out, &name);
         let tmp = out.with_file_name(format!("{name}.partial-{}", std::process::id()));
+        let above = tmp.ancestors().skip(1).filter(|p| !p.as_os_str().is_empty());
+        let made = above.take_while(|p| !p.exists()).map(Path::to_path_buf).collect();
         // Another command can clear it away before it's held. Then it's made again.
         let held = loop {
             std::fs::create_dir_all(&tmp).map_err(|e| {
@@ -247,7 +251,7 @@ impl Staging {
                 break held;
             }
         };
-        Ok(Self { _held: held, tmp, out: out.to_path_buf(), done: false })
+        Ok(Self { _held: held, tmp, out: out.to_path_buf(), done: false, made })
     }
     pub fn path(&self) -> &Path {
         &self.tmp
@@ -275,6 +279,8 @@ impl Drop for Staging {
     fn drop(&mut self) {
         if !self.done {
             let _ = std::fs::remove_dir_all(&self.tmp);
+            // Only ones that are still empty.
+            self.made.iter().for_each(|p| drop(std::fs::remove_dir(p)));
         }
     }
 }

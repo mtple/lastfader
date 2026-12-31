@@ -1802,14 +1802,13 @@ fn without_ffmpeg_other_files_get_a_way_out() {
     assert!(!t.path().join("song/mix.wav").exists(), "a WAV is used where it is");
 }
 
-/// An FFmpeg that says `about` for any file and gives `wav` as its audio.
+/// An FFmpeg that says `about` for any file and gives `wav` as its audio, wherever it's asked to.
 #[cfg(unix)]
 fn pretend(dir: &Path, about: &str, wav: &str) -> std::path::PathBuf {
     use std::os::unix::fs::PermissionsExt;
     let program = dir.join("pretend");
-    // The WAV to write is the last thing it's given.
     let script = format!(
-        "#!/bin/sh\necho \"$*\" >> '{0}/asked'\nfor last; do :; done\ncase \"$*\" in\n*pcm_*) cp '{0}/{wav}' \"${{last#file:}}\";;\n*) printf '%s\\n' '{about}' >&2; exit 1;;\nesac\n",
+        "#!/bin/sh\necho \"$*\" >> '{0}/asked'\nfor last; do :; done\ncase \"$*\" in\n*pcm_*) case \"$last\" in file:*) exec > \"${{last#file:}}\";; esac; cat '{0}/{wav}';;\n*) printf '%s\\n' '{about}' >&2; exit 1;;\nesac\n",
         dir.display()
     );
     std::fs::write(&program, script).unwrap();
@@ -1991,7 +1990,8 @@ fn an_aiff_opens_without_ffmpeg() {
         ("raw.aiff", aiff(Some(b"raw "), 1, 400_001, 8, &small), 128),
     ] {
         std::fs::write(d.join(name), bytes).unwrap();
-        lastfader::aiff::to_wav(&d.join(name), &d.join("8.wav")).unwrap().unwrap();
+        let mut to = std::fs::File::create(d.join("8.wav")).unwrap();
+        lastfader::aiff::to_wav(&d.join(name), &mut to).unwrap().unwrap();
         let back = lastfader::read_wav(&d.join("8.wav")).unwrap().0;
         let same = (back.samples().iter().step_by(2).zip(&small)).all(|(s, b)| {
             let value = if middle == 0 { *b as i8 as f32 } else { *b as f32 - 128.0 };
@@ -2049,12 +2049,206 @@ fn a_file_too_long_for_the_memory_is_refused_before_the_work() {
     let file = std::fs::File::create(t.path().join("album.wav")).unwrap();
     std::io::Write::write_all(&mut &file, &head).unwrap();
     file.set_len(size as u64 + 44).unwrap();
-    for args in ["analyze album.wav", "start album.wav --out song"] {
+    save_mix(&t.path().join("mix.wav"), 48_000);
+    for args in [
+        "analyze album.wav",
+        "start album.wav --out song",
+        "render album.wav --variations 1 --out song",
+        "analyze mix.wav --reference album.wav",
+        "analyze mix.wav --against album.wav",
+        "start mix.wav --reference album.wav --out song",
+        "start mix.wav --my-master album.wav --out song",
+    ] {
         let line = format!("ulimit -v 4000000; exec '{}' {args} --json", env!("CARGO_BIN_EXE_lastfader"));
         let out = Command::new("sh").current_dir(t.path()).args(["-c", &line]).output().unwrap();
         let v: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{e}: {out:?}"));
         assert_eq!((out.status.code(), v["error"]["code"].as_str()), (Some(2), Some("too_long")), "{v}");
         assert!(v["error"]["message"].as_str().unwrap().contains("album.wav is 70 minutes long"), "{v}");
         assert!(!t.path().join("song").exists());
+    }
+}
+
+/// Runs with other settings of the system.
+#[cfg(unix)]
+fn run_in(dir: &Path, set: &[(&str, &Path)], args: &[&str]) -> std::process::Child {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_lastfader"));
+    c.current_dir(dir).envs(set.iter().copied()).args(args).arg("--json");
+    c.stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null());
+    c.spawn().unwrap()
+}
+
+#[cfg(unix)]
+fn answer(child: std::process::Child) -> Value {
+    serde_json::from_slice(&child.wait_with_output().unwrap().stdout).unwrap()
+}
+
+#[cfg(unix)]
+fn script(path: &Path, text: &str) {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::write(path, format!("#!/bin/sh\n{text}\n")).unwrap();
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+/// An FFmpeg that says a file is `long`, and then runs `sound` after the start of a WAV.
+#[cfg(unix)]
+fn pretend_with(dir: &Path, long: &str, sound: &str) -> std::path::PathBuf {
+    let head = std::fs::read(dir.join("mix.wav")).unwrap()[..44].to_vec();
+    std::fs::write(dir.join("head"), head).unwrap();
+    let program = dir.join("pretend");
+    let about = format!("  Duration: {long}, start: 0.000000, bitrate: 1 kb/s\n  Stream #0:0: Audio: flac, 48000 Hz, stereo, s32 (24 bit)");
+    // Wherever it's asked to write.
+    let to = "for last; do :; done\ncase \"$last\" in file:*) exec > \"${last#file:}\";; esac";
+    let text = format!(
+        "case \"$*\" in *pcm_*) ;; *) printf '%s\\n' '{about}' >&2; exit 1;; esac\n{to}\necho $$ > '{0}/pid'\ncat '{0}/head'\n{sound}",
+        dir.display()
+    );
+    script(&program, &text);
+    program
+}
+
+#[test]
+#[cfg(unix)]
+fn a_tiny_file_cant_fill_the_disk() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    for folder in ["bin", "tmp"] {
+        std::fs::create_dir(d.join(folder)).unwrap();
+    }
+    // A disk with 100 MB free, and a name with a space.
+    script(&d.join("bin/df"), "echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'\necho 'my disk 900000 800000 100000 89% /a b'");
+    let path = format!("{}:{}", d.join("bin").display(), std::env::var("PATH").unwrap());
+    let set = |ffmpeg: &Path| {
+        let own = |p: &Path| p.to_path_buf();
+        [("LASTFADER_FFMPEG", own(ffmpeg)), ("PATH", path.clone().into()), ("TMPDIR", d.join("tmp"))]
+    };
+    let tries = [
+        // It says how long it is, and that's too much for the memory or the disk.
+        ("1000:00:00.00", 0u64, "too_long"),
+        ("00:10:00.00", 0, "write_failed"),
+        // It doesn't say, or it's wrong. This would be 300 MB.
+        ("N/A", 0, "write_failed"),
+        ("00:00:20.00", 20 * 48_000, "write_failed"),
+    ];
+    let ffmpeg = d.join("pretend");
+    for (long, frames, code) in tries {
+        std::fs::write(d.join("small.flac"), flac(frames)).unwrap();
+        pretend_with(d, long, "head -c 300000000 /dev/zero");
+        let set = set(&ffmpeg);
+        let set: Vec<(&str, &Path)> = set.iter().map(|(k, v)| (*k, v.as_path())).collect();
+        for args in [&["analyze", "small.flac"][..], &["start", "small.flac", "--out", "song"]] {
+            let v = answer(run_in(d, &set, args));
+            assert_eq!(v["error"]["code"], code, "{long}: {v}");
+            assert!(v["error"]["message"].as_str().unwrap().starts_with("small.flac"), "{v}");
+            assert_eq!(std::fs::read_dir(d.join("tmp")).unwrap().count(), 0, "nothing is left");
+            assert!(!d.join("song").exists());
+        }
+    }
+    // Where the disk can't be read, it goes on as before.
+    script(&d.join("bin/df"), "echo no; exit 1");
+    let sound = format!("tail -c +45 '{}'", d.join("mix.wav").display());
+    std::fs::write(d.join("small.flac"), flac(20 * 48_000)).unwrap();
+    pretend_with(d, "00:00:20.00", &sound);
+    let set = set(&ffmpeg);
+    let set: Vec<(&str, &Path)> = set.iter().map(|(k, v)| (*k, v.as_path())).collect();
+    let v = answer(run_in(d, &set, &["start", "small.flac", "--out", "song"]));
+    assert_eq!(v["status"], "ok", "{v}");
+    assert!(std::fs::read(d.join("song/mix.wav")).unwrap() == std::fs::read(d.join("mix.wav")).unwrap());
+}
+
+#[test]
+#[cfg(unix)]
+fn a_stopped_or_refused_file_leaves_nothing() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    std::fs::create_dir(d.join("tmp")).unwrap();
+    write_wav(&d.join("other.wav"), &fixtures::song(48_000, 7).slice(0, 90 * 48_000), Format::Pcm24, 1)
+        .unwrap();
+    ok(d, &["start", "mix.wav", "--out", "song"]);
+    let ffmpeg = d.join("pretend");
+    let tmp = d.join("tmp");
+    let set = [("LASTFADER_FFMPEG", ffmpeg.as_path()), ("TMPDIR", tmp.as_path())];
+    let listen = ["listen", "song", "--my-master", "a.flac"];
+    let before = names(&d.join("song"));
+
+    // A master of another song is refused, however often they try.
+    std::fs::write(d.join("a.flac"), flac(90 * 48_000)).unwrap();
+    pretend(d, "  Duration: 00:01:30.00, start: 0.000000, bitrate: 1 kb/s\n  Stream #0:0: Audio: flac, 48000 Hz, stereo, s32 (24 bit)", "other.wav");
+    for _ in 0..2 {
+        let v = answer(run_in(d, &set, &listen));
+        assert_eq!(v["error"]["code"], "different_length", "{v}");
+        assert_eq!(names(&d.join("song")), before);
+    }
+
+    // Stopped halfway. FFmpeg doesn't go on alone.
+    std::fs::write(d.join("a.flac"), flac(20 * 48_000)).unwrap();
+    pretend_with(d, "00:00:20.00", "while head -c 100000 /dev/zero; do sleep 0.1; done");
+    for args in [&["analyze", "a.flac"][..], &listen] {
+        let _ = std::fs::remove_file(d.join("pid"));
+        let mut child = run_in(d, &set, args);
+        let wait = |ready: &dyn Fn() -> bool| {
+            (0..600).any(|_| {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+                ready()
+            })
+        };
+        assert!(wait(&|| std::fs::read_to_string(d.join("pid")).is_ok_and(|p| p.ends_with('\n'))));
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        child.kill().unwrap();
+        child.wait().unwrap();
+        let pid = std::fs::read_to_string(d.join("pid")).unwrap();
+        let runs = || {
+            Command::new("kill")
+                .args(["-0", pid.trim()])
+                .stderr(std::process::Stdio::null())
+                .status()
+                .unwrap()
+                .success()
+        };
+        assert!(wait(&|| !runs()), "FFmpeg is still running after {args:?}");
+    }
+
+    // The next command clears up what the stopped one left.
+    pretend(d, "  Duration: 00:00:20.00, start: 0.000000, bitrate: 1 kb/s\n  Stream #0:0: Audio: flac, 48000 Hz, stereo, s32 (24 bit)", "mix.wav");
+    for args in [&["analyze", "a.flac"][..], &listen] {
+        let v = answer(run_in(d, &set, args));
+        assert_eq!(v["status"], "ok", "{v}");
+    }
+    assert_eq!(std::fs::read_dir(&tmp).unwrap().count(), 0);
+    let mut after = before.clone();
+    after.push("my-master.wav".into());
+    after.sort();
+    assert_eq!(names(&d.join("song")), after);
+
+    // A link in its place is left alone, wherever it leads.
+    std::fs::remove_file(d.join("song/my-master.wav")).unwrap();
+    std::os::unix::fs::symlink(d.join("outside.wav"), d.join("song/my-master.wav")).unwrap();
+    let v = answer(run_in(d, &set, &listen));
+    assert_eq!(v["status"], "ok", "{v}");
+    assert!(!d.join("outside.wav").exists() && d.join("song/my-master-2.wav").is_file());
+
+    // And a mistake leaves no empty folders.
+    let (code, _) = run(d, &["start", "missing.wav", "--out", "no/such/song"]);
+    assert_eq!((code, d.join("no").exists()), (2, false));
+}
+
+#[test]
+fn a_kind_that_never_opens_names_the_ones_that_do() {
+    let t = tempfile::tempdir().unwrap();
+    let kinds: [(&str, &[u8]); 4] = [
+        ("a CAF file", b"caff\0\x01\0\0desc"),
+        ("a WavPack file", b"wvpk and so on"),
+        ("a WMA file", b"\x30\x26\xB2\x75\x8E\x66\xCF\x11\xA6\xD9\0\xAA"),
+        ("a WebM file", b"\x1A\x45\xDF\xA3 and so on"),
+    ];
+    for (is, bytes) in kinds {
+        std::fs::write(t.path().join("song.x"), bytes).unwrap();
+        let (code, v) = run(t.path(), &["analyze", "song.x"]);
+        let hint = v["error"]["hint"].as_str().unwrap();
+        assert!(code == 2 && v["error"]["message"].as_str().unwrap().contains(is), "{v}");
+        assert!(hint.contains("WAV and AIFF always work") && hint.contains("FLAC"), "{v}");
     }
 }

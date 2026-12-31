@@ -24,7 +24,7 @@ struct Layout {
 
 /// Writes the samples that are there, which can be fewer than the file says. `None` for a kind
 /// that holds something other than plain samples, or that can't be made out.
-pub fn to_wav(from: &Path, to: &Path) -> Result<Option<Aiff>> {
+pub fn to_wav(from: &Path, to: &mut File) -> Result<Option<Aiff>> {
     let mut file = BufReader::new(File::open(from)?);
     let end = file.get_ref().metadata()?.len();
     let Some((about, layout, start, size)) = find(&mut file, end)? else { return Ok(None) };
@@ -34,7 +34,7 @@ pub fn to_wav(from: &Path, to: &Path) -> Result<Option<Aiff>> {
     let about = Aiff { frames: if about.frames == 0 { there } else { about.frames }, ..about };
     let size = there.min(about.frames) * frame;
     let Some(all) = u32::try_from(size).ok().and_then(|s| s.checked_add(36 + 1)) else { return Ok(None) };
-    let mut out = BufWriter::new(File::create(to)?);
+    let mut out = BufWriter::new(to);
     out.write_all(b"RIFF")?;
     out.write_all(&(all - 1 + size as u32 % 2).to_le_bytes())?;
     out.write_all(b"WAVEfmt \x10\0\0\0")?;

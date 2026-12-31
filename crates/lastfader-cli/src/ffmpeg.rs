@@ -7,9 +7,9 @@ use lastfader::{Audio, Backend, Native, Result};
 use std::ffi::OsString;
 use std::io::{Read, Write};
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::{mpsc, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 struct Ffmpeg {
     program: String,
@@ -61,40 +61,79 @@ fn run(program: &str, args: &[&str], input: Vec<u8>, limit: Duration) -> Option<
     child.wait().ok().filter(|status| status.success()).and(bytes)
 }
 
-/// Has FFmpeg look at a file, or save its audio as a WAV when `to` names one and a sample format.
-/// Returns what it says about it. `None` if there's no FFmpeg, or it takes too long.
-pub fn open(file: &Path, demuxer: &str, to: Option<(&Path, &str)>) -> Option<String> {
-    // A name such as "http:song.mp3" or "-y.mp3" can't mean anything else this way, and nothing in
-    // the file can lead to another one.
-    let local = |p: &Path| -> Option<OsString> {
-        let mut name = OsString::from("file:");
-        name.push(std::path::absolute(p).ok()?);
-        Some(name)
-    };
-    let mut args: Vec<OsString> =
-        ["-hide_banner", "-nostdin", "-protocol_whitelist", "file", "-f", demuxer, "-i"]
-            .map(OsString::from)
-            .into();
-    args.push(local(file)?);
-    if let Some((wav, samples)) = to {
-        // Only the audio. Cover art counts as video.
-        let plain = ["-map", "0:a:0", "-map_metadata", "-1", "-bitexact", "-rf64", "auto", "-c:a", samples];
-        args.extend(["-v", "error", "-y"].iter().chain(&plain).chain(&["-f", "wav"]).map(OsString::from));
-        args.push(local(wav)?);
-    }
-    let mut child = Command::new(program())
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .spawn()
-        .ok()?;
-    let said = all_of(child.stderr.take()?).recv_timeout(Duration::from_secs(600)).ok().flatten();
+/// The free room on the disk a folder is on. `None` where the system can't say.
+pub fn free_room(folder: &Path) -> Option<u64> {
+    let said = run("df", &["-P", "-k", std::path::absolute(folder).ok()?.to_str()?], vec![], SOON)?;
+    let said = String::from_utf8_lossy(&said).into_owned();
+    // The name of a disk can have spaces. What's free is right before how full it is.
+    let words: Vec<&str> = said.lines().nth(1)?.split_whitespace().collect();
+    let full = words.iter().position(|w| w.strip_suffix('%').is_some_and(|n| n.parse::<u32>().is_ok()))?;
+    Some(words.get(full.checked_sub(1)?)?.parse::<u64>().ok()? * 1024)
+}
+
+const SOON: Duration = Duration::from_secs(5);
+const LONGEST: Duration = Duration::from_secs(600);
+
+/// FFmpeg with a file to read. A name such as "http:song.mp3" or "-y.mp3" can't mean anything else
+/// this way, and nothing in the file can lead to another one.
+fn reading(file: &Path, demuxer: &str) -> Option<Command> {
+    let mut name = OsString::from("file:");
+    name.push(std::path::absolute(file).ok()?);
+    let mut c = Command::new(program());
+    c.args(["-hide_banner", "-nostdin", "-protocol_whitelist", "file", "-f", demuxer, "-i"]).arg(name);
+    c.stdin(Stdio::null());
+    Some(c)
+}
+
+/// What FFmpeg says about a file. `None` if there's no FFmpeg, or it takes too long.
+pub fn about(file: &Path, demuxer: &str) -> Option<String> {
+    let mut child = reading(file, demuxer)?.stdout(Stdio::null()).stderr(Stdio::piped()).spawn().ok()?;
+    let said = all_of(child.stderr.take()?).recv_timeout(LONGEST).ok().flatten();
     if said.is_none() {
         let _ = child.kill();
     }
     let _ = child.wait();
     said.map(|s| String::from_utf8_lossy(&s).into_owned())
+}
+
+/// A file on its way out of FFmpeg, as a WAV that doesn't know its size yet. It comes through a
+/// pipe, so FFmpeg stops by itself when nobody reads on, even if this program was killed.
+pub struct Opening {
+    child: Child,
+    blocks: mpsc::Receiver<std::io::Result<Vec<u8>>>,
+    until: Instant,
+}
+
+impl Opening {
+    pub fn new(file: &Path, demuxer: &str, samples: &str) -> Option<Self> {
+        // Only the audio. Cover art counts as video.
+        let plain = ["-v", "error", "-map", "0:a:0", "-map_metadata", "-1", "-bitexact", "-c:a", samples];
+        let mut c = reading(file, demuxer)?;
+        c.args(plain).args(["-f", "wav", "pipe:1"]).stdout(Stdio::piped()).stderr(Stdio::null());
+        let mut child = c.spawn().ok()?;
+        let mut pipe = child.stdout.take()?;
+        let (send, blocks) = mpsc::sync_channel(4);
+        std::thread::spawn(move || loop {
+            let mut block = Vec::new();
+            let read = (&mut pipe).take(1 << 20).read_to_end(&mut block).map(|_| block);
+            let last = read.as_ref().map_or(true, |b| b.is_empty());
+            if send.send(read).is_err() || last {
+                break;
+            }
+        });
+        Some(Self { child, blocks, until: Instant::now() + LONGEST })
+    }
+    /// The next part, or an empty one at the end. `None` if it takes too long.
+    pub fn next(&mut self) -> Option<std::io::Result<Vec<u8>>> {
+        self.blocks.recv_timeout(self.until.saturating_duration_since(Instant::now())).ok()
+    }
+}
+
+impl Drop for Opening {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
 }
 
 fn to_bytes(audio: &Audio) -> Vec<u8> {

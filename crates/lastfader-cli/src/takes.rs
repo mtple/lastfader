@@ -105,8 +105,7 @@ pub fn analyze(
     style: Option<&str>,
 ) -> Result<Outcome> {
     let style = style.map(styles::find).transpose()?;
-    let given = Given::open(input, None)?;
-    given.fits(Work::Look)?;
+    let given = Given::open(input, None, Work::Look)?;
     let (native, info) = given.read()?;
     let m = measure(&native)?;
     let faults = given.faults(&native, &info);
@@ -121,7 +120,7 @@ pub fn analyze(
     let d = profile.describe(&sections, &Reductions::default())?;
     let reference = match reference {
         Some(p) => {
-            let (r, _) = Given::open(p, None)?.read()?;
+            let (r, _) = Given::open(p, None, Work::Look)?.read()?;
             Some(describe(&audible(r)?, &[], &Reductions::default())?)
         }
         None => None,
@@ -175,7 +174,7 @@ pub fn analyze(
     });
     let against = match against {
         Some(p) => {
-            let mut other = Given::open(p, None)?.read()?.0;
+            let mut other = Given::open(p, None, Work::Look)?.read()?.0;
             if other.rate() != audio.rate() {
                 other = backend()?.resample(&other, audio.rate())?;
             }
@@ -395,7 +394,7 @@ pub fn render(a: &RenderArgs) -> Result<Outcome> {
     };
     let st = Staging::new(&a.out)?;
     // Check the audio before looking for a backend, so a bad file gets the clearer message.
-    let given = Given::open(&a.input, st.keep("mix"))?;
+    let given = Given::open(&a.input, st.keep("mix"), Work::Start)?;
     let (native, format) = given.read()?;
     let b = backend()?;
     let mut mix = open_mix(&*b, &given)?;
