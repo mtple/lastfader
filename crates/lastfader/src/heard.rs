@@ -940,7 +940,11 @@ fn at_and(tokens: &[String]) -> Vec<Vec<String>> {
                 right,
                 "bad worse terrible awful annoying annoys bugging bothers bothering much crazy hate dont",
             );
-            if verb && !same && sounds(left).is_some() {
+            // "It's dull and I like number 1 better"
+            let choice = any(right, "number version first second original back undo v1 v2 v3 v4 v5")
+                && any(right, "like liked prefer better best go undo")
+                || ["thanks", "thank", "much better"].iter().any(|s| right.join(" ").starts_with(s));
+            if (verb && !same || choice) && sounds(left).is_some() {
                 out.push(left.to_vec());
                 start = i + 1;
             }
@@ -950,7 +954,14 @@ fn at_and(tokens: &[String]) -> Vec<Vec<String>> {
         // "It sounds small and the highs hurt" too, but not "the guitars and vocals are harsh".
         let whole = any(left, "is are was its thats sounds feels sound feel seems has lacks back version first last previous original mix");
         let praise = any(left, "nice good great lovely cool beautiful");
-        if sounds(left).is_none() && (!whole || praise) {
+        // "Much better and it's harsh", but not "nice and warm"
+        let answers = any(
+            left,
+            "better best love like liked prefer perfect yes yeah ok thanks thank great good nice worse less enough much far sure",
+        );
+        let clause =
+            answers && sounds(right).is_some_and(|at| any(&right[..at], "its is are sounds feels gets"));
+        if sounds(left).is_none() && (!whole || praise) && !clause {
             continue;
         }
         out.push(left.to_vec());
