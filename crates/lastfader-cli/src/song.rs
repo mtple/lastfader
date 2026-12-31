@@ -4,15 +4,16 @@ use crate::compare::page_html;
 use crate::given::{Given, Keep, Work};
 use crate::session::{self, Run, Staging};
 use crate::takes::{
-    against_style, brief, finished_table, open_mix, save_run, save_take, source_warnings, unit, Job, Mix,
+    against_style, brief, cut_off, finished_table, open_mix, save_run, save_take, source_warnings, unit, Job,
+    Mix,
 };
 use crate::{backend, ChangeArgs, FinishArgs, ListenArgs, Outcome, PickArgs, StartArgs, StartingPoint};
 use base64::Engine;
 use lastfader::audio::{encode_wav, file_sha256};
 use lastfader::deep;
 use lastfader::describe::{
-    clock, describe, findings, list, percentile, starting_point, starting_point_in, too_alike, Description,
-    Finding, Profile, Reading, Reductions, Section, RANGES,
+    clock, describe, fades_in_mono, findings, list, percentile, starting_point, starting_point_in, too_alike,
+    Description, Finding, Profile, Reading, Reductions, Section, RANGES,
 };
 use lastfader::destination::{self, playback_change, Codec, Destination, PLAYBACK_LUFS};
 use lastfader::dsp::{folded_to_mono, high_passed};
@@ -2117,7 +2118,18 @@ fn finish_one(f: &Finishing, b: &dyn Backend, d: &Destination, dir: &Path) -> Re
         checks.push(Check { what: "headroom", result: "note", detail });
     }
     if for_codecs > 0.0 {
-        let detail = format!("Turned it down {for_codecs:.1} dB, because a lossy copy was clipping. The sound is the same, only quieter.");
+        let over = lossy.iter().map(|l| l.1).fold(f64::NEG_INFINITY, f64::max);
+        let (level, peak) = (out.report.output.integrated_lufs, out.report.output.true_peak_dbtp);
+        let stopped = if over < 0.05 {
+            String::new()
+        } else if peak.is_some_and(|p| p <= ROOM_ENOUGH + 0.05) {
+            format!(" The worst one still clips by {over:.1} dB. It stopped there because its peaks are at -2 dB now, which is the room Spotify asks for, and going on would only make it quieter.")
+        } else if level.is_some_and(|l| l <= PLAYBACK_LUFS + 0.05) {
+            format!(" The worst one still clips by {over:.1} dB. It stopped there because any lower, it would play quieter than other songs.")
+        } else {
+            format!(" The worst one still clips by {over:.1} dB.")
+        };
+        let detail = format!("Turned it down {for_codecs:.1} dB, because a lossy copy was clipping. The sound is the same, only quieter.{stopped}");
         checks.push(Check { what: "headroom", result: "note", detail });
     }
     session::write(&dir.join(format!("recipes/{}.toml", d.key)), out.recipe.to_toml())?;
@@ -2227,7 +2239,13 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
         session::pretty(&crate::envelope("finish", "ok", body.clone())),
     )?;
     still_the_same(&a.song, &song)?;
-    let dir = st.finish()?;
+    // A second copy of the same files would only leave them wondering which one to use.
+    let mut earlier = song.finished.iter().map(|f| &f.folder);
+    let same = earlier.find(|f| same_files(st.path(), &a.song.join(f), &version, &files)).cloned();
+    let dir = match &same {
+        Some(folder) => a.song.join(folder),
+        None => st.finish()?,
+    };
     // It's easy to forget by now, and it's in the finished files too. A lossy copy was their choice.
     let still = |f: &&Finding| match f.fault.as_deref() {
         Some("clipping") => !recipe.declip.enabled,
@@ -2240,20 +2258,28 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
         .filter(still)
         .map(|f| format!("Still in the finished files: {}", f.text))
         .collect();
-    // A folder they deleted can still be on the list, and its name is free again.
-    let mut earlier = song.finished.iter().filter(|f| f.folder != folder);
-    if let Some(same) = earlier.find(|f| same_files(&a.song.join(&f.folder), &files)) {
+    notes.extend(cut_off(&mix.audio, mix.source.measured.integrated_lufs));
+    // The files for social media and clubs have a check of their own for this.
+    let checked = dests.iter().any(|d| ["social", "club"].contains(&d.key));
+    let fades = fades_in_mono(&heard.original.overall).and(fades_in_mono(&all.chosen.overall));
+    if let Some(lost) = fades.filter(|_| !checked) {
         notes.push(format!(
-            "Nothing has changed since {}, so {} the same as there.",
-            same.folder,
-            if files.len() == 1 { "this file is" } else { "these files are" }
+            "It loses {lost:.1} dB when played in mono, so parts at the sides will fade there."
         ));
     }
-    song.finished.push(Finished {
-        folder: folder.clone(),
-        version: version.clone(),
-        destinations: dests.iter().map(|d| d.key.to_string()).collect(),
-    });
+    if let Some(same) = &same {
+        notes.push(format!(
+            "Nothing has changed since {}, so {} already there and nothing new was made.",
+            same,
+            if files.len() == 1 { "this file is" } else { "these files are" }
+        ));
+    } else {
+        song.finished.push(Finished {
+            folder: folder.clone(),
+            version: version.clone(),
+            destinations: dests.iter().map(|d| d.key.to_string()).collect(),
+        });
+    }
     // Finishing one they'd passed over, such as for vinyl, doesn't change what they chose.
     let new = |p: &Picked| song.versions.iter().skip(p.of).any(|v| v.name == version);
     let other = song.picked.as_ref().filter(|p| p.version != version && !new(p)).map(|p| p.version.clone());
@@ -2263,7 +2289,11 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
         }
         song.pick(version.clone(), None, vec![]);
     }
-    save_with(&a.song, &mut song, &folder)?;
+    if same.is_some() {
+        save(&a.song, &mut song)?;
+    } else {
+        save_with(&a.song, &mut song, &folder)?;
+    }
     body["run_dir"] = json!(dir);
     if let Some(p) = other {
         notes.push(format!("They chose {p}, and this is {version}. {p} stays the one they chose. If they changed their mind, save it with pick."));
@@ -2272,19 +2302,21 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     if !notes.is_empty() {
         body["warnings"] = json!(notes);
     }
-    text.push_str(&format!("Made from {version}. Saved in {}", dir.display()));
+    let saved = if same.is_some() { "Already" } else { "Saved" };
+    text.push_str(&format!("Made from {version}. {saved} in {}", dir.display()));
     Ok(Outcome { body, text, partial: false })
 }
 
-/// Whether an earlier finish already made every one of these files, and they're still there.
-fn same_files(dir: &Path, files: &[Value]) -> bool {
-    let Ok(old) = session::read_json::<Value>(&dir.join("result.json")) else { return false };
-    let had = |f: &Value| {
-        let there = f["file"].as_str().is_some_and(|name| dir.join(name).is_file());
-        let same = |o: &Value| there && ["file", "destination", "pcm_sha256"].iter().all(|k| o[k] == f[k]);
-        old["files"].as_array().is_some_and(|all| all.iter().any(same))
+/// Whether an earlier finish already made every one of these files, from the same version with the same
+/// settings, and nobody has touched them since.
+fn same_files(new: &Path, old: &Path, version: &str, files: &[Value]) -> bool {
+    let made_from = |r: Value| r["version"] == version;
+    let equal = |name: &Value| {
+        let read = |dir: &Path| std::fs::read(dir.join(name.as_str()?)).ok();
+        read(new).is_some_and(|bytes| read(old) == Some(bytes))
     };
-    files.iter().all(had)
+    session::read_json(&old.join("result.json")).is_ok_and(made_from)
+        && files.iter().all(|f| equal(&f["recipe"]) && equal(&f["file"]))
 }
 
 fn checks(

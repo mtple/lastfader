@@ -816,14 +816,17 @@ pub fn stands_out(audio: &Audio, sections: &[Section], d: &Description) -> Vec<F
         out.push(Finding::new("balance", lean, text));
     }
     // The sides cancel when a phone or club system plays in mono.
-    let lost = db(1.0 + 10f64.powf(all.width_db / 10.0));
-    // More than on 19 finished songs in 20.
-    if lost >= 1.7 {
+    if let Some(lost) = fades_in_mono(all) {
         let text =
             format!("It loses {lost:.1} dB when played in mono, so parts at the sides will fade there.");
         out.push(Finding::new("mono", -lost, text));
     }
     out
+}
+
+/// How many dB a song loses in mono, if that's more than on 19 finished songs in 20.
+pub fn fades_in_mono(song: &Reading) -> Option<f64> {
+    Some(db(1.0 + 10f64.powf(song.width_db / 10.0))).filter(|lost| *lost >= 1.7)
 }
 
 /// Loudest section minus quietest, ignoring sections under 25 LU below the loudest.

@@ -251,15 +251,19 @@ pub fn source_warnings(a: &Audio, format: &WavInfo, lufs: Option<f64>) -> Vec<St
     if end.silence_seconds >= 3.0 {
         w.push(format!("There are {:.0} seconds of silence at the end.", end.silence_seconds));
     }
-    // How far the last moment's peak is under the song's loudness.
-    if let Some(under) = end.cut_off_at_db.zip(lufs).map(|(db, l)| l - db).filter(|u| *u < FADED_DB) {
-        w.push(if under < PLAYING_DB {
-            "The music is still playing when the file stops. That's normal for a clip. If this is the whole song, the export ended early.".into()
-        } else {
-            format!("The last sound stops {under:.0} dB under the song's level, before it has faded out. Ask if that's on purpose.")
-        });
-    }
+    w.extend(cut_off(a, lufs));
     w
+}
+
+/// Speaks up when the file stops before the sound does.
+pub fn cut_off(a: &Audio, lufs: Option<f64>) -> Option<String> {
+    // How far the last moment's peak is under the song's loudness.
+    let under = ending(a).cut_off_at_db.zip(lufs).map(|(db, l)| l - db).filter(|u| *u < FADED_DB)?;
+    Some(if under < PLAYING_DB {
+        "The music is still playing when the file stops. That's normal for a clip. If this is the whole song, the export ended early.".into()
+    } else {
+        format!("The last sound stops {under:.0} dB under the song's level, before it has faded out. Ask if that's on purpose.")
+    })
 }
 
 pub struct Job {

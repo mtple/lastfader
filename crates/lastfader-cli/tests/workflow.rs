@@ -453,8 +453,11 @@ mod with_effects {
         let vinyl = std::fs::read_to_string(d.join("nd/final/recipes/vinyl.toml")).unwrap();
         assert!(!lastfader::Recipe::from_toml(&vinyl).unwrap().limiter.enabled, "vinyl gets no limiter");
         let again = ok(d, &["finish", "nd", "--version", "v1", "--for", "streaming"]);
-        assert_eq!(again["run_dir"], "nd/final-2", "earlier files are never replaced");
+        assert_eq!(again["run_dir"], "nd/final", "the same file isn't made twice");
         assert_eq!(again["files"][0]["pcm_sha256"], files[0]["pcm_sha256"], "same version, same file");
+        let again = ok(d, &["finish", "nd", "--version", "v1", "--for", "streaming", "--ceiling", "-4"]);
+        assert_eq!(again["run_dir"], "nd/final-2", "earlier files are never replaced");
+        assert_ne!(again["files"][0]["pcm_sha256"], files[0]["pcm_sha256"], "another setting");
         assert_eq!(std::fs::read(d.join("Night Drive.wav")).unwrap(), original);
     }
 
@@ -1680,12 +1683,25 @@ fn finishing_again_says_what_is_the_same_and_what_was_saved() {
     ok(d, &["change", "s", "--sound", "brighter"]);
     ok(d, &["pick", "s", "v2"]);
     let first = ok(d, &["finish", "s"]);
-    assert!(first["warnings"].as_array().is_none_or(|w| w.is_empty()), "{first}");
+    // This mix is cut out of a longer song, and it's said once more here.
+    let warned = first["warnings"].as_array().unwrap();
+    assert_eq!(warned.len(), 1, "{first}");
+    assert!(warned[0].as_str().unwrap().starts_with("The music is still playing"));
     let again = ok(d, &["finish", "s"]);
     assert!(
-        again["warnings"].to_string().contains("Nothing has changed since final, so this file"),
+        again["warnings"].to_string().contains("Nothing has changed since final, so this file is already"),
         "{again}"
     );
+    assert_eq!((&again["run_dir"], &again["files"]), (&first["run_dir"], &first["files"]));
+    assert!(plain(d, &["finish", "s"]).ends_with("Already in s/final\n"));
+    assert_eq!(names(&d.join("s")), ["final", "listen.html", "song.json", "v1", "v2"]);
+    assert_eq!(ok(d, &["status", "s"])["finished"].as_array().unwrap().len(), 1);
+    // A file that isn't what we made isn't the same.
+    let made = d.join("s/final").join(first["files"][0]["file"].as_str().unwrap());
+    let mut bytes = std::fs::read(&made).unwrap();
+    *bytes.last_mut().unwrap() ^= 1;
+    std::fs::write(&made, bytes).unwrap();
+    assert_eq!(ok(d, &["finish", "s"])["run_dir"], "s/final-2");
     // With the old files gone, there's nothing to be the same as, even if the rest of the folder is there.
     for folder in ["final", "final-2"] {
         for file in std::fs::read_dir(d.join("s").join(folder)).unwrap().map(|f| f.unwrap().path()) {
@@ -1881,6 +1897,28 @@ fn run_with(ffmpeg: &Path, dir: &Path, args: &[&str]) -> (i32, Value) {
     let out = c.current_dir(dir).env("LASTFADER_FFMPEG", ffmpeg).args(args).arg("--json").output().unwrap();
     let text = String::from_utf8_lossy(&out.stdout);
     (out.status.code().unwrap(), serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {text}")))
+}
+
+#[cfg(unix)]
+#[test]
+fn a_file_that_still_clips_says_why_it_stopped_there() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    // A lossy copy that's too loud, however far the file is turned down.
+    let loud: Vec<u8> = std::iter::repeat_n(1.3f32.to_le_bytes(), 20 * 48_000 * 2).flatten().collect();
+    std::fs::write(d.join("loud"), loud).unwrap();
+    let list = "case \"$*\" in *-encoders*) echo ' A libvorbis'; echo ' A aac'; exit;; esac";
+    let ffmpeg = d.join("pretend");
+    script(&ffmpeg, &format!("{list}\ncat > /dev/null\ncat '{}/loud'", d.display()));
+    ok(d, &["start", "mix.wav", "--out", "s", "--sound", "quieter=3"]);
+    let (_, v) = run_with(&ffmpeg, d, &["finish", "s"]);
+    let checks = v["files"][0]["checks"].to_string();
+    assert!(checks.contains("because a lossy copy was clipping"), "{checks}");
+    assert!(
+        checks.contains("The worst one still clips by 3.3 dB. It stopped there because its peaks are at -2"),
+        "{checks}"
+    );
 }
 
 /// The start of a FLAC, which says how long it is.
