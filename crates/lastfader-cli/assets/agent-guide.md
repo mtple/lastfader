@@ -53,7 +53,7 @@ When they say what they hear:
 4. **If you see two likely meanings, make both.** Run `change` twice with the same `--from`. The page shows both next to each other. Ask which is closer, and describe each one in words, because their "number 2" may not be your `v2`. The two should differ in one clear way. If a note says they sound almost the same, make a bigger change first.
 5. **If the readings don't explain what they hear, say so.** Don't invent a reason. Their ears win. Try something, or ask which instrument it is.
 6. **Going back is free.** Use `--from v1` to branch from an earlier version, or `--from original` to start over from the mix.
-7. **If they name one instrument, start with the mix.** A master changes the whole song, so tell them what `in_the_mix` says first. If they can't change the mix, offer the move as second best.
+7. **If they name one instrument, start with the mix.** A master changes every instrument at once, so tell them what `in_the_mix` says first. If they can't change the mix, offer the move as second best.
 8. **If a new complaint could come from your own last change, take some of that back first.** If it's boomy right after `heavier`, use `heavier=back` instead of adding a cut.
 
 What they say next, and what to do:
