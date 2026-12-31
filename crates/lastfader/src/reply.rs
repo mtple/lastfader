@@ -402,7 +402,7 @@ fn first(c: &[String], list: &str) -> Option<usize> {
 
 /// The same without them, with the place of the word that says it.
 fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)> {
-    if wants_better(c) {
+    if wants_better(c) || likes_both(c) {
         return None;
     }
     if let Some((n, at)) = steps(c) {
@@ -1296,8 +1296,11 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         !subject && not_read(n, t)
     };
     let better_how = all.iter().any(|t| wants_better(&t.words));
+    let both = tried.len() > 1 && all.iter().any(|t| likes_both(&t.words));
     let not_read: Vec<String> = (all.iter().enumerate())
-        .filter(|(n, t)| not_read(*n, t) && (asks.is_empty() || !wants_better(&t.words)))
+        .filter(|(n, t)| {
+            not_read(*n, t) && (asks.is_empty() || !wants_better(&t.words)) && !(both && likes_both(&t.words))
+        })
         .map(|(_, t)| t.words.join(" "))
         .collect();
     let told = |c: &Cue| cues.iter().any(|x| x.as_ref() == Some(c));
@@ -1592,11 +1595,24 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             .map(|(_, t)| t.words.as_slice())
             .collect::<Vec<_>>(),
     );
+    // "They're different, but I like them about the same"
+    if both && asks.is_empty() && taken.is_empty() && !told(&More) && !told(&TooFar) {
+        out.follow = "happy";
+        out.known = true;
+        out.because = "They like both, so there's nothing to change. Ask which one to keep, and save that one with pick.".into();
+        return out;
+    }
     if asks.is_empty() && taken.is_empty() {
         if better_how && !told(&More) && !told(&TooFar) && out.in_the_mix.is_empty() {
             out.follow = "unsure";
-            out.because =
-                "They want it better, but they didn't say how. Ask what bothers them about it.".into();
+            out.known = true;
+            let finished = all.iter().any(|t| like_a_record(&t.words));
+            out.because = match last {
+                _ if !finished => "They want it better, but they didn't say how. Ask what bothers them about it.",
+                None => "They want it to sound finished, but they didn't say what's missing. Play them the first version with no sound words, and ask.",
+                Some(_) => "They want it to sound finished, but they didn't say what's missing. Ask what they still miss.",
+            }
+            .into();
             return out;
         }
         // "So much warmer"
@@ -2194,6 +2210,9 @@ fn unfinished(c: &[String]) -> bool {
 
 /// "Make it sound better" and "I want it to sound great" are wishes, not praise.
 fn wants_better(c: &[String]) -> bool {
+    if like_a_record(c) {
+        return true;
+    }
     let better = "better mejor meilleur mieux melhor";
     let asks = [
         "make it",
@@ -2233,6 +2252,51 @@ fn wants_better(c: &[String]) -> bool {
         || runs(c, &hopes) && any(c, better))
         && !you
         && !any(c, "not no dont didnt doesnt cant couldnt wouldnt never did does helped love how nao pas")
+}
+
+/// "Can you make it sound like a real record?"
+fn like_a_record(c: &[String]) -> bool {
+    let kinds = "real proper actual finished released";
+    let songs = "record records song track release single album";
+    let like = c.iter().position(|t| t == "like").is_some_and(|i| {
+        let c = &c[i + 1..c.len().min(i + 4)];
+        !any(c, "this that") && (any(c, "record records") || any(c, kinds) && any(c, songs))
+    });
+    let theirs = [
+        "como un disco",
+        "como una cancion de verdad",
+        "comme un vrai disque",
+        "comme un vrai morceau",
+        "como um disco",
+        "como uma musica de verdade",
+    ];
+    let asks =
+        any(c, "make get want need should can could hazlo haz quiero que rends fais veux quero faz deixa");
+    (like || runs(c, &theirs)) && asks && !any(c, "not dont doesnt isnt already does no")
+}
+
+/// "I like them about the same", "I can't choose"
+fn likes_both(c: &[String]) -> bool {
+    let likes =
+        "like love good great nice fine work works happy gustan encantan aime bien bons gosto adoro boas";
+    let alike = ["the same", "equally", "just as much", "igual", "autant", "pareil", "do mesmo jeito"];
+    let two = any(c, "both either ambos ambas")
+        || runs(c, &["los dos", "las dos", "les deux", "os dois", "as duas", "das duas", "dos dois"]);
+    let undecided = [
+        "cant decide",
+        "cant choose",
+        "cant pick",
+        "hard to choose",
+        "hard to pick",
+        "toss up",
+        "its a tie",
+        "no puedo elegir",
+        "no me decido",
+        "narrive pas a choisir",
+        "nao consigo escolher",
+    ];
+    let denied = any(c, "not dont doesnt isnt arent neither no nao pas ni sound sounds");
+    !denied && any(c, likes) && (two || any(c, "them they") && runs(c, &alike)) || runs(c, &undecided)
 }
 
 /// Praise that can share a thought with "better": "much better, I love it".
