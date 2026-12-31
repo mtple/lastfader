@@ -142,8 +142,6 @@ pub struct Heard {
     pub fine: Vec<Ask>,
     /// "I liked it dark": what it was, and the problem of having too little of that.
     pub liked: Vec<(Ask, Problem)>,
-    /// "Less punch": they want less of something that's never a problem by itself, and what too little of it would be.
-    pub eased: Vec<Ask>,
     /// What they like or don't want to lose, in their own words.
     pub keep: Vec<String>,
     /// They named a sound and are happy with it, as in "it isn't muddy anymore".
@@ -196,7 +194,7 @@ const SINKS: &str = "drown drowns drowning drowned lost sink sinks sinking sunk 
 const SETTLE: &str = "calm settle relax chill tame tamed taming restrained";
 const STEADY: &str = "consistent steady steadier controlled evened";
 const PRAISE: &str = "good great nice perfect fine love lovely well solid better";
-const CALM: &str = "less reduce cut tame lower menos moins";
+const CALM: &str = "less reduce cut tame lower menos moins bajale";
 const OTHERS: &str = "reference records others other elses everybodys radio commercial their theirs old last previous earlier original";
 
 /// Two words that mean one thing, or a word from another language.
@@ -387,18 +385,7 @@ const COMMON: &str = "friend friends she he her him his they them their we us ou
 const MIX_WORK: &str = "balance balanced unbalanced imbalanced panning panned pan delay delays echo messy cluttered crowded space";
 /// Images people use, and the plain word for each.
 #[rustfmt::skip]
-const SAYINGS: [(&str, &str); 27] = [
-    ("not", "anything but"),
-    ("less of", "dont go so heavy on|don't go so heavy on|dont go heavy on|don't go heavy on|dont go heavier on|don't go heavier on|dont go too heavy on|don't go too heavy on"),
-    ("missing", "short on|begging for|crying out for"),
-    ("more", "go heavier on|go heavy on"),
-    ("a bit of", "a pinch of|a dash of|a splash of"),
-    ("less of", "not so heavy on|not as heavy on|not quite so heavy on|chill on|easy with the|we can lose|you can lose|we could lose|you could lose"),
-    ("want less", "could do with less"),
-    ("too much of", "too heavy on"),
-    ("is too much", "goes a bit far|went a bit far|goes too far|went too far|is overdone|was overdone"),
-    ("thats too much", "thats overdone|that's overdone"),
-    ("more", "a bigger dose of|another dose of|an extra dose of"),
+const SAYINGS: [(&str, &str); 16] = [
     ("give me", "gimme|gimmie|lemme have"),
     ("harsh", "tearing my head off|taking my head off|hurts my ears|hurt my ears|hurting my ears|ear fatigue|fatiguing|tiring to listen|tires my ears|tired ears|ice pick|icepick|makes me wince|makes me flinch|nails on a chalkboard|cuts my head|fait mal aux oreilles|me fait mal|casse les oreilles|ça agresse|perçant|perçante|strident|revienta los oídos|molesta al oído|molesta a los oídos|me taladra|perfora|machuca o ouvido|fura o ouvido|ardido|dói no ouvido|ardendo"),
     ("muffled", "underwater|under water|under a pillow|pillow over|through a wall|behind a wall|behind a curtain|behind a door|the next room|next door|cotton|wet towel|heavy coat|closed in up top|debajo del agua|bajo el agua|algodón|tapado|étouffé|étouffée|sous la eau|sous l'eau|couverture|coton|debaixo d'água|cobertor|muito fechado|tá fechado"),
@@ -588,13 +575,11 @@ pub(crate) fn thoughts(said: &str) -> Vec<Thought> {
         cuts.push(tokens.len());
         for w in cuts.windows(2) {
             let mut piece = &tokens[w[0]..w[1]];
-            let mut turns = false;
             let more = more || piece.get(1).is_some_and(|t| sound(t) && !any(piece, "demais"));
             if piece
                 .first()
                 .is_some_and(|t| any(std::slice::from_ref(t), TURNS) || !more && (t == "mais" || t == "mas"))
             {
-                turns = (piece[0] == "mais" || piece[0] == "mas") && piece.iter().any(|t| sound(t));
                 piece = &piece[1..];
             }
             // "Loud but still dynamic" already has the second one, or wants to keep it.
@@ -608,7 +593,6 @@ pub(crate) fn thoughts(said: &str) -> Vec<Thought> {
                 && piece.len() < 4
                 && !piece.iter().any(fault)
                 && piece.first().is_some_and(|t| t == "still")
-                && !any(piece, "needs need wants lacks missing not")
             {
                 all.push(Thought { hold: noun(&piece[1..]), ..Thought::default() });
                 continue;
@@ -618,8 +602,8 @@ pub(crate) fn thoughts(said: &str) -> Vec<Thought> {
                 (w[0] > 0 && !any(std::slice::from_ref(t), "because then"))
                     || any(std::slice::from_ref(t), "but though although however except pero porem")
             });
-            // "Mais trop brillante", "a bit dull though"
-            let but = but || turns || w[1] + 1 == tokens.len() && any(&tokens[w[1]..], "though tho");
+            // "A bit dull though"
+            let but = but || w[1] + 1 == tokens.len() && any(&tokens[w[1]..], "though tho");
             // "Ça manque pas un peu de basses ?" says it does, like "isn't it too bright?"
             let says_so = mark
                 && any(piece, "manque falta trop demasiado demais peu poco pouco muy muito")
@@ -645,41 +629,24 @@ pub(crate) fn thoughts(said: &str) -> Vec<Thought> {
     all
 }
 
-/// "Why did the voice lose its warmth when you made it wider?" says the voice lost its warmth.
+/// "Why did the voice lose its warmth when you made it wider?" says the voice lacks warmth. The whole pattern has to be there.
 fn went_missing(c: &[String]) -> Option<Vec<String>> {
-    let from = c.iter().position(|t| !any(std::slice::from_ref(t), "so and ok okay hey but well wait"))?;
-    let c = &c[from..];
     let is = |i: usize, list: &str| c.get(i).is_some_and(|t| any(std::slice::from_ref(t), list));
-    let come = is(0, "how") && is(1, "come");
-    let does = is(1, "did does do has have is are");
-    if !(come || is(0, "why where how") && does || is(0, "what") && is(1, "happened") && is(2, "to")) {
-        return None;
-    }
-    // What was done to it is no wish.
-    let end = (2..c.len()).find(|i| is(*i, "when since after once now because")).unwrap_or(c.len());
-    let short = end == c.len();
-    let c = &c[..end];
-    let heard = |t: &String| kind(t).is_some_and(|k| SOUNDS[k.0].1 != Fault);
-    let faults = c.iter().any(|t| is_fault(t));
-    if faults || any(c, "not isnt") || any(c, "you we i") && !any(c, "lose") {
-        return None;
-    }
-    let lost = c.iter().position(|t| any(std::slice::from_ref(t), "lose loses losing lost less no little"));
-    let whose = match lost {
-        Some(at) => &c[2..at.max(2)],
-        None if short => return None,
-        None if is(0, "where") && any(c, "go") || is(1, "happened") => &c[2..2],
-        None => return None,
-    };
-    let from = lost.unwrap_or(2);
-    let sound = from + c[from..].iter().position(heard)?;
-    let whose =
-        if any(whose, "there you we i") || whose.is_empty() { &["it".to_string()][..] } else { whose };
-    let whose = whose.iter().filter(|t| !any(std::slice::from_ref(t), "has have had got get gotten so such"));
-    // "In the verse"
-    let part = &c[sound + 1..];
-    let part = if any(&part[..part.len().min(1)], "in on at during") { part } else { &[] };
-    Some(whose.cloned().chain(["lacks".into(), c[sound].clone()]).chain(part.iter().cloned()).collect())
+    let from =
+        c.iter().take_while(|t| any(std::slice::from_ref(*t), "so and ok okay hey but bro wait")).count();
+    let asks = is(from, "why") && is(from + 1, "did does has") || is(from, "how") && is(from + 1, "come");
+    let lost = (from + 3..c.len().min(from + 6)).find(|i| asks && is(*i, "lose loses lost"))?;
+    let whose = &c[from + 2..lost];
+    let at = lost
+        + 1
+        + c[lost + 1..]
+            .iter()
+            .take_while(|t| any(std::slice::from_ref(*t), "its their the all some of"))
+            .count();
+    let quality = kind(c.get(at)?).is_some_and(|k| SOUNDS[k.0].1 != Fault);
+    let ends = at + 1 == c.len() || is(at + 1, "when after since once now");
+    (quality && ends && !any(whose, "not you we i"))
+        .then(|| whose.iter().cloned().chain(["lacks".into(), c[at].clone()]).collect())
 }
 
 /// Asked after a statement, these want to hear that it's right.
@@ -1001,7 +968,7 @@ fn at_and(tokens: &[String]) -> Vec<Vec<String>> {
         // "Go back to v1 with a bit more air" too.
         let with = tokens[i] == "with"
             && (any(tokens.get(i + 1..i + 2).unwrap_or(&[]), "no too not zero little")
-                || any(&tokens[start..i], "back") && any(&tokens[start..i], "go going take"));
+                || any(&tokens[start..i], "back") && any(&tokens[start..i], "go going"));
         let joins = with || ["and", "y", "et", "e", "plus"].contains(&tokens[i].as_str());
         let (left, right) = (&tokens[start..i], &tokens[i + 1..]);
         if let Some(cut) = side_by_side(tokens, start, i).filter(|_| !joins) {
@@ -1013,17 +980,10 @@ fn at_and(tokens: &[String]) -> Vec<Vec<String>> {
         }
         // "And the vibe is weird" is a thought of its own, even if nothing here can read it. "And it's
         // annoying" is about the same thing.
-        // "More air please and a touch less" is a wish and a word about the last change.
-        // "It's weak and tone it down"
         // "Too much middle and not enough of the rest"
         let rest = ["not enough of", "too little of"].iter().any(|r| run(&right[..right.len().min(3)], r))
             && any(right, "rest other others everything anything else");
-        let eases = eases_that(right).is_some_and(|(_, to)| to == right.len())
-            && sounds(left).is_none()
-            && left.len() > 1;
-        let eases = eases
-            && !any(left, "back undo version number original first second last better worse v1 v2 v3 v4 v5");
-        if eases || rest || only_amount(right) && asks_apart(left) || only_amount(left) && asks_apart(right) {
+        if rest {
             out.push(left.to_vec());
             start = i + 1;
             continue;
@@ -1092,143 +1052,61 @@ fn at_and(tokens: &[String]) -> Vec<Vec<String>> {
 
 /// "Bump up the highs", "increase the width"
 const RAISE: &str = "raise boost add increase lift bump crank pump";
-/// Asks for less of what comes after it.
-const LOWERS: &str = "cut reduce lower less ease trim shave soften decrease pare tame dim drop relax lose remove rid take pull dial scale roll \
-    tone knock down off out away back enough easy easier menos moins without";
-/// "The punch should be softer", "make the warmth more subtle"
-const SOFTER: &str = "subtle softer gentler gentle smaller weaker milder calmer lower";
-/// Whether "softer", "more subtle" or "less noticeable" starts here.
-fn is_softer(c: &[String], i: usize) -> bool {
-    let is = |i: usize, list: &str| c.get(i).is_some_and(|t| any(std::slice::from_ref(t), list));
-    is(i, SOFTER) || is(i, "more") && is(i + 1, SOFTER) || is(i, "less") && is(i + 1, "obvious noticeable")
-}
-/// "Trim the bass", "soften the highs"
-const EASE: &str = "cut reduce lower ease trim shave soften decrease pare tame dim rein drop relax";
-/// These name a sound as a thing. "Bright" on its own is a complaint, and "the brightness" says nothing yet.
-const NOUNS: &str = "warmth brightness fullness loudness spread clarity separation definition darkness heaviness calidez calor \
-    chaleur claridad clareza clarte nitidez";
-
-/// Asks for more of something, next to a word about the last change.
-const EASE_WISH: &str = "more add extra up boost raise increase lift bump crank pump push put throw give need needs want wants like love enough missing \
-    mas plus mais ponle sube monte augmente aumenta";
 
 /// "Dial that back a bit", "ease off" and "a little less of that" are about the last change and name no sound. This finds
-/// the first one, as its first word and the word after it. "Dial back the bass" and "take it back to v1" aren't in here.
+/// the first one, as its first word and the word after it. Every word in it has to be known, and after it comes the end or
+/// the next thing they say. "Dial back the bass", "that's too much in the highs" and "take it back to v1" aren't in here.
 pub(crate) fn eases_that(c: &[String]) -> Option<(usize, usize)> {
     // "Turn it down" is about how loud it is.
-    let turned = |(from, to): &(usize, usize)| c[*from] == "turn" && !any(&c[*from..*to], "that this");
-    turned_down(c).filter(|at| !turned(at))
+    turned_down(c).filter(|(from, to)| c[*from] != "turn" || any(&c[*from..*to], "that this"))
 }
 /// The same, with "turn it down" too.
 pub(crate) fn turned_down(c: &[String]) -> Option<(usize, usize)> {
-    const THAT: &str = "that it this them those eso esto ca isso isto disso disto";
-    const SIZE: &str = "a bit little touch notch hair tad some slightly smidge half most lot of way right un um poco peu pouco poquito \
-        pouquinho petit de just then please bitte";
+    const THAT: &str = "that it this them eso esto isso isto";
+    const SIZE: &str = "a bit little touch notch hair tad some slightly half most lot of way right un um poco poquito pouco pouquinho just";
     let is = |i: usize, list: &str| c.get(i).is_some_and(|t| any(std::slice::from_ref(t), list));
-    // "Ease off, it needs more air": that "it" starts the next thought.
-    let next_one =
-        |i: usize| is(i, THAT) && is(i + 1, "needs need could wants should is has sounds feels lacks would");
-    let walk = |from: usize| {
-        let (mut i, mut that, mut size, mut gone) = (from + 1, false, false, false);
-        loop {
-            // "Dial that back a bit more bass"
-            let sized = c[i.min(c.len())..].iter().take_while(|t| any(std::slice::from_ref(t), SIZE)).count();
-            match () {
-                _ if next_one(i) => break,
-                _ if is(i, THAT) => that = true,
-                _ if is(i, "back") => gone |= !is(from, "take bring turn knock put"),
-                _ if is(i, "down off away") => gone = true,
-                _ if is(i, "in") && is(from, "reel rein") => gone = true,
-                _ if is(i, "up") && is(from, "ease let lighten") => gone = true,
-                _ if is(i, "on") && is(i + 1, THAT) => {}
-                _ if sized > 0 && !is(i + sized, "more less extra mas plus mais") => {
-                    size |= any(
-                        &c[i..i + sized],
-                        "bit little touch some half most lot poco peu pouco poquito pouquinho",
-                    );
-                    i += sized;
-                    continue;
-                }
-                _ => break,
-            }
-            i += 1;
-        }
-        let whole = is(from, "lower reduce halve cut soften trim pare decrease tame baja bajale baisse reduis abaixa diminui reduz");
-        let some = is(from, "take") && size && c[from..i].iter().any(|t| t == "back")
-            || is(from, "undo quita quitale enleve tira") && size;
-        // "The highs should ease off" and "turn the bass back down" name what has to go. "Add some air, ease off" doesn't.
-        let ahead = &c[..from];
-        let named = ahead.last().is_some_and(|t| sound(t))
-            && (!any(ahead, EASE_WISH)
-                || (from.saturating_sub(4)..from).any(|i| {
-                    is(i, "turn bring take pull push dial scale tone roll cut") && !is(i + 1, "up")
-                }));
-        let bare = that || !is(from.wrapping_sub(1), "to should could must would") && !named;
-        (bare && (gone || that && whole || some || size && is(from, "bajale baisse abaixa"))).then_some(i)
+    let skip = |i: usize, list: &str| i + (i..c.len()).take_while(|i| is(*i, list)).count();
+    let ends = |i: usize| {
+        let next = skip(i, "please and also but then so while because cause y et e q que porque");
+        next >= c.len() || next > i
     };
     (0..c.len()).find_map(|from| {
-        let lead = "dial pull scale tone roll reel rein walk cut knock step drop draw ease back take bring lower turn undo reduce soften halve \
-            lighten let lay hold relax trim shave pare decrease tame put baja bajale quita quitale baisse enleve reduis abaixa tira diminui reduz";
-        let go = is(from, "go") && is(from + 1, "easy easier lighter gentler") && is(from + 2, "on") && is(from + 3, THAT);
-        let less = is(from, "less menos moins") && is(from + 1, "of de") && is(from + 2, THAT) || is(from, "menos") && is(from + 1, "disso disto");
-        let much = is(from, "not") && is(from + 1, "so as that quite") && is(from + 2, "much") && is(from + 3, "of") && is(from + 4, THAT);
-        let half = is(from, "half") && (is(from + 1, "of") && is(from + 2, THAT) || is(from + 1, "as") && is(from + 2, "much") && is(from + 3, "of"));
-        let after = |n: usize| {
-            let end = from + n;
-            Some(end + c[end.min(c.len())..].iter().take_while(|t| any(std::slice::from_ref(t), THAT)).count())
-        };
-        // "That needs to come down a bit", "that was too much"
-        let subject = is(from, "that this thats");
-        let n = from + 1 + c[(from + 1).min(c.len())..].iter().take_while(|t| any(std::slice::from_ref(t), "needs to should could can has was is a bit little way")).count();
-        let falls = is(n, "come go back calm ease") && is(n + 1, "down off back") && n > from + 1;
-        let goes = subject && is(n, "go") && is(n - 1, "can") && n + 1 == c.len();
-        let strong = is(n, "too") && is(n + 1, "much strong");
-        let softer = |i: usize| is_softer(c, i);
-        let soft = subject && is(n, "be") && softer(n + 1);
-        // "Make that more subtle"
-        let m = from + 2 + c[(from + 2).min(c.len())..].iter().take_while(|t| any(std::slice::from_ref(t), SIZE)).count();
-        let made = is(from, "make keep") && is(from + 1, "that this") && softer(m);
-        // "That's more than I wanted"
-        let than = subject && is(n, "more") && is(n + 1, "than") && is(n + 2, "i we") && is(n + 3, "want wanted need needed asked");
-        // "Move that back", whatever the verb
-        let any_verb = is(from + 1, "that this") && is(from + 2, "back down off") && !sound(&c[from])
-            && !is(from, "take bring put get give want have play send like need write is and");
+        let size = |i: usize| skip(i, SIZE);
+        let that = |i: usize| Some(size(i)).filter(|i| is(*i, THAT)).map(|i| size(i + 1));
+        let away = |i: usize, list: &str| Some(size(i)).filter(|i| is(*i, list)).map(|i| size(i + 1));
+        let first = from == 0
+            || is(
+                from - 1,
+                "and also but then so please just maybe can could you we lets id i now too yeah ok",
+            );
         let to = match () {
-            _ if soft => n + 2 + usize::from(is(n + 1, "more less")),
-            _ if made => m + 1 + usize::from(is(m, "more less")),
-            _ if than => n + 4,
-            _ if goes => n + 1,
-            _ if subject && falls => after(n + 2 - from)?,
-            _ if subject && strong => after(n + 2 - from)?,
-            _ if go || much => after(4)?,
-            _ if half => after(if is(from + 1, "of") { 2 } else { 4 })?,
-            _ if less => after(if is(from + 1, "of de") { 2 } else { 1 })?,
-            // "The bass needs to come back down"
-            _ if is(from, "back") && is(from.wrapping_sub(1), "come go bring turn take pull put dial") => return None,
-            _ if is(from, lead) || any_verb => walk(from)?,
-            _ => return None,
+            // "Dial that back", "ease off a bit"
+            _ if is(from, "dial pull scale tone roll rein walk knock ease back lay") => {
+                let far = "back down off in";
+                match that(from + 1) {
+                    Some(i) => away(i, far),
+                    None => away(from + 1, far).and_then(|i| that(i).or(first.then_some(i))),
+                }
+            }
+            _ if is(from, "take bring turn") => that(from + 1).and_then(|i| away(i, "down")),
+            // "Undo some of that" isn't "undo that".
+            _ if is(from, "undo take") => that(from + 1).filter(|_| size(from + 1) > from + 1),
+            // "Lower that", "baja eso un poco"
+            _ if is(from, "lower reduce cut soften halve pare baja baisse abaixa") => {
+                that(skip(from + 1, "back"))
+            }
+            _ if is(from, "less menos") && is(from + 1, "of de") => that(from + 2),
+            // "That was too much"
+            _ if is(from, "that this thats it its") => {
+                let i = size(skip(from + 1, "was is"));
+                (is(i, "too") && is(i + 1, "much strong")).then(|| size(i + 2))
+            }
+            _ => None,
         };
-        // "A little less of that" takes its size along, and "go easier on that a bit" does too.
+        // "A little less of that" takes its size along.
         let ahead = c[..from].iter().rev().take_while(|t| any(std::slice::from_ref(t), SIZE)).count();
-        let ahead = if less || half || much { ahead } else { 0 };
-        let more = c[to..].iter().take_while(|t| any(std::slice::from_ref(t), SIZE)).count();
-        // "Shave off a hair more" goes on with it.
-        if is(to + more, "more") && to + more + 1 == c.len() || is(to.wrapping_sub(1), "more") && is(from, lead) {
-            return None;
-        }
-        let to = if is(to + more, "more less extra mas plus mais") { to } else { to + more };
-        // "Dial it back to v1" and "less of that bass" aren't about the last change.
-        // "That's too much of the bass" isn't either.
-        let next = c[n..].iter().skip(2).find(|t| !any(std::slice::from_ref(t), "of the that this extra my"));
-        let of = strong && is(n + 2, "of the that this extra my") && next.is_some_and(|t| sound(t));
-        let named = of
-            || c.get(to).is_some_and(|t| sound(t))
-            || !(subject && (falls || strong)) && is(to, "the my los las el la les le os as o")
-            || is(to, "to on from al than when where")
-            // "Less of that extra bass"
-            || is(to, "extra") && c.get(to + 1).is_some_and(|t| sound(t))
-            || is(to, "a") && is(to + 1, "los las la el les le os as");
-        (!named).then_some((from - ahead, to))
+        let ahead = if is(from, "less menos") { ahead } else { 0 };
+        to.filter(|to| ends(*to)).map(|to| (from - ahead, to))
     })
 }
 
@@ -1244,22 +1122,6 @@ fn asks_apart(c: &[String]) -> bool {
     let bare =
         c.iter().all(|t| sound(t) || any(std::slice::from_ref(t), "the a my these those that this in"));
     c.iter().any(|t| sound(t)) && !bare && !c.iter().any(|t| too_much(t)) && !any(c, "too much loud")
-}
-
-/// "A bit too much", "un poco menos": how far it went, and nothing else.
-fn only_amount(c: &[String]) -> bool {
-    const WORDS: &str = "too much less menos moins trop demasiado demais its it that thats this is was a bit little touch hair way far just nah no \
-        also un um poco peu pouco peut es esta cest la ta e muy muito please maybe slightly";
-    // "Ok now you went too far", with nothing named
-    let ends = ["too much", "too far", "un peu trop", "cest trop"]
-        .iter()
-        .any(|e| run(&c[c.len().saturating_sub(3)..], e));
-    if ends && !c.iter().any(|t| sound(t)) && !any(c, "not isnt never rest") {
-        return true;
-    }
-    !c.is_empty()
-        && any(c, "much less menos moins trop demasiado demais")
-        && c.iter().all(|t| any(std::slice::from_ref(t), WORDS))
 }
 
 /// "Give me more bass and dial that back" is a wish and a word about the last change. Kept together, the "back" would
@@ -1282,41 +1144,8 @@ fn ease_apart(c: Vec<String>) -> Vec<Vec<String>> {
 /// Where the second wish starts in "more bass less treble", which has no comma or "and". `i` is at "less".
 fn side_by_side(tokens: &[String], start: usize, i: usize) -> Option<usize> {
     const AMOUNT: &str = "more less too not no enough menos mas mais moins plus trop";
-    // "Less warmth could use more air": the second one starts with what they ask for.
-    let at = |n: usize, list: &str| any(tokens.get(i + n..i + n + 1).unwrap_or(&[]), list);
-    let asks = at(0, "give let get") && at(1, "me us")
-        || at(0, "add put throw") && at(1, "some more a in")
-        || at(0, "make") && at(1, "it")
-        || at(0, "bring turn dial pull roll tone ease push scale") && at(1, "up down back off the")
-        || at(0, "take") && at(1, "the some")
-        || (at(0, RAISE) || at(0, EASE)) && at(1, "the some up off")
-        || at(0, "its") && at(1, "missing")
-        || at(0, "theres") && at(1, "not")
-        || at(0, "still") && at(1, "needs")
-        // "The brightness could come down" after a wish
-        || at(0, "the") && tokens.get(i + 1).is_some_and(|t| sound(t)) && at(2, "is are was can could needs should")
-        || at(0, "i") && at(1, "want need would")
-        || at(0, "id im") && at(1, "like love want")
-        || at(0, "it this") && at(1, "needs wants lacks could")
-        || at(0, "wheres")
-        || at(0, "you we") && at(1, "can could")
-        || at(0, "im") && at(1, "after")
-        || at(0, "there") && at(1, "should could")
-        || at(0, "can could") && at(1, "we you i use");
-    let (left, right) = (&tokens[start..i], &tokens[i..]);
-    if asks && right.iter().any(|t| sound(t)) {
-        let last = left.iter().rposition(|t| sound(t))?;
-        let filler = "a bit little touch notch hair tad some way much far lot slightly please now then down up back off in out is can come";
-        let orders = any(&left[..last], AMOUNT)
-            || any(&left[..last], EASE_WISH)
-            || any(&left[..last], EASE)
-            || any(&left[last + 1..], "much down out")
-            || any(&left[..last], "take turn bring dial pull tone roll scale");
-        return (orders && left[last + 1..].iter().all(|t| any(std::slice::from_ref(t), filler)))
-            .then_some(i);
-    }
     let next = &tokens[i + 1..tokens.len().min(i + 5)];
-    let not = tokens[i] != "not" || any(next, "enough too so as nearly");
+    let not = tokens[i] != "not" || any(next, "enough too so nearly");
     if !any(&tokens[i..=i], AMOUNT) || !not || !next.iter().any(|t| sound(t)) {
         return None;
     }
@@ -1324,21 +1153,14 @@ fn side_by_side(tokens: &[String], start: usize, i: usize) -> Option<usize> {
     let last = left.iter().rposition(|t| sound(t))?;
     // "The bass is too loud" has no amount before the bass, so that's one complaint.
     let amount = any(&left[..last], AMOUNT)
-        || any(&left[..last], "dial ease pull tone cut lower reduce scale")
-        || tokens[i] == "not" && any(&left[..last], EASE_WISH)
-        || any(&left[..last], "take bring turn") && any(&left[last + 1..], "down back")
         || left[last].ends_with("er") && kind(&left[last]).is_some_and(|k| k.1 != left[last]);
     let between = left[last + 1..].iter().all(|t| {
         any(
             std::slice::from_ref(t),
-            "a bit little touch some way much far lot slightly un um poco peu pouco please now down back up",
+            "a bit little touch way much far lot slightly un um poco peu pouco please now",
         )
     });
-    // "Take the bass down a bit more highs": the "down" goes with the bass.
-    let with =
-        left[last + 1..].iter().take_while(|t| any(std::slice::from_ref(t), "down back up off some")).count();
-    let cut = if tokens[i] == "not" { i } else { start + last + 1 + with };
-    (amount && between).then_some(cut)
+    (amount && between).then_some(start + last + 1)
 }
 
 /// Cuts off what they want to hold on to.
@@ -1680,9 +1502,7 @@ pub(crate) fn heard_after(said: &str, turned_down: bool) -> Heard {
                 "on purpose",
                 "meant to be",
             ];
-            if was && now
-                || mine.iter().any(|m| run(then, m)) && !any(then, NOT) && !any(then, "opposite contrary")
-            {
+            if was && now || mine.iter().any(|m| run(then, m)) && !any(then, NOT) {
                 out.content |= !now || any(then, PRAISE);
                 out.read.push(n);
                 continue;
@@ -1713,30 +1533,9 @@ pub(crate) fn heard_after(said: &str, turned_down: bool) -> Heard {
             let way = match way(clause, i, sort, compares, both) {
                 // "It might be muddy, but this isn't"
                 Way::Over if unlike && sort == Fault => Way::Fine,
-                // "The punch could be gentler" is about the punch, and "that could be gentler" about the last change.
-                _ if any(std::slice::from_ref(token), SOFTER)
-                    && (clause[..i].iter().enumerate().any(|(j, t)| sound(t) && eased_off(clause, j))
-                        || eases_that(clause).is_some_and(|(from, to)| (from..to).contains(&i))) =>
-                {
-                    Way::Unclear
-                }
                 _ if wants_the_voice_up(clause, i) => Way::Under,
-                // "I like the extra bass" is no wish for more of it.
-                _ if sort != Fault && !compares && likes_the_extra(clause, i) => Way::Fine,
-                // "Give me more bass" and "tone the bass down" are clear, whatever else is in there.
-                // "So much more bass" can be good news, a wish or a complaint.
-                _ if sort != Fault
-                    && !compares
-                    && run(&clause[..i], "so much more")
-                    && !any(&clause[..i], "want need needs give like love could should") =>
-                {
-                    Way::Unclear
-                }
-                way if sort != Fault && !compares && way != Way::Fine && told_not_to(clause, i) => {
-                    Way::Unclear
-                }
-                _ if sort != Fault && !compares && asked_for(clause, i) => Way::Under,
-                _ if sort != Fault && !compares && eased_off(clause, i) => Way::Over,
+                // "Lift the highs" is clear, whatever else is in there.
+                _ if sort != Fault && !compares && raises(clause, i) => Way::Under,
                 // "Warm and clear" is praise. "A bit warm" and "too warm" aren't.
                 Way::Over if !unlike && nice(clause, i, name, compares) => Way::Fine,
                 way => way,
@@ -1771,15 +1570,6 @@ pub(crate) fn heard_after(said: &str, turned_down: bool) -> Heard {
                 Way::Over if unlike && sort == Quality => out.push(found(under)),
                 Way::Over if !over.is_empty() => out.push(found(over)),
                 Way::Under if !under.is_empty() => out.push(found(under)),
-                // "A bit less punch" is no problem with a name of its own.
-                Way::Over
-                    if sort != Fault
-                        && !under.is_empty()
-                        && (eased_off(clause, i)
-                            || any(clause, "less too much down menos moins trop demasiado demais")) =>
-                {
-                    out.eased.push(found(under))
-                }
                 Way::Fine => {
                     out.content = true;
                     out.fine.push(found(under));
@@ -2513,10 +2303,6 @@ fn wants_the_voice_up(c: &[String], i: usize) -> bool {
     }
     let louder = any(&c[..than], "louder higher closer");
     let bring = any(&c[..i], "bring get pull push let move") && any(&c[i + 1..], "out closer forward");
-    // "La voz más adelante", "a voz mais na frente", "la voix plus devant"
-    let in_front =
-        ["mas adelante", "mas al frente", "mais na frente", "mais a frente", "plus devant", "plus en avant"];
-    let bring = bring || in_front.iter().any(|f| run(&c[i + 1..], f));
     let has_to = ["has to", "have to", "must", "deserves to", "ought to"].iter().any(|h| run(&c[..than], h));
     let states =
         "is are was were sounds feels seems got gotten became gets now its theyre esta ta est ya ja deja";
@@ -2524,185 +2310,21 @@ fn wants_the_voice_up(c: &[String], i: usize) -> bool {
     (louder || bring) && (has_to || !any(c, states)) && !any(c, NOT) && !any(c, other)
 }
 
-/// "I like the extra low end", "the added punch works": what we added, and they're happy with it.
-fn likes_the_extra(c: &[String], i: usize) -> bool {
-    let is = |i: usize, list: &str| any(c.get(i..i + 1).unwrap_or(&[]), list);
-    let Some(at) = c[..i].iter().rposition(|t| any(std::slice::from_ref(t), "extra added more")) else {
-        return false;
+/// "Raise the highs", "just bump the bass up a bit", "bring the vocal back up": nothing but small words between what asks
+/// for it and the sound, and between the sound and its "up". Any other word leaves it to the rest here.
+fn raises(c: &[String], i: usize) -> bool {
+    let small = |t: &&String| {
+        any(
+            std::slice::from_ref(*t),
+            "the my this that a bit little touch tiny hair smidge some back up slightly way in of",
+        )
     };
-    let ours = at > 0 && is(at - 1, "the that this all your") && c[at + 1..i].iter().all(|t| !sound(t));
-    let likes = "like likes liked love loves loved loving liking dig digging enjoy enjoying enjoyed appreciate into adore";
-    let works = "great good nice perfect lovely fine solid cool awesome amazing beautiful gorgeous works working work helps helped help suits fits rocks";
-    let wish = any(c, "would id could should if want need needs please back too");
-    ours && !wish && !any(c, NOT) && (any(&c[..at], likes) || any(&c[i + 1..], works))
-}
-
-/// "I wouldn't cut the bass", "I didn't say add bass", "why tame the highs": what not to do, so nothing to do.
-fn told_not_to(c: &[String], i: usize) -> bool {
-    let is = |t: &String, list: &str| any(std::slice::from_ref(t), list);
-    // "The bass shouldn't come up"
-    let after = &c[i + 1..];
-    if any(&after[..after.len().min(1)], NOT) && any(after, "come go") && any(after, "up down back") {
-        return true;
-    }
-    let Some(no) = c[..i].iter().position(|t| is(t, NOT) || is(t, "why neednt")) else { return false };
-    let so_much = any(c, "so that this") && any(c, "much");
-    let away = any(c, "down off out away back");
-    let lowers = c[no + 1..i]
-        .iter()
-        .any(|t| is(t, EASE) || is(t, "lose remove") || away && is(t, "take pull turn dial tone bring back"));
-    let raises = c[no + 1..i].iter().any(|t| is(t, RAISE) || is(t, "give bring turn push"));
-    // "Why not cut the bass?" and "why don't we add some air?" ask for it.
-    let asks = c[no] == "why" && c.get(no + 1).is_some_and(|t| is(t, NOT) || is(t, "cant"));
-    // "I didn't ask for more bass" is too much of it.
-    let unasked = any(c, "ask asked asking");
-    let free = holds_nothing_back(&c[..i]);
-    (lowers || raises && !so_much && !unasked) && !free && !asks && !any(c, "too enough")
-}
-
-/// "The highs need to come back up", "the bass could come down": whether it has to go up.
-fn has_to_go(c: &[String], i: usize) -> Option<bool> {
-    let is = |t: &String, list: &str| any(std::slice::from_ref(t), list);
-    let after = &c[(i + 1).min(c.len())..];
-    let to = after
-        .iter()
-        .take_while(|t| is(t, "need needs to should could must can would has have be a bit little"))
-        .count();
-    let verb = after.get(to).filter(|_| (to > 0 || any(&c[..i], "let lets")) && !any(c, NOT))?;
-    let way: Vec<String> =
-        after[to + 1..].iter().take_while(|t| is(t, "back up down off")).cloned().collect();
-    match () {
-        _ if is(verb, "cut cutting lowered reduced reducing") => Some(false),
-        _ if is(verb, "raised raising boosted boosting") => Some(true),
-        _ if is(verb, "back") => any(&way, "down off").then_some(false),
-        _ if !is(verb, "come go ease calm settle drop") => None,
-        _ if any(&way, "down off") => Some(false),
-        _ if any(&way, "up") => Some(true),
-        _ if any(&way, "back") && !is(verb, "go") => Some(is(verb, "come")),
-        _ => None,
-    }
-}
-
-/// "Don't hold back on the bass" asks for plenty.
-fn holds_nothing_back(c: &[String]) -> bool {
-    ["dont hold back", "dont be shy", "dont be afraid of"].iter().any(|w| run(c, w))
-}
-
-/// "You cut too much bass", "the highs went down too much"
-fn cut_too_much(c: &[String]) -> bool {
-    let Some(at) = (1..c.len()).find(|i| c[*i] == "much" && c[*i - 1] == "too") else { return false };
-    let ahead = &c[..at - 1];
-    let down = any(ahead, "turned went came brought pulled rolled dialed") && any(ahead, "down back");
-    let cut = ahead.last().is_some_and(|t| t == "cut") || any(ahead, "cut") && any(ahead, "you we i it");
-    (any(ahead, "lost lowered reduced removed took") || down || cut)
-        && !any(ahead, NOT)
-        && !any(ahead, "its thats still")
-}
-
-/// "I want more bass", "raise the highs", "throw in some air": what asks for it is right before the word.
-fn asked_for(c: &[String], i: usize) -> bool {
-    let is = |i: usize, list: &str| c.get(i).is_some_and(|t| any(std::slice::from_ref(t), list));
-    if let Some(up) = has_to_go(c, i) {
-        return up;
-    }
-    if cut_too_much(c)
-        || holds_nothing_back(&c[..i])
-        || is(i.wrapping_sub(1), "less") && is(i.wrapping_sub(2), "cut reduce lower take")
-    {
-        return true;
-    }
-    let at = c[..i]
-        .iter()
-        .rposition(|t| !any(std::slice::from_ref(t), "the some of a bit little my in up back"))
-        .unwrap_or(i);
-    // "Highs up a bit"
-    if is(i + 1, "up")
-        && c[..i].iter().all(|t| any(std::slice::from_ref(t), "and also then but so the"))
-        && !any(c, "too turned down")
-    {
-        return true;
-    }
-    let some = c[at..i].iter().any(|t| t == "some");
-    let up = c[at..i].iter().any(|t| t == "up") || is(i + 1, "up") || is(i + 1, "back") && is(i + 2, "up");
-    // "There's more bass now" says what they hear.
-    let tells =
-        any(&c[..at], "theres there has have got with hear hearing") && !any(&c[..at], "should could id");
-    // "Cut the extra bass", "cut some more bass" and "the extra bass" don't ask for it. "Less of that, more bass" does.
-    let since = c[..at].iter().rposition(|t| sound(t)).map_or(0, |s| s + 1);
-    let lowers =
-        c[since..at].iter().rposition(|t| any(std::slice::from_ref(t), LOWERS)).map(|l| since + l + 1);
-    // "I'd like the extra bass back"
-    let again = is(i + 1, "back") && any(&c[..at], "like want give bring put get need");
-    let extra = is(at, "extra")
-        && lowers.is_none()
-        && (again || !is(at.wrapping_sub(1), "the that this all your those these"));
-    let more = is(at, "more")
-        && lowers
-            .is_none_or(|l| c[l..at].iter().any(|t| !any(std::slice::from_ref(t), "a bit little some even")));
-    let more = (more || extra) && !up && !tells
-        || is(at, RAISE)
-        || is(at, "turn bring push") && up
-        || is(at, "missing lacks lacking")
-        || is(at, "enough") && any(&c[at.saturating_sub(3)..at], "not isnt arent")
-        || some && (is(at, "throw put gimme") || is(at, "me us") && is(at.wrapping_sub(1), "give get"));
-    let not = if is(at, "enough") { at.saturating_sub(3) } else { i };
-    more && !any(&c[..not], NOT) && !any(&c[..i], "who you why") && !any(c, "than too")
-}
-
-/// "Tone the highs down", "ease up on the punch", "not as much warmth": they want less of it.
-fn eased_off(c: &[String], i: usize) -> bool {
-    let is = |i: usize, list: &str| any(c.get(i..i + 1).unwrap_or(&[]), list);
-    if let Some(up) = has_to_go(c, i) {
-        return !up;
-    }
-    let between = "the some of a bit little touch my it on up back off down easy easier lighter gentler as much out away extra that this";
-    // "The punch should be softer", "make the warmth more subtle", "hold back on the highs"
-    let after = &c[(i + 1).min(c.len())..];
-    if !any(c, NOT)
-        && (0..after.len()).any(|j| is_softer(after, j))
-        && any(c, "should could make need needs want can please")
-        && !after.iter().any(|t| sound(t) && !any(std::slice::from_ref(t), SOFTER))
-    {
-        return true;
-    }
-    // "Highs down a bit". "Bass down highs up" is two wishes, and nothing says where the first one ends.
-    if is(i + 1, "down")
-        && !c[i + 1..].iter().any(|t| sound(t))
-        && c[..i].iter().all(|t| any(std::slice::from_ref(t), "and also then but so the"))
-    {
-        return true;
-    }
-    let Some(at) = c[..i].iter().rposition(|t| !any(std::slice::from_ref(t), between)) else {
-        // "Back off the highs"
-        return is(0, "back") && is(1, "off") && c.len() > 2;
-    };
-    // "Ease that back, the air feels lacking" without the comma eases the last change.
-    if (at + 1..i).any(|j| is(j, "that this") && is(j + 1, "back down off")) {
-        return false;
-    }
-    let way = |list: &str| any(&c[at + 1..i], list) || any(&c[i + 1..c.len().min(i + 3)], list);
-    let down = is(at, "tone take turn dial pull scale knock roll ease drop") && way("down back off")
-        || is(at, "bring") && way("down")
-        || is(at, "ease let lighten") && way("up")
-        || is(at, "go take") && way("easy easier lighter gentler")
-        || is(at, EASE)
-        || is(at, "remove rid")
-        // "Lose some bass" asks for less, and "we lose some bass there" is a loss.
-        || is(at, "lose")
-            && (at == 0 || !is(at - 1, "you we i it they he she will ill youll well") || any(&c[..at], "can could should"))
-        // "Yeah, back off the bass"
-        || (at + 1..i).any(|j| is(j, "back") && is(j + 1, "off"))
-        || is(at, "lay") && way("off")
-        || is(at, "hold") && way("back")
-        || is(at, "take") && way("out away");
-    // "Turn the highs back up"
-    let raised = way("up") && !is(at, "ease let lighten");
-    let much = is(at, "not") && is(at + 1, "as so") && is(at + 2, "much") && !any(&c[i..], "as");
-    let much = much && c[..at].iter().all(|t| any(std::slice::from_ref(t), "and also then but so please"));
-    let ahead = &c[..at];
-    let asks = ["can you", "could you", "would you", "will you"].iter().any(|a| run(ahead, a));
-    let theirs = any(ahead, "someone somebody who why") || any(ahead, "you") && !asks;
-    (much || down && !raised && !theirs && !any(ahead, NOT)) && !any(c, "too than enough")
+    let at = i - c[..i].iter().rev().take_while(small).count();
+    let after = c[i + 1..].iter().take_while(small).count();
+    let up = any(&c[at..i], "up") || any(&c[i + 1..i + 1 + after], "up");
+    let verb = at > 0 && (any(&c[at - 1..at], RAISE) || up && any(&c[at - 1..at], "turn bring push"));
+    let asks = ["can you", "could you", "would you", "will you"].iter().any(|a| run(c, a));
+    verb && !any(c, NOT) && !any(c, "who why when if too than less down") && (asks || !any(&c[..at], "you"))
 }
 
 /// Whether they say what they're after.
@@ -2752,9 +2374,7 @@ fn liked_it(clause: &[String]) -> bool {
     let liked = "liked loved preferred miss missed enjoyed gustaba encantaba extrano aimais adorais preferais gostava adorava preferia";
     let was = ["when it was", "cuando era", "cuando estaba", "quand cetait", "quando era", "quando estava"];
     let nicer = "nicer nice better good prefer like love mejor mieux melhor";
-    let back = any(clause, "back")
-        && any(clause, "bring put want give get need")
-        && !any(clause, "down no wouldnt shouldnt doesnt");
+    let back = any(clause, "back") && any(clause, "bring put want give get need");
     (any(clause, liked) || was.iter().any(|w| run(clause, w)) && any(clause, nicer) || back)
         && !any(clause, "before until now than not never didnt dont would id too far")
 }
@@ -2882,12 +2502,7 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
     let not = find(NOT).filter(|at| !after(*at, JUST) || after(*at, THINKS));
     let supposed = ["if it was", "if it were", "if it had", "if there was", "if there were"];
     let wish = any(clause, WISH) || both || supposed.iter().any(|s| run(clause, s));
-    // "Less of that, more bass" without the comma: the nearest one counts.
-    // "Cut some more bass" is still a cut.
-    let calm = find(CALM).is_some_and(|at| {
-        let next = before[at + 1..].iter().find(|t| !any(std::slice::from_ref(t), "a bit little some even"));
-        next.is_some_and(|t| t == "more") || !after(at, "more add boost raise increase missing")
-    });
+    let calm = any(before, CALM);
     // "Don't make it brighter", but not "it doesn't make it brighter".
     let order = before.iter().enumerate().any(|(j, t)| {
         let stops = t == "stop" && any(&before[j..], "making adding boosting pushing raising turning giving");
@@ -3327,20 +2942,13 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
             if too || calm || became || run(&clause[i + 1..], "too much") {
                 return Way::Over;
             }
-            // "The singer further forward"
-            let further = any(before, "further farther") && !any(clause, "its is was sounds now got");
             // "Other people's songs sound full" says that this one doesn't, and "open it out left and
             // right" asks for more without saying so.
             let lacks = theirs
-                || further
                 || any(before, "more bring push")
                 || any(clause, "lost lack lacks lacking missing no manque falta faltan");
             if not || compares || wish || lacks {
                 return Way::Under;
-            }
-            // "The warmth" says nothing yet, unlike "it's warm".
-            if any(&clause[i..=i], NOUNS) && !any(before, "all much") {
-                return Way::Unclear;
             }
             Way::Over
         }
@@ -3351,10 +2959,6 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
             let asks = any(clause, "come turn bring pull roll take dial");
             if away && done {
                 return Way::Under;
-            }
-            // "More bass, take that down" without the comma
-            if away && asks && any(before, "more add extra missing enough") {
-                return Way::Unclear;
             }
             // "The vocal needs more air" asks for air.
             let other =
