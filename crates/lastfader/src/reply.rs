@@ -2054,7 +2054,9 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
     // "Better, but a bit dull" is a reply, also when they don't say which song it's about.
     let reply_words = cues.iter().flatten().any(|c| !matches!(c, Happy | Unsure | Unclear))
         || all.iter().any(|t| any(&t.words, LEFT) || over(&t.words));
-    let first_message = tried.is_empty() && !reply_words;
+    // A first version without any sound word still sounds like their mix.
+    let plain = tried.is_empty() || tried.len() == 1 && tried[0].sound.is_empty();
+    let first_message = plain && !reply_words;
     let there = |n: &usize| fader("", &all[*n].words).unwrap_or_else(|| all[*n].words.join(" "));
     let in_the_mix = hears.one_part.iter().map(there).collect();
     let known = all.iter().any(|t| t.asked) || cues.iter().any(Option::is_some);

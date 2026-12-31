@@ -2047,6 +2047,12 @@ fn a_small_flaw_gets_more_than_a_small_wish() {
     part[0].at = vec!["4".into()];
     let n = next("too far", &part);
     assert!(n.moves == ["clearer=little"] && n.from.as_deref() == Some("original"), "{n:?}");
+    // A first version with only its volume set still sounds like their mix.
+    let mut plain = tried(&[("", "")]);
+    plain[0].sound.clear();
+    assert_eq!(lastfader::reply::next("it's a bit muddy", &plain).moves, ["clearer=some"]);
+    let warm = tried(&[("warmer", "it's cold")]);
+    assert_eq!(lastfader::reply::next("it's a bit nasal", &warm).moves, ["less-nasal=little"]);
 }
 
 #[test]
