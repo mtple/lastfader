@@ -198,7 +198,7 @@ const CALM: &str = "less reduce cut tame lower menos moins";
 const OTHERS: &str = "reference records others other elses everybodys radio commercial their theirs old last previous earlier original";
 
 /// Two words that mean one thing, or a word from another language.
-const ONE_WORD: [(&str, &str); 137] = [
+const ONE_WORD: [(&str, &str); 138] = [
     ("d'", "de "),
     ("l'", "la "),
     ("é ", "es "),
@@ -263,6 +263,7 @@ const ONE_WORD: [(&str, &str); 137] = [
     ("se come", "eats"),
     ("no need for so much", "less"),
     ("no need for that much", "less"),
+    ("no need for this much", "less"),
     ("no need for it to be so", "not so"),
     ("no need to be so", "not so"),
     ("no need for", "enough"),
@@ -1437,8 +1438,8 @@ pub(crate) fn one_note(c: &[String]) -> Option<(usize, usize)> {
         let name = matches!(t, "a" | "b" | "c" | "d" | "e" | "f" | "g" | "ab" | "bb" | "db" | "eb" | "gb");
         let string = is(i + 1 + sharp, "string") as usize;
         let next = i + 1 + sharp + string;
-        let goes_on = "note is was isnt keeps still really just sounds feels gets in on at and when every booms boom booming rings \
-            ringing sticks stands jumps pokes pops sticking standing jumping poking disappears disappeared got has every hits plays a the too now it its anymore";
+        let goes_on = "note is was isnt doesnt keeps still really just sounds feels gets in on at and when every booms boom booming rings \
+            ringing rumbles rumbling sticks stands jumps pokes pops sticking standing jumping poking disappears disappeared got has every hits plays a the too now it its anymore";
         let ends = next == c.len() || is(next, goes_on) && !(t == "a" && is(next, "a the too"));
         let low = i > 0 && is(i - 1, "low bass deep lowest open");
         let lead = if low { i.checked_sub(2) } else { i.checked_sub(1) };
@@ -1476,6 +1477,30 @@ pub(crate) fn one_note(c: &[String]) -> Option<(usize, usize)> {
         true => noted(i).or_else(|| then(i).then_some((i, i))),
         false => letter(i),
     })
+}
+
+/// "Now the G booms instead", after the A was turned down, is about another note.
+pub(crate) fn another_note(c: &[String], before: &str) -> bool {
+    let name = |c: &[String]| {
+        let (_, to) = one_note(c)?;
+        let word = |i: usize| c.get(i).map_or("", |t| t.trim_end_matches(|x: char| x.is_ascii_digit()));
+        let to = if word(to) == "string" { to - 1 } else { to };
+        Some(match word(to) {
+            "flat" => format!("{}b", word(to - 1)),
+            "sharp" => format!("{}#", word(to - 1)),
+            w => w.into(),
+        })
+        .filter(|n| n.len() < 3)
+    };
+    if any(c, "still") {
+        return false;
+    }
+    let was = thoughts(before).iter().find_map(|t| name(&t.words));
+    match (name(c), was) {
+        (Some(now), Some(was)) => now != was,
+        (Some(_), None) => any(c, "now instead"),
+        (None, _) => any(c, "another different instead other"),
+    }
 }
 
 /// Other names for the bass, when it's about a note.
@@ -1532,6 +1557,7 @@ fn about_one_note(said: &str, clause: &[String], turned_down: bool) -> Option<As
     let out = c.windows(2).any(|w| any(&w[..1], outs) && w[1] == "out")
         || covers.is_some() && !any(&rest, "quieter")
         || any(&c[..at], evener)
+        || any(&c, "rumbles rumbling")
         || any(&c, "rings ringing resonates resonating resonance overpowers dominates")
         // "Take a bit more off that note"
         || run(&c, "more off");
@@ -1543,7 +1569,13 @@ fn about_one_note(said: &str, clause: &[String], turned_down: bool) -> Option<As
         // "You didn't turn it down enough"
         _ if not && run(&c, "down enough") => "one-note",
         // "It sticks out less", "it isn't as loud"
-        _ if out && any(&c, "less") || not && (out || run(&c, "as loud") || run(&c, "as boomy")) => "",
+        _ if out && any(&c, "less")
+            || not && (out || run(&c, "as loud") || run(&c, "as boomy") || any(&c, "rumble boom")) =>
+        {
+            ""
+        }
+        // "The low E rumbles nicely"
+        _ if !not && any(&c, "nicely") => "",
         // "That note is gone" and "I don't hear it anymore" can be good news.
         _ if turned_down
             && (any(&c, "gone disappeared vanished") || any(&c, "hear") && any(&c, "cant dont")) =>
@@ -1778,8 +1810,6 @@ fn named_part(c: &[String]) -> Option<String> {
         || is(at, "estribillo estrofa refrao estrofe couplet");
     let upto = at + (is(at, "section part") && is(at + 1, "a b c d e f")) as usize;
     let name = c[from.unwrap_or(at)..=upto].join(" ");
-    let own =
-        is(from.unwrap_or(at), "every each both") || is(at, "estribillo estrofa refrao estrofe couplet");
     Some(if own { name } else { format!("the {name}") })
 }
 
@@ -2278,6 +2308,57 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
     if unasked && !calm {
         return Way::Over;
     }
+    // "No point in this much bass" and "not wild about how bright it is": it's there, and they want less of it.
+    let how = before.iter().rposition(|t| t == "how").filter(|h| {
+        let is = any(&clause[i + 1..], "is it sounds feels gets there");
+        is && before[*h + 1..].iter().all(|t| any(std::slice::from_ref(t), "much little very"))
+    });
+    let amount = ["this much", "that much", "so much"].iter().any(|m| run(before, m));
+    if (how.is_some() || amount)
+        && before[..how.unwrap_or(i)].iter().any(|t| any(std::slice::from_ref(t), NOT) || t == "cant")
+    {
+        let unhappy = [
+            "no point",
+            "no reason",
+            "no use for",
+            "see the point",
+            "get the point",
+            "get why",
+            "see why",
+            "understand why",
+            "know why",
+            "sign up for",
+            "not wild",
+            "not crazy",
+            "not mad about",
+            "not happy",
+            "not thrilled",
+            "not sold",
+            "not a fan",
+            "not keen",
+            "not into",
+            "not in love",
+            "not convinced",
+            "not comfortable",
+            "dont like",
+            "dont love",
+            "dont enjoy",
+            "didnt like",
+            "didnt love",
+            "didnt enjoy",
+            "never liked",
+            "never loved",
+            "never enjoyed",
+        ];
+        if unhappy.iter().any(|u| run(before, u)) {
+            return if any(before, "little") { Way::Under } else { Way::Over };
+        }
+        // "Not bothered by how dark it is" and "I can't tell how bright it is"
+        let fine = ["cant complain", "cant fault", "dont mind"].iter().any(|f| run(clause, f));
+        if how.is_some() && !fine {
+            return Way::Unclear;
+        }
+    }
     // "I wish it wasn't so bright", "it'd be nice if it weren't so loud"
     let wished = before.iter().position(|t| any(std::slice::from_ref(t), "wish if")).unwrap_or(i);
     if not_at.is_some_and(|at| at > wished) && !any(clause, "enough") {
@@ -2410,6 +2491,13 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
         if asks && (so || at + 1 == i || any(clause, "please")) || so && at == 0 && !any(&clause[i..], "as") {
             return Way::Over;
         }
+    }
+    // "It's not this bright on my phone" is about somewhere else.
+    if not
+        && !enough
+        && (run(before, "this much") || sort == Quality && before.last().is_some_and(|t| t == "this"))
+    {
+        return Way::Unclear;
     }
     // "The bass isn't too loud" and "the bass isn't loud"
     let later =

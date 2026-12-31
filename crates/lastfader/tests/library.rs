@@ -1554,6 +1554,54 @@ fn one_loud_bass_note_is_not_all_of_the_bass() {
 }
 
 #[test]
+fn too_much_of_something_is_not_a_wish_for_more() {
+    for (said, moves) in [
+        ("I see no reason for this much treble", "darker"),
+        ("I don't understand why it has this much bass", "leaner"),
+        ("I'm not thrilled with how dark it is", "brighter"),
+        ("not comfortable with how loud it is", "quieter"),
+        ("I'm not happy with how little bass there is", "heavier=little"),
+        ("I'm not sold on how muddy it got", "clearer"),
+        ("there isn't that much bass", "heavier"),
+        // They could mean anything.
+        ("I'm not bothered by how dark it is", ""),
+        ("I can't tell how loud it is", ""),
+        ("it's not this bright in the car", ""),
+        ("my speakers don't have this much bass", ""),
+    ] {
+        let n = lastfader::reply::next(said, &[]);
+        assert_eq!(n.moves.join(" "), moves, "{said}: {n:?}");
+        assert!(!moves.is_empty() || n.follow == "unsure", "{said}: {n:?}");
+    }
+}
+
+#[test]
+fn another_bass_note_is_a_new_problem() {
+    let mut before = tried(&[("evener-bass", "the low A booms at 0:42")]);
+    before[0].at = vec!["0:41-0:45".into()];
+    for (said, follow, at) in [
+        ("the A still booms", "same", "0:41-0:45"),
+        ("now the D sticks out", "new", ""),
+        ("now a different note booms", "new", ""),
+        ("now the D booms at 2:10", "new", "2:09-2:13"),
+    ] {
+        let n = lastfader::reply::next(said, &before);
+        let got = (n.follow, n.moves.join(" "), n.at.join(" "));
+        assert_eq!((got.0, got.1.as_str(), got.2.as_str()), (follow, "evener-bass", at), "{said}: {n:?}");
+    }
+    // A note can rumble too.
+    for (said, moves) in [
+        ("the Eb rumbles a lot", "evener-bass=lot"),
+        ("the low D rumbles", "evener-bass"),
+        ("the low D rumbles nicely", ""),
+        ("the bass rumbles a lot", "leaner=lot"),
+    ] {
+        let n = lastfader::reply::next(said, &[]);
+        assert_eq!(n.moves.join(" "), moves, "{said}: {n:?}");
+    }
+}
+
+#[test]
 fn a_time_or_a_section_goes_to_at() {
     for (said, moves, at) in [
         ("the synths are harsh from 1:05 to 1:20", "less-harsh", "1:05-1:20"),

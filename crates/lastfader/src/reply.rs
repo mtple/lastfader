@@ -1,8 +1,8 @@
 //! What to do next: a move for each complaint, with its size, and what a reply such as "better, but
 //! still" or "too far" asks of the last version. When it isn't clear, there's no move.
 use crate::heard::{
-    everywhere, heard, heard_after, places, sizes, thoughts, unmarked, without_mark, Ask, Problem, Spot,
-    Thought, MOST_WORDS, REST,
+    another_note, everywhere, heard, heard_after, places, sizes, thoughts, unmarked, without_mark, Ask,
+    Problem, Spot, Thought, MOST_WORDS, REST,
 };
 use crate::phrases;
 use crate::words::words;
@@ -1597,6 +1597,8 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         // Whether it can be about the part that version changed.
         let same_part = |t: &Tried| match part {
             _ if t.at.is_empty() => true,
+            // There the time only says which note.
+            _ if a.problem == "one-note" && still(a) => true,
             None => true,
             Some(p) if p.said == REST => false,
             Some(p) if !p.at.is_empty() => overlap(&p.at, &t.at) != Some(false),
@@ -1612,7 +1614,8 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             Some(p) if !p.at.is_empty() && overlap(&p.at, &t.at) != Some(true) => Some(p.clone()),
             _ => there(t).or_else(|| part.cloned()),
         };
-        let near: Vec<&Tried> = tried.iter().filter(|t| same_part(t)).collect();
+        let other = |t: &Tried| a.problem == "one-note" && another_note(c, &t.said);
+        let near: Vec<&Tried> = tried.iter().filter(|t| same_part(t) && !other(t)).collect();
         let used = used_for(a, &near);
         // Only a part of what the whole song got can't be taken back.
         let undoable = |t: &Tried| match part {
