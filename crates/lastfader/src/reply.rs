@@ -371,6 +371,9 @@ fn first(c: &[String], list: &str) -> Option<usize> {
 
 /// The same without them, with the place of the word that says it.
 fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)> {
+    if wants_better(c) {
+        return None;
+    }
     if let Some((n, at)) = steps(c) {
         return Some((Back(Place::Ago(n)), at));
     }
@@ -646,6 +649,8 @@ fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)>
         "almost there",
         "nearly there",
         "another notch",
+        "one more step",
+        "another step",
         "more rope",
         "a pelin more",
         "on the right lines",
@@ -939,6 +944,30 @@ fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)>
     ];
     // "I'd love it to be softer" is a wish.
     let wish = runs(c, &["id love", "would love", "love to", "love it to"]);
+    // "Exactly what I was after", but not "not what I was after"
+    let right = [
+        "that did it",
+        "did the trick",
+        "that fixed it",
+        "what i wanted",
+        "what i was after",
+        "what i needed",
+        "all i needed",
+        "ill take it",
+        "calling it",
+        "call it done",
+        "me quedo con esta",
+        "asi lo queria",
+        "lo que queria",
+        "ce que je voulais",
+        "isso que eu queria",
+        "ficar com essa",
+        "ficar com esse",
+    ];
+    let unsaid = "back off down further not no isnt wasnt didnt dont havent hasnt nao pas ni if would could should almost nearly";
+    if let Some(at) = spot(c, &right).filter(|_| !named && !any(c, unsaid)) {
+        return Some((Happy, at));
+    }
     if let Some(at) = spot(c, &that).filter(|_| !named && !runs(c, &["send it back"])) {
         return Some((Happy, at));
     }
@@ -1242,8 +1271,11 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         let subject = hears.asks.iter().any(|a| a.thought == n + 1) && crate::heard::only_names(&t.words);
         !subject && not_read(n, t)
     };
-    let not_read: Vec<String> =
-        (all.iter().enumerate()).filter(|(n, t)| not_read(*n, t)).map(|(_, t)| t.words.join(" ")).collect();
+    let better_how = all.iter().any(|t| wants_better(&t.words));
+    let not_read: Vec<String> = (all.iter().enumerate())
+        .filter(|(n, t)| not_read(*n, t) && (asks.is_empty() || !wants_better(&t.words)))
+        .map(|(_, t)| t.words.join(" "))
+        .collect();
     let told = |c: &Cue| cues.iter().any(|x| x.as_ref() == Some(c));
     let there = |n: &usize| fader("", &all[*n].words).unwrap_or_else(|| all[*n].words.join(" "));
     let in_the_mix = hears.one_part.iter().map(there).collect();
@@ -1483,6 +1515,12 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             .collect::<Vec<_>>(),
     );
     if asks.is_empty() && taken.is_empty() {
+        if better_how && !told(&More) && !told(&TooFar) && out.in_the_mix.is_empty() {
+            out.follow = "unsure";
+            out.because =
+                "They want it better, but they didn't say how. Ask what bothers them about it.".into();
+            return out;
+        }
         // "A lot better" says how much it helped, not how much more they want.
         let sized = size.is_some() && !all.iter().any(|t| runs(&t.words, &["lot better"]));
         let more = told(&More) || told(&TooFar) || sized;
@@ -2033,9 +2071,52 @@ fn unfinished(c: &[String]) -> bool {
         || runs(c, &["right way", "keep going", "keep at it", "keep pushing", "go on", "carry on", "sigue asi", "continue comme ca"])
 }
 
+/// "Make it sound better" and "I want it to sound great" are wishes, not praise.
+fn wants_better(c: &[String]) -> bool {
+    let better = "better mejor meilleur mieux melhor";
+    let asks = [
+        "make it",
+        "make this",
+        "make my",
+        "make the",
+        "make them",
+        "make everything",
+        "want it",
+        "want this",
+        "want my",
+        "need it to",
+        "needs to",
+        "get it to",
+        "get this to",
+        "hazlo",
+        "haz que",
+        "quiero que",
+        "quero que",
+        "deixa",
+        "faz",
+        "je veux que",
+        "rends",
+        "fais",
+    ];
+    let hopes = [
+        "could be",
+        "could sound",
+        "should be",
+        "should sound",
+        "podria sonar",
+        "poderia soar",
+        "pourrait sonner",
+    ];
+    let you = runs(c, &["you make"]) && !any(c, "can could would please will");
+    (runs(c, &asks) && (any(c, better) || any(c, "good great amazing awesome perfect nice beautiful"))
+        || runs(c, &hopes) && any(c, better))
+        && !you
+        && !any(c, "not no dont didnt doesnt cant couldnt wouldnt never did does helped love how nao pas")
+}
+
 /// Praise that can share a thought with "better": "much better, I love it".
 fn praise(c: &[String]) -> bool {
-    any(c, "love loving happy perfect great amazing awesome beautiful lovely gorgeous nailed thanks done")
+    any(c, "love loving happy perfect great amazing awesome beautiful lovely gorgeous nailed thanks done gracias merci obrigado obrigada valeu")
         || runs(
             c,
             &[

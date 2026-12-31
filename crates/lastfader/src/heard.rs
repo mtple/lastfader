@@ -198,7 +198,17 @@ const CALM: &str = "less reduce cut tame lower menos moins";
 const OTHERS: &str = "reference records others other elses everybodys radio commercial their theirs old last previous earlier original";
 
 /// Two words that mean one thing, or a word from another language.
-const ONE_WORD: [(&str, &str); 138] = [
+const ONE_WORD: [(&str, &str); 147] = [
+    // How much they thank isn't how much they want.
+    ("thank you so much", "thank you"),
+    ("thank you very much", "thank you"),
+    ("thanks so much", "thanks"),
+    ("thanks a lot", "thanks"),
+    ("merci beaucoup", "merci"),
+    ("bom demais", "otimo"),
+    ("boa demais", "otimo"),
+    ("mais um pouco", "um pouco mais"),
+    ("mais um pouquinho", "um pouquinho mais"),
     ("d'", "de "),
     ("l'", "la "),
     ("é ", "es "),
@@ -2258,7 +2268,8 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
     // "So much wider" is praise when it's about theirs.
     let too = any(before, "too trop demasiado demasiados demasiada demais sobra sobran")
         || any(&clause[i + 1..], "demais")
-        || (!theirs && run(clause, "so much"));
+        // "So much better" is good news.
+        || (!theirs && run(clause, "so much") && !run(clause, "so much better") && !run(clause, "so much nicer"));
     let past = [
         "used to",
         "antes era",
