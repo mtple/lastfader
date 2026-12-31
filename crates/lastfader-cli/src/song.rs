@@ -1,6 +1,7 @@
 //! One folder per song: start, change, status, listen and finish.
 //! Every version is a normal run folder, so compare and reveal work on them too.
 use crate::compare::page_html;
+use crate::did;
 use crate::given::{Given, Keep, Work};
 use crate::session::{self, Run, Staging};
 use crate::takes::{
@@ -1969,6 +1970,27 @@ fn find_master(dir: &Path, song: &Song) -> Result<Option<PathBuf>> {
     Ok(Some(found))
 }
 
+/// What a version did to the nearest one it was made from that's on the page, or to the mix.
+fn what_it_did(dir: &Path, song: &Song, v: &Version, shown: &[String]) -> Result<String> {
+    let new = version_recipe(dir, &v.name)?.1;
+    let heard = |name: &str| heard(dir, song, name).ok();
+    let this = heard(&v.name);
+    let loud = |d: &Description| d.overall.loudness_lufs;
+    let base = song.line(&v.name).into_iter().skip(1).find(|b| shown.contains(&b.name));
+    let (name, old, was) = match base {
+        Some(b) => {
+            (b.name.as_str(), version_recipe(dir, &b.name)?.1, heard(&b.name).and_then(|h| loud(&h.this)))
+        }
+        None => {
+            let name = if song.hands_off() { "Your master" } else { "The original" };
+            let was = this.as_ref().and_then(|h| loud(&h.original));
+            (name, Recipe::from_toml("schema_version = 1\n[saturation]\n")?, was)
+        }
+    };
+    let louder = this.and_then(|h| loud(&h.this)).zip(was).map_or(0.0, |(now, was)| now - was);
+    Ok(did::in_words(name, &old, &new, louder))
+}
+
 /// Writes the player: the original, their own master if there is one, then versions.
 /// Returns how big the page is, in MB.
 fn write_page(
@@ -2005,7 +2027,7 @@ fn write_page(
         let newest = song.versions.last().is_some_and(|l| l.name == v.name);
         let picked = song.picked.as_ref().is_some_and(|p| p.version == v.name);
         let tag = if picked { Some("your pick") } else { newest.then_some("newest") };
-        let note = v.meant.clone().or_else(|| (!v.sound.is_empty()).then(|| plain(&v.sound)));
+        let note = what_it_did(dir, song, v, &names)?;
         pads.push(json!({
             "title": v.name, "tag": tag, "note": note, "key": v.name.trim_start_matches('v'),
         }));

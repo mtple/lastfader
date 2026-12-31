@@ -2631,6 +2631,13 @@ fn their_pick_stays_on_the_page_and_numbers_match_the_names() {
     assert_eq!(shown("tag"), ["", "", "your pick", "", "newest"]);
     // Their own files have no number, so 2 is v2.
     assert_eq!(shown("key"), ["0", "m", "2", "3", "4"]);
+    // The label is what was done, next to the version it's best compared with.
+    let notes = shown("note");
+    assert!(
+        notes[2].starts_with("The original, louder, with ") && notes[2].ends_with("more warmth"),
+        "{notes:?}"
+    );
+    assert_eq!(notes[4], "v3 with more air");
     // Choosing an older one doesn't put it in front of the ones made before it.
     ok(d, &["pick", "s", "v3"]);
     ok(d, &["change", "s", "--from", "v1", "--sound", "darker"]);

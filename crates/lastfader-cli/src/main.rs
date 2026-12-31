@@ -1,4 +1,5 @@
 mod compare;
+mod did;
 mod ffmpeg;
 mod given;
 mod reveal;
