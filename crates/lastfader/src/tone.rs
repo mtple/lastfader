@@ -255,6 +255,17 @@ fn push(eq: &mut Eq, m: &Move, part: f64, now: &Curve) {
     }
 }
 
+/// Gives a word its main filter if it has none yet, where the word would put it, so it can be set to an
+/// exact size. Flat until then.
+pub fn place(eq: &mut Eq, word: &str, song: &Curve) {
+    let Some(m) = MOVES.iter().find(|m| m.word == word) else { return };
+    if !eq.bands.iter().any(|b| b.word.as_deref() == Some(word)) {
+        let hz = song.after(eq).fit(m).1;
+        eq.enabled = true;
+        eq.bands.push(band(m, hz.round(), 0.0));
+    }
+}
+
 /// Moves a word's own filters by an exact amount.
 pub(crate) fn nudge(eq: &mut Eq, word: &str, db: f64) {
     eq.enabled = true;

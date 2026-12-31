@@ -364,7 +364,7 @@ fn offset(sides: &[Vec<f32>], rate: u32) -> Option<Finding> {
     let most = sides.iter().map(off).fold(0.0, f64::max);
     (most > 0.0).then(|| {
         let text = format!(
-            "The wave sits off center by {:.1}% the whole way through. That wastes level and can click at edits. Remove the DC offset in the mix and export again.",
+            "The wave sits off center by {:.1}% the whole way through. That wastes level and can click at edits. Remove the DC offset in the mix and export again. If that's not possible, --set eq.enabled=true --set eq.low_cut_hz=10 takes it out, far below what anyone hears.",
             most * 100.0
         );
         fault("constant offset", text)

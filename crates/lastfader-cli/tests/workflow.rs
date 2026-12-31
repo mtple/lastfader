@@ -446,6 +446,12 @@ mod with_effects {
         assert!((-3.0..=-1.5).contains(&cut(&v1)) && cut(&v2) < cut(&v1) - 1.0, "{}", v2["tone_moves"]);
         assert_eq!((cut(&v3), v3["tone_moves"].as_array().unwrap().len()), (-1.0, 1));
         assert_eq!(v2["changes"][0]["setting"], "eq.bands");
+        // The guide sets a word that way, so it has to work before the word was used, and in the same place.
+        let v4 = ok(d, &["change", "s", "--from", "original", "--set", "eq.less-boxy=-1.5"]);
+        assert_eq!((cut(&v4), v4["tone_moves"].as_array().unwrap().len()), (-1.5, 1));
+        assert_eq!(v4["tone_moves"][0]["hz"], v1["tone_moves"][0]["hz"]);
+        let (_, wrong) = run(d, &["change", "s", "--from", "v1", "--set", "eq.less-bxy=-1.5"]);
+        assert_eq!(wrong["error"]["code"], "unknown_setting");
         // The recipe alone gives the same file again.
         let r = ok(d, &["render", "mix.wav", "--recipe", "s/v1/recipes/0001.toml", "--out", "again"]);
         let run: Value = serde_json::from_slice(&std::fs::read(d.join("s/v1/run.json")).unwrap()).unwrap();
@@ -560,6 +566,30 @@ mod with_effects {
         ok(d, &["change", "clean", "--sound", "quieter"]);
         let later = off(&made("hot/v3"), &made("clean/v3"));
         assert!(later < clipped / 2.0, "{clipped} {later}");
+        // What's wrong with the file comes back at the end, unless it was repaired.
+        let still = |v: &str| texts(&ok(d, &["finish", "hot", "--version", v])["warnings"]);
+        assert!(still("v1").contains("Still in the finished files: "), "{}", still("v1"));
+        assert!(!still("v2").contains("Still in"), "{}", still("v2"));
+    }
+
+    #[test]
+    fn a_wave_that_sits_off_center_can_be_put_back() {
+        let t = tempfile::tempdir().unwrap();
+        let d = t.path();
+        let mix = fixtures::song(48_000, 42).slice(14 * 48_000, 12 * 48_000);
+        let off = mix.samples().iter().map(|s| s + 0.1).collect();
+        write_wav(&d.join("off.wav"), &Audio::new(48_000, off).unwrap(), Format::Pcm24, 1).unwrap();
+        let v = ok(d, &["start", "off.wav", "--out", "s", "--starting-point", "mix"]);
+        assert!(texts(&v["faults"]).contains("--set eq.enabled=true --set eq.low_cut_hz=10"), "{v}");
+        ok(d, &["change", "s", "--set", "eq.enabled=true", "--set", "eq.low_cut_hz=10"]);
+        let center = |v: &str| {
+            let a = read_wav(&d.join(format!("s/{v}/audio/0001.wav"))).unwrap().0;
+            a.samples().iter().map(|s| *s as f64).sum::<f64>() / a.samples().len() as f64
+        };
+        assert!(center("v1") > 0.1 && center("v2").abs() < 0.001, "{} {}", center("v1"), center("v2"));
+        let still = |v: &str| texts(&ok(d, &["finish", "s", "--version", v])["warnings"]);
+        assert!(still("v1").contains("off center"), "{}", still("v1"));
+        assert!(!still("v2").contains("off center"), "{}", still("v2"));
     }
 
     #[test]

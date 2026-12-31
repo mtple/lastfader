@@ -12,7 +12,7 @@ use lastfader::audio::{encode_wav, file_sha256};
 use lastfader::deep;
 use lastfader::describe::{
     clock, describe, findings, list, percentile, starting_point, starting_point_in, too_alike, Description,
-    Profile, Reading, Reductions, Section, RANGES,
+    Finding, Profile, Reading, Reductions, Section, RANGES,
 };
 use lastfader::destination::{self, playback_change, Codec, Destination, PLAYBACK_LUFS};
 use lastfader::dsp::{folded_to_mono, high_passed};
@@ -54,6 +54,10 @@ struct Song {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     style: Option<String>,
     sections: Vec<Section>,
+    /// What's wrong with the file they gave, as far as we can tell. Folders from before this was saved
+    /// don't have it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    faults: Vec<Finding>,
     /// The passage on the listening page, in seconds.
     passage: (f64, f64),
     versions: Vec<Version>,
@@ -493,6 +497,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         reference,
         style: style.as_ref().map(|s| s.name.clone()),
         passage: default_passage(&mix.audio, &sections, &original)?,
+        faults: faults.clone(),
         sections,
         versions: vec![],
         finished: vec![],
@@ -1321,6 +1326,9 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
         let (k, v) = s.split_once('=').ok_or_else(|| {
             Error::invalid("bad_setting", format!("'{s}' should look like compressor.ratio=2"))
         })?;
+        if let Some(word) = k.strip_prefix("eq.") {
+            lastfader::tone::place(&mut recipe.eq, word, &tone);
+        }
         recipe.set(k, v)?;
     }
     // After the other words, because what it says depends on the filters they use.
@@ -2153,7 +2161,18 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     )?;
     still_the_same(&a.song, &song)?;
     let dir = st.finish()?;
-    let mut notes = Vec::new();
+    // It's easy to forget by now, and it's in the finished files too. A lossy copy was their choice.
+    let still = |f: &&Finding| match f.fault.as_deref() {
+        Some("clipping") => !recipe.declip.enabled,
+        Some("constant offset") => !(recipe.eq.enabled && recipe.eq.low_cut_hz > 0.0),
+        fault => fault != Some("lossy copy"),
+    };
+    let mut notes: Vec<String> = song
+        .faults
+        .iter()
+        .filter(still)
+        .map(|f| format!("Still in the finished files: {}", f.text))
+        .collect();
     // A folder they deleted can still be on the list, and its name is free again.
     let mut earlier = song.finished.iter().filter(|f| f.folder != folder);
     if let Some(same) = earlier.find(|f| same_files(&a.song.join(&f.folder), &files)) {
