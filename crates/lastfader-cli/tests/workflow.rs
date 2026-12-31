@@ -1105,7 +1105,21 @@ fn a_word_can_be_taken_back_and_nobody_guesses_which_version_won() {
     let s = ok(d, &["status", "s"]);
     assert_eq!((&s["picked"]["version"], &s["undecided"]), (&"v5".into(), &serde_json::json!([])));
     assert_eq!(s["what_their_words_meant"][0]["turned_down"], true, "{s}");
-    assert_eq!(ok(d, &["finish", "s"])["version"], "v5");
+    // One they like just as much wasn't turned down. Finishing keeps that too.
+    let (_, v) = run(d, &["pick", "s", "v5", "--tie", "v9"]);
+    assert_eq!(v["error"]["code"], "version_not_found");
+    ok(d, &["pick", "s", "v5", "--tie", "V6", "--tie", "v5"]);
+    let tied = || {
+        let s = ok(d, &["status", "s"]);
+        assert_eq!(
+            (&s["picked"]["tie"], &s["undecided"]),
+            (&serde_json::json!(["v6"]), &serde_json::json!([]))
+        );
+        assert_eq!(s["what_their_words_meant"][0].get("turned_down"), None, "{s}");
+    };
+    tied();
+    assert_eq!(ok(d, &["finish", "s", "--version", "v5"])["version"], "v5");
+    tied();
     assert_eq!(ok(d, &["change", "s", "--sound", "darker"])["version"]["from"], "v5");
     // They went on, so the old choice and the new version are both possible.
     let (_, v) = run(d, &["finish", "s"]);

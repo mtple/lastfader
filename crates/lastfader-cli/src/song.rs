@@ -107,6 +107,9 @@ struct Version {
 struct Picked {
     version: String,
     said: Option<String>,
+    /// Others they liked just as much.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    tie: Vec<String>,
     /// How many versions there were. More now means they went on after choosing.
     of: usize,
 }
@@ -224,10 +227,12 @@ impl Song {
     fn settled(&self) -> Option<&str> {
         self.picked.as_ref().filter(|p| p.of == self.versions.len()).map(|p| p.version.as_str())
     }
-    fn pick(&mut self, version: String, said: Option<String>) {
+    fn pick(&mut self, version: String, said: Option<String>, tie: Vec<String>) {
         // Naming the same one again, such as with finish, keeps what they said about it.
-        let old = self.picked.take().filter(|p| p.version == version).and_then(|p| p.said);
-        self.picked = Some(Picked { version, said: said.or(old), of: self.versions.len() });
+        let old = self.picked.take().filter(|p| p.version == version && said.is_none());
+        let (said, old) = old.map_or((said, vec![]), |p| (p.said, p.tie));
+        let tie = if tie.is_empty() { old } else { tie };
+        self.picked = Some(Picked { version, said, tie, of: self.versions.len() });
     }
     /// A version and everything it was made from, newest first.
     fn line<'a>(&'a self, name: &str) -> Vec<&'a Version> {
@@ -1554,17 +1559,26 @@ pub fn pick(a: &PickArgs) -> Result<Outcome> {
             .hint("If they like the mix best, make a gentler one with change --from original."));
     }
     let version = song.version(Some(&a.version))?.name.clone();
-    song.pick(version.clone(), a.said.clone());
+    let mut tie = Vec::new();
+    for t in &a.tie {
+        let t = &song.version(Some(t))?.name;
+        if *t != version && !tie.contains(t) {
+            tie.push(t.clone());
+        }
+    }
+    let as_good =
+        if tie.is_empty() { String::new() } else { format!(", and like {} as much", tie.join(", ")) };
+    song.pick(version.clone(), a.said.clone(), tie.clone());
     save(&a.song, &mut song)?;
     // The choice is saved by now. The page only shows it, and it can't be made if the mix has moved.
     let page = backend().and_then(|b| write_page(&a.song, &song, &*b, None));
     let notes: Vec<String> = (page.err().iter())
         .map(|e| format!("The listening page doesn't show the choice yet: {}", e.message))
         .collect();
-    let mut text = format!("Saved: they chose {version}. change and finish now use it.");
+    let mut text = format!("Saved: they chose {version}{as_good}. change and finish now use {version}.");
     notes.iter().for_each(|n| text.push_str(&format!("\nNote: {n}")));
     let body = json!({
-        "run_dir": a.song, "source_sha256": song.source.sha256, "version": version, "said": a.said, "warnings": notes,
+        "run_dir": a.song, "source_sha256": song.source.sha256, "version": version, "said": a.said, "tie": tie, "warnings": notes,
     });
     Ok(Outcome { text, body, partial: false })
 }
@@ -1580,7 +1594,8 @@ pub fn status(dir: &Path) -> Result<Outcome> {
         .iter()
         .filter_map(|v| {
             let mut words = json!({"said": v.said.as_ref()?, "meant": v.meant, "version": v.name});
-            if song.turned_down(v) {
+            let tie = song.picked.as_ref().is_some_and(|p| p.tie.contains(&v.name));
+            if song.turned_down(v) && !tie {
                 words["turned_down"] = json!(true);
             }
             Some(words)
@@ -1608,6 +1623,9 @@ pub fn status(dir: &Path) -> Result<Outcome> {
         text.push_str(&format!("They chose {}", p.version));
         if let Some(s) = &p.said {
             text.push_str(&format!("  \"{s}\""));
+        }
+        if !p.tie.is_empty() {
+            text.push_str(&format!(", and like {} as much", p.tie.join(", ")));
         }
         text.push('\n');
     }
@@ -1637,7 +1655,7 @@ pub fn status(dir: &Path) -> Result<Outcome> {
             "what_their_words_meant": words,
             "newest": newest.name,
             "picked": song.picked.as_ref().map(|p| {
-                json!({"version": p.version, "said": p.said, "newer_versions": song.versions.len() - p.of})
+                json!({"version": p.version, "said": p.said, "tie": p.tie, "newer_versions": song.versions.len() - p.of})
             }),
             "undecided": song.undecided(),
             "findings": {
@@ -2194,7 +2212,7 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
         if let Some(p) = song.picked.as_ref().filter(|p| p.version != version) {
             notes.push(format!("They'd chosen {}. Now {version} is saved as the one they chose.", p.version));
         }
-        song.pick(version.clone(), None);
+        song.pick(version.clone(), None, vec![]);
     }
     save_with(&a.song, &mut song, &folder)?;
     body["run_dir"] = json!(dir);

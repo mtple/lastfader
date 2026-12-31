@@ -165,6 +165,9 @@ pub struct PickArgs {
     /// What they said about it, in their words.
     #[arg(long, allow_hyphen_values = true)]
     pub said: Option<String>,
+    /// Another version they like just as much. It isn't counted as turned down.
+    #[arg(long, value_name = "VERSION")]
+    pub tie: Vec<String>,
 }
 
 #[derive(Args)]

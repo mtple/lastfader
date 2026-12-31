@@ -64,6 +64,7 @@ What they say next, and what to do:
 - **"I can't hear a difference":** a bigger step, not another small one.
 - **"Make it sound like a real record", or nothing to go on:** play them the first version with no sound words, and ask what's missing. Don't pick a problem from the numbers.
 - **"Number 1 is better":** save it with `lastfader pick mysong v2 --said "number 1 is better" --json`. The next change starts there.
+- **"I like them about the same":** go on from the one that changed less, and save both: `lastfader pick mysong v2 --tie v3 --said "about the same" --json`. Then neither counts as turned down.
 - **"That's the one":** save it with `pick`, stop there, and [finish](#finish).
 
 Do as little as the song needs, and say why. If a note says the EQ has gone further than published masters do, and they can still open the mix, ask if one instrument needs it instead. If they love how it sounds, that settles it.
