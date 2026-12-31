@@ -1,7 +1,7 @@
 //! One folder per song: start, change, status, listen and finish.
 //! Every version is a normal run folder, so compare and reveal work on them too.
 use crate::compare::page_html;
-use crate::given::{Given, Keep};
+use crate::given::{Given, Keep, Work};
 use crate::session::{self, Run, Staging};
 use crate::takes::{
     against_style, brief, finished_table, open_mix, save_run, save_take, source_warnings, unit, Job, Mix,
@@ -449,6 +449,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     let style = a.style.as_deref().map(styles::find).transpose()?;
     let st = Staging::new(&a.out)?;
     let given = Given::open(&a.input, st.keep("mix"))?;
+    given.fits(Work::Start)?;
     let (native, format) = given.read()?;
     let faults = given.faults(&native, &format);
     let b = backend()?;

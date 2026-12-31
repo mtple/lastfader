@@ -2034,3 +2034,27 @@ fn a_very_quiet_mix_isnt_blamed_on_the_limiter() {
         assert!(!text.contains("the limiter would start to be heard"), "{text}");
     }
 }
+
+/// The system only says no to more memory than it has where it can be given a limit.
+#[test]
+#[cfg(target_os = "linux")]
+fn a_file_too_long_for_the_memory_is_refused_before_the_work() {
+    let t = tempfile::tempdir().unwrap();
+    // 70 minutes that take no room on the disk.
+    let size = 70 * 60 * 48_000 * 6u32;
+    let mut head = [b"RIFF", &(size + 36).to_le_bytes()[..], b"WAVEfmt \x10\0\0\0\x01\0\x02\0"].concat();
+    head.extend([48_000u32.to_le_bytes(), 288_000u32.to_le_bytes()].concat());
+    head.extend(b"\x06\0\x18\0data");
+    head.extend(size.to_le_bytes());
+    let file = std::fs::File::create(t.path().join("album.wav")).unwrap();
+    std::io::Write::write_all(&mut &file, &head).unwrap();
+    file.set_len(size as u64 + 44).unwrap();
+    for args in ["analyze album.wav", "start album.wav --out song"] {
+        let line = format!("ulimit -v 4000000; exec '{}' {args} --json", env!("CARGO_BIN_EXE_lastfader"));
+        let out = Command::new("sh").current_dir(t.path()).args(["-c", &line]).output().unwrap();
+        let v: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{e}: {out:?}"));
+        assert_eq!((out.status.code(), v["error"]["code"].as_str()), (Some(2), Some("too_long")), "{v}");
+        assert!(v["error"]["message"].as_str().unwrap().contains("album.wav is 70 minutes long"), "{v}");
+        assert!(!t.path().join("song").exists());
+    }
+}

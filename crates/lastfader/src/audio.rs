@@ -190,9 +190,10 @@ pub fn read_wav_named(path: &Path, name: &Path) -> Result<(Audio, WavInfo)> {
     Ok((Audio::new(kind.rate, samples)?, info))
 }
 
-/// How many frames of audio a WAV holds, without reading them.
-pub fn wav_frames(path: &Path) -> Option<u64> {
-    Wav::open(path).ok()?.frames()
+/// How many frames of audio a WAV holds and its sample rate, without reading them.
+pub fn wav_length(path: &Path) -> Option<(u64, u32)> {
+    let wav = Wav::open(path).ok().filter(|w| w.layout.channels > 0 && w.layout.rate > 0)?;
+    Some((wav.frames()?, wav.layout.rate))
 }
 
 /// Small deterministic generator used for dither and fixtures.

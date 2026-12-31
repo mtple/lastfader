@@ -3,10 +3,10 @@
 //! AIFF opens without FFmpeg.
 use crate::ffmpeg;
 use lastfader::aiff;
-use lastfader::audio::{read_wav_named, wav_frames, WavInfo};
+use lastfader::audio::{read_wav_named, wav_length, WavInfo};
 use lastfader::describe::Finding;
 use lastfader::faults::{faults, lossy_copy};
-use lastfader::{Audio, Error, Result};
+use lastfader::{Audio, Error, Result, WORK_RATE};
 use serde::Serialize;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
@@ -44,6 +44,12 @@ pub struct Converted {
     pub lossless: bool,
     /// The WAV in the folder.
     pub saved: String,
+}
+
+/// What they want done with a file, for how much memory it takes.
+pub enum Work {
+    Look,
+    Start,
 }
 
 struct Kind {
@@ -116,7 +122,7 @@ impl Given {
             Some(a) => Stream::plain(a.rate, a.frames),
             None => self.through_ffmpeg(kind)?,
         };
-        let frames = wav_frames(&self.wav).filter(|n| *n > 0);
+        let frames = wav_length(&self.wav).map(|l| l.0).filter(|n| *n > 0);
         let frames =
             frames.ok_or_else(|| refuse("has no audio that can be read. It may be damaged".into()))?;
         // FFmpeg leaves out what it can't read, without a word.
@@ -153,6 +159,32 @@ impl Given {
             saved: self.saved.file_name().unwrap_or_default().to_string_lossy().into_owned(),
         });
         Ok(())
+    }
+
+    /// Says so when a file is too long for this computer, before any work on it. Only when it
+    /// can't ever fit, because the system may still find room for the rest.
+    pub fn fits(&self, work: Work) -> Result<()> {
+        // A pipe has no length yet.
+        let known = self.wav.is_file().then(|| wav_length(&self.wav)).flatten();
+        let Some((frames, rate)) = known else { return Ok(()) };
+        let (frames, seconds) = (frames as f64, frames as f64 / rate as f64);
+        // Measured on songs of up to 20 minutes, and of 70 for looking at one.
+        let need = match work {
+            Work::Look => frames * 34.0,
+            Work::Start => {
+                seconds * WORK_RATE as f64 * 76.0 + if rate > WORK_RATE { frames * 4.0 } else { 0.0 }
+            }
+        };
+        if Vec::<u8>::new().try_reserve_exact(std::hint::black_box(need) as usize).is_ok() {
+            return Ok(());
+        }
+        let why = format!(
+            "{} is {:.0} minutes long. That takes about {:.0} GB of memory, which is more than this computer can give",
+            self.name.display(),
+            seconds / 60.0,
+            need / 1e9
+        );
+        Err(Error::invalid("too_long", why).hint("Export one song at a time."))
     }
 
     /// Saves the WAV with an installed FFmpeg, and gives what that says about the file.

@@ -1,5 +1,5 @@
 //! analyze, render, revise and fixtures.
-use crate::given::Given;
+use crate::given::{Given, Work};
 use crate::session::{self, Candidate, Run, Source, Staging};
 use crate::{backend, Outcome, RenderArgs, ReviseArgs};
 use lastfader::audio::file_sha256;
@@ -106,6 +106,7 @@ pub fn analyze(
 ) -> Result<Outcome> {
     let style = style.map(styles::find).transpose()?;
     let given = Given::open(input, None)?;
+    given.fits(Work::Look)?;
     let (native, info) = given.read()?;
     let m = measure(&native)?;
     let faults = given.faults(&native, &info);
