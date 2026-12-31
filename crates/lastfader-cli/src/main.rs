@@ -452,7 +452,8 @@ fn means(said: &str, song: Option<&std::path::Path>) -> Result<Outcome> {
     let tried = song.map_or(Ok(vec![]), song::tried)?;
     let mut next = reply::next(said, &tried);
     let about_sound =
-        next.from.is_none() && (next.named || next.moves.iter().any(|m| m.starts_with("airier")));
+        // Choosing the version they have is still about that one.
+        (next.from.is_none() || next.from.as_deref() == tried.last().map(|t| t.name.as_str())) && (next.named || next.moves.iter().any(|m| m.starts_with("airier")));
     let readings = song.filter(|_| about_sound).map(song::readings).transpose()?;
     let lower = readings.as_ref().is_some_and(|r| reply::lower_than_air(&mut next, r, &tried));
     let found = match phrases::means(said) {

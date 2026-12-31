@@ -1191,10 +1191,31 @@ fn liking_both_and_wanting_a_real_record_move_nothing() {
     let two = tried(&[("warmer", ""), ("wider", "")]);
     for said in ["I like them both just as much", "both are great, can't pick", "me gustan las dos"] {
         let n = next(said, &two);
-        assert!(n.follow == "happy" && n.moves.is_empty() && n.because.contains("both"), "{said}: {n:?}");
+        assert!(
+            n.follow == "happy" && n.moves.is_empty() && n.because.contains("pick v1 --tie v2"),
+            "{said}: {n:?}"
+        );
     }
     let n = next("could you get it to sound like a proper record?", &[]);
     assert!(n.follow == "unsure" && n.moves.is_empty() && n.because.contains("no sound words"), "{n:?}");
+}
+
+#[test]
+fn easing_the_last_change_goes_with_a_new_wish() {
+    use lastfader::reply::next;
+    for (said, sound, moves, not_read) in [
+        ("it needs some air. and pull that back a little", "fuller", "airier fuller=back-little", 0),
+        ("ease that back a little, and it's a bit thin", "brighter", "fuller=little brighter=back-little", 0),
+        // What to ease is the mud, not the highs.
+        ("it's muddy. ease that back a little", "brighter", "clearer=little", 0),
+        // More of it and less of it can't both be right.
+        ("it's still dull. and ease that back a little", "brighter", "brighter", 1),
+    ] {
+        let n = next(said, &tried(&[(sound, "")]));
+        let mut got = n.moves.clone();
+        got.sort_by_key(|m| m.contains("back"));
+        assert_eq!((got.join(" ").as_str(), n.not_read.len()), (moves, not_read), "{said}: {n:?}");
+    }
 }
 
 #[test]

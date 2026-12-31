@@ -1834,7 +1834,9 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
     if both && asks.is_empty() && taken.is_empty() && !told(&More) && !told(&TooFar) {
         out.follow = "happy";
         out.known = true;
-        out.because = "They like both, so there's nothing to change. Ask which one to keep, and save that one with pick.".into();
+        let names = |i: usize| tried[tried.len() - i].name.as_str();
+        let [a, b] = last.and_then(|l| last_pair(tried, l)).unwrap_or([names(2), names(1)]);
+        out.because = format!("They like both, so there's nothing to change. Save both, with the one that changed less first, such as `pick {a} --tie {b}`.");
         return out;
     }
     if asks.is_empty() && taken.is_empty() {
@@ -2084,8 +2086,38 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         }
         out.moves.splice(0..0, again);
     }
+    // "There's not enough air, and ease that back a little" asks for both. What went too far is what they didn't
+    // ask for more of.
+    let ease = (all.iter().enumerate()).find(|(n, t)| {
+        cues[*n] == Some(TooFar) && any(&t.words, "back") && !hears.asks.iter().any(|a| a.thought == *n)
+    });
+    let ease = ease.filter(|_| last.is_some() && !follow.contains(&"toofar"));
+    if let (Some((n, eased)), Some(t)) = (ease, last) {
+        let size = size_said(&[eased.words.as_slice()]);
+        let excess = "boomy muddy boxy nasal harsh spiky bright loud wide one-note";
+        // In "it's too bright. Ease that back a little", what to ease is the brightness.
+        let that = n > 0 && asks.iter().any(|a| a.thought + 1 == n && has(excess, a.problem));
+        let airier = |s: &str| if split(s).0 == "airier" { "brighter" } else { split(s).0 }.to_string();
+        let asked = |s: &&String| out.moves.iter().any(|m| airier(m) == airier(s));
+        let rest: Vec<String> = t.sound.iter().filter(|s| !asked(s)).cloned().collect();
+        if that {
+            if let ([m], true) = (out.moves.as_mut_slice(), asks.len() == 1) {
+                if split(m).1.is_empty() {
+                    *m = sized(m, size);
+                }
+            }
+        } else if rest.is_empty() || !t.at.is_empty() {
+            out.not_read.push(eased.words.join(" "));
+        } else {
+            let had = out.moves.len();
+            undo(&mut out, last, &rest, size);
+            aimed(&mut out, had, None, String::new());
+            follow.insert(0, "toofar");
+            why.insert(0, "the last change went too far".into());
+        }
+    }
     // "Too far, now it's boxy": when only one thing was tried, that's what went too far.
-    if let (true, false, Some(t)) = (told(&TooFar), follow.contains(&"toofar"), last) {
+    if let (true, false, None, Some(t)) = (told(&TooFar), follow.contains(&"toofar"), ease, last) {
         if t.sound.len() == 1 && follow.iter().all(|f| *f == "new") {
             out.moves.clear();
             out.aims.clear();
