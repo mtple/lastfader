@@ -3133,6 +3133,8 @@ fn fader(problem: Problem, clause: &[String]) -> Option<String> {
     let up = match problem {
         "buried" => true,
         "vocal" | "one part" => false,
+        // "The drums are louder than this in every other song"
+        "soft" if any(clause, "than") => true,
         _ if any(clause, "quiet buried")
             || crate::heard::unheard(clause)
             || wish && any(clause, "louder up") =>

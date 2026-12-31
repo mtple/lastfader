@@ -1092,6 +1092,56 @@ fn a_complaint_and_a_wish_point_opposite_ways() {
     }
 }
 
+#[test]
+fn another_song_with_more_of_it_is_a_wish_for_more() {
+    let moves = |said: &str| lastfader::reply::next(said, &[]).moves;
+    let others = [
+        "my friends song",
+        "my friend's song",
+        "my mates track",
+        "my brother's tune",
+        "the other band",
+        "that one",
+        "the reference",
+        "everyone else's",
+        "drake",
+    ];
+    for other in others {
+        for this in ["this", "mine", "ours", "this one", "my song"] {
+            for (word, more, less) in [
+                ("louder", "louder", "quieter"),
+                ("brighter", "brighter", "darker"),
+                ("bassier", "heavier", "leaner"),
+                ("wider", "wider", "narrower"),
+            ] {
+                let said = format!("{other} is way {word} than {this}");
+                assert_eq!(moves(&said), [format!("{more}=lot")], "{said}");
+                let said = format!("{this} is {word} than {other}");
+                assert_eq!(moves(&said), [less], "{said}");
+            }
+            let said = format!("{other} is punchier than {this}");
+            assert_eq!(moves(&said), ["punchier"], "{said}");
+            let said = format!("{other} has more bass than {this}");
+            assert_eq!(moves(&said), ["heavier"], "{said}");
+        }
+    }
+    for (said, word) in [
+        ("can we go louder? my friends song is way louder than this", "louder=lot"),
+        ("it was brighter than this before", "brighter"),
+        ("this is quieter than my friends song", "louder"),
+        ("my friends song is less harsh than this", "less-harsh"),
+        // The version against their mix.
+        ("it's brighter than my mix", "darker"),
+        ("this is louder than this other song", "quieter"),
+    ] {
+        assert_eq!(moves(said), [word], "{said}");
+    }
+    // Nobody wants more of a fault, and this one isn't short of anything.
+    for said in ["my friends song is harsher than this", "my friends song isn't louder than this"] {
+        assert!(moves(said).is_empty(), "{said}: {:?}", moves(said));
+    }
+}
+
 /// Versions as (words used, what they'd said), each made from the one before.
 fn tried(versions: &[(&str, &str)]) -> Vec<lastfader::reply::Tried> {
     let one = |(i, (sound, said)): (usize, &(&str, &str))| lastfader::reply::Tried {

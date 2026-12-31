@@ -2493,6 +2493,27 @@ enum Way {
     Unclear,
 }
 
+/// Whether what follows "than" is their own song, so what comes before it is another one, or how they'd like it.
+fn ours_after(clause: &[String], than: usize) -> bool {
+    const SONG: &str = "song songs mix track tune master version one record";
+    const AFTER: &str = "right now is does has at in on when before but and or though yet honestly";
+    let is = |t: &String, list: &str| any(std::slice::from_ref(t), list);
+    // Both "mine" and "my song", but not "my friends song".
+    let mine =
+        |c: &[String]| any(c, "mine ours") || c.windows(2).any(|w| is(&w[0], "my our") && is(&w[1], SONG));
+    let (before, after) = (&clause[..than], &clause[than + 1..]);
+    match after.first().map(String::as_str) {
+        // "Than this other song" isn't.
+        Some("this") => after.get(1).is_none_or(|t| is(t, SONG) || is(t, AFTER)) && !mine(before),
+        // "It's louder than my mix" is about the version.
+        Some("mine" | "ours" | "my" | "our" | "me" | "us") => {
+            (mine(&after[..after.len().min(2)]) || is(&after[0], "me us"))
+                && !any(before, "this it its theirs")
+        }
+        _ => false,
+    }
+}
+
 fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> Way {
     let before = &clause[..i];
     let find = |list: &str| before.iter().rposition(|t| any(std::slice::from_ref(t), list));
@@ -2527,6 +2548,9 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
             !any(&c[at.saturating_sub(3)..at], "to against than like") && !any(&c[at..], "this mine my its")
         })
     };
+    // "My friends song is louder than this" too, whatever the other one is called.
+    let than_ours = than.is_some_and(|at| i < at && ours_after(clause, at));
+    let theirs = theirs || than_ours;
     // "So much wider" is praise when it's about theirs.
     let too = any(before, "too trop demasiado demasiados demasiada demais sobra sobran")
         || any(&clause[i + 1..], "demais")
@@ -2830,7 +2854,13 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
     // In a comparison, only what comes before "than" is described, and only if it's clear how.
     if let Some(than) = than {
         let more = compares || any(&clause[..than], "more bigger louder stronger");
-        let less = any(&clause[..than], "less smaller quieter weaker");
+        // "Quieter" is more of what they said when that's the word itself.
+        let less = (clause[..than].iter().enumerate())
+            .any(|(j, t)| j != i && any(std::slice::from_ref(t), "less smaller quieter weaker"));
+        // "Theirs isn't louder than this" and "theirs is harsher than this" ask for nothing.
+        if than_ours && (not || sort == Fault && !less) {
+            return Way::Unclear;
+        }
         if less && run(clause, "than before") && any(clause, "please want need") {
             return Way::Over;
         }
