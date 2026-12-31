@@ -383,21 +383,18 @@ impl Song {
         Err(Error::invalid("different_parts", why)
             .hint(format!("Make a version with only --sound {text} first, then one with the rest.")))
     }
-    /// The newest version, what it came from, and a sibling made from the same place.
+    /// The newest version, what it came from, a sibling made from the same place, and the one they
+    /// chose, even if they've gone on since. In the order they were made, like the numbers on the page.
     fn to_compare(&self) -> Vec<String> {
         let Some(new) = self.versions.last() else { return vec![] };
-        let sibling =
-            self.versions.iter().rev().nth(1).filter(|v| v.from == new.from).map(|v| v.name.clone());
-        let mut names: Vec<String> = Vec::new();
-        if new.from.starts_with('v') {
-            names.push(new.from.clone());
-        }
-        names.extend(sibling);
-        names.push(new.name.clone());
-        if let Some(p) = self.settled().filter(|p| !names.iter().any(|n| n == p)) {
-            names.insert(0, p.into());
-        }
-        names
+        let sibling = self.versions.iter().rev().nth(1).filter(|v| v.from == new.from);
+        let chosen = self.picked.as_ref().map(|p| &p.version);
+        let shown = |v: &&Version| {
+            [&new.name, &new.from].contains(&&v.name)
+                || sibling.is_some_and(|s| s.name == v.name)
+                || chosen == Some(&v.name)
+        };
+        self.versions.iter().filter(shown).map(|v| v.name.clone()).collect()
     }
 }
 
@@ -1983,14 +1980,19 @@ fn write_page(
 ) -> Result<f64> {
     let original = prepare(b, &read_wav(&find_source(dir, song)?)?.0)?;
     let frames = original.frames();
-    let first = if song.hands_off() { "Your master" } else { "Original" };
-    let mut pads = vec![json!({"title": first, "note": null})];
+    // Two buttons with the same name would be no use.
+    let first = if song.hands_off() && song.my_master.is_none() { "Your master" } else { "Original" };
+    // Their own files have no number, so "number 2" on the page is v2.
+    let mut pads = vec![json!({"title": first, "note": null, "key": "0", "theirs": true})];
     let mut audio = vec![original];
     if let Some(m) = find_master(dir, song)? {
         audio.push(prepare(b, &read_wav(&m)?.0)?.with_frames(frames));
-        pads.push(json!({"title": "Your master", "note": null}));
+        pads.push(json!({"title": "Your master", "note": null, "key": "m", "theirs": true}));
     }
-    let names = versions.map_or_else(|| song.to_compare(), |v| v.iter().map(|n| n.to_lowercase()).collect());
+    let mut names: Vec<String> =
+        versions.map_or_else(|| song.to_compare(), |v| v.iter().map(|n| n.to_lowercase()).collect());
+    names.sort_by_key(|n| song.versions.iter().position(|v| v.name == *n));
+    names.dedup();
     for name in &names {
         let v = song.version(Some(name))?;
         let (d, _, takes) = session::load(&dir.join(name))?;
@@ -2002,13 +2004,11 @@ fn write_page(
         audio.push(wav.with_frames(frames));
         let newest = song.versions.last().is_some_and(|l| l.name == v.name);
         let picked = song.picked.as_ref().is_some_and(|p| p.version == v.name);
-        let title = match (picked, newest) {
-            (true, _) => format!("{} (your pick)", v.name),
-            (_, true) => format!("{} (newest)", v.name),
-            _ => v.name.clone(),
-        };
+        let tag = if picked { Some("your pick") } else { newest.then_some("newest") };
         let note = v.meant.clone().or_else(|| (!v.sound.is_empty()).then(|| plain(&v.sound)));
-        pads.push(json!({"title": title, "note": note}));
+        pads.push(json!({
+            "title": v.name, "tag": tag, "note": note, "key": v.name.trim_start_matches('v'),
+        }));
     }
     let rate = WORK_RATE as f64;
     let refs: Vec<&Audio> = audio.iter().collect();

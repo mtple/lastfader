@@ -54,7 +54,11 @@ h2 { font-size: 19px; margin: 0; }
 .keys, .small { font-size: 14px; }
 #volume { display: grid; gap: 8px; }
 .pads.words { grid-template-columns: repeat(2, 1fr); }
-.words .pad { min-height: 84px; font-size: 20px; text-align: left; padding: 14px 16px; }
+/* One version to a row, so "the middle one" is the same one for everybody. */
+.words .pad { grid-column: 1 / -1; min-height: 60px; font-size: 20px; text-align: left; padding: 10px 16px; }
+.words .theirs { min-height: 48px; font-size: 17px; }
+.words .half { grid-column: auto; }
+.tag { font-size: 13px; font-weight: 450; margin-left: 4px; white-space: nowrap; }
 .break { flex-basis: 100%; height: 0; }
 @media (hover: none) { .keys { display: none; } }
 </style>
@@ -81,7 +85,7 @@ h2 { font-size: 19px; margin: 0; }
       </div>
       <p class="dim small" id="level"></p>
     </div>
-    <p class="dim keys">Keys: numbers switch, space plays or pauses, arrows jump 2 seconds.</p>
+    <p class="dim keys"><span id="keys">Keys: numbers switch.</span> Space plays or pauses, arrows jump 2 seconds.</p>
   </div>
   <section id="choose" hidden>
     <h2 id="ask"></h2>
@@ -215,12 +219,12 @@ function noteHeard() {
 }
 function draw() {
   $("play").textContent = playing ? "Pause" : "Play";
-  $("pads").childNodes.forEach((b, i) => b.setAttribute("aria-pressed", String(i === current)));
+  $("pads").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(i === current)));
   if (talk) $("level").textContent = !real
     ? "Best for judging the sound, because louder nearly always seems better."
     : data.realDb[current] < 0.1
-      ? "This is the quietest file here."
-      : "This file is " + data.realDb[current].toFixed(1) + " dB louder than the quietest one here.";
+      ? names[current] + " is the quietest one here."
+      : names[current] + " is " + data.realDb[current].toFixed(1) + " dB louder than " + names[data.realDb.indexOf(Math.min(...data.realDb))] + ".";
 }
 function tick() {
   const p = position();
@@ -270,6 +274,12 @@ function setupTalk() {
     : "This plays only " + clock(from) + " to " + clock(from + length) + " of the song. If you want to hear another part, ask your agent for it.")
     + " Switch while it plays, then say what you hear in your own words.";
   $("pads").classList.add("words");
+  // Their own files sit on top and have no number, so key 2 and "number 2" are v2.
+  const theirs = data.pads.filter(p => p.theirs).length, all = [...$("pads").children];
+  all.slice(0, theirs).forEach(b => b.classList.add("theirs", theirs > 1 ? "half" : "whole"));
+  const last = data.pads[count - 1];
+  $("keys").textContent = "Keys: " + (last.key > 0 && last.key < 10 ? last.key + " is v" + last.key + ", " : "")
+    + "0 is " + names[0] + (theirs > 1 ? ", M is " + names[1] : "") + ".";
   $("volume").hidden = Math.max(...data.realDb) < 0.5;
   $("matched").onclick = () => setVolume(false);
   $("real").onclick = () => setVolume(true);
@@ -310,10 +320,12 @@ function setupTest() {
   }
   setupRound();
 }
+const names = talk ? data.pads.map(p => p.title) : [];
 for (let i = 0; i < count; i++) {
-  const b = button(talk ? data.pads[i].title : String(i + 1), () => { choose(i); if (!playing) start(); });
+  const b = button(talk ? names[i] : String(i + 1), () => { choose(i); if (!playing) start(); });
   b.className = "pad";
-  b.setAttribute("aria-label", "Listen to " + (talk ? data.pads[i].title : "version " + (i + 1)));
+  b.setAttribute("aria-label", "Listen to " + (talk ? names[i] + (data.pads[i].tag ? ", " + data.pads[i].tag : "") : "version " + (i + 1)));
+  if (talk && data.pads[i].tag) { const s = document.createElement("span"); s.className = "tag"; s.textContent = data.pads[i].tag; b.append(" ", s); }
   if (talk && data.pads[i].note) { const s = document.createElement("small"); s.textContent = data.pads[i].note; b.append(s); }
   if (data.names) { const s = document.createElement("small"); s.textContent = data.names[i]; b.append(s); }
   $("pads").append(b);
@@ -332,8 +344,8 @@ $("copy").onclick = async () => {
 };
 addEventListener("keydown", e => {
   if ($("deck").hidden || e.metaKey || e.ctrlKey || e.altKey) return;
-  const n = Number(e.key);
-  if (n >= 1 && n <= count) { choose(n - 1); if (!playing) start(); }
+  const n = talk ? data.pads.findIndex(p => p.key === e.key.toLowerCase()) : Number(e.key) - 1;
+  if (n >= 0 && n < count) { choose(n); if (!playing) start(); }
   else if (e.key === " " && e.target.tagName !== "BUTTON") { e.preventDefault(); playing ? pause() : start(); }
   else if (e.key === "ArrowLeft" && e.target !== $("seek")) seek(position() - 2);
   else if (e.key === "ArrowRight" && e.target !== $("seek")) seek(position() + 2);

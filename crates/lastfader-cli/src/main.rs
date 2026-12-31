@@ -242,7 +242,7 @@ pub struct ChangeArgs {
 #[derive(Args)]
 pub struct ListenArgs {
     pub song: PathBuf,
-    /// Versions to include, such as v1,v3. Default: the newest and what it came from.
+    /// Versions to include, such as v1,v3. Default: the newest, what it came from, and the one they chose.
     #[arg(long, value_delimiter = ',')]
     pub versions: Vec<String>,
     /// Where the page starts playing, such as 1:10 or 70.

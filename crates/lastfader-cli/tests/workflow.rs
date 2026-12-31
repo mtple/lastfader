@@ -401,7 +401,7 @@ mod with_effects {
         let v3 = ok(d, &["change", "nd", "--from", "v1", "--sound", "punchier=3"]);
         assert!(!texts(&v3["findings"]["since_previous"]).contains("softer"), "{v3}");
         let page = std::fs::read_to_string(d.join("nd/listen.html")).unwrap();
-        for pad in ["Original", "v1", "v2", "v3 (newest)"] {
+        for pad in ["Original", "v1", "v2", "v3"] {
             assert!(page.contains(&format!("\"title\":\"{pad}\"")), "the page should offer {pad}");
         }
 
@@ -2611,4 +2611,30 @@ fn the_part_that_plays_is_named_everywhere() {
     let v = ok(d, &["listen", "s", "--duration", "4"]);
     assert!(v["passage"]["text"].as_str().unwrap().contains("only 0:05 to 0:09 of"), "{v}");
     assert_eq!(run(d, &["listen", "s", "--start", "0:19"]).1["error"]["code"], "bad_passage");
+}
+
+#[test]
+fn their_pick_stays_on_the_page_and_numbers_match_the_names() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    ok(d, &["start", "mix.wav", "--out", "s", "--my-master", "mix.wav"]);
+    ok(d, &["change", "s", "--sound", "warmer"]);
+    ok(d, &["pick", "s", "v2"]);
+    ok(d, &["change", "s", "--sound", "brighter"]);
+    ok(d, &["change", "s", "--from", "v3", "--sound", "airier"]);
+    let shown = |what: &str| -> Vec<String> {
+        let page = on_the_page(&d.join("s"));
+        page["pads"].as_array().unwrap().iter().map(|p| p[what].as_str().unwrap_or("").to_string()).collect()
+    };
+    assert_eq!(shown("title"), ["Original", "Your master", "v2", "v3", "v4"]);
+    assert_eq!(shown("tag"), ["", "", "your pick", "", "newest"]);
+    // Their own files have no number, so 2 is v2.
+    assert_eq!(shown("key"), ["0", "m", "2", "3", "4"]);
+    // Choosing an older one doesn't put it in front of the ones made before it.
+    ok(d, &["pick", "s", "v3"]);
+    ok(d, &["change", "s", "--from", "v1", "--sound", "darker"]);
+    assert_eq!(shown("title"), ["Original", "Your master", "v1", "v3", "v5"]);
+    ok(d, &["listen", "s", "--versions", "v4,v1,v4"]);
+    assert_eq!(shown("title"), ["Original", "Your master", "v1", "v4"]);
 }
