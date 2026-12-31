@@ -653,7 +653,7 @@ mod with_effects {
         let number = |v: &Value, k: &str| v["files"][0]["measured"][k].as_f64().unwrap();
         // A loud master gets the room services ask for, by turning it down.
         assert!(number(&f, "integrated_lufs") > -14.0 && number(&f, "true_peak_dbtp") <= -2.0, "{f}");
-        assert!(texts_of(&f["files"][0], "headroom").contains("Turned it down"), "{f}");
+        assert!(texts_of(&f["files"][0], "headroom").contains("dB quieter, because Spotify asks"), "{f}");
         assert!(!texts_of(&f["files"][0], "lossy copy").contains("distort"), "{f}");
         assert!(texts_of(&f["files"][0], "playback level").contains("turn it down"), "{f}");
         // They can have their peaks where they want them.
@@ -2043,9 +2043,11 @@ fn a_file_that_still_clips_says_why_it_stopped_there() {
     ok(d, &["start", "mix.wav", "--out", "s", "--sound", "quieter=3"]);
     let (_, v) = run_with(&ffmpeg, d, &["finish", "s"]);
     let checks = v["files"][0]["checks"].to_string();
-    assert!(checks.contains("because a lossy copy was clipping"), "{checks}");
+    assert!(checks.contains("so it doesn't distort when an app makes a smaller copy"), "{checks}");
     assert!(
-        checks.contains("The worst one still clips by 3.3 dB. It stopped there because its peaks are at -2"),
+        checks.contains(
+            "The worst copy still goes 3.3 dB too high. It stopped there because its peaks are at -2"
+        ),
         "{checks}"
     );
 }

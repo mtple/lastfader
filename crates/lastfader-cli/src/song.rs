@@ -1849,12 +1849,13 @@ pub fn status(dir: &Path) -> Result<Outcome> {
 fn master_notes(given: &Given, relation: &Relation) -> Result<Vec<String>> {
     let mut notes = Vec::new();
     if relation.verdict != "same mix" {
+        let what = match relation.verdict.as_str() {
+            "possibly a different mix" => "Their master may be from a different mix",
+            "different mix" => "Their master looks like it's from a different mix",
+            _ => "Their master looks like a different recording",
+        };
         notes.push(format!(
-            "Their master looks like it's from a {} than this file. {} Ask for the mix behind that master, without its limiter.",
-            relation
-                .verdict
-                .trim_start_matches("possibly a ")
-                .replace("not the same recording", "different recording"),
+            "{what} than this file. {} Ask if this is the mix they made it from.",
             relation.meaning
         ));
     }
@@ -2207,7 +2208,7 @@ fn against_chosen(f: &Finishing, out: &Rendered) -> Result<Vec<Check>> {
     let louder = level(out.report.output.integrated_lufs) - level(f.chosen.overall.loudness_lufs);
     if louder >= 1.0 {
         let detail = format!(
-            "It's {louder:.1} dB louder than {}, the version they chose. Add --no-louder to keep that level.",
+            "It's {louder:.1} dB louder than {}, the version they chose. (To keep that level: --no-louder)",
             f.version
         );
         checks.push(Check { what: "level change", result: "note", detail });
@@ -2291,7 +2292,7 @@ fn finish_one(f: &Finishing, b: &dyn Backend, d: &Destination, dir: &Path) -> Re
         let detail = if a.trim_silence {
             format!("Cut {:.0} seconds of silence from the end.", f.silence - 1.0)
         } else {
-            format!("It ends with {:.0} seconds of silence. Add --trim-silence to cut it.", f.silence)
+            format!("It ends with {:.0} seconds of silence. (To cut it: --trim-silence)", f.silence)
         };
         checks.push(Check { what: "ending", result: "note", detail });
     }
@@ -2300,7 +2301,7 @@ fn finish_one(f: &Finishing, b: &dyn Backend, d: &Destination, dir: &Path) -> Re
         checks.push(Check { what: "sample rate", result: "note", detail });
     }
     if for_level >= 0.2 {
-        let detail = format!("Turned it down {for_level:.1} dB. Spotify asks for peaks under -2 dB from songs louder than -14 LUFS. The sound is the same. Use --ceiling -1 to keep the level.");
+        let detail = format!("Made {for_level:.1} dB quieter, because Spotify asks for a little extra room on loud songs. Only the volume changed, not the sound. (To keep the level: --ceiling -1)");
         checks.push(Check { what: "headroom", result: "note", detail });
     }
     if for_codecs > 0.0 {
@@ -2309,13 +2310,18 @@ fn finish_one(f: &Finishing, b: &dyn Backend, d: &Destination, dir: &Path) -> Re
         let stopped = if over < 0.05 {
             String::new()
         } else if peak.is_some_and(|p| p <= ROOM_ENOUGH + 0.05) {
-            format!(" The worst one still clips by {over:.1} dB. It stopped there because its peaks are at -2 dB now, which is the room Spotify asks for, and going on would only make it quieter.")
+            format!(" The worst copy still goes {over:.1} dB too high. It stopped there because its peaks are at -2 dB now, which is the room Spotify asks for, and going on would only make it quieter.")
         } else if level.is_some_and(|l| l <= PLAYBACK_LUFS + 0.05) {
-            format!(" The worst one still clips by {over:.1} dB. It stopped there because any lower, it would play quieter than other songs.")
+            format!(" The worst copy still goes {over:.1} dB too high. It stopped there because any lower, it would play quieter than other songs.")
         } else {
-            format!(" The worst one still clips by {over:.1} dB.")
+            format!(" The worst copy still goes {over:.1} dB too high.")
         };
-        let detail = format!("Turned it down {for_codecs:.1} dB, because a lossy copy was clipping. The sound is the same, only quieter.{stopped}");
+        let hear = if for_codecs < 0.5 {
+            "That's too little to hear"
+        } else {
+            "Only the volume changed, not the sound"
+        };
+        let detail = format!("Made {for_codecs:.1} dB quieter, so it doesn't distort when an app makes a smaller copy of it, such as an MP3. {hear}.{stopped}");
         checks.push(Check { what: "headroom", result: "note", detail });
     }
     session::write(&dir.join(format!("recipes/{}.toml", d.key)), out.recipe.to_toml())?;
@@ -2574,11 +2580,11 @@ fn checks(
             let more = if small {
                 "You're unlikely to hear it."
             } else {
-                "It may distort. Use --ceiling -3 for more room."
+                "It may distort. (For more room: --ceiling -3)"
             };
             (
                 if small || their_ceiling.is_some() { "note" } else { "warning" },
-                format!("After {}, the highest peaks go {p:.1} dB over full scale. {more}", codec.name()),
+                format!("As {}, its highest peaks go {p:.1} dB too high. {more}", codec.name()),
             )
         } else {
             ("ok", format!("After {}, peaks reach {p:.1} dB.", codec.name()))

@@ -584,7 +584,7 @@ pub fn findings(
             let word = if y < x { "softer" } else { "sharper" };
             let place = if many { format!(", most in {}", s.label()) } else { String::new() };
             let text = format!(
-                "Hits are {word} than in {before_name}{place}: {x:.1} dB above the sound around them, now {y:.1} dB."
+                "Hits are {word} than in {before_name}{place}: they went from {x:.1} to {y:.1} dB above the sound around them."
             );
             out.push(Finding::new("hits", y - x, text));
         }
@@ -593,7 +593,7 @@ pub fn findings(
         if (y - x).abs() >= 1.0 {
             let word = if y > x { "more" } else { "less" };
             let text = format!(
-                "Low hits, such as a kick, stand out {word} than in {before_name}: {x:.1} dB above the bass around them, now {y:.1} dB."
+                "Low hits, such as a kick, stand out {word} than in {before_name}: they went from {x:.1} to {y:.1} dB above the bass around them."
             );
             out.push(Finding::new("low_hits", y - x, text));
         }
@@ -603,7 +603,7 @@ pub fn findings(
             let word = if y < x { "denser" } else { "less dense" };
             let feel = if y < x { "heavier" } else { "lighter" };
             let text = format!(
-                "The sound is {word} than in {before_name}, which can feel {feel}: peaks rise {x:.1} dB above the loudness, now {y:.1} dB."
+                "The sound is {word} than in {before_name}, which can feel {feel}: its peaks went from {x:.1} to {y:.1} dB above the average level."
             );
             out.push(Finding::new("density", x - y, text));
         }
