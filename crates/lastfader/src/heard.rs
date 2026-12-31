@@ -974,12 +974,15 @@ fn at_and(tokens: &[String]) -> Vec<Vec<String>> {
         // annoying" is about the same thing.
         // "More air please and a touch less" is a wish and a word about the last change.
         // "It's weak and tone it down"
+        // "Too much middle and not enough of the rest"
+        let rest = ["not enough of", "too little of"].iter().any(|r| run(&right[..right.len().min(3)], r))
+            && any(right, "rest other others everything anything else");
         let eases = eases_that(right).is_some_and(|(_, to)| to == right.len())
             && sounds(left).is_none()
             && left.len() > 1;
         let eases = eases
             && !any(left, "back undo version number original first second last better worse v1 v2 v3 v4 v5");
-        if eases || only_amount(right) && asks_apart(left) || only_amount(left) && asks_apart(right) {
+        if eases || rest || only_amount(right) && asks_apart(left) || only_amount(left) && asks_apart(right) {
             out.push(left.to_vec());
             start = i + 1;
             continue;
@@ -1611,6 +1614,9 @@ pub(crate) fn heard_after(said: &str, turned_down: bool) -> Heard {
                 {
                     Way::Unclear
                 }
+                _ if wants_the_voice_up(clause, i) => Way::Under,
+                // "I like the extra bass" is no wish for more of it.
+                _ if sort != Fault && !compares && likes_the_extra(clause, i) => Way::Fine,
                 // "Give me more bass" and "tone the bass down" are clear, whatever else is in there.
                 // "So much more bass" can be good news, a wish or a complaint.
                 _ if sort != Fault
@@ -2389,6 +2395,39 @@ fn about_another(clause: &[String], i: usize) -> bool {
     named && strange(next) || before(1, "goes went go going turns turned") && i >= 2 && strange(i - 2)
 }
 
+/// "A louder singer", "the lead has to be louder", "bring the voice out", but not "the voice is louder than the band".
+fn wants_the_voice_up(c: &[String], i: usize) -> bool {
+    let than = c.iter().position(|t| t == "than").unwrap_or(c.len());
+    let voice = |t: &String| any(std::slice::from_ref(t), SINGER);
+    if !voice(&c[i]) || i > than || c[..than].iter().any(|t| plays(t) && !voice(t)) {
+        return false;
+    }
+    let louder = any(&c[..than], "louder higher closer");
+    let bring = any(&c[..i], "bring get pull push let move") && any(&c[i + 1..], "out closer forward");
+    // "La voz más adelante", "a voz mais na frente", "la voix plus devant"
+    let in_front =
+        ["mas adelante", "mas al frente", "mais na frente", "mais a frente", "plus devant", "plus en avant"];
+    let bring = bring || in_front.iter().any(|f| run(&c[i + 1..], f));
+    let has_to = ["has to", "have to", "must", "deserves to", "ought to"].iter().any(|h| run(&c[..than], h));
+    let states =
+        "is are was were sounds feels seems got gotten became gets now its theyre esta ta est ya ja deja";
+    let other = "too less quieter back down why wheres anymore so";
+    (louder || bring) && (has_to || !any(c, states)) && !any(c, NOT) && !any(c, other)
+}
+
+/// "I like the extra low end", "the added punch works": what we added, and they're happy with it.
+fn likes_the_extra(c: &[String], i: usize) -> bool {
+    let is = |i: usize, list: &str| any(c.get(i..i + 1).unwrap_or(&[]), list);
+    let Some(at) = c[..i].iter().rposition(|t| any(std::slice::from_ref(t), "extra added more")) else {
+        return false;
+    };
+    let ours = at > 0 && is(at - 1, "the that this all your") && c[at + 1..i].iter().all(|t| !sound(t));
+    let likes = "like likes liked love loves loved loving liking dig digging enjoy enjoying enjoyed appreciate into adore";
+    let works = "great good nice perfect lovely fine solid cool awesome amazing beautiful gorgeous works working work helps helped help suits fits rocks";
+    let wish = any(c, "would id could should if want need needs please back too");
+    ours && !wish && !any(c, NOT) && (any(&c[..at], likes) || any(&c[i + 1..], works))
+}
+
 /// "I want more bass", "raise the highs", "throw in some air": what asks for it is right before the word.
 fn asked_for(c: &[String], i: usize) -> bool {
     let is = |i: usize, list: &str| any(c.get(i..i + 1).unwrap_or(&[]), list);
@@ -3086,9 +3125,12 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
             if too || calm || became || run(&clause[i + 1..], "too much") {
                 return Way::Over;
             }
+            // "The singer further forward"
+            let further = any(before, "further farther") && !any(clause, "its is was sounds now got");
             // "Other people's songs sound full" says that this one doesn't, and "open it out left and
             // right" asks for more without saying so.
             let lacks = theirs
+                || further
                 || any(before, "more bring push")
                 || any(clause, "lost lack lacks lacking missing no manque falta faltan");
             if not || compares || wish || lacks {
@@ -3145,6 +3187,16 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
             let raise = up || any(clause, "more raise push boost") || (wish && any(clause, "louder"));
             if not || there || raise || any(before, "cant barely hardly") || any(clause, GONE) {
                 return Way::Under;
+            }
+            // "The bass got too big" and "the low end is enormous now"
+            let grown = any(
+                clause,
+                "too now got gotten gets became become becoming turned way quedo ficou devenu devenue",
+            ) && any(clause, "big huge massive enormous giant gigantic enorme gigante")
+                && !player
+                && !wish;
+            if grown {
+                return Way::Over;
             }
             // "The vocal is too dry" isn't about how loud it is.
             let huge = |(j, t): (usize, &String)| {

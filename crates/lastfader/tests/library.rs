@@ -1618,6 +1618,136 @@ fn something_gone_is_good_news_or_a_question() {
     assert_eq!(next("it isn't dark anymore", &muffled).follow, "happy");
 }
 
+/// "It got dull" can be what warmer did. "More top" is a wish of its own, and the size belongs to the warmth.
+#[test]
+fn a_wish_for_more_top_is_not_blamed_on_warmer() {
+    use lastfader::reply::next;
+    let last = tried(&[("warmer", "it's cold")]);
+    for (said, moves) in [
+        ("add some shimmer and ease the warmth slightly", "brighter warmer=back-little"),
+        ("ease the warmth slightly and add some air", "airier warmer=back-little"),
+        ("a little less warmth and more sparkle please", "brighter warmer=back-little"),
+        ("they want more top", "brighter"),
+        ("I'd love some more air", "airier"),
+        ("it got dull", "warmer=back"),
+        ("it's too dark now", "warmer=back"),
+        ("the highs are gone", "warmer=back"),
+        ("it got dull, so ease the warmth a little", "warmer=back-little"),
+    ] {
+        assert_eq!(next(said, &last).moves.join(" "), moves, "{said}");
+    }
+}
+
+/// Asking for a louder voice is never "forward went too far", with or without a choice next to it.
+#[test]
+fn a_louder_voice_next_to_a_choice_goes_forward() {
+    use lastfader::reply::next;
+    let said = "more of it, and it's a bit harsh";
+    let all = versions(
+        &[(1, 0, "forward", "bring the voice up"), (2, 1, "forward=lot", said), (3, 1, "less-harsh", said)],
+        2,
+    );
+    let wishes = [
+        "can the vocalist come up",
+        "could the lead singer be louder",
+        "a louder singer",
+        "bring the voice out more",
+        "the lead has to be louder",
+        "vocals louder than the guitars",
+        "the singer further forward",
+    ];
+    for wish in wishes {
+        for choice in ["number 1 it is", "1 it is", "going with number 1", "1 for me"] {
+            for said in [format!("{choice}. {wish}"), format!("{wish}, {choice}"), wish.into()] {
+                let n = next(&said, &all);
+                let up = n.moves.iter().any(|m| m.starts_with("forward") && !m.contains("back"));
+                assert!(up && n.not_read.is_empty(), "{said}: {n:?}");
+            }
+        }
+    }
+    for said in ["the vocals are louder than the guitars", "the voice is too loud"] {
+        assert_eq!(next(said, &all).moves, ["forward=back"], "{said}");
+    }
+}
+
+/// "Version 2 felt alive, go on from there" chooses it, whatever else they say about it.
+#[test]
+fn starting_from_a_version_they_named_chooses_it() {
+    use lastfader::reply::next;
+    let three = tried(&[("punchier", ""), ("brighter", ""), ("wider", "")]);
+    for (said, from, moves) in [
+        (
+            "version 2 felt the most alive, let's go on from there, with the voice a little more in front",
+            "v2",
+            "forward=little",
+        ),
+        ("v2 was cleaner, start from there and give me half as much", "v2", ""),
+        ("v1 had something special, continue from there but with more bass", "v1", "heavier"),
+        ("v2 made me dance, use that as the base and add some air", "v2", "airier"),
+        ("la versión 2 respiraba mejor, sigamos desde ahí con más graves", "v2", "heavier"),
+        ("la version 2 était plus vivante, on repart de là", "v2", ""),
+        ("carry on from v2, it breathes", "v2", ""),
+        ("la v1 tenía alma, sigamos desde ahí con la voz más adelante", "v1", "forward"),
+        ("a versão 2 estava mais viva, continua a partir daí", "v2", ""),
+    ] {
+        let n = next(said, &three);
+        let got = (n.follow, n.from.as_deref(), n.moves.join(" "));
+        assert_eq!(got, ("back", Some(from), moves.into()), "{said}: {n:?}");
+    }
+    // A wish that nothing here can read is passed on.
+    let n = next("go back to v2 with the crowd noise a bit nearer", &three);
+    assert_eq!(n.not_read, ["with the crowd noise a bit nearer"], "{n:?}");
+    for said in ["v2 was cleaner, start from here", "v2 felt alive, don't start from there though"] {
+        assert_eq!(next(said, &three).from, None, "{said}");
+    }
+}
+
+/// When they only talk about an earlier version, nothing takes back or repeats what the newest one did.
+#[test]
+fn a_version_they_only_mention_is_asked_about() {
+    use lastfader::reply::next;
+    let three = tried(&[("punchier", ""), ("brighter", ""), ("wider", "")]);
+    for (said, about) in [
+        ("we danced to version 1 all night. a bit less", "v1"),
+        ("there was a certain thing about v1, more of that", "v1"),
+        ("my sister cried at v2", "v2"),
+        ("v1 is great, half as much", "v1"),
+        ("v1 was for the video. a bit wider", "v1"),
+        ("mi hermana bailó con la v1, un poco menos", "v1"),
+        ("ma mère a pleuré sur la v1, un peu moins", "v1"),
+        ("minha mãe chorou na v1, um pouco menos", "v1"),
+    ] {
+        let n = next(said, &three);
+        let asks = n.because.contains(&format!("Ask if they mean {about} or v3"));
+        assert!(asks && n.moves.is_empty() && !n.not_read.is_empty(), "{said}: {n:?}");
+    }
+    let n = next("v1 was for the video, and I want more bass", &three);
+    assert!(n.moves == ["heavier"] && n.because.contains("Ask if they mean v1 or v3"), "{n:?}");
+    // These say what they think of the newest one.
+    for said in ["v1 was a demo. this is better, a bit more", "better than v1, a bit more"] {
+        assert_eq!(next(said, &three).moves, ["wider=little"], "{said}");
+    }
+}
+
+/// "I like the extra low end" is no wish for more of it, and "the bass got huge" is too much.
+#[test]
+fn what_they_like_is_not_asked_for_again() {
+    use lastfader::reply::next;
+    for (last, said, moves) in [
+        ("heavier", "I like the extra low end but now it booms when he hits the low E", "evener-bass"),
+        ("wider", "love the extra width but the vocal got lost", "forward"),
+        ("punchier", "the extra punch feels good, but it needs more air", "airier"),
+        ("heavier", "I'd like the extra low end back", "heavier"),
+        ("heavier", "the bass has become massive", "heavier=back"),
+        ("punchier", "the bass got too big", "leaner"),
+        ("punchier", "make the bass huge", "heavier"),
+        ("warmer", "too much middle and not enough of the rest", "less-nasal"),
+    ] {
+        let n = next(said, &tried(&[(last, "")]));
+        assert_eq!(n.moves.join(" "), moves, "{said}: {n:?}");
+    }
+}
+
 /// Whatever is said around it, a complaint gets a move, is passed on, or is undone by going back.
 #[test]
 fn no_complaint_is_lost() {
