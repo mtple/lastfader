@@ -23,7 +23,7 @@ use lastfader::meter::{loudest_passage, loudness};
 use lastfader::mono::lost_in_mono;
 use lastfader::note::{self, Note};
 use lastfader::preview::{match_passage, FORMAT};
-use lastfader::recipe::{differences, Eq};
+use lastfader::recipe::{differences, Eq, Shape};
 use lastfader::relate::{ending, relate, Relation};
 use lastfader::render::{
     fit_level, format_name, keep_level, prepare, render, render_until, resolve, Rendered, MOST_DRIVE,
@@ -1481,10 +1481,13 @@ fn bigger(sections: &[Section], others: &[Description], old: &Recipe, made: &Mad
         let word = sound::parse(word).ok()?.0;
         let more = match much.trim() {
             "back" | "back-little" => "back-lot",
-            "" | "little" if word != EVENER_BASS => "lot",
-            "back-lot" | "3" => return None,
-            n if n.parse::<f64>().is_ok_and(|n| n <= 1.0) => "2",
-            _ => "3",
+            "" | "little" | "some" => "lot",
+            "back-lot" => return None,
+            n => match n.parse::<f64>() {
+                Ok(n) if n >= 3.0 => return None,
+                Ok(n) if n <= 1.0 => "2",
+                _ => "3",
+            },
         };
         return v.set.iter().flatten().next().is_none().then(|| format!("--sound {word}={more}"));
     }
@@ -1493,6 +1496,10 @@ fn bigger(sections: &[Section], others: &[Description], old: &Recipe, made: &Mad
     for (i, b) in made.recipe.eq.bands.iter().enumerate() {
         let word = b.word.as_deref()?;
         let was = old.eq.bands.get(i).map_or(0.0, |b| b.gain_db);
+        // On a bassy song `fuller` leaves the bass alone, and `--set` would lift that too.
+        if word == "fuller" && b.shape == Shape::Bell && old.eq.bands.get(i).is_none() {
+            return None;
+        }
         if b.gain_db != was && moved.iter().all(|m| m.0 != word) {
             moved.push((word, was, (b.gain_db - was).signum()));
         }
@@ -2353,7 +2360,12 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     let mut earlier = song.finished.iter().map(|f| &f.folder);
     let same = earlier.find(|f| same_files(st.path(), &a.song.join(f), &version, &files)).cloned();
     let dir = match &same {
-        Some(folder) => a.song.join(folder),
+        // The checks can be new: another side length, or FFmpeg that wasn't there before.
+        Some(folder) => {
+            let dir = a.song.join(folder);
+            std::fs::rename(st.path().join("result.json"), dir.join("result.json")).ok();
+            dir
+        }
         None => st.finish()?,
     };
     // It's easy to forget by now, and it's in the finished files too. A lossy copy was their choice.

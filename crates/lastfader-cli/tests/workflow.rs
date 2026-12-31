@@ -1820,6 +1820,34 @@ fn finishing_again_says_what_is_the_same_and_what_was_saved() {
 }
 
 #[test]
+fn finishing_again_keeps_the_newest_checks() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    ok(d, &["start", "mix.wav", "--out", "s", "--for", "vinyl"]);
+    let finish = |minutes| ok(d, &["finish", "s", "--version", "v1", "--side-minutes", minutes]);
+    let (first, again) = (finish("12"), finish("30"));
+    assert_eq!(first["run_dir"], again["run_dir"]);
+    assert_ne!(first["files"], again["files"], "a side this long has to be quieter");
+    let saved = std::fs::read_to_string(d.join("s/final/result.json")).unwrap();
+    let saved: serde_json::Value = serde_json::from_str(&saved).unwrap();
+    assert_eq!(saved["files"], again["files"]);
+}
+
+#[test]
+fn a_change_too_small_to_hear_names_the_next_size() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    ok(d, &["start", "mix.wav", "--out", "s", "--for", "download"]);
+    ok(d, &["change", "s", "--sound", "tighter=little"]);
+    for (first, then) in [("tighter=some", "tighter=lot"), ("punchier=0.5", "punchier=2")] {
+        let made = ok(d, &["change", "s", "--from", "v1", "--sound", first])["warnings"].to_string();
+        assert!(made.contains("almost the same") && made.contains(&format!("--sound {then}`")), "{made}");
+    }
+}
+
+#[test]
 fn every_change_to_smoother_is_listed() {
     let t = tempfile::tempdir().unwrap();
     let d = t.path();
