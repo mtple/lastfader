@@ -96,8 +96,7 @@ fn word_for(a: &Ask) -> Option<&'static str> {
         ("light", _) => "heavier",
         ("spiky", _) => "smoother",
         ("buried", _) => "forward",
-        // Forward starts above what's missing in a hollow sound.
-        ("hollow", "mids" | "mid" | "middle" | "midrange" | "medios" | "mediums") => "forward",
+        ("hollow", _) => "less-hollow",
         ("soft", _) => "punchier",
         ("squashed" | "distorted", _) => "open",
         ("uneven", _) => "tighter",
@@ -110,17 +109,10 @@ fn word_for(a: &Ask) -> Option<&'static str> {
     })
 }
 
-/// What fills a hollow middle. `forward` lifts what's above it.
-const HOLLOW: &str =
-    "No sound word fills a hollow middle, so set `eq.enabled`, `eq.bell_hz` and `eq.bell_gain_db` by hand.";
-fn hollow(a: &Ask) -> bool {
-    a.problem == "hollow" && word_for(a).is_none()
-}
-
 /// What each word helps with, for finding the one that was used, and what it brings on when it
 /// goes too far. The last one is its opposite, if there is one.
 #[rustfmt::skip]
-const EFFECTS: [(&str, &str, &str, &str); 22] = [
+const EFFECTS: [(&str, &str, &str, &str); 23] = [
     ("warmer", "cold thin harsh bright", "muddy dull", "clearer"),
     ("brighter", "dull buried", "bright", "darker"),
     ("airier", "dull", "bright", "darker"),
@@ -130,10 +122,11 @@ const EFFECTS: [(&str, &str, &str, &str); 22] = [
     ("leaner", "boomy muddy", "light thin", "heavier"),
     ("evener-bass", "one-note", "lost-note", ""),
     ("clearer", "muddy boomy dull buried", "thin cold", "warmer"),
-    ("forward", "buried hollow dull soft", "harsh vocal", "less-harsh"),
+    ("forward", "buried dull soft", "harsh vocal", "less-harsh"),
     ("less-harsh", "harsh spiky bright", "buried", "forward"),
-    ("less-boxy", "boxy muddy", "hollow", ""),
-    ("less-nasal", "nasal", "hollow", "forward"),
+    ("less-boxy", "boxy muddy", "hollow", "less-hollow"),
+    ("less-nasal", "nasal", "hollow", "less-hollow"),
+    ("less-hollow", "hollow", "boxy nasal", "less-boxy"),
     ("smoother", "spiky harsh bright", "", ""),
     ("punchier", "soft squashed", "", ""),
     ("tighter", "uneven", "squashed stiff", "looser"),
@@ -2424,7 +2417,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             fixed = true;
             return false;
         }
-        let done = (used_for(a, &tried.iter().collect::<Vec<_>>()).is_some() || hollow(a) && last.is_some())
+        let done = used_for(a, &tried.iter().collect::<Vec<_>>()).is_some()
             && !any(&all[a.thought].words, "half")
             && !asks_little(a)
             && !any(&all[a.thought].words, wishes)
@@ -2615,7 +2608,6 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
     let current: Vec<&Tried> = tried.iter().filter(|t| open(t)).collect();
     let mut follow = Vec::new();
     let mut why: Vec<String> = Vec::new();
-    let mut unfilled = Vec::new();
     // What a version was for, once its words are in the moves.
     let there = |t: &Tried| (!t.at.is_empty()).then(|| Spot { at: t.at.clone(), said: t.at.join(", ") });
     let aimed = |out: &mut Next, from: usize, part: Option<Spot>, said: String| {
@@ -2716,10 +2708,6 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
                     if better { "helped, and they want more of it" } else { "wasn't enough" }
                 ));
                 aimed(&mut out, had, about(t), c.join(" "));
-            }
-            _ if hollow(a) => {
-                unfilled.push(c.join(" "));
-                follow.push("new");
             }
             _ => {
                 add(&mut out, std::slice::from_ref(a), None, &all, &parts);
@@ -2907,7 +2895,6 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
     let mut had: Vec<String> = Vec::new();
     why.retain(|w| !had.contains(w) && (had.push(w.clone()), true).1);
     out.because = match why.is_empty() {
-        true if !unfilled.is_empty() && out.in_the_mix.is_empty() => String::new(),
         true => "That's for the mix.".into(),
         false => format!("{}.", capital(&why.join(", and "))),
     };
@@ -2928,9 +2915,6 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             "This only understood \"{}\", and most of what they said is about something else. Go by your own reading.",
             out.understood.join("\" and \"")
         );
-    } else if !unfilled.is_empty() {
-        out.because = format!("{} {HOLLOW}", out.because).trim_start().into();
-        out.not_read.append(&mut unfilled);
     }
     out
 }
@@ -3038,10 +3022,6 @@ fn add(out: &mut Next, asks: &[Ask], size: Option<&str>, all: &[Thought], parts:
                 let (part, said) = (parts[a.thought].clone(), all[a.thought].words.join(" "));
                 out.aims.push(Aim { word: w.into(), part, said });
                 out.moves.push(sized(w, a.size.or(size)));
-            }
-            None if hollow(a) => {
-                out.not_read.push(all[a.thought].words.join(" "));
-                out.because += &format!(" {HOLLOW}");
             }
             None => out.in_the_mix.push(a.name.into()),
         }

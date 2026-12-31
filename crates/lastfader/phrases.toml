@@ -330,7 +330,7 @@ source = "https://www.radioworld.com/news-and-business/glossary-of-sound-quality
 says = ["it's hollow", "something's missing in the middle", "scooped"]
 means = "A dip in the mids, or phase cancellation."
 check = "Mids, then what's lost in mono."
-first = "`--set eq.enabled=true`, `--set eq.bell_hz=800`, `--set eq.bell_gain_db=0.7`."
+first = "`less-hollow`."
 or_else = "Parts cancel each other out. If it loses 2 dB or more in mono, EQ won't fix it."
 fix = "partly"
 mix = "Fix delays between mics or doubled parts."

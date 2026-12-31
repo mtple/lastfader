@@ -10,7 +10,7 @@ use crate::recipe::{Adapt, Eq, Recipe, Ride};
 use crate::render::Report;
 use crate::tone::{self, Curve};
 
-pub const WORDS: [(&str, &str); 22] = [
+pub const WORDS: [(&str, &str); 23] = [
     ("warmer", "more low-mids and a softer top, with the deep bass left alone"),
     ("brighter", "more upper-mids and highs, and a little less low end"),
     ("airier", "more of the very top"),
@@ -24,6 +24,7 @@ pub const WORDS: [(&str, &str); 22] = [
     ("less-harsh", "less of the upper-mids that make a whole song sting"),
     ("less-boxy", "less at about 350 to 800 Hz, where a song sounds like it's in a box"),
     ("less-nasal", "less at about 600 Hz to 1.5 kHz, where voices and guitars honk"),
+    ("less-hollow", "more at about 400 Hz to 1.4 kHz, where a scooped song is missing its middle"),
     ("smoother", "takes the edge off moments that jump out, without darkening the rest"),
     ("punchier", "lifts the start of each hit"),
     ("tighter", "light compression that brings loud and quiet moments closer together"),
@@ -247,7 +248,7 @@ pub fn apply(recipe: &mut Recipe, word: &str, steps: f64, now: Option<&Report>) 
         "leaner" => eq(-1.0, 0.0, 0.0, 0.0),
         "clearer" => eq(0.0, -1.1, 0.4, 0.0),
         "forward" => eq(0.0, 0.0, 1.0, 0.0),
-        "less-harsh" | "less-boxy" | "less-nasal" => tone::nudge(&mut r.eq, word, steps),
+        "less-harsh" | "less-boxy" | "less-nasal" | "less-hollow" => tone::nudge(&mut r.eq, word, steps),
         "smoother" => {
             let had = if r.tame.enabled { r.tame.max_cut_db } else { 0.0 };
             r.tame.enabled = true;

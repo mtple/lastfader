@@ -1521,7 +1521,7 @@ pub fn readings(path: &Path) -> Result<Description> {
 }
 
 /// What each word is for: the ranges it turns down, or the ones it lifts, from first to last in `RANGES`.
-const FOR: [(&str, bool, usize, usize); 11] = [
+const FOR: [(&str, bool, usize, usize); 12] = [
     ("leaner", true, 0, 0),
     ("clearer", true, 1, 1),
     ("less-boxy", true, 2, 2),
@@ -1530,6 +1530,7 @@ const FOR: [(&str, bool, usize, usize); 11] = [
     ("darker", true, 5, 6),
     ("heavier", false, 0, 0),
     ("fuller", false, 0, 1),
+    ("less-hollow", false, 2, 3),
     ("forward", false, 3, 4),
     ("brighter", false, 5, 6),
     ("airier", false, 6, 6),

@@ -103,9 +103,9 @@ If they also have a master, or an earlier version of the mix, compare them:
 
 ## Sound words
 
-warmer, brighter, airier, darker, fuller, heavier, leaner, evener-bass, clearer, forward, less-harsh, less-boxy, less-nasal, smoother, punchier, tighter, looser, open, wider, narrower, louder, quieter
+warmer, brighter, airier, darker, fuller, heavier, leaner, evener-bass, clearer, forward, less-harsh, less-boxy, less-nasal, less-hollow, smoother, punchier, tighter, looser, open, wider, narrower, louder, quieter
 
-**Tone words**, from warmer to less-nasal, work best without a number. Last Fader then reads the song and decides how far to go and where, usually about 2.5 dB and never more than 3 at first. Use the same word again to go further, a bit less each time. `brighter` and `airier` go a whole step every time, because a dull song often needs several. `brighter=back` takes back about two thirds of the last `brighter`, and works for every word. Each complaint gets its own filter, listed in `tone_moves`, so one doesn't undo another. To set one yourself, use `--set eq.less-boxy=-1.5`. That's where it ends up, not how much it's added.
+**Tone words**, from warmer to less-hollow, work best without a number. Last Fader then reads the song and decides how far to go and where, usually about 2.5 dB and never more than 3 at first. Use the same word again to go further, a bit less each time. `brighter` and `airier` go a whole step every time, because a dull song often needs several. `brighter=back` takes back about two thirds of the last `brighter`, and works for every word. Each complaint gets its own filter, listed in `tone_moves`, so one doesn't undo another. To set one yourself, use `--set eq.less-boxy=-1.5`. That's where it ends up, not how much it's added.
 
 With a number, a tone word is a fixed step of about 1 dB: `warmer=0.5` for a touch. **The other words** are small steps too, so `punchier=2` does more. For anything else, use `--set`, such as `--set compressor.attack_ms=40`.
 
@@ -121,7 +121,7 @@ If something only goes wrong in one part, such as guitars that turn harsh in the
 
 `louder` and `quieter` are different. The song as a whole stays about as loud, so when a part comes up the rest goes down a little. A warning says by how much when it's 0.5 dB or more. Tell them.
 
-**warmer** adds body and softens the top, **fuller** adds body and bass, and **heavier** adds weight from the deep bass up. If the bass already takes up most of the level, `fuller` lifts only the body and the reply says so. Then ask if there's too much bass, and use `leaner` if there is. **brighter** lifts the highs, from about 5 kHz in most songs, **airier** only the very top, and **forward** the bite below that, where voices stand out.
+**warmer** adds body and softens the top, **fuller** adds body and bass, and **heavier** adds weight from the deep bass up. If the bass already takes up most of the level, `fuller` lifts only the body and the reply says so. Then ask if there's too much bass, and use `leaner` if there is. **brighter** lifts the highs, from about 5 kHz in most songs, **airier** only the very top, and **forward** the bite below that, where voices stand out. **less-hollow** lifts the middle, below `forward` and above `warmer`.
 
 The most common cases:
 
@@ -136,6 +136,7 @@ The most common cases:
 - **It's too wide, or the middle feels empty:** `narrower`. If it fades on a single speaker, that has to be fixed in the mix. Turning the sides down doesn't bring back what cancels.
 - **There isn't enough air:** `airier` only reaches the very top, and the song may be dull from much lower down. `lastfader means "not enough air" --song mysong --json` checks that, and gives `airier` or `brighter`. Before the first version, put the mix after `--song`. If `airier` wasn't enough, use `brighter=little` next, because some of the lift is there already.
 - **It's boxy or honky:** `less-boxy` for a cardboard sound, `less-nasal` for a pinched voice or guitar. If they say both, go by the image they use, such as the cardboard box.
+- **It's hollow or scooped, or there's no midrange:** `less-hollow`, which fills in the middle at about 400 Hz to 1.4 kHz. `forward` sits higher, for a voice or guitar that's buried. If the song loses 2 dB or more in mono, parts cancel each other out, and only the mix can fix that.
 
 ## Reading the numbers
 

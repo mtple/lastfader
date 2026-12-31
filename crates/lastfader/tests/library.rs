@@ -745,6 +745,26 @@ fn tone_words_go_on_from_each_other() {
 }
 
 #[test]
+fn less_hollow_fills_in_the_middle() {
+    let song = Curve::read(&noise_with(3000.0, 0.0));
+    let made = |words: &str| asked(words, &song).eq.bands;
+    let first = &made("less-hollow")[0];
+    assert!((400.0..=1400.0).contains(&first.hz) && (1.5..=3.0).contains(&first.gain_db), "{first:?}");
+    let ends = |hz| eq_gain_db(&asked("less-hollow", &song).eq, hz);
+    assert!(ends(100.0) < 0.3 && ends(6000.0) < 0.3, "the low end and the top stay");
+    assert!((made("less-hollow=little")[0].gain_db - 0.5 * first.gain_db).abs() < 0.02);
+    assert_eq!((made("less-hollow=1")[0].gain_db, made("less-hollow,less-hollow").len()), (1.0, 1));
+    // In the same place, a cut takes back half of it, and the other way round.
+    for (words, whole) in
+        [("less-hollow,less-boxy", first.gain_db), ("less-boxy,less-hollow", made("less-boxy")[0].gain_db)]
+    {
+        let both = made(words);
+        assert!(both.len() == 1 && (both[0].gain_db - whole / 2.0).abs() < 0.02, "{words}: {both:?}");
+    }
+    assert_eq!(made("less-hollow,warmer,forward").len(), 4, "its neighbours leave it alone");
+}
+
+#[test]
 fn fuller_adds_body_even_when_the_bass_takes_up_the_level() {
     use lastfader::recipe::Shape;
     let with_bass = |db| filtered(&noise_with(3000.0, 0.0), &[Biquad::low_shelf(90.0, db, 48_000)]);
@@ -1066,6 +1086,35 @@ fn a_word_goes_on_for_the_complaint_it_was_used_for() {
 }
 
 #[test]
+fn a_hollow_song_gets_its_middle_back() {
+    use lastfader::reply::next;
+    let answer = |said: &str, versions: &[(&str, &str)]| next(said, &tried(versions)).moves.join(" ");
+    for (said, moves) in [
+        ("it sounds hollow", "less-hollow"),
+        ("it's a bit hollow", "less-hollow=some"),
+        ("the mids are way too scooped", "less-hollow=lot"),
+        ("there's not enough midrange", "less-hollow"),
+        ("the vocal is buried", "forward"),
+    ] {
+        assert_eq!(answer(said, &[]), moves, "{said}");
+    }
+    // Our own cut made it hollow, so that comes back first. If it's still hollow, the middle is what's missing.
+    for cut in ["less-boxy", "less-nasal"] {
+        let back = format!("{cut}=back");
+        assert_eq!(answer("now it's hollow", &[(cut, "it's honky")]), back);
+        let since = [(cut, "it's honky"), ("less-hollow", "it's hollow")];
+        assert_eq!(answer("still hollow", &since), "less-hollow", "{cut}");
+    }
+    // `forward` was for a buried voice, and doesn't reach the middle.
+    assert_eq!(answer("better, but it's still hollow", &[("forward", "it's hollow")]), "less-hollow");
+    let before = [("less-hollow", "it's hollow")];
+    assert_eq!(answer("better, but still hollow", &before), "less-hollow");
+    assert_eq!(answer("too far", &before), "less-hollow=back");
+    assert_eq!(answer("now it's nasal", &before), "less-hollow=back");
+    assert_eq!(answer("now it's a bit boxy", &before), "less-hollow=back-little");
+}
+
+#[test]
 fn every_complaint_gets_a_move_with_its_size() {
     for (said, moves) in [
         ("it's a bit muddy", "clearer=some"),
@@ -1357,33 +1406,33 @@ fn only_what_the_version_has_can_be_not_enough() {
 }
 
 #[test]
-fn a_hollow_middle_has_no_sound_word() {
+fn a_hollow_middle_is_filled_next_to_the_rest() {
     use lastfader::reply::next;
     let used = versions(&[(1, 0, "brighter,forward", "it's dull. and the voice is buried")], 1);
-    for said in ["it's hollow", "the middle is a little scooped out", "suena hueco"] {
-        for tried in [&used[..], &[]] {
-            let n = next(said, tried);
-            assert!(n.moves.is_empty() && n.not_read.len() == 1 && n.follow == "new", "{said}: {n:?}");
-            assert!(n.because.contains("eq.bell_gain_db") && !n.because.contains("orward"), "{n:?}");
-        }
+    for (said, moves) in [
+        ("it's hollow", "less-hollow"),
+        ("the middle is a little scooped out", "less-hollow=little"),
+        ("suena hueco", "less-hollow"),
+        ("it's a little hollow. and not quite enough presence", "less-hollow=little forward=little"),
+    ] {
+        let n = next(said, &used);
+        assert!(n.moves.join(" ") == moves && n.not_read.is_empty(), "{said}: {n:?}");
     }
-    // The rest of the reply still gets its move.
-    let n = next("it's a little hollow. and not quite enough presence", &used);
-    assert!(n.moves == ["forward=little"] && n.not_read == ["its a little hollow"], "{n:?}");
     let n = next("go back to v1, but it's a bit hollow", &tried(&[("warmer", ""), ("open", "")]));
-    assert!(n.from.as_deref() == Some("v1") && n.moves.is_empty() && n.not_read.len() == 1, "{n:?}");
+    assert!(n.from.as_deref() == Some("v1") && n.moves == ["less-hollow=little"], "{n:?}");
     // A cut of ours can be why, and less of it is good news.
     let cut = tried(&[("less-boxy", "it's boxy")]);
     assert_eq!(next("now it's hollow", &cut).moves, ["less-boxy=back"]);
-    assert_eq!(next("it's less hollow, thanks", &used).follow, "happy");
-    assert_eq!(next("there's not enough midrange", &[]).moves, ["forward"]);
+    let filled = tried(&[("less-hollow", "it's hollow")]);
+    assert_eq!(next("it's less hollow, thanks", &filled).follow, "happy");
+    assert_eq!(next("not enough midrange, still", &filled).moves, ["less-hollow"]);
 }
 
 #[test]
 fn nothing_is_said_twice_in_because() {
     use lastfader::reply::next;
     for (said, sound, because) in [
-        ("the voice is buried. and there's not enough midrange", "forward", "Forward wasn't enough."),
+        ("it's thin. and there's no bass", "fuller", "Fuller wasn't enough."),
         ("it's muddy now, and the bass is boomy", "fuller", "Fuller went too far."),
     ] {
         assert_eq!(next(said, &tried(&[(sound, "")])).because, because, "{said}");

@@ -42,7 +42,7 @@ const fn mv(word: &'static str, shape: Shape, from_hz: f64, to_hz: f64, q: f64, 
 }
 
 /// Every word gets its own filter, so the next one doesn't undo it.
-const MOVES: [Move; 13] = [
+const MOVES: [Move; 14] = [
     mv("warmer", Shape::Bell, 150.0, 350.0, 0.7, 1.0),
     mv("warmer", Shape::HighShelf, 3500.0, 7000.0, 0.7, -0.4),
     mv("brighter", Shape::HighShelf, 3500.0, 9000.0, 0.7, 1.0),
@@ -57,6 +57,8 @@ const MOVES: [Move; 13] = [
     // Narrow, and clear of warmer's range, to leave the body below it alone.
     mv("less-boxy", Shape::Bell, 350.0, 800.0, 1.2, -1.0),
     mv("less-nasal", Shape::Bell, 600.0, 1500.0, 1.2, -1.0),
+    // Between the body that warmer adds and the bite that forward adds.
+    mv("less-hollow", Shape::Bell, 400.0, 1400.0, 0.8, 1.0),
 ];
 
 /// What "fuller" does where the bass takes up so much of the level that lifting it leaves less body.
