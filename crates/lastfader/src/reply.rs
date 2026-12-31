@@ -1458,6 +1458,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
                             "if so whatever si se thats thing does did works working cest isso eso",
                         ))
                 && !any(&t.words, "still than not isnt need needs want make could should")
+                && !runs(&t.words, &[&format!("so much {said}")])
         };
         Some((word, (0..all.len()).find(named)?))
     });
@@ -1511,15 +1512,31 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         // "Super warm now, love it", after warmer
         let love = "love loving perfect happy amazing awesome beautiful lovely gorgeous nailed perfecto parfait perfeito encanta jadore adorei";
         let own = a.name.trim_end_matches('y');
-        let well = said_well(love)
-            || all.iter().any(|t| {
-                plain_cue(&t.words, false, false).is_some_and(|c| c.0 == Happy) && runs(&t.words, &RIGHT)
-            })
-            || thanked && any(c, "finally");
+        let glad =
+            |n: usize| cues[n] == Some(Happy) && (any(&all[n].words, love) || runs(&all[n].words, &RIGHT));
+        let well = !any(&words(said), "not no") && (0..all.len()).any(glad) || thanked && any(c, "finally");
         well && last.is_some_and(|l| l.sound.iter().any(|s| !is_back(s) && split(s).0.starts_with(own)))
+    };
+    // "It's warmer now" and "so much warmer", after warmer, say what they hear. "Now a bit warmer" asks for it.
+    let mut heard_it = false;
+    let unsure_yet = any(&words(said), LEFT) || any(&words(said), "if dont cant");
+    let describes = |a: &Ask| {
+        let c = &all[a.thought].words;
+        let at = c.iter().position(|t| compares(t));
+        let says = at.is_some_and(|at| {
+            any(&c[at + 1..], "now")
+                || any(&c[..at], "its is sounds feels got")
+                || runs(&c[..at], &["so much"])
+        });
+        let ours = last.is_some_and(|l| used_for(a, &[l]).is_some());
+        a.compares && says && ours && !unsure_yet && !any(c, wishes) && !any(c, "not isnt no but than half")
     };
     let mut fixed = false;
     asks.retain(|a| {
+        if describes(a) && !told(&More) && !told(&Happy) {
+            heard_it = true;
+            return false;
+        }
         if all.len() > 1 && done_well(a) {
             out.keep.push(a.name.into());
             fixed = true;
@@ -1551,10 +1568,17 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
                 "They want it better, but they didn't say how. Ask what bothers them about it.".into();
             return out;
         }
+        // "So much warmer"
+        heard_it |= all.iter().any(|t| {
+            let much = |i: usize| i > 1 && compares(&t.words[i]) && runs(&t.words[i - 2..i], &["so much"]);
+            !any(&t.words, "than") && (0..t.words.len()).any(much)
+        });
         // "A lot better" says how much it helped, not how much more they want.
-        let sized = size.is_some() && !all.iter().any(|t| runs(&t.words, &["lot better", "beaucoup mieux"]));
+        let sized = size.is_some()
+            && !heard_it
+            && !all.iter().any(|t| runs(&t.words, &["lot better", "beaucoup mieux"]));
         let more = told(&More) || told(&TooFar) || sized;
-        if told(&Better) && !more && !all.iter().any(|t| unfinished(&t.words)) {
+        if (told(&Better) || heard_it) && !more && !all.iter().any(|t| unfinished(&t.words)) {
             let glad = told(&Happy) || all.iter().any(|t| praise(&t.words));
             if glad && any(&words(said), LEFT) {
                 out.follow = "better";

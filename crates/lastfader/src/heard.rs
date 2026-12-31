@@ -2269,7 +2269,9 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
     let too = any(before, "too trop demasiado demasiados demasiada demais sobra sobran")
         || any(&clause[i + 1..], "demais")
         // "So much better" is good news.
-        || (!theirs && run(clause, "so much") && !run(clause, "so much better") && !run(clause, "so much nicer"));
+        || (!theirs
+            && run(clause, "so much")
+            && !["better", "nicer"].iter().any(|b| run(clause, &format!("so much {b}"))));
     let past = [
         "used to",
         "antes era",
@@ -2369,6 +2371,11 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
         if how.is_some() && !fine {
             return Way::Unclear;
         }
+    }
+    // "So much warmer now" says it changed. The rest has to say whether they like it.
+    let before_ours = than.is_none() || run(clause, "than before") || run(clause, "than it was");
+    if compares && !not && !wish && before_ours && i > 1 && run(&before[i - 2..], "so much") {
+        return Way::Fine;
     }
     // "I wish it wasn't so bright", "it'd be nice if it weren't so loud"
     let wished = before.iter().position(|t| any(std::slice::from_ref(t), "wish if")).unwrap_or(i);
