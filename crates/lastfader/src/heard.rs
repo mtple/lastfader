@@ -337,7 +337,7 @@ const ONE_WORD: [(&str, &str); 137] = [
     ("apertado", "squashed"),
     ("trop serré", "squashed"),
 ];
-/// Instruments and voices, one of each. A move for one of these changes the whole song.
+/// Instruments and voices, one of each. A move for one of these changes the others too.
 const PLAYERS: &str = "guitar piano synth key keyboard string horn brass sax saxophone organ violin viola cello flute \
     clarinet trumpet trombone harp harmonica accordion banjo mandolin ukulele rhodes wurli bell drum snare kick tom hat hihat \
     cymbal ride crash overhead shaker tambourine conga bongo clap percussion perc pad lead riff chord arp solo sample loop \
@@ -526,7 +526,7 @@ fn swap(text: String, from: &str, to: &str) -> String {
 }
 
 pub(crate) fn thoughts(said: &str) -> Vec<Thought> {
-    let mut plain = format!(" {} ", without_times(said).to_lowercase().replace('\u{2019}', "'"));
+    let mut plain = format!(" {} ", spots(said).0.to_lowercase().replace('\u{2019}', "'"));
     for dash in [" - ", "\u{2014}", "\u{2013}", "(", ")", "\n", "/", "...", "\"", "“", "”", "¡", "¿"] {
         plain = plain.replace(dash, ". ");
     }
@@ -720,7 +720,10 @@ fn asks_something(piece: &[String], mark: bool) -> bool {
         less anyone anybody everyone";
     let version = at(1).strip_prefix('v').is_some_and(|n| n.parse::<u8>().is_ok());
     let form = match at(0) {
-        "is" | "was" | "were" | "are" | "does" | "did" | "has" | "would" | "should" => is(1, WHO) || version,
+        "is" | "was" | "were" | "are" | "does" | "did" | "has" | "would" | "should" => {
+            // "Is section 4 too harsh?"
+            is(1, WHO) || version || is(1, "in at") && is(3, "moment moments")
+        }
         "wouldnt" | "shouldnt" | "isnt" => is(1, "more less any") || version,
         // "Do it again" and "have the bass louder" ask for something.
         "do" | "have" => is(1, "you we they i these those") || is(1, "the my") && mark,
@@ -1468,7 +1471,7 @@ pub(crate) fn one_note(c: &[String]) -> Option<(usize, usize)> {
         let more = from > 0 && is(from - 1, "than not just only") && any(&c[..from], "than not isnt");
         (!more && !saying(i)).then_some((from, i))
     };
-    let then = |i: usize| run(&c[i..c.len().min(i + 4)], "in that moment");
+    let then = |i: usize| MARKS.iter().any(|m| run(&c[i..c.len().min(i + 4)], m));
     (0..c.len()).find_map(|i| match is(i, NOTES) {
         true => noted(i).or_else(|| then(i).then_some((i, i))),
         false => letter(i),
@@ -1561,61 +1564,277 @@ fn about_one_note(said: &str, clause: &[String], turned_down: bool) -> Option<As
     })
 }
 
-/// The times in a message, such as 1:10, as places in the text.
-fn times(said: &str) -> Vec<(usize, usize)> {
-    let mut out: Vec<(usize, usize)> = Vec::new();
+/// A part of the song they named.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(crate) struct Spot {
+    /// Ready for `--at`. Empty when they only gave it a name, such as "the chorus".
+    pub at: Vec<String>,
+    /// How they put it.
+    pub said: String,
+}
+
+/// What stands for a time or a section while a sentence is read, so it isn't cut up at the colon.
+const MARKS: [&str; 6] = [
+    "in that moment",
+    "at that moment",
+    "in this moment",
+    "at this moment",
+    "in these moments",
+    "at these moments",
+];
+
+/// Takes the times and section numbers out of a message, and says which mark stands for which.
+fn spots(said: &str) -> (String, Vec<(&'static str, Spot)>) {
+    let low = said.to_lowercase();
+    // Lowercase takes more room in a few alphabets. Then the places wouldn't fit.
+    let longer = said.chars().any(|c| c.to_lowercase().map(char::len_utf8).sum::<usize>() != c.len_utf8());
+    if longer || !low.contains(|c: char| c.is_ascii_digit()) && !low.contains("section") {
+        return (said.into(), vec![]);
+    }
+    // Words and numbers, with where they stand. "0:42.5" is one of them.
+    let mut tokens: Vec<(usize, usize)> = Vec::new();
     let mut from = None;
-    for (i, c) in said.char_indices().chain([(said.len(), ' ')]) {
-        let inside = c.is_ascii_digit() || c == ':';
+    for (i, c) in low.char_indices().chain([(low.len(), ' ')]) {
+        let digit = low[i..].chars().nth(1).is_some_and(|d| d.is_ascii_digit());
+        let inside = c.is_alphanumeric() || from.is_some() && [':', '.'].contains(&c) && digit;
         match from {
-            None if c.is_ascii_digit() => from = Some(i),
+            None if inside => from = Some(i),
             Some(f) if !inside => {
-                let good = said[f..i].split_once(':').is_some_and(|(m, s)| m.len() < 3 && s.len() == 2);
-                out.extend(good.then_some((f, i)));
+                tokens.push((f, i));
                 from = None;
             }
             _ => {}
         }
     }
-    out
-}
-fn seconds(time: &str) -> usize {
-    time.split(':').fold(0, |sum, n| sum * 60 + n.parse::<usize>().unwrap_or(0))
+    let word = |i: usize| tokens.get(i).map_or("", |t| &low[t.0..t.1]);
+    let is = |i: usize, list: &str| list.split_whitespace().any(|l| l == word(i));
+    let gap = |i: usize| match (tokens.get(i), tokens.get(i + 1)) {
+        (Some(a), Some(b)) => low[a.1..b.0].trim(),
+        _ => "",
+    };
+    let time = |i: usize| {
+        let word = word(i).trim_end_matches("ish");
+        let (m, s) = word.split_once(':')?;
+        let minutes = (1..3).contains(&m.len()) && m.bytes().all(|b| b.is_ascii_digit());
+        let good = minutes && s.split('.').next()?.len() == 2 && s.parse::<f64>().is_ok_and(|s| s < 60.0);
+        good.then(|| word.to_string())
+    };
+    let number = |i: usize| {
+        const NAMES: &str = "one two three four five six seven eight nine ten";
+        let named = NAMES.split(' ').position(|n| n == word(i)).map(|n| n + 1);
+        named.or_else(|| word(i).parse().ok().filter(|n| (1..100).contains(n))).map(|n| n.to_string())
+    };
+    // One end of a part: what it's called, whether it's a time, and the token after it.
+    let point = |i: usize, bare: bool| {
+        if let Some(t) = time(i) {
+            return Some((t, true, i + 1));
+        }
+        let section =
+            is(i, "section sections") || is(i, "part parts") && !word(i + 1).starts_with(char::is_alphabetic);
+        match section {
+            true => Some((number(i + 1)?, false, i + 2)),
+            false if bare => Some((number(i)?, false, i + 1)),
+            false => None,
+        }
+    };
+    let clock = |s: f64| format!("{}:{:02}", s as usize / 60, s as usize % 60);
+    let mut out = String::new();
+    let mut found: Vec<(&'static str, Spot)> = Vec::new();
+    let mut marks = MARKS.iter().filter(|m| !low.contains(**m));
+    let (mut i, mut done) = (0, 0);
+    while i < tokens.len() {
+        let Some(first) = point(i, false) else {
+            i += 1;
+            continue;
+        };
+        // "It's 3:20 long" and "a 2:30 song" aren't about a place.
+        let length = is(first.2, "long am pm song track version mix master minutes")
+            || i > 0 && is(i - 1, "a an lasts runs");
+        if length && first.1 {
+            i = first.2;
+            continue;
+        }
+        let between = i > 0 && is(i - 1, "between entre");
+        let mut at: Vec<String> = Vec::new();
+        let mut open = false;
+        let mut here = Some(first);
+        let mut end = i;
+        let mut start = i;
+        while let Some((name, timed, next)) = here {
+            let joined = ["-", "\u{2013}", "\u{2014}"].contains(&gap(next - 1));
+            let to = if joined { next } else { next + 1 + (is(next, "up") && is(next + 1, "to")) as usize };
+            let joined = joined
+                || is(next, "to until till til through thru a à até")
+                || between && is(next, "and y et e");
+            let other = joined.then(|| point(to, !timed)).flatten().filter(|o| o.1 == timed);
+            if let Some((until, _, after)) = other {
+                at.push(format!("{name}-{until}"));
+                end = after;
+            } else if start > 0 && is(start - 1, "until till til before") && timed {
+                at.push(format!("0:00-{name}"));
+                end = next;
+            } else if start > 0 && is(start - 1, "after since before until till")
+                || is(next, "on onwards onward")
+            {
+                // Where it stops isn't said.
+                (open, end) = (true, next + is(next, "on onwards onward") as usize);
+            } else if timed {
+                let s: f64 = name.split(':').fold(0.0, |sum, n| sum * 60.0 + n.parse::<f64>().unwrap_or(0.0));
+                at.push(format!("{}-{}", clock((s - 1.0).max(0.0)), clock(s + 3.0)));
+                end = next;
+            } else {
+                at.push(name);
+                end = next;
+            }
+            // "At 0:42 and at 1:30"
+            let mut more = end;
+            while is(more, "and y et e also again at around in from") {
+                more += 1;
+            }
+            let listed = more > end || [",", "&", "+"].contains(&gap(end - 1));
+            here = if listed { point(more, !timed) } else { None };
+            start = more;
+        }
+        const LEAD: &str = "at around near about from between in during for roughly after since before until till til to by en desde entre vers \
+            hacia em ab de the";
+        let mut lead = i;
+        while lead > 0 && is(lead - 1, LEAD) && gap(lead - 1).is_empty() && lead + 3 > i {
+            lead -= 1;
+        }
+        // "The bit from 2:10 to 2:40"
+        if lead > 1 && is(lead - 1, "part bit section area stretch") && is(lead - 2, "the that this") {
+            lead -= 2;
+        }
+        // "The 0:42 part" goes as a whole, but "make the 0:42" leaves nothing out either.
+        while is(end, "part mark bit area") && gap(end - 1).is_empty() {
+            end += 1;
+        }
+        let (a, b) = (tokens[lead].0.max(done), tokens[end - 1].1);
+        let Some(mark) = marks.next() else { break };
+        out.push_str(&said[done..a]);
+        out.push_str(mark);
+        // "Section 2's too bright"
+        let is = ["'s ", "\u{2019}s "].iter().find(|s| said[b..].starts_with(**s));
+        out.push_str(is.map_or("", |_| " is"));
+        done = b + is.map_or(0, |s| s.len() - 1);
+        let at = if open { vec![] } else { at };
+        found.push((*mark, Spot { at, said: said[a..b].trim().to_string() }));
+        i = end;
+    }
+    out.push_str(&said[done..]);
+    (out, found)
 }
 
-/// When they hear it, ready for `--at`: "0:42" is from just before that to a little after.
-pub(crate) fn moments(said: &str) -> Vec<String> {
-    let clock = |s: usize| format!("{}:{:02}", s / 60, s % 60);
-    let mut out: Vec<(usize, usize, usize)> = Vec::new();
-    for (from, to) in times(said) {
-        let at = seconds(&said[from..to]);
-        match out.last_mut() {
-            // "From 0:42 to 0:46"
-            Some(l) if ["-", "\u{2013}", "to"].contains(&said[l.2..from].trim()) && at > l.0 + 1 => {
-                (l.1, l.2) = (at, to)
-            }
-            _ => out.push((at.saturating_sub(1), at + 3, to)),
+/// All of the song but the part that was changed.
+pub(crate) const REST: &str = "the rest of the song";
+/// "In the second verse" and "the chorus is harsh" say where, but not when that is.
+fn named_part(c: &[String]) -> Option<String> {
+    let is = |i: usize, list: &str| any(c.get(i..i + 1).unwrap_or(&[]), list);
+    let part = |i: &usize| {
+        let i = *i;
+        let sung = is(i, "chorus choruses verse verses bridge intro outro refrain estribillo estrofa refrao estrofe couplet");
+        let order = "first second third fourth last final 1st 2nd 3rd 4th";
+        let lead = "the a my this that in during every each both other next whole entire el la los las na no nas le les du au dans un une um \
+            uma da do o";
+        let led = i > 0 && (is(i - 1, lead) || is(i - 1, order));
+        let drop = is(i, "drop drops hook breakdown solo coda interlude ending beginning") && led;
+        let ends = is(i, "start end") && i > 1 && is(i - 1, "the") && is(i - 2, "at near toward towards by");
+        let piece = is(i, "half third minute minutes part parts section sections bit bits")
+            && i > 0
+            && (is(i - 1, order) || is(i - 1, "quiet quieter soft softer calm"));
+        // "Two parts are too bright", "section B"
+        let few = is(i, "parts sections moments spots places")
+            && i > 0
+            && is(i - 1, "two three some few certain couple several many");
+        let letter = |j: usize| {
+            is(j, "b c d e f")
+                || is(j, "a") && (j + 1 == c.len() || is(j + 1, "is was sounds feels") || j < i)
+        };
+        let lettered = is(i, "section part") && (letter(i + 1) || i > 0 && letter(i - 1));
+        // "Drop the bass", "drop in level", "at the end of the day"
+        let other = is(i, "drop drops") && is(i + 1, "in of the off")
+            || run(&c[i..], "of the day")
+            || is(i, "hook") && is(i + 1, "me it up");
+        let says = i > 0 || is(i + 1, "is are sounds feels gets has needs isnt too");
+        !other && says && (sung || drop || ends || piece || few || lettered)
+    };
+    if run(c, "rest of the song")
+        || run(c, "rest of the track")
+        || run(c, "everywhere else")
+        || any(c, "elsewhere")
+    {
+        return Some(REST.into());
+    }
+    // "Harsher than the verse" is about another part.
+    let than =
+        c.iter().position(|t| ["than", "like", "as", "compared"].contains(&t.as_str())).unwrap_or(c.len());
+    let at = (0..than).find(part)?;
+    const COUNTS: &str = "every each both two three some few certain couple several many";
+    const NAMES: &str =
+        "first second third fourth last final 1st 2nd 3rd 4th pre next other quiet quieter soft softer calm";
+    let letter = is(at, "section part") && at > 0 && is(at - 1, "a b c d e f");
+    let from = (0..at).rev().take_while(|j| is(*j, NAMES) || is(*j, COUNTS) || letter && *j + 1 == at).last();
+    let own = is(from.unwrap_or(at), "every each both some certain several many")
+        || is(at, "estribillo estrofa refrao estrofe couplet");
+    let upto = at + (is(at, "section part") && is(at + 1, "a b c d e f")) as usize;
+    let name = c[from.unwrap_or(at)..=upto].join(" ");
+    let own =
+        is(from.unwrap_or(at), "every each both") || is(at, "estribillo estrofa refrao estrofe couplet");
+    Some(if own { name } else { format!("the {name}") })
+}
+
+/// Which part of the song each thought is about, for the ones that say.
+pub(crate) fn places(said: &str, all: &[Thought]) -> Vec<Option<Spot>> {
+    let known = spots(said).1;
+    let own = |t: &Thought| {
+        let marked = known.iter().find(|(m, _)| run(&t.words, m)).map(|k| k.1.clone());
+        marked.or_else(|| named_part(&t.words).map(|said| Spot { at: vec![], said }))
+    };
+    let mut out: Vec<Option<Spot>> = all.iter().map(own).collect();
+    let says = |t: &Thought| t.words.iter().any(|w| sound(w));
+    for n in 0..all.len() {
+        let c = &all[n].words;
+        // "Harsh and dull at 0:42" is about both. "It's thin, and harsh at 0:42" may not be.
+        let same = |m: &usize| {
+            let first = all[*m].words.first();
+            !all[*m].but
+                && first
+                    .is_some_and(|t| sound(t) || any(std::slice::from_ref(t), "too a bit very so really way"))
+        };
+        let next = Some(n + 1).filter(|m| *m < all.len() && same(m) && out[*m].is_some() && says(&all[*m]));
+        if let (true, None, Some(m)) = (says(&all[n]), &out[n], next) {
+            out[n] = out[m].clone();
+        }
+        // "It's harsh. From 0:42 to 0:50" and "at 0:42, the guitars are harsh"
+        let alone = c.len() < 6 && !any(c, IS) && !any(c, PRAISE) && !any(c, "its thats sounds keep leave");
+        if says(&all[n]) || out[n].is_none() || !alone {
+            continue;
+        }
+        let near = [n.checked_sub(1), Some(n + 1)].into_iter().flatten();
+        if let Some(m) = near.filter(|m| *m < all.len()).find(|m| out[*m].is_none() && says(&all[*m])) {
+            out[m] = out[n].clone();
         }
     }
-    out.iter().map(|(a, b, _)| format!("{}-{}", clock(*a), clock(*b))).collect()
+    out
 }
 
-/// "The bass note at 0:42 is too loud" says which note by saying when. The time itself has nothing to read.
-fn without_times(said: &str) -> String {
-    let mut out = said.to_string();
-    for (from, to) in times(said).into_iter().rev() {
-        let before = out[..from].trim_end();
-        let lead = ["at", "around", "near", "about", "from", "to", "-", "\u{2013}"];
-        let lead =
-            lead.iter().find(|l| before.ends_with(&format!(" {l}")) || !l.is_ascii() && before.ends_with(*l));
-        let from = lead.map_or(from, |l| before.len() - l.len());
-        out.replace_range(from..to, "in that moment");
-    }
-    if one_note(&words(&out)).is_some() {
-        out
-    } else {
-        said.into()
-    }
+/// Puts their own words back where a mark stood.
+pub(crate) fn unmarked(said: &str, text: &str) -> String {
+    spots(said).1.iter().fold(text.to_string(), |t, (mark, spot)| t.replace(mark, &spot.said.to_lowercase()))
+}
+
+/// The words without a mark, for a reply such as "a bit more at 1:10".
+pub(crate) fn without_mark(c: &[String]) -> Vec<String> {
+    let at = MARKS.iter().find_map(|m| (0..c.len()).find(|i| run(&c[*i..c.len().min(i + 3)], m)));
+    at.map_or(c.to_vec(), |i| [&c[..i], &c[i + 3..]].concat())
+}
+
+/// "The whole song is still harsh"
+pub(crate) fn everywhere(c: &[String]) -> bool {
+    named_part(c).is_none()
+        && (any(c, "whole entire overall throughout everywhere everything toda todo toute partout")
+            || run(c, "all over")
+            || run(c, "all the way"))
 }
 
 fn ask(problem: Problem, name: &'static str) -> Ask {

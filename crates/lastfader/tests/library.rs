@@ -1241,7 +1241,7 @@ fn every_move_it_gives_is_one_the_program_takes() {
 
 #[test]
 fn one_instrument_is_for_the_mix_first() {
-    // It still helps, but says that the move changes the whole song.
+    // It still helps, but says that the move changes everything that plays there.
     for (said, sound, part) in [
         ("the guitars are harsh", "less-harsh", "guitars"),
         ("piano sounds thin", "fuller", "piano"),
@@ -1519,11 +1519,10 @@ fn one_loud_bass_note_is_not_all_of_the_bass() {
     for (said, at) in [
         ("one bass note booms at 0:42", "0:41-0:45"),
         ("the bass note at 1:00 is too loud", "0:59-1:03"),
-        ("the low F jumps out from 0:58 to 1:04", "0:57-1:04"),
+        ("the low F jumps out from 0:58 to 1:04", "0:58-1:04"),
         ("one bass note booms in the chorus", ""),
-        // Only a note needs the time.
-        ("the bass is too loud at 0:42", ""),
-        ("one bass note booms at 0:42, and it's dull", ""),
+        ("the bass is too loud at 0:42", "0:41-0:45"),
+        ("one bass note booms at 0:42, and it's dull", "0:41-0:45"),
     ] {
         let n = first(said);
         assert_eq!(n.at.join(" "), at, "{said}: {n:?}");
@@ -1552,6 +1551,108 @@ fn one_loud_bass_note_is_not_all_of_the_bass() {
     let both = tried(&[("evener-bass", "one bass note booms"), ("leaner", "the bass is boomy")]);
     let n = lastfader::reply::next("still boomy", &both);
     assert_eq!(n.moves, ["leaner"], "the last one for the bass is what's left to do: {n:?}");
+}
+
+#[test]
+fn a_time_or_a_section_goes_to_at() {
+    for (said, moves, at) in [
+        ("the synths are harsh from 1:05 to 1:20", "less-harsh", "1:05-1:20"),
+        ("make 1:05 to 1:20 warmer", "warmer", "1:05-1:20"),
+        ("between 1:05 and 1:20 it's a bit boomy", "leaner=little", "1:05-1:20"),
+        ("it's too bright at 2:10", "darker", "2:09-2:13"),
+        ("too bright at 2:10 and 3:00", "darker", "2:09-2:13 2:59-3:03"),
+        ("it's thin until 0:20", "fuller", "0:00-0:20"),
+        ("It's muddy. From 1:05 to 1:20", "clearer", "1:05-1:20"),
+        ("section 3 is muddy", "clearer", "3"),
+        ("sections 2-3 are too quiet", "louder", "2-3"),
+        ("section 2 and section 5 are dull", "brighter", "2 5"),
+        ("section two's too dark", "brighter", "2"),
+        ("harsh and thin at 2:10", "less-harsh fuller", "2:09-2:13"),
+    ] {
+        let n = lastfader::reply::next(said, &[]);
+        assert_eq!((n.moves.join(" ").as_str(), n.at.join(" ").as_str()), (moves, at), "{said}: {n:?}");
+        assert!(n.not_read.is_empty(), "{said}: {n:?}");
+    }
+    // Two places are two changes, a song's length isn't a place, and some words can't change one part.
+    for (said, moves, at, why) in [
+        ("thin at 0:30 and harsh at 2:10", "fuller", "0:29-0:33", "--at 2:09-2:13 --sound less-harsh"),
+        ("it's dull, and it's harsh in section 4", "brighter", "", "--at 4 --sound less-harsh"),
+        ("section 3 is too wide", "narrower", "", "Narrower always changes the whole song"),
+        ("from 2:30 on it's too dark", "brighter", "", "where that starts and stops (from 2:30 on)"),
+        ("the song is 3:20 long and it's muddy", "clearer", "", "They hear muddy."),
+        // A place without a time
+        ("the chorus is boomy", "leaner", "", "where that starts and stops (the chorus)"),
+        ("it gets thin in the second verse", "fuller", "", "(the second verse)"),
+        ("the drop is too bright", "darker", "", "(the drop)"),
+    ] {
+        let n = lastfader::reply::next(said, &[]);
+        assert_eq!((n.moves.join(" ").as_str(), n.at.join(" ").as_str()), (moves, at), "{said}: {n:?}");
+        assert!(n.because.contains(why) && !n.not_read.is_empty(), "{said}: {n:?}");
+    }
+    for said in ["drop the bass a little more", "at the end of the day it's too bright", "it's too dark"] {
+        assert!(!lastfader::reply::next(said, &[]).because.contains("--at"), "{said}");
+    }
+    let n = lastfader::reply::next("is section 4 too harsh?", &[]);
+    assert_eq!(
+        (n.follow, n.moves.len(), n.not_read.join(" ").as_str()),
+        ("unsure", 0, "is section 4 too harsh")
+    );
+}
+
+#[test]
+fn a_reply_about_one_part_stays_on_that_part() {
+    let on = |sound: &str, said: &str, at: &str| {
+        let mut one = tried(&[(sound, said)]);
+        one[0].at = vec![at.into()];
+        one
+    };
+    let harsh = on("less-harsh", "the brass is harsh in the chorus", "4");
+    for (said, follow, moves, at) in [
+        ("still harsh", "same", "less-harsh", "4"),
+        ("better, but still harsh", "better", "less-harsh", "4"),
+        ("still a bit harsh in the chorus", "better", "less-harsh=little", "4"),
+        ("still harsh in section 4", "same", "less-harsh", "4"),
+        ("too far", "toofar", "less-harsh=little", "4"),
+        ("the whole song is still harsh", "same", "less-harsh", ""),
+        ("still harsh in section 6", "new", "less-harsh", "6"),
+        ("a bit more in section 6", "better", "less-harsh=little", "6"),
+        ("it's boomy", "new", "leaner", ""),
+        ("still harsh, and it's boomy", "same", "less-harsh", "4"),
+        ("now it's harsh in the verse", "new", "less-harsh", ""),
+        ("the rest of the song is still harsh", "new", "less-harsh", ""),
+    ] {
+        let n = lastfader::reply::next(said, &harsh);
+        let got = (n.follow, n.moves.join(" "), n.at.join(" "));
+        assert_eq!((got.0, got.1.as_str(), got.2.as_str()), (follow, moves, at), "{said}: {n:?}");
+        let unclear =
+            said.contains("verse") || said.contains("rest") || said.contains("boomy") && moves != "leaner";
+        assert_eq!(!n.not_read.is_empty(), unclear, "{said}: {n:?}");
+    }
+    let quiet = on("louder", "bring section 2 up", "2");
+    let n = lastfader::reply::next("better, but still too quiet", &quiet);
+    assert_eq!(
+        (n.follow, n.moves.join(" "), n.at.join(" ")),
+        ("better", "louder".into(), "2".into()),
+        "{n:?}"
+    );
+    // It works for a small step and for one that was taken back too.
+    for (sound, moves) in [("less-harsh=little", "less-harsh=back"), ("louder=0.5", "louder=back")] {
+        let n = lastfader::reply::next("too far", &on(sound, "x", "0:42-0:50"));
+        assert_eq!((n.moves.join(" ").as_str(), n.at.join(" ").as_str()), (moves, "0:42-0:50"), "{n:?}");
+    }
+    let mut back = tried(&[("less-harsh", "it's harsh"), ("less-harsh=back", "too far")]);
+    back.iter_mut().for_each(|t| t.at = vec!["4".into()]);
+    let n = lastfader::reply::next("too far", &back);
+    assert_eq!(
+        (n.from.as_deref(), n.moves.join(" "), n.at.join(" ")),
+        (None, "less-harsh".into(), "4".into())
+    );
+    // What the whole song got can't be taken back on one part.
+    let n = lastfader::reply::next("too far in the chorus", &tried(&[("less-harsh", "it's harsh")]));
+    assert_eq!(
+        (n.moves.join(" ").as_str(), n.not_read.join(" ").as_str()),
+        ("less-harsh=back", "the chorus")
+    );
 }
 
 #[test]

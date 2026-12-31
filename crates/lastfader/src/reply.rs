@@ -1,6 +1,9 @@
 //! What to do next: a move for each complaint, with its size, and what a reply such as "better, but
 //! still" or "too far" asks of the last version. When it isn't clear, there's no move.
-use crate::heard::{heard, heard_after, moments, sizes, thoughts, Ask, Problem, Thought, MOST_WORDS};
+use crate::heard::{
+    everywhere, heard, heard_after, places, sizes, thoughts, unmarked, without_mark, Ask, Problem, Spot,
+    Thought, MOST_WORDS, REST,
+};
 use crate::phrases;
 use crate::words::words;
 use serde::Serialize;
@@ -26,7 +29,7 @@ pub struct Next {
     pub moves: Vec<String>,
     /// Another move that fits their words as well as the first, for when they don't say where it is.
     pub or: Option<String>,
-    /// Ready for `--at`, when the last version only changed a part.
+    /// Ready for `--at`, when they said when they hear it, or the last version only changed a part.
     pub at: Vec<String>,
     /// Sound words that went too far. `moves` takes some of them back.
     pub too_far: Vec<String>,
@@ -48,6 +51,17 @@ pub struct Next {
     /// They named a sound, or used a wording we know, so it isn't only about the last change.
     #[serde(skip)]
     pub named: bool,
+    #[serde(skip)]
+    aims: Vec<Aim>,
+}
+
+/// Which part of the song a move is for. Without one, it's for the whole song.
+#[derive(Debug, Clone, PartialEq)]
+struct Aim {
+    word: String,
+    part: Option<Spot>,
+    /// What they said about it.
+    said: String,
 }
 
 const EVENER: &str = "evener-bass";
@@ -943,7 +957,7 @@ fn size_said(all: &[&[String]]) -> Option<&'static str> {
 }
 
 /// The word that was used for a problem before, newest first.
-fn used_for(a: &Ask, tried: &[Tried]) -> Option<String> {
+fn used_for<'a>(a: &Ask, tried: &[&'a Tried]) -> Option<(String, &'a Tried)> {
     let own = word_for(a)?;
     let word = |s: &String| split(s).0.to_string();
     let exact = |t: &Tried| t.sound.iter().find(|s| split(s).0 == own).map(word);
@@ -954,7 +968,7 @@ fn used_for(a: &Ask, tried: &[Tried]) -> Option<String> {
         let helps = |s: &&String| EFFECTS.iter().any(|e| e.0 == split(s).0 && has(e.1, a.problem));
         t.sound.iter().find(helps).filter(|_| about).map(word)
     };
-    tried.iter().rev().find_map(|t| exact(t).or_else(|| other(t)))
+    tried.iter().rev().find_map(|t| Some((exact(t).or_else(|| other(t))?, *t)))
 }
 
 /// The versions the newest one was built on, newest first. A branch they left doesn't count.
@@ -1030,14 +1044,102 @@ fn half_undone<'a>(problem: Problem, line: &[&'a Tried]) -> Option<(&'a Tried, &
 /// Reads what they said about a song. `tried` is every version so far, oldest first.
 pub fn next(said: &str, tried: &[Tried]) -> Next {
     let mut out = answer(said, tried);
-    let same_note = |m: &String| split(m).0 == EVENER && !is_back(m);
-    // When they hear it says which note it is. Otherwise it's the one from before.
-    if !out.moves.is_empty() && out.moves.iter().all(same_note) {
-        let before = || tried.iter().rev().find(|t| t.sound.iter().any(same_note)).map(|t| t.at.clone());
-        let when = moments(said);
-        out.at = if when.is_empty() { before().unwrap_or_default() } else { when };
+    let all = thoughts(said);
+    let parts = places(said, &all);
+    aim(&mut out, &parts);
+    if let ("back", true, Some(p)) = (out.follow, out.moves.is_empty(), parts.iter().flatten().next()) {
+        out.because += &format!(" They said that about one part only ({}).", p.said);
+        out.not_read.push(p.said.clone());
     }
+    // "It's harsh. From 0:42 to 0:50": the second one was read too.
+    let only_where = |s: &String| {
+        let n = all.iter().position(|t| t.words.join(" ") == *s);
+        n.is_some_and(|n| {
+            parts[n].as_ref().is_some_and(|p| !p.at.is_empty()) && without_mark(&all[n].words).is_empty()
+        })
+    };
+    out.not_read.retain(|s| !only_where(s));
+    for list in [&mut out.not_read, &mut out.keep, &mut out.in_the_mix, &mut out.understood] {
+        list.iter_mut().for_each(|s| *s = unmarked(said, s));
+    }
+    out.because = unmarked(said, &out.because);
     out
+}
+
+/// Sets `at` for the moves. One change has one place, so a move for somewhere else waits for its own version.
+fn aim(out: &mut Next, parts: &[Option<Spot>]) {
+    let aims = std::mem::take(&mut out.aims);
+    if out.moves.is_empty() || !out.at.is_empty() {
+        return;
+    }
+    // A wording from the table can come with a time too.
+    let timed = || parts.iter().flatten().find(|p| !p.at.is_empty()).cloned();
+    let part = |m: &String| match aims.iter().find(|a| a.word == split(m).0) {
+        _ if is_back(m) && split(m).0 == EVENER => None,
+        Some(a) => a.part.clone(),
+        None => timed(),
+    };
+    let at = |m: &String| part(m).filter(|_| on_a_part(m)).map_or(vec![], |p| p.at);
+    out.at = at(&out.moves[0]);
+    let mut missed: Vec<String> = Vec::new();
+    for m in out.moves.clone() {
+        let (word, there) = (split(&m).0, at(&m));
+        if there != out.at {
+            let place =
+                if there.is_empty() { String::new() } else { format!("--at {} ", there.join(" --at ")) };
+            out.because += &format!(
+                " Make a version of its own with {place}--sound {m}, because that isn't about the same part."
+            );
+            missed.extend(aims.iter().find(|a| a.word == word).map(|a| a.said.clone()));
+            continue;
+        }
+        let Some(p) = part(&m).filter(|_| there.is_empty()) else { continue };
+        let why = match on_a_part(&m) {
+            true => format!(" Find out where that starts and stops ({}), and use --at.", p.said),
+            false => format!(" {} always changes the whole song.", capital(word)),
+        };
+        if !out.because.contains(&why) {
+            out.because += &why;
+        }
+        missed.push(p.said);
+    }
+    out.moves.retain(|m| at(m) == out.at);
+    missed.retain(|m| !out.not_read.contains(m));
+    missed.dedup();
+    out.not_read.append(&mut missed);
+}
+
+/// Whether a move can change only a part of the song.
+fn on_a_part(sound: &str) -> bool {
+    let word = split(sound).0;
+    ["louder", "quieter", EVENER].contains(&word) || crate::tone::fits(word)
+}
+
+/// Whether two places share something. `None` when one is in times and the other in sections.
+fn overlap(a: &[String], b: &[String]) -> Option<bool> {
+    let end = |t: &str| t.split(':').try_fold(0.0, |sum, n| Some(sum * 60.0 + n.parse::<f64>().ok()?));
+    let ends = |p: &String| {
+        let (from, to) = p.split_once('-').unwrap_or((p, p));
+        // Two sections next to each other share no more than two that aren't.
+        let next = if p.contains(':') { 0.0 } else { 1.0 };
+        Some((end(from)?, end(to)? + next))
+    };
+    let timed = |p: &[String]| p.iter().any(|p| p.contains(':'));
+    if a == b {
+        return Some(true);
+    }
+    (timed(a) == timed(b)).then(|| {
+        let mut pairs =
+            a.iter().filter_map(ends).flat_map(|a| b.iter().filter_map(ends).map(move |b| (a, b)));
+        pairs.any(|(a, b)| a.0 < b.1 && b.0 < a.1)
+    })
+}
+
+/// "The verse" can be "the second verse", but the first one can't.
+fn same_name(a: &str, b: &str) -> bool {
+    let last = |t: &str| t.rsplit(' ').next().map(String::from);
+    let order = |t: &str| t.split(' ').count() > 2;
+    a == b || last(a) == last(b) && !(order(a) && order(b))
 }
 
 fn answer(said: &str, tried: &[Tried]) -> Next {
@@ -1057,6 +1159,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
     let hears = heard_after(said, one_note);
     let all = thoughts(said);
     let last = tried.last();
+    let parts = places(said, &all);
     let mut asks = hears.asks.clone();
     for a in asks.iter_mut().filter(|_| one_note) {
         let c = &all[a.thought].words;
@@ -1113,8 +1216,14 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             (a.name, a.size) = ("full", a.size.or(light));
         }
     }
-    let cues: Vec<Option<Cue>> =
-        (all.iter().enumerate()).map(|(n, t)| cue(t, hears.read.contains(&n), complains(n))).collect();
+    let cues: Vec<Option<Cue>> = (all.iter().enumerate())
+        .map(|(n, t)| {
+            let t = Thought { words: without_mark(&t.words), ..t.clone() };
+            Some(t)
+                .filter(|t| !t.words.is_empty())
+                .and_then(|t| cue(&t, hears.read.contains(&n), complains(n)))
+        })
+        .collect();
     let not_read = |n: usize, t: &Thought| {
         let named = hears.read.contains(&n);
         !named
@@ -1268,7 +1377,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         out.keep.retain(|k| place(&words(k)).is_none());
         let theirs = tried.iter().find(|t| Some(&t.name) == to.as_ref());
         out.from = to;
-        add(&mut out, &asks, None);
+        add(&mut out, &asks, None, &all, &parts);
         if let Some(on) = on.filter(|_| asks.is_empty()) {
             let after = std::iter::once(rest).chain(all.iter().skip(n + 1).map(|t| t.words.as_slice()));
             let size = size_said(&after.collect::<Vec<_>>());
@@ -1297,7 +1406,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         let from = out.from.clone();
         out.not_read.extend(unclear(n));
         also_said(&mut out, &also.iter().map(|a| put(a, n)).collect::<Vec<_>>(), from.as_deref());
-        add(&mut out, &asks, None);
+        add(&mut out, &asks, None, &all, &parts);
         return out;
     }
 
@@ -1342,6 +1451,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             } else {
                 out.follow = "better";
                 out.because = format!("{} helped, and they want more of it.", capital(word));
+                out.at = last.map_or(vec![], |l| l.at.clone());
                 out.moves.push(sized(word, size));
             }
             return out;
@@ -1353,7 +1463,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
     let wishes = "make want needs need could can please would should give give still";
     let mut fixed = false;
     asks.retain(|a| {
-        let done = used_for(a, tried).is_some()
+        let done = used_for(a, &tried.iter().collect::<Vec<_>>()).is_some()
             && !any(&all[a.thought].words, "half")
             && !any(&all[a.thought].words, wishes)
             && (a.less || a.compares && glad && all.len() > 1);
@@ -1395,7 +1505,8 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             }
             return out;
         }
-        reply(&mut out, &cues, size, last);
+        let everywhere = all.iter().any(|t| everywhere(&t.words));
+        reply(&mut out, &cues, size, last, parts.iter().flatten().next(), everywhere);
         // Without a last version, "too much of it down there" isn't about one.
         if last.is_none() && !out.not_read.is_empty() {
             out.follow = "";
@@ -1464,19 +1575,59 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
     let line = behind(tried);
     let mut follow = Vec::new();
     let mut why = Vec::new();
+    // What a version was for, once its words are in the moves.
+    let there = |t: &Tried| (!t.at.is_empty()).then(|| Spot { at: t.at.clone(), said: t.at.join(", ") });
+    let aimed = |out: &mut Next, from: usize, part: Option<Spot>, said: String| {
+        out.at.clear();
+        for m in &out.moves[from..] {
+            out.aims.push(Aim { word: split(m).0.into(), part: part.clone(), said: said.clone() });
+        }
+    };
     for (t, s, size) in taken {
+        let had = out.moves.len();
         undo(&mut out, Some(t), std::slice::from_ref(s), size);
+        aimed(&mut out, had, there(t), String::new());
         follow.push("toofar");
         why.push(format!("they liked what {} took away", split(s).0));
     }
     for a in &asks {
-        let used = used_for(a, tried);
+        let c = &all[a.thought].words;
+        let (part, had) = (parts[a.thought].as_ref(), out.moves.len());
+        let whole = everywhere(c);
+        // Whether it can be about the part that version changed.
+        let same_part = |t: &Tried| match part {
+            _ if t.at.is_empty() => true,
+            None => true,
+            Some(p) if p.said == REST => false,
+            Some(p) if !p.at.is_empty() => overlap(&p.at, &t.at) != Some(false),
+            Some(p) => {
+                let before = places(&t.said, &thoughts(&t.said));
+                let named = before.iter().flatten().find(|b| b.at.is_empty());
+                named.map_or(still(a) || told(&Better) || told(&Same), |b| same_name(&b.said, &p.said))
+            }
+        };
+        // "Still harsh", after a change to one part, is about that part.
+        let about = |t: &Tried| match part {
+            _ if whole => None,
+            Some(p) if !p.at.is_empty() && overlap(&p.at, &t.at) != Some(true) => Some(p.clone()),
+            _ => there(t).or_else(|| part.cloned()),
+        };
+        let near: Vec<&Tried> = tried.iter().filter(|t| same_part(t)).collect();
+        let used = used_for(a, &near);
+        // Only a part of what the whole song got can't be taken back.
+        let undoable = |t: &Tried| match part {
+            _ if whole => t.at.is_empty(),
+            Some(p) if t.at.is_empty() => p.at.is_empty(),
+            _ => same_part(t),
+        };
         let cause = brought_on(a.problem, &line)
+            .filter(|(t, _)| undoable(t))
             .filter(|(t, _)| last.is_some_and(|l| l.name == t.name) || t.at.is_empty());
-        if let Some((_, s)) = half_undone(a.problem, &line) {
+        if let Some((t, s)) = half_undone(a.problem, &line).filter(|(t, _)| undoable(t)) {
             out.moves.push(again(s, a.size));
             follow.push(if told(&Better) || a.size == Some("little") { "better" } else { "same" });
             why.push(format!("some of {} is still there", split(s).0));
+            aimed(&mut out, had, about(t), c.join(" "));
             continue;
         }
         match (cause, used) {
@@ -1489,24 +1640,25 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
                 );
                 follow.push("toofar");
                 why.push(format!("{} went too far", split(s).0));
+                aimed(&mut out, had, there(t).or_else(|| part.cloned()), c.join(" "));
             }
-            (_, Some(word)) => {
+            (_, Some((word, t))) => {
                 let better = (told(&Better) || told(&More))
                     || a.size == Some("little")
                     || glad
-                    || any(&all[a.thought].words, "half")
+                    || any(c, "half")
                     // "Wider", after wider, asks for more. "Still not wide" says it did nothing.
-                    || wishing(a) && !still(a) && !told(&Same) && !any(&all[a.thought].words, "not isnt enough dont");
+                    || wishing(a) && !still(a) && !told(&Same) && !any(c, "not isnt enough dont");
                 follow.push(if better { "better" } else { "same" });
                 out.moves.push(sized(&word, a.size));
                 why.push(format!(
                     "{word} {}",
                     if better { "helped, and they want more of it" } else { "wasn't enough" }
                 ));
+                aimed(&mut out, had, about(t), c.join(" "));
             }
             _ => {
-                let had = out.moves.len();
-                add(&mut out, std::slice::from_ref(a), None);
+                add(&mut out, std::slice::from_ref(a), None, &all, &parts);
                 let less = match a.problem {
                     "wet" => Some("use less reverb".into()),
                     "dry" => Some("add a little reverb".into()),
@@ -1540,13 +1692,20 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
     if let (true, true, Some(t)) = (told(&More) || told(&Same), follow.iter().all(|f| *f == "new"), last) {
         let again: Vec<String> = t.sound.iter().map(|s| again(s, None)).collect();
         follow.insert(0, if told(&More) { "better" } else { "same" });
+        for m in &again {
+            out.aims.insert(0, Aim { word: split(m).0.into(), part: there(t), said: String::new() });
+        }
         out.moves.splice(0..0, again);
     }
     // "Too far, now it's boxy": when only one thing was tried, that's what went too far.
     if let (true, false, Some(t)) = (told(&TooFar), follow.contains(&"toofar"), last) {
         if t.sound.len() == 1 && follow.iter().all(|f| *f == "new") {
             out.moves.clear();
+            out.aims.clear();
             undo(&mut out, last, &t.sound, asks[0].size.or(size));
+            let at = std::mem::take(&mut out.at);
+            let part = (!at.is_empty()).then(|| Spot { said: at.join(", "), at });
+            out.aims.push(Aim { word: split(&t.sound[0]).0.into(), part, said: String::new() });
             follow = vec!["toofar"];
             why = vec![format!("{} went too far", split(&t.sound[0]).0)];
         }
@@ -1672,7 +1831,7 @@ fn mix_first(out: &mut Next) {
     if !out.parts.is_empty() {
         let mix = out.in_the_mix.join(", and ");
         let first = format!(
-            "In the mix, {mix}. That's the place to fix it, because a master changes the whole song."
+            "In the mix, {mix}. That's the place to fix it, because a master changes every instrument at once."
         );
         out.because = format!("{first} {}", out.because);
     }
@@ -1684,10 +1843,14 @@ fn capital(s: &str) -> String {
 }
 
 /// First moves for new complaints.
-fn add(out: &mut Next, asks: &[Ask], size: Option<&str>) {
+fn add(out: &mut Next, asks: &[Ask], size: Option<&str>, all: &[Thought], parts: &[Option<Spot>]) {
     for a in asks {
         match word_for(a) {
-            Some(w) => out.moves.push(sized(w, a.size.or(size))),
+            Some(w) => {
+                let (part, said) = (parts[a.thought].clone(), all[a.thought].words.join(" "));
+                out.aims.push(Aim { word: w.into(), part, said });
+                out.moves.push(sized(w, a.size.or(size)));
+            }
             None => out.in_the_mix.push(a.name.into()),
         }
     }
@@ -1756,7 +1919,7 @@ fn clearly_fine(c: &[String]) -> bool {
     let good = "good great nice perfect fine love lovely well happy better glad right bien bon bom beautiful";
     let glue = "it its is was are were be been the a an i im ive we you they theyre at all so too very really any anymore more now finally that thats longer of and \
         or in on to my me hear hearing sound sounds sounding feel feels get gets getting seem seems left there theres here gone quite overly bit as \
-        much anywhere about either ears again still has have song mix track change touch lose add adding make making push stop please keep leave call say exactly remotely least one than overpowering further cut toques toque touchez mexa lo \
+        much anywhere about either chorus choruses verse verses bridge intro outro section part moment moments ears again still has have song mix track change touch lose add adding make making push stop please keep leave call say exactly remotely least one than overpowering further cut toques toque touchez mexa lo \
         el la los las le les un une uno una es esta suena ya mas plus du tout nada muy tan trop cest est ca son sonne o os ta ne nest demasiado mais";
     // "I'm not after this much bass"
     let much = runs(c, &["so much", "this much", "that much", "all this", "all that"]);
@@ -1834,16 +1997,29 @@ fn undo(out: &mut Next, version: Option<&Tried>, sounds: &[String], size: Option
         }));
         return;
     };
-    out.from = Some(t.from.clone());
     out.at = t.at.clone();
-    for s in &t.sound {
-        let less = match split(s) {
-            _ if !sounds.contains(s) => Some(s.clone()),
-            (w, "lot") => Some(w.into()),
-            (w, "") => Some(sized(w, Some("little"))),
-            (w, n) => n.parse().ok().filter(|n| *n >= 1.0).map(|n: f64| format!("{w}={}", n / 2.0)),
-        };
-        out.moves.extend(less);
+    // What was on its way back goes forward again, as in the whole song.
+    if sounds.iter().all(|s| is_back(s)) {
+        out.moves.extend(sounds.iter().map(|s| match split(s).0 {
+            w if crate::tone::fits(w) => sized(w, size),
+            w => sized(w, size.or(Some("little"))),
+        }));
+        return;
+    }
+    let less = |s: &String| match split(s) {
+        _ if !sounds.contains(s) => Some(s.clone()),
+        (w, _) if is_back(s) => Some(take_back(w, Some("little"))),
+        (w, "lot") => Some(w.into()),
+        (w, "") => Some(sized(w, Some("little"))),
+        (w, n) => n.parse().ok().filter(|n| *n >= 1.0).map(|n: f64| format!("{w}={}", n / 2.0)),
+    };
+    match t.sound.iter().map(less).collect::<Option<Vec<_>>>() {
+        Some(less) => {
+            out.from = Some(t.from.clone());
+            out.moves.extend(less);
+        }
+        // Half of "a little" is hard to hear, so that's taken back instead.
+        None => out.moves.extend(sounds.iter().map(|s| take_back(split(s).0, size))),
     }
 }
 
@@ -1875,7 +2051,14 @@ fn praise(c: &[String]) -> bool {
 }
 
 /// A reply that names no sound is about everything the last version changed.
-fn reply(out: &mut Next, cues: &[Option<Cue>], size: Option<&'static str>, last: Option<&Tried>) {
+fn reply(
+    out: &mut Next,
+    cues: &[Option<Cue>],
+    size: Option<&'static str>,
+    last: Option<&Tried>,
+    part: Option<&Spot>,
+    everywhere: bool,
+) {
     let told = |c: Cue| cues.contains(&Some(c));
     let (follow, because) = match () {
         _ if told(TooFar) => ("toofar", "The last change went too far"),
@@ -1909,13 +2092,26 @@ fn reply(out: &mut Next, cues: &[Option<Cue>], size: Option<&'static str>, last:
         out.because.push_str(" Add --song to see what that was, or go by the last version's sound words.");
         return;
     };
-    match follow {
-        "toofar" => undo(out, last, &t.sound, size),
-        _ => {
-            out.at = t.at.clone();
-            for s in &t.sound {
-                out.moves.push(again(s, size));
-            }
+    // "A bit more at 1:10" says where, unless that's in the part that changed already.
+    let part = part.filter(|p| t.at.is_empty() || !p.at.is_empty() && overlap(&p.at, &t.at) != Some(true));
+    if follow == "toofar" {
+        undo(out, last, &t.sound, size);
+        if let Some(p) = part {
+            let was = if t.at.is_empty() { "the whole song".into() } else { t.at.join(", ") };
+            out.because +=
+                &format!(" That was for {was}, so it goes back there and not only for {}.", p.said);
+            out.not_read.push(p.said.clone());
+        }
+        return;
+    }
+    out.moves.extend(t.sound.iter().map(|s| again(s, size)));
+    if !(everywhere && told(More)) {
+        out.at = t.at.clone();
+    }
+    if let Some(p) = part {
+        out.at.clear();
+        for m in &out.moves {
+            out.aims.push(Aim { word: split(m).0.into(), part: Some(p.clone()), said: p.said.clone() });
         }
     }
 }
