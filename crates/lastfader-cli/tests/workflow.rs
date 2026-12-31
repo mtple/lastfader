@@ -1431,8 +1431,17 @@ fn stopped_commands_leave_nothing() {
     std::fs::create_dir_all(song.join("v2/audio")).unwrap();
     std::fs::create_dir_all(song.join("v3.partial-1/audio")).unwrap();
     std::fs::write(song.join("listen.partial-1"), "half").unwrap();
+    // These only look like it. They're the musician's own.
+    let own = ["listen.partial-", "mix.partial-+7", "mix.partial-bounce.wav", "song.partial-old idea.wav"];
+    for name in own {
+        std::fs::write(song.join(name), "mine").unwrap();
+    }
+    std::fs::create_dir(song.join("v3.partial-notes")).unwrap();
     assert_eq!(ok(t.path(), &["change", "song", "--sound", "airier=1"])["version"]["name"], "v3");
-    assert_eq!(names(&song), ["listen.html", "song.json", "v1", "v2", "v3"]);
+    let mut left = ["listen.html", "song.json", "v1", "v2", "v3", "v3.partial-notes"].to_vec();
+    left.extend(own);
+    left.sort();
+    assert_eq!(names(&song), left);
 }
 
 #[test]
@@ -2186,6 +2195,34 @@ fn a_tiny_file_cant_fill_the_disk() {
     let v = answer(run_in(d, &set, &["start", "small.flac", "--out", "song"]));
     assert_eq!(v["status"], "ok", "{v}");
     assert!(std::fs::read(d.join("song/mix.wav")).unwrap() == std::fs::read(d.join("mix.wav")).unwrap());
+}
+
+#[test]
+#[cfg(unix)]
+fn a_song_is_never_cut_short_when_ffmpeg_breaks_off() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    // Neither the file nor FFmpeg says how long it is.
+    std::fs::write(d.join("a.flac"), flac(0)).unwrap();
+    // The first name is taken by a folder of their own.
+    std::fs::create_dir_all(d.join("tmp/lastfader-audio-0")).unwrap();
+    let (ffmpeg, tmp) = (d.join("pretend"), d.join("tmp"));
+    let set = [("LASTFADER_FFMPEG", ffmpeg.as_path()), ("TMPDIR", tmp.as_path())];
+    let half = format!("tail -c +45 '{}' | head -c 3000000", d.join("mix.wav").display());
+    for (end, fine) in [("exit 1", false), ("kill -9 $$", false), ("exit 0", true)] {
+        pretend_with(d, "N/A", &format!("{half}\n{end}"));
+        for args in [&["analyze", "a.flac"][..], &["start", "a.flac", "--out", "takes"]] {
+            let v = answer(run_in(d, &set, args));
+            if fine {
+                assert_eq!(v["status"], "ok", "{v}");
+            } else {
+                assert_eq!(v["error"]["code"], "unreadable_audio", "{end}: {v}");
+                assert!(!d.join("takes").exists());
+            }
+            assert_eq!(names(&tmp), ["lastfader-audio-0"]);
+        }
+    }
 }
 
 #[test]

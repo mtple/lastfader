@@ -125,7 +125,20 @@ impl Opening {
     }
     /// The next part, or an empty one at the end. `None` if it takes too long.
     pub fn next(&mut self) -> Option<std::io::Result<Vec<u8>>> {
-        self.blocks.recv_timeout(self.until.saturating_duration_since(Instant::now())).ok()
+        let part = self.blocks.recv_timeout(self.until.saturating_duration_since(Instant::now())).ok()?;
+        if !part.as_ref().is_ok_and(|p| p.is_empty()) {
+            return Some(part);
+        }
+        // That's only the end of the song if FFmpeg says so. It can also have broken off.
+        loop {
+            match self.child.try_wait() {
+                Ok(Some(how)) if how.success() => return Some(part),
+                Ok(Some(_)) => return Some(Err(std::io::Error::other("FFmpeg stopped before the end"))),
+                Ok(None) if Instant::now() < self.until => std::thread::sleep(Duration::from_millis(5)),
+                Ok(None) => return None,
+                Err(e) => return Some(Err(e)),
+            }
+        }
     }
 }
 

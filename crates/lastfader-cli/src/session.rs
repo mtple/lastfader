@@ -5,6 +5,7 @@ use lastfader::render::Report;
 use lastfader::{Error, Measurement, Recipe, Result};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use std::ffi::OsStr;
 use std::fs::{File, TryLockError};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -193,23 +194,26 @@ pub fn my_turn(song: &Path) -> Option<File> {
     let held = hold(song, PATIENCE)?;
     for file in std::fs::read_dir(song).into_iter().flatten().flatten() {
         let name = file.file_name();
-        let name = name.to_string_lossy();
-        if ["song", "listen", "mix", "my-master"].iter().any(|n| name.starts_with(&format!("{n}.partial-"))) {
+        if ["song", "listen", "mix", "my-master"].iter().any(|n| half_written(&name, n)) {
             let _ = std::fs::remove_file(file.path());
         }
     }
     Some(held)
 }
 
+/// Whether a command gave it that name while it was working on `of`. Those end in a number, and
+/// anything else is the musician's own.
+fn half_written(name: &OsStr, of: &str) -> bool {
+    let rest = name.to_str().and_then(|n| n.strip_prefix(of)?.strip_prefix(".partial-"));
+    rest.is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit()) && n.parse::<u32>().is_ok())
+}
+
 /// Removes what earlier commands left behind when they were stopped while making this folder.
 /// One that's still working holds its folder.
 fn clear_abandoned(out: &Path, name: &str) {
     let beside = out.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
-    let start = format!("{name}.partial-");
     for left in std::fs::read_dir(beside).into_iter().flatten().flatten() {
-        let file = left.file_name();
-        let number = file.to_str().and_then(|f| f.strip_prefix(&start));
-        let ours = number.is_some_and(|n| n.parse::<u32>().is_ok());
+        let ours = half_written(&left.file_name(), name);
         if let Some(_held) = ours.then(|| hold(&left.path(), Duration::ZERO)).flatten() {
             let _ = std::fs::remove_dir_all(left.path());
         }

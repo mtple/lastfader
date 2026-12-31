@@ -141,9 +141,14 @@ impl Given {
             }
             None => {
                 static OPENED: AtomicU32 = AtomicU32::new(0);
-                let n = OPENED.fetch_add(1, Ordering::Relaxed);
+                let next = || {
+                    let n = OPENED.fetch_add(1, Ordering::Relaxed);
+                    std::env::temp_dir().join(format!("lastfader-audio-{n}"))
+                };
+                // Someone can have a folder with that name.
+                let free = std::iter::repeat_with(next).find(|p| !p.exists()).expect("never ends");
                 // Once it's made, it also clears away one that a stopped command left behind.
-                let folder = Staging::new(&std::env::temp_dir().join(format!("lastfader-audio-{n}")))?;
+                let folder = Staging::new(&free)?;
                 given.wav = folder.path().join("audio.wav");
                 given.saved = given.wav.clone();
                 given.keeping = Keeping::Temporary { _folder: folder };
