@@ -1547,7 +1547,8 @@ fn once_more(song: &Song, new: &Version) -> Option<String> {
             |v: &&Version| v.sound.iter().any(|w| sound::is_word(w, word) && sound::parse_back(w).is_some());
         let same =
             uses.take_while(|v| !took_back(v)).filter(|v| complaints(v).iter().any(|p| now.contains(p)));
-        (same.count() == TIMES).then_some(word)
+        // A very dull song needs brighter that often.
+        (word != "brighter" && same.count() == TIMES).then_some(word)
     })?;
     Some(format!(
         "That's {word} {TIMES} times for the same complaint. If they still say it, try another word, or ask which instrument it is."

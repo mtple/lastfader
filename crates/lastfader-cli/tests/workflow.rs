@@ -1486,6 +1486,11 @@ fn the_same_word_for_the_same_complaint_is_noticed_once() {
     assert!(!noticed("heavier", "yes, more of that"), "that's no complaint");
     assert!(noticed("heavier", "better, but still not enough low end"));
     assert!(!noticed("heavier=0.5", "still not enough low end"), "they know by now");
+    ok(d, &["start", "mix.wav", "--out", "dull", "--sound", "brighter", "--said", "it's dull"]);
+    for _ in 0..3 {
+        let v = ok(d, &["change", "dull", "--sound", "brighter", "--said", "still dull"]);
+        assert!(!v["warnings"].to_string().contains("3 times"), "a dull song can need that many: {v}");
+    }
 }
 
 #[test]
