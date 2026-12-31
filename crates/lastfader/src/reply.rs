@@ -1205,23 +1205,28 @@ fn other_cause(ours: &[(&Tried, &String)], size: Option<&str>) -> Option<String>
 
 /// Whether warmer can be why it's dull now. It softens the top only a little, so not when that was longer ago, when
 /// the song was called dull before, when a bigger change can be why, or when they want more warmth.
-fn warmer_dulled(said: &str, line: &[&Tried]) -> bool {
+fn warmer_dulled(said: &str, line: &[&Tried], tried: &[Tried]) -> bool {
     let warmer = |t: &&Tried| t.sound.iter().any(|s| split(s).0 == "warmer");
-    let before = |t: &&Tried| {
+    let before = |t: &Tried| {
         t.sound.iter().any(|s| ["brighter", "airier", "darker"].contains(&split(s).0))
             || heard(&t.said).problems.contains(&"dull")
     };
     let cold = heard(said).problems.iter().any(|p| ["cold", "thin"].contains(p));
-    line.first().is_some_and(warmer) && !line.iter().any(before) && !cold && !any(&words(said), LEFT)
+    line.first().is_some_and(warmer) && !tried.iter().any(before) && !cold && !any(&words(said), LEFT)
 }
 
 /// The moves of ours that can have brought a problem on, unless they were taken back since. The newest version
 /// comes first, and in one version the word that adds most to that range.
-fn causes<'a>(problem: Problem, line: &[&'a Tried], said: &str) -> Vec<(&'a Tried, &'a String)> {
+fn causes<'a>(
+    problem: Problem,
+    line: &[&'a Tried],
+    said: &str,
+    tried: &[Tried],
+) -> Vec<(&'a Tried, &'a String)> {
     let effect = |s: &str| EFFECTS.iter().find(|e| e.0 == split(s).0);
     let most = ADDS_MOST.iter().find(|m| m.0 == problem).map_or("", |m| m.1);
     let rank = |s: &String| most.split(' ').position(|w| w == split(s).0).unwrap_or(usize::MAX);
-    let warmer = problem != "dull" || warmer_dulled(said, line);
+    let warmer = problem != "dull" || warmer_dulled(said, line, tried);
     let mut since: Vec<&str> = Vec::new();
     let mut found: Vec<(&Tried, &String)> = Vec::new();
     for t in line {
@@ -1331,7 +1336,7 @@ fn keep_complaints(out: &mut Next, said: &str, all: &[Thought], tried: &[Tried])
             l.iter().any(|s| words.contains(s.as_str()) || s.contains(&words) || s.contains(&a.said))
         });
         let moved = out.moves.iter().chain(&out.or).any(about);
-        let undone = !causes(a.problem, &undone, said).is_empty();
+        let undone = !causes(a.problem, &undone, said, tried).is_empty();
         // "Use number 2 as the base" is no bass.
         let start = runs(&t.words, &["as the base", "as a base"]);
         let mix = out.because.contains("for the mix");
@@ -1711,7 +1716,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         let line: Vec<&Tried> = theirs.map_or(vec![], |t| behind_from(t, tried));
         for a in &asks {
             // What that version pushed up is eased first.
-            let ours: Vec<(&Tried, &String)> = causes(a.problem, &line, said)
+            let ours: Vec<(&Tried, &String)> = causes(a.problem, &line, said, tried)
                 .into_iter()
                 .filter(|(t, _)| t.at.is_empty() || Some(*t) == theirs)
                 // "With more air" is a wish, and no complaint about what's there.
@@ -2095,7 +2100,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             Some(p) if t.at.is_empty() => p.at.is_empty(),
             _ => same_part(t),
         };
-        let ours: Vec<(&Tried, &String)> = causes(a.problem, &line, said)
+        let ours: Vec<(&Tried, &String)> = causes(a.problem, &line, said, tried)
             .into_iter()
             .filter(|(t, _)| undoable(t) && (last.is_some_and(|l| l.name == t.name) || t.at.is_empty()))
             .collect();
