@@ -1045,6 +1045,7 @@ fn tried(versions: &[(&str, &str)]) -> Vec<lastfader::reply::Tried> {
         said: said.to_string(),
         sound: sound.split(',').map(String::from).collect(),
         at: vec![],
+        picked: false,
     };
     versions.iter().enumerate().map(one).collect()
 }
@@ -1183,6 +1184,229 @@ fn a_version_they_choose_is_named_and_its_own_boost_is_eased() {
         n.from.as_deref() == Some("v2") && n.moves == ["less-harsh=little"] && n.because.contains("not v1"),
         "{n:?}"
     );
+}
+
+/// Versions as (number, made from, sound words, what they'd said). With a pick, that one comes last.
+fn versions(all: &[(usize, usize, &str, &str)], picked: usize) -> Vec<lastfader::reply::Tried> {
+    let one = |&(n, from, sound, said): &(usize, usize, &str, &str)| lastfader::reply::Tried {
+        name: format!("v{n}"),
+        from: if from == 0 { "original".into() } else { format!("v{from}") },
+        said: said.into(),
+        sound: sound.split(',').filter(|s| !s.is_empty()).map(String::from).collect(),
+        at: vec![],
+        picked: n == picked,
+    };
+    let mut all: Vec<_> = all.iter().map(one).collect();
+    all.sort_by_key(|t| t.picked);
+    all
+}
+
+#[test]
+fn after_a_pick_number_one_is_the_one_they_picked() {
+    use lastfader::reply::next;
+    // v1 was heard first. Then came four from v1, and two of those were played.
+    let four = [
+        (1, 0, "brighter", "it's dull"),
+        (2, 1, "forward", "the voice is buried"),
+        (3, 1, "clearer", "the voice is buried"),
+        (4, 1, "", "the voice is buried"),
+        (5, 1, "forward=lot", "the voice is buried"),
+    ];
+    for (picked, said, follow, moves) in [
+        (2, "number 1 is better, but it's a bit boomy", "new", "leaner=little"),
+        (4, "number 1 is better, but it's a bit boomy", "new", "leaner=little"),
+        (4, "number 2 is better, but it's a bit boomy", "new", "leaner=little"),
+        (5, "I like number 2 better. it's too wide", "new", "narrower"),
+        (3, "I like number 1 better. too far", "toofar", "clearer=back"),
+        // Happy is happy, whatever its number.
+        (4, "I like number 1 better. that's the one, I love it", "happy", ""),
+        (4, "number 1 wins", "happy", ""),
+    ] {
+        let n = next(said, &versions(&four, picked));
+        let name = format!("v{picked}");
+        assert_eq!(
+            (n.follow, n.moves.join(" ").as_str(), n.from.as_deref()),
+            (follow, moves, Some(name.as_str())),
+            "{said}: {n:?}"
+        );
+        assert!(n.because.contains(&format!("They chose {name}")), "{n:?}");
+    }
+    // The newest of them can't be number 1, and the first can't be number 2. So it asks.
+    for (picked, said, other) in
+        [(5, "number 1 is better", "v4"), (2, "number 2 is better. it's harsh", "v5")]
+    {
+        let n = next(said, &versions(&four, picked));
+        assert!(n.follow == "back" && n.from.is_none(), "{said}: {n:?}");
+        assert!(n.because.contains(&format!("picked v{picked}")) && n.because.contains(other), "{n:?}");
+    }
+    // One after the other, where they heard the change and what it was made from.
+    let line = [(1, 0, "warmer", "it's cold"), (2, 1, "wider", "it's narrow"), (3, 2, "open", "it's flat")];
+    assert_eq!(next("number 1 is better", &versions(&line, 2)).from.as_deref(), Some("v2"));
+    assert_eq!(next("number 2 is better", &versions(&line, 3)).from.as_deref(), Some("v3"));
+    assert_eq!(next("number 1 is better", &versions(&line, 3)).from, None);
+    // What was wrong with the other one says nothing about this one.
+    let n = next("I like number 1 better. number 2 is harsh", &versions(&line, 2));
+    assert!(n.moves.is_empty() && n.not_read == ["number 2 is harsh"], "{n:?}");
+}
+
+#[test]
+fn a_pick_changes_no_other_reply() {
+    use lastfader::reply::next;
+    // The same song with v3 picked, and with only v1 and v3 in it.
+    let all = [
+        (1, 0, "warmer", "it's cold"),
+        (2, 1, "less-harsh", "it's harsh"),
+        (3, 1, "less-harsh=lot", "it's harsh"),
+    ];
+    for (said, follow, moves, from) in [
+        ("still the same", "same", "less-harsh", None),
+        ("too far", "toofar", "less-harsh=back", None),
+        ("better, but still a bit harsh", "better", "less-harsh=little", None),
+        ("I can't hear a difference", "same", "less-harsh", None),
+        ("perfect, love it", "happy", "", None),
+        ("go back", "back", "", Some("v1")),
+        ("go back to v1", "back", "", Some("v1")),
+        ("the original was better", "back", "", Some("original")),
+        ("v2 is better", "back", "", Some("v2")),
+        ("number 3 is better", "happy", "", Some("v3")),
+    ] {
+        for picked in [0, 3] {
+            let n = next(said, &versions(&all, picked));
+            assert_eq!(
+                (n.follow, n.moves.join(" ").as_str(), n.from.as_deref()),
+                (follow, moves, from),
+                "{said}, {picked}: {n:?}"
+            );
+        }
+    }
+    // "Go back to number 1" can still be v1.
+    for picked in [2, 3] {
+        let n = next("go back to number 1", &versions(&all, picked));
+        assert!(n.from.is_none() && n.because.contains("v2 or v1"), "{n:?}");
+    }
+    assert_eq!(next("number 9 was better", &versions(&all, 2)).from, None);
+    let n = next("I like them about the same", &versions(&all, 0));
+    assert!(n.follow == "happy" && n.because.contains("pick v2 --tie v3"), "{n:?}");
+}
+
+#[test]
+fn two_versions_for_the_same_reply_are_a_pair() {
+    use lastfader::reply::next;
+    // Easing it from both v3 and v1.
+    let far = "a bit too far now";
+    let mut all = vec![
+        (1, 0, "forward", "it's distant"),
+        (2, 0, "clearer", "it's distant"),
+        (3, 1, "wider", "it's narrow"),
+        (4, 3, "wider=back-little", far),
+        (5, 1, "wider=little", far),
+    ];
+    for (said, from) in [
+        ("I like number 2 better", "v5"),
+        ("number 1 is better", "v4"),
+        ("the other one is better", "v4"),
+        ("v2 is better", "v2"),
+        ("go back", "v1"),
+    ] {
+        let n = next(said, &versions(&all, 0));
+        assert_eq!(n.from.as_deref(), Some(from), "{said}: {n:?}");
+    }
+    let n = next("I like number 2 better. too far", &versions(&all, 0));
+    assert_eq!(n.moves, ["wider=back"], "{n:?}");
+    assert!(next("I like them both", &versions(&all, 0)).because.contains("pick v4 --tie v5"));
+    // Without the same words, or without any, they aren't.
+    for said in ["it's harsh", ""] {
+        all[3].3 = said;
+        let n = next("number 1 is better", &versions(&all, 0));
+        assert_ne!(n.from.as_deref(), Some("v4"), "{n:?}");
+    }
+    // v3 goes on from v1, so v1 can be the first of the two they heard.
+    let on = [(1, 0, "forward", far), (2, 0, "clearer", far), (3, 1, "forward", far)];
+    assert_eq!(next("number 1 is better", &versions(&on, 0)).from.as_deref(), Some("v1"));
+}
+
+#[test]
+fn only_what_the_version_has_can_be_not_enough() {
+    use lastfader::reply::next;
+    let dull = "it's dull. and the voice is buried";
+    // v2 had `clearer`, and they went on from v1.
+    let all = [
+        (1, 0, "brighter,forward", dull),
+        (2, 0, "clearer,forward", dull),
+        (3, 1, "warmer", "not enough warmth"),
+        (4, 1, "warmer", "not enough warmth"),
+    ];
+    for (said, picked) in
+        [("it's dull", 0), ("it's dull", 4), ("I like number 2 better. it's dull", 0), ("it's still dull", 3)]
+    {
+        let n = next(said, &versions(&all, picked));
+        assert!(n.moves == ["brighter"] && n.because.contains("Brighter wasn't enough."), "{said}: {n:?}");
+    }
+    // While they're still choosing, both count. The newest goes first.
+    let two = [all[0], (2, 0, "wider", dull)];
+    let n = next("it's still dull", &versions(&two, 0));
+    assert!(n.moves == ["brighter"] && n.because == "Brighter wasn't enough.", "{n:?}");
+    // Chosen without it, it's a new complaint.
+    let n =
+        next("it's muddy", &versions(&[(1, 0, "clearer", "it's muddy"), (2, 0, "open", "it's muddy")], 2));
+    assert!((n.follow, n.moves[0].as_str()) == ("new", "clearer") && !n.because.contains("enough"), "{n:?}");
+}
+
+#[test]
+fn a_hollow_middle_has_no_sound_word() {
+    use lastfader::reply::next;
+    let used = versions(&[(1, 0, "brighter,forward", "it's dull. and the voice is buried")], 1);
+    for said in ["it's hollow", "the middle is a little scooped out", "suena hueco"] {
+        for tried in [&used[..], &[]] {
+            let n = next(said, tried);
+            assert!(n.moves.is_empty() && n.not_read.len() == 1 && n.follow == "new", "{said}: {n:?}");
+            assert!(n.because.contains("eq.bell_gain_db") && !n.because.contains("orward"), "{n:?}");
+        }
+    }
+    // The rest of the reply still gets its move.
+    let n = next("it's a little hollow. and not quite enough presence", &used);
+    assert!(n.moves == ["forward=little"] && n.not_read == ["its a little hollow"], "{n:?}");
+    let n = next("go back to v1, but it's a bit hollow", &tried(&[("warmer", ""), ("open", "")]));
+    assert!(n.from.as_deref() == Some("v1") && n.moves.is_empty() && n.not_read.len() == 1, "{n:?}");
+    // A cut of ours can be why, and less of it is good news.
+    let cut = tried(&[("less-boxy", "it's boxy")]);
+    assert_eq!(next("now it's hollow", &cut).moves, ["less-boxy=back"]);
+    assert_eq!(next("it's less hollow, thanks", &used).follow, "happy");
+    assert_eq!(next("there's not enough midrange", &[]).moves, ["forward"]);
+}
+
+#[test]
+fn nothing_is_said_twice_in_because() {
+    use lastfader::reply::next;
+    for (said, sound, because) in [
+        ("the voice is buried. and there's not enough midrange", "forward", "Forward wasn't enough."),
+        ("it's muddy now, and the bass is boomy", "fuller", "Fuller went too far."),
+    ] {
+        assert_eq!(next(said, &tried(&[(sound, "")])).because, because, "{said}");
+    }
+    let n =
+        next("go back to v1, but it's a bit muddy and a bit boomy", &tried(&[("fuller", ""), ("open", "")]));
+    assert!(n.moves == ["fuller=back-little"] && n.because.matches("Fuller").count() == 1, "{n:?}");
+}
+
+#[test]
+fn warmer_can_be_why_it_is_muffled() {
+    use lastfader::reply::next;
+    let cold = "it's cold";
+    for (said, all, moves) in [
+        ("now it's muffled", vec![(1, 0, "warmer", cold)], "warmer=back"),
+        ("it's a bit dull", vec![(1, 0, "open", "it's flat"), (2, 1, "warmer", cold)], "warmer=back-little"),
+        // It was dull before, or they want more warmth too, or it was longer ago.
+        ("it's still dull", vec![(1, 0, "warmer", cold)], "brighter"),
+        ("it's muffled", vec![(1, 0, "warmer", "it's cold and dull")], "brighter"),
+        ("it's muffled", vec![(1, 0, "brighter", ""), (2, 1, "warmer", cold)], "brighter"),
+        ("it's muffled", vec![(1, 0, "warmer", cold), (2, 1, "open", "it's flat")], "brighter"),
+        ("it's muffled", vec![(1, 0, "darker", "it's bright"), (2, 1, "warmer", cold)], "darker=back"),
+        ("it's muffled", vec![(1, 0, "warmer", cold), (2, 1, "warmer=back", "too much")], "brighter"),
+        ("it's dull. and not enough warmth", vec![(1, 0, "warmer", cold)], "brighter warmer"),
+    ] {
+        assert_eq!(next(said, &versions(&all, 0)).moves.join(" "), moves, "{said}: {all:?}");
+    }
 }
 
 #[test]

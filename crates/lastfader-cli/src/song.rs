@@ -1566,14 +1566,16 @@ pub fn tried(path: &Path) -> Result<Vec<lastfader::reply::Tried>> {
     if !path.is_dir() {
         return Ok(vec![]);
     }
+    let song = load(path)?;
+    let picked = song.settled().map(String::from);
     let tried = |v: Version| lastfader::reply::Tried {
+        picked: picked.as_ref() == Some(&v.name),
         name: v.name,
         from: v.from,
         said: v.said.unwrap_or_default(),
         sound: v.sound,
         at: v.at,
     };
-    let song = load(path)?;
     let about = song.version(song.settled())?.name.clone();
     let mut versions = song.versions;
     versions.sort_by_key(|v| v.name == about);

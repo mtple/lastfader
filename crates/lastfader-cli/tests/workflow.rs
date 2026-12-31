@@ -1068,6 +1068,33 @@ fn a_reply_is_read_against_the_song() {
 }
 
 #[test]
+fn after_a_pick_the_rest_of_the_reply_is_about_that_version() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    ok(d, &["start", "mix.wav", "--out", "s", "--sound", "wider", "--said", "it's narrow"]);
+    ok(d, &["change", "s", "--from", "v1", "--sound", "brighter", "--said", "it's dull"]);
+    ok(d, &["change", "s", "--from", "v1", "--sound", "clearer", "--said", "it's dull"]);
+    let means = |said: &str| ok(d, &["means", said, "--song", "s"]);
+    let read = |v: &serde_json::Value| (v["from"].clone(), v["moves"].clone(), v["sure"].clone());
+    let more = "number 1 is better, but it's still a bit dull";
+    let before = means(more);
+    ok(d, &["pick", "s", "v2", "--said", more]);
+    // Before the pick it's a guess from the newest two. After it, both say v2 and what to do with it.
+    let after = means(more);
+    assert_eq!((&before["from"], &before["moves"]), (&after["from"], &after["moves"]), "{before} {after}");
+    assert_eq!(read(&after), ("v2".into(), serde_json::json!(["brighter=little"]), true.into()), "{after}");
+    // The newest one can't be number 1, so it asks. Nothing else in the song says which.
+    ok(d, &["pick", "s", "v3"]);
+    let v = means("number 1 is better");
+    assert_eq!((v["from"].is_null(), v["sure"].as_bool()), (true, Some(false)), "{v}");
+    assert_eq!(means("number 2 is better")["from"], "v3");
+    // Once they go on, the pick is about an older pair.
+    ok(d, &["change", "s", "--sound", "open"]);
+    assert_eq!(means("it's dull")["because"], "Clearer wasn't enough.");
+}
+
+#[test]
 fn a_word_can_be_taken_back_and_nobody_guesses_which_version_won() {
     let t = tempfile::tempdir().unwrap();
     let d = t.path();

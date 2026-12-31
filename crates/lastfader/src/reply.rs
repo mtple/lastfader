@@ -19,6 +19,8 @@ pub struct Tried {
     pub sound: Vec<String>,
     /// The parts of the song it changed. Empty means all of it.
     pub at: Vec<String>,
+    /// They chose this one, and nothing was made since. It comes last.
+    pub picked: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -94,7 +96,8 @@ fn word_for(a: &Ask) -> Option<&'static str> {
         ("light", _) => "heavier",
         ("spiky", _) => "smoother",
         ("buried", _) => "forward",
-        ("hollow", _) => "forward",
+        // Forward starts above what's missing in a hollow sound.
+        ("hollow", "mids" | "mid" | "middle" | "midrange" | "medios" | "mediums") => "forward",
         ("soft", _) => "punchier",
         ("squashed" | "distorted", _) => "open",
         ("uneven", _) => "tighter",
@@ -107,11 +110,18 @@ fn word_for(a: &Ask) -> Option<&'static str> {
     })
 }
 
+/// What fills a hollow middle. `forward` lifts what's above it.
+const HOLLOW: &str =
+    "No sound word fills a hollow middle, so set `eq.enabled`, `eq.bell_hz` and `eq.bell_gain_db` by hand.";
+fn hollow(a: &Ask) -> bool {
+    a.problem == "hollow" && word_for(a).is_none()
+}
+
 /// What each word helps with, for finding the one that was used, and what it brings on when it
 /// goes too far. The last one is its opposite, if there is one.
 #[rustfmt::skip]
 const EFFECTS: [(&str, &str, &str, &str); 22] = [
-    ("warmer", "cold thin harsh bright", "muddy", "clearer"),
+    ("warmer", "cold thin harsh bright", "muddy dull", "clearer"),
     ("brighter", "dull buried", "bright", "darker"),
     ("airier", "dull", "bright", "darker"),
     ("darker", "bright harsh spiky", "dull", "brighter"),
@@ -1085,6 +1095,9 @@ fn behind_from<'a>(from: &'a Tried, tried: &'a [Tried]) -> Vec<&'a Tried> {
     line
 }
 
+/// "Go back to number 1" can be v1, whatever they heard last.
+const GO_BACK: [&str; 3] = ["go back", "back to", "going back"];
+
 /// Which version they mean. Two answers when they were choosing between versions made from the same place,
 /// because "number 1" can be the first of those, or v1.
 fn which(want: Place, said: &[String], tried: &[Tried], last: &Tried) -> Vec<String> {
@@ -1094,19 +1107,26 @@ fn which(want: Place, said: &[String], tried: &[Tried], last: &Tried) -> Vec<Str
     let choosing = choices.len() > 1;
     let named = |n: usize| tried.iter().map(|t| t.name.as_str()).find(|t| *t == format!("v{n}"));
     let before = choices.iter().position(|n| *n == last.name).and_then(|i| i.checked_sub(1));
+    let back = runs(said, &GO_BACK);
+    // "Number 1 is worse" and "the first one was dull" are about the one they left.
+    let likes = "better best nicer like liked love prefer preferred wins winner prefiero prefiere prefere prefiro mejor mieux melhor";
+    let faulted = any(said, "worse peor pire pior") || crate::heard::complains(said) && !any(said, likes);
+    let pair = last_pair(tried, last);
     let mut all: Vec<&str> = match want {
         Place::Original => vec!["original"],
+        // They picked it because of what they say here.
+        Place::Nth(n @ 1..=2) if last.picked && !back && !faulted => picked_as(n, tried, last),
         // Further back than the first version there's only their mix.
         Place::Ago(n) => vec![behind(tried).get(n).map_or("original", |t| t.name.as_str())],
         Place::Number(n) => named(n).into_iter().collect(),
         // After a pair, "number 1 is better" is about those two. "Go back to the first one" can be about v1.
-        Place::Nth(n @ 1..=2)
-            if last_pair(tried, last).is_some() && !runs(said, &["go back", "back to", "going back"]) =>
-        {
-            last_pair(tried, last).map(|p| p[n - 1]).into_iter().collect()
-        }
+        Place::Nth(n @ 1..=2) if pair.is_some() && !back => pair.map(|p| p[n - 1]).into_iter().collect(),
         Place::Nth(n) if choosing => choices.get(n - 1).copied().into_iter().chain(named(n)).collect(),
         Place::Nth(n) => named(n).into_iter().collect(),
+        // Two made for the same reply from different versions.
+        Place::Before if any(said, "other") && pair.is_some_and(|p| !choices.contains(&p[0])) => {
+            pair.map(|p| p[0]).into_iter().collect()
+        }
         Place::Before if choices.len() == 2 && any(said, "other") => {
             choices.iter().copied().filter(|n| *n != last.name).collect()
         }
@@ -1120,18 +1140,53 @@ fn which(want: Place, said: &[String], tried: &[Tried], last: &Tried) -> Vec<Str
     all.into_iter().map(String::from).collect()
 }
 
-/// The two newest versions, when they were made from the same place and nothing was picked since.
-fn last_pair<'a>(tried: &'a [Tried], last: &Tried) -> Option<[&'a str; 2]> {
+/// In the order they were made. The one they picked comes last in `tried`, whatever its number.
+fn by_number(tried: &[Tried]) -> Vec<&Tried> {
     let mut all: Vec<&Tried> = tried.iter().collect();
     all.sort_by_key(|t| (t.name.len(), t.name.as_str()));
+    all
+}
+
+fn same_reply(a: &Tried, b: &Tried) -> bool {
+    !a.said.is_empty() && a.said == b.said
+}
+
+/// The two newest versions, when they were made from the same place or for the same reply, and nothing was picked
+/// since.
+fn last_pair<'a>(tried: &'a [Tried], last: &Tried) -> Option<[&'a str; 2]> {
+    let all = by_number(tried);
     let [.., a, b] = all.as_slice() else { return None };
-    // The one they picked comes last, whatever its number.
-    (a.from == b.from && b.name == last.name).then_some([&a.name, &b.name])
+    // One that goes on from an earlier try at the same reply can be up against that one.
+    let goes_on = b.from != a.name && all.iter().any(|t| t.name == b.from && same_reply(t, b));
+    let pair = a.from == b.from || same_reply(a, b) && !goes_on;
+    (pair && b.name == last.name).then_some([&a.name, &b.name])
+}
+
+/// "Number 1 is better", after a pick: the one they picked. Two answers when it can't be, such as the newest of two.
+fn picked_as<'a>(n: usize, tried: &'a [Tried], last: &'a Tried) -> Vec<&'a str> {
+    let all = by_number(tried);
+    let Some(new) = all.last() else { return vec![] };
+    // What they can have heard next to each other. More than two may have been made, and only two of them played.
+    let mut heard: Vec<&Tried> =
+        all.iter().rev().take_while(|t| t.from == new.from || same_reply(t, new)).copied().collect();
+    if heard.len() == 1 {
+        heard.extend(all.iter().find(|t| t.name == new.from && t.name != new.name));
+    }
+    heard.reverse();
+    let other = match heard.iter().position(|t| t.name == last.name) {
+        Some(at) if n == 1 && at > 0 && at + 1 == heard.len() => heard[at - 1],
+        Some(0) if n == 2 && heard.len() > 1 => heard[heard.len() - 1],
+        _ => return vec![&last.name],
+    };
+    vec![&other.name, &last.name]
 }
 
 /// "Number 1" is v4 when they heard v4 and v5, so say that.
-fn taken_as(want: Place, name: &str) -> String {
+fn taken_as(want: Place, name: &str, picked: bool) -> String {
     match want {
+        Place::Nth(n) if picked && name != format!("v{n}") => {
+            format!(" That's the one they picked, so {name} and not v{n}.")
+        }
         Place::Nth(n) if name != format!("v{n}") => {
             let nth = if n == 1 { "first" } else { "second" };
             format!(" This takes it as the {nth} of the last two, so {name} and not v{n}.")
@@ -1148,17 +1203,31 @@ fn other_cause(ours: &[(&Tried, &String)], size: Option<&str>) -> Option<String>
         .map(|(_, s)| take_back(split(s).0, size))
 }
 
+/// Whether warmer can be why it's dull now. It softens the top only a little, so not when that was longer ago, when
+/// the song was called dull before, when a bigger change can be why, or when they want more warmth.
+fn warmer_dulled(said: &str, line: &[&Tried]) -> bool {
+    let warmer = |t: &&Tried| t.sound.iter().any(|s| split(s).0 == "warmer");
+    let before = |t: &&Tried| {
+        t.sound.iter().any(|s| ["brighter", "airier", "darker"].contains(&split(s).0))
+            || heard(&t.said).problems.contains(&"dull")
+    };
+    let cold = heard(said).problems.iter().any(|p| ["cold", "thin"].contains(p));
+    line.first().is_some_and(warmer) && !line.iter().any(before) && !cold && !any(&words(said), LEFT)
+}
+
 /// The moves of ours that can have brought a problem on, unless they were taken back since. The newest version
 /// comes first, and in one version the word that adds most to that range.
-fn causes<'a>(problem: Problem, line: &[&'a Tried]) -> Vec<(&'a Tried, &'a String)> {
+fn causes<'a>(problem: Problem, line: &[&'a Tried], said: &str) -> Vec<(&'a Tried, &'a String)> {
     let effect = |s: &str| EFFECTS.iter().find(|e| e.0 == split(s).0);
     let most = ADDS_MOST.iter().find(|m| m.0 == problem).map_or("", |m| m.1);
     let rank = |s: &String| most.split(' ').position(|w| w == split(s).0).unwrap_or(usize::MAX);
+    let warmer = problem != "dull" || warmer_dulled(said, line);
     let mut since: Vec<&str> = Vec::new();
     let mut found: Vec<(&Tried, &String)> = Vec::new();
     for t in line {
         let caused = |s: &&String| {
-            let e = effect(s).filter(|e| has(e.2, problem) && !is_back(s));
+            let e =
+                effect(s).filter(|e| has(e.2, problem) && !is_back(s) && (split(s).0 != "warmer" || warmer));
             e.is_some_and(|e| !since.iter().any(|x| *x == e.3 || *x == e.0))
         };
         let mut here: Vec<&String> = t.sound.iter().filter(caused).collect();
@@ -1172,7 +1241,10 @@ fn causes<'a>(problem: Problem, line: &[&'a Tried]) -> Vec<(&'a Tried, &'a Strin
 /// A move of ours that was partly taken back, when what it brought on is still there.
 fn half_undone<'a>(problem: Problem, line: &[&'a Tried]) -> Option<(&'a Tried, &'a String)> {
     let effect = |s: &str| EFFECTS.iter().find(|e| e.0 == split(s).0);
-    let caused = |s: &&String| effect(s).is_some_and(|e| has(e.2, problem));
+    // What's left of warmer's softer top is too little to hear.
+    let caused = |s: &&String| {
+        effect(s).is_some_and(|e| has(e.2, problem)) && (split(s).0, problem) != ("warmer", "dull")
+    };
     let eases = |s: &String| effect(s).is_some_and(|e| has(e.1, problem));
     // What they tried against it since is what to go on with instead.
     let t = line.iter().find(|t| t.sound.iter().any(|s| caused(&s) || eases(s)))?;
@@ -1259,7 +1331,7 @@ fn keep_complaints(out: &mut Next, said: &str, all: &[Thought], tried: &[Tried])
             l.iter().any(|s| words.contains(s.as_str()) || s.contains(&words) || s.contains(&a.said))
         });
         let moved = out.moves.iter().chain(&out.or).any(about);
-        let undone = !causes(a.problem, &undone).is_empty();
+        let undone = !causes(a.problem, &undone, said).is_empty();
         // "Use number 2 as the base" is no bass.
         let start = runs(&t.words, &["as the base", "as a base"]);
         let mix = out.because.contains("for the mix");
@@ -1475,11 +1547,19 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             back.filter(|(n, p)| which(*p, &all[*n].words, tried, last) == [last.name.as_str()])
         {
             let rest = after_the_choice(&all[n].words);
+            // "Number 1 was harsh" is about the one they turned down.
+            older.retain(|a| {
+                let c = &all[a.thought].words;
+                match (place(c), p) {
+                    (Some(Place::Nth(a)), Place::Nth(b)) => a == b,
+                    (about, _) => about.is_some_and(|p| which(p, c, tried, last) == [last.name.as_str()]),
+                }
+            });
             asks.append(&mut older);
             asks.retain(|a| a.thought != n || heard(&rest.join(" ")).problems.contains(&a.problem));
             let rest_cue = plain_cue(rest, false, false).map(|c| c.0).filter(|c| *c == Happy);
             cues[n] = rest_cue.or_else(|| wants_on(rest));
-            chose = Some((last, taken_as(p, &last.name)));
+            chose = Some((last, taken_as(p, &last.name, last.picked)));
         }
     }
     let told = |c: &Cue| cues.iter().any(|x| x.as_ref() == Some(c));
@@ -1535,6 +1615,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             out.follow = "happy";
             // "I prefer the second one, but it lacks something": there's more to do than saving it.
             out.because = match out.not_read.is_empty() {
+                true if last.picked => format!("{chose} It's saved, and they didn't ask for more."),
                 true => format!("{chose} It's the one they have, so save it with pick."),
                 false => format!("{chose} Save it with pick, but read the rest of what they said first."),
             };
@@ -1591,12 +1672,16 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         out.because = match &to {
             Some(v) if v == "original" => "They want the original back.".into(),
             Some(v) if pair(v) => {
-                let note = taken_as(p, v);
+                let note = taken_as(p, v, false);
                 format!("They chose {v} of the last two.{note} Save that with pick, and the next change starts there.")
             }
             Some(v) => {
                 format!("They want {v} back. Save that with pick, and the next change starts there.")
             }
+            None if last.picked && could_be.last() == Some(&last.name) && !runs(c, &GO_BACK) => format!(
+                "They picked {}, but this sounds like {}. Ask which one they mean, and save that with pick.",
+                last.name, could_be[0]
+            ),
             None if could_be.len() > 1 => format!(
                 "They want an earlier version back: {}. Go by how you named them, or ask. Then save it with pick.",
                 could_be.join(" or ")
@@ -1626,7 +1711,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         let line: Vec<&Tried> = theirs.map_or(vec![], |t| behind_from(t, tried));
         for a in &asks {
             // What that version pushed up is eased first.
-            let ours: Vec<(&Tried, &String)> = causes(a.problem, &line)
+            let ours: Vec<(&Tried, &String)> = causes(a.problem, &line, said)
                 .into_iter()
                 .filter(|(t, _)| t.at.is_empty() || Some(*t) == theirs)
                 // "With more air" is a wish, and no complaint about what's there.
@@ -1637,6 +1722,9 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
                 continue;
             };
             let word = split(s).0;
+            if out.too_far.iter().any(|w| w == word) {
+                continue;
+            }
             out.moves.push(take_back(word, a.size));
             out.too_far.push(word.into());
             out.because += &format!(" {} went too far.", capital(word));
@@ -1810,7 +1898,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             fixed = true;
             return false;
         }
-        let done = used_for(a, &tried.iter().collect::<Vec<_>>()).is_some()
+        let done = (used_for(a, &tried.iter().collect::<Vec<_>>()).is_some() || hollow(a) && last.is_some())
             && !any(&all[a.thought].words, "half")
             && !asks_little(a)
             && !any(&all[a.thought].words, wishes)
@@ -1948,9 +2036,17 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         asks.retain(|a| !worry(a));
     }
     out.named = true;
+    // A word that's only in a version they turned down, or went on without, says nothing about this one.
     let line = behind(tried);
+    let open = |t: &Tried| {
+        let choosing =
+            out.chose.is_none() && last.is_some_and(|l| !l.picked && (t.from == l.from || same_reply(t, l)));
+        line.iter().any(|l| l.name == t.name) || choosing
+    };
+    let current: Vec<&Tried> = tried.iter().filter(|t| open(t)).collect();
     let mut follow = Vec::new();
-    let mut why = Vec::new();
+    let mut why: Vec<String> = Vec::new();
+    let mut unfilled = Vec::new();
     // What a version was for, once its words are in the moves.
     let there = |t: &Tried| (!t.at.is_empty()).then(|| Spot { at: t.at.clone(), said: t.at.join(", ") });
     let aimed = |out: &mut Next, from: usize, part: Option<Spot>, said: String| {
@@ -1991,7 +2087,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             _ => there(t).or_else(|| part.cloned()),
         };
         let other = |t: &Tried| a.problem == "one-note" && another_note(c, &t.said);
-        let near: Vec<&Tried> = tried.iter().filter(|t| same_part(t) && !other(t)).collect();
+        let near: Vec<&Tried> = current.iter().copied().filter(|t| same_part(t) && !other(t)).collect();
         let used = used_for(a, &near);
         // Only a part of what the whole song got can't be taken back.
         let undoable = |t: &Tried| match part {
@@ -1999,7 +2095,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             Some(p) if t.at.is_empty() => p.at.is_empty(),
             _ => same_part(t),
         };
-        let ours: Vec<(&Tried, &String)> = causes(a.problem, &line)
+        let ours: Vec<(&Tried, &String)> = causes(a.problem, &line, said)
             .into_iter()
             .filter(|(t, _)| undoable(t) && (last.is_some_and(|l| l.name == t.name) || t.at.is_empty()))
             .collect();
@@ -2045,6 +2141,10 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
                     if better { "helped, and they want more of it" } else { "wasn't enough" }
                 ));
                 aimed(&mut out, had, about(t), c.join(" "));
+            }
+            _ if hollow(a) => {
+                unfilled.push(c.join(" "));
+                follow.push("new");
             }
             _ => {
                 add(&mut out, std::slice::from_ref(a), None, &all, &parts);
@@ -2193,7 +2293,10 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
     out.follow = follow.first().copied().unwrap_or("new");
     let mut had: Vec<String> = Vec::new();
     out.in_the_mix.retain(|m| !had.contains(m) && (had.push(m.clone()), true).1);
+    let mut had: Vec<String> = Vec::new();
+    why.retain(|w| !had.contains(w) && (had.push(w.clone()), true).1);
     out.because = match why.is_empty() {
+        true if !unfilled.is_empty() && out.in_the_mix.is_empty() => String::new(),
         true => "That's for the mix.".into(),
         false => format!("{}.", capital(&why.join(", and "))),
     };
@@ -2214,6 +2317,9 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             "This only understood \"{}\", and most of what they said is about something else. Go by your own reading.",
             out.understood.join("\" and \"")
         );
+    } else if !unfilled.is_empty() {
+        out.because = format!("{} {HOLLOW}", out.because).trim_start().into();
+        out.not_read.append(&mut unfilled);
     }
     out
 }
@@ -2298,6 +2404,10 @@ fn add(out: &mut Next, asks: &[Ask], size: Option<&str>, all: &[Thought], parts:
                 let (part, said) = (parts[a.thought].clone(), all[a.thought].words.join(" "));
                 out.aims.push(Aim { word: w.into(), part, said });
                 out.moves.push(sized(w, a.size.or(size)));
+            }
+            None if hollow(a) => {
+                out.not_read.push(all[a.thought].words.join(" "));
+                out.because += &format!(" {HOLLOW}");
             }
             None => out.in_the_mix.push(a.name.into()),
         }
