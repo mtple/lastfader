@@ -1824,14 +1824,20 @@ fn finishing_again_keeps_the_newest_checks() {
     let t = tempfile::tempdir().unwrap();
     let d = t.path();
     save_mix(&d.join("mix.wav"), 48_000);
-    ok(d, &["start", "mix.wav", "--out", "s", "--for", "vinyl"]);
-    let finish = |minutes| ok(d, &["finish", "s", "--version", "v1", "--side-minutes", minutes]);
-    let (first, again) = (finish("12"), finish("30"));
+    ok(d, &["start", "mix.wav", "--out", "s"]);
+    let finish = |places, minutes| {
+        ok(d, &["finish", "s", "--version", "v1", "--for", places, "--side-minutes", minutes])
+    };
+    let (first, again) = (finish("streaming,vinyl", "12"), finish("vinyl", "30"));
     assert_eq!(first["run_dir"], again["run_dir"]);
-    assert_ne!(first["files"], again["files"], "a side this long has to be quieter");
+    assert_ne!(first["files"][1], again["files"][0], "a side this long has to be quieter");
     let saved = std::fs::read_to_string(d.join("s/final/result.json")).unwrap();
     let saved: serde_json::Value = serde_json::from_str(&saved).unwrap();
-    assert_eq!(saved["files"], again["files"]);
+    assert_eq!(
+        saved["files"],
+        serde_json::json!([first["files"][0], again["files"][0]]),
+        "streaming keeps its checks"
+    );
 }
 
 #[test]

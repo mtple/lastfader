@@ -2363,7 +2363,16 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
         // The checks can be new: another side length, or FFmpeg that wasn't there before.
         Some(folder) => {
             let dir = a.song.join(folder);
-            std::fs::rename(st.path().join("result.json"), dir.join("result.json")).ok();
+            // It may have been made for other places too, and those keep their checks.
+            let mut kept: Value = session::read_json(&dir.join("result.json"))?;
+            for old in kept["files"].as_array_mut().into_iter().flatten() {
+                if let Some(new) = files.iter().find(|new| new["file"] == old["file"]) {
+                    *old = new.clone();
+                }
+            }
+            let staged = st.path().join("result.json");
+            session::write(&staged, session::pretty(&kept))?;
+            std::fs::rename(staged, dir.join("result.json")).ok();
             dir
         }
         None => st.finish()?,
