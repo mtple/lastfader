@@ -157,6 +157,27 @@ fn again(sound: &str, size: Option<&str>) -> String {
 const LEFT: &str =
     "still only except apart left remaining todavia sigue solo salvo excepto encore sauf ainda exceto";
 
+/// It turned out the way they wanted.
+const RIGHT: [&str; 17] = [
+    "that did it",
+    "did the trick",
+    "that fixed it",
+    "what i wanted",
+    "what i was after",
+    "what i needed",
+    "all i needed",
+    "ill take it",
+    "calling it",
+    "call it done",
+    "me quedo con esta",
+    "asi lo queria",
+    "lo que queria",
+    "ce que je voulais",
+    "isso que eu queria",
+    "ficar com essa",
+    "ficar com esse",
+];
+
 fn has(list: &str, w: &str) -> bool {
     list.split_whitespace().any(|l| l == w)
 }
@@ -945,27 +966,8 @@ fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)>
     // "I'd love it to be softer" is a wish.
     let wish = runs(c, &["id love", "would love", "love to", "love it to"]);
     // "Exactly what I was after", but not "not what I was after"
-    let right = [
-        "that did it",
-        "did the trick",
-        "that fixed it",
-        "what i wanted",
-        "what i was after",
-        "what i needed",
-        "all i needed",
-        "ill take it",
-        "calling it",
-        "call it done",
-        "me quedo con esta",
-        "asi lo queria",
-        "lo que queria",
-        "ce que je voulais",
-        "isso que eu queria",
-        "ficar com essa",
-        "ficar com esse",
-    ];
     let unsaid = "back off down further not no isnt wasnt didnt dont havent hasnt nao pas ni if would could should almost nearly";
-    if let Some(at) = spot(c, &right).filter(|_| !named && !any(c, unsaid)) {
+    if let Some(at) = spot(c, &RIGHT).filter(|_| !named && !any(c, unsaid)) {
         return Some((Happy, at));
     }
     if let Some(at) = spot(c, &that).filter(|_| !named && !runs(c, &["send it back"])) {
@@ -1492,9 +1494,37 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
 
     // Good news about what was tried: "less muddy", or "much warmer, love it".
     let glad = told(&Happy) || (told(&Better) || told(&More)) || !hears.fine.is_empty();
-    let wishes = "make want needs need could can please would should give give still";
+    let wishes = "make want needs need could can please would should give give still favor svp plait quiero quero veux";
+    let said_well = |list: &str| any(&words(said), list) && !any(&words(said), "not no but though dont isnt");
+    let done_well = |a: &Ask| {
+        let c = &all[a.thought].words;
+        if all[a.thought].but || any(c, wishes) || any(c, "half too trop demasiado") {
+            return false;
+        }
+        // "Way warmer, thanks", but "warmer, thanks" can be a way to order.
+        let thanked = said_well("thanks thank gracias merci obrigado obrigada valeu")
+            && any(c, "much way so now finally mucho bien muito bem ahora agora maintenant");
+        if a.compares || c.iter().any(|t| compares(t)) || any(c, "mas plus mais") {
+            let tried: Vec<&Tried> = tried.iter().collect();
+            return (told(&Happy) || thanked) && used_for(a, &tried).is_some();
+        }
+        // "Super warm now, love it", after warmer
+        let love = "love loving perfect happy amazing awesome beautiful lovely gorgeous nailed perfecto parfait perfeito encanta jadore adorei";
+        let own = a.name.trim_end_matches('y');
+        let well = said_well(love)
+            || all.iter().any(|t| {
+                plain_cue(&t.words, false, false).is_some_and(|c| c.0 == Happy) && runs(&t.words, &RIGHT)
+            })
+            || thanked && any(c, "finally");
+        well && last.is_some_and(|l| l.sound.iter().any(|s| !is_back(s) && split(s).0.starts_with(own)))
+    };
     let mut fixed = false;
     asks.retain(|a| {
+        if all.len() > 1 && done_well(a) {
+            out.keep.push(a.name.into());
+            fixed = true;
+            return false;
+        }
         let done = used_for(a, &tried.iter().collect::<Vec<_>>()).is_some()
             && !any(&all[a.thought].words, "half")
             && !any(&all[a.thought].words, wishes)
@@ -1522,7 +1552,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             return out;
         }
         // "A lot better" says how much it helped, not how much more they want.
-        let sized = size.is_some() && !all.iter().any(|t| runs(&t.words, &["lot better"]));
+        let sized = size.is_some() && !all.iter().any(|t| runs(&t.words, &["lot better", "beaucoup mieux"]));
         let more = told(&More) || told(&TooFar) || sized;
         if told(&Better) && !more && !all.iter().any(|t| unfinished(&t.words)) {
             let glad = told(&Happy) || all.iter().any(|t| praise(&t.words));
