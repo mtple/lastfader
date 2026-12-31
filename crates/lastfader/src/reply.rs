@@ -1433,6 +1433,37 @@ fn starts_there(all: &mut [Thought], hears: &mut crate::heard::Heard) {
     }
 }
 
+/// "I love v1", and nothing else, chooses v1. "I love the bass in v1" and "v1 is great, half as much" don't.
+fn praises_older(all: &mut [Thought], hears: &crate::heard::Heard, tried: &[Tried]) {
+    let glad = "love loved adore great perfect amazing awesome beautiful lovely gorgeous fantastic excellent incredible wonderful superb \
+        stunning killer good nice rocks encanta encanto adoro adorei jadore perfecta perfecto perfeita perfeito parfait parfaite genial geniale otima \
+        otimo linda lindo hermosa hermoso increible incrivel incroyable magnifique superbe super buena bueno boa bom bonne bon";
+    let filler = "i im we all really just so very absolutely totally honestly actually oh wow ok yes yeah yep man the a la le el o me it its is \
+        was sounds sounded feels felt one version number take first second third original mix my to pretty damn much lot most thanks thank you \
+        gracias merci obrigado obrigada es esta est ta e y et and muy mucho muito tres je j c cest era etait estava suena sonne soa";
+    let named = |t: &String| t.strip_prefix('v').unwrap_or(t).bytes().all(|b| b.is_ascii_digit());
+    let plain = |t: &Thought| {
+        !t.asked
+            && !t.but
+            && t.hold.is_empty()
+            && t.words.iter().all(|w| has(glad, w) || has(filler, w) || named(w))
+    };
+    let (Some(last), true, true) = (tried.last(), all.iter().all(plain), hears.asks.is_empty()) else {
+        return;
+    };
+    let mut about = (0..all.len()).filter(|n| place(&all[*n].words).is_some());
+    let (Some(n), None) = (about.next(), about.next()) else { return };
+    let c = &all[n].words;
+    let Some(p) = place(c).filter(|_| any(c, glad) && two_places(c).is_none()) else { return };
+    if let ([v], Place::Number(_) | Place::Nth(_) | Place::Original) =
+        (which(p, c, tried, last).as_slice(), p)
+    {
+        if *v != last.name {
+            all[n].words = words(&format!("prefer {v}"));
+        }
+    }
+}
+
 /// "My sister cried at v1. A bit less": an earlier version they name without saying if that's the one they want.
 fn only_names(all: &[Thought], hears: &crate::heard::Heard, tried: &[Tried]) -> Option<(usize, Vec<String>)> {
     let last = tried.last()?;
@@ -1879,6 +1910,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
     let mut hears = heard_after(said, one_note);
     let mut all = thoughts(said);
     starts_there(&mut all, &mut hears);
+    praises_older(&mut all, &hears, tried);
     let last = tried.last();
     let parts = places(said, &all);
     let mut asks = hears.asks.clone();
@@ -2427,7 +2459,19 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         out.follow = "happy";
         out.known = true;
         let names = |i: usize| tried[tried.len() - i].name.as_str();
-        let [a, b] = last.and_then(|l| last_pair(tried, l)).unwrap_or([names(2), names(1)]);
+        // "I like v1 and v2" says which two, also when there's a newer one.
+        let one = |p: Place, c: &[String]| match last.map(|l| which(p, c, tried, l)).as_deref() {
+            Some([v]) => tried.iter().map(|t| t.name.as_str()).find(|t| t == v),
+            _ => None,
+        };
+        let mut said = all.iter().filter_map(|t| {
+            let [a, b] = two_places(&t.words)?;
+            let mut two = [one(a, &t.words)?, one(b, &t.words)?];
+            two.sort_by_key(|n| (n.len(), *n));
+            (two[0] != two[1]).then_some(two)
+        });
+        let pair = said.next().or_else(|| last_pair(tried, last?));
+        let [a, b] = pair.unwrap_or([names(2), names(1)]);
         out.because = format!("They like both, so there's nothing to change. Save both, with the one that changed less first, such as `pick {a} --tie {b}`.");
         return out;
     }

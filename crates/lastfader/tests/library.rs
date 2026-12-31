@@ -1733,6 +1733,37 @@ fn a_version_they_only_mention_is_asked_about() {
     }
 }
 
+#[test]
+fn praise_for_an_older_version_chooses_it() {
+    use lastfader::reply::next;
+    let two = tried(&[("warmer", ""), ("brighter", "")]);
+    for said in [
+        "I love v1",
+        "v1 is great",
+        "v1 is perfect",
+        "v1 sounds amazing, thanks",
+        "the first one is great",
+        "me encanta la v1",
+        "j'adore la v1",
+        "adoro a v1",
+    ] {
+        let n = next(said, &two);
+        assert!(n.follow == "back" && n.from.as_deref() == Some("v1") && n.moves.is_empty(), "{said}: {n:?}");
+    }
+    let n = next("I love v1, it's perfect", &two);
+    assert!(n.follow == "happy" && n.from.as_deref() == Some("v1"), "{n:?}");
+    for said in
+        ["I love the bass in v1", "v1 is great for the video", "v1 is great?", "I don't love v1", "I love v2"]
+    {
+        assert_ne!(next(said, &two).from.as_deref(), Some("v1"), "{said}");
+    }
+    // The two they name, and not the two newest.
+    let three = tried(&[("punchier", ""), ("brighter", ""), ("wider", "")]);
+    for said in ["I like v1 and v2", "I love v2 and v1"] {
+        assert!(next(said, &three).because.contains("`pick v1 --tie v2`"), "{said}");
+    }
+}
+
 /// "I like the extra low end" is no wish for more of it, and "the bass got huge" is too much.
 #[test]
 fn what_they_like_is_not_asked_for_again() {
