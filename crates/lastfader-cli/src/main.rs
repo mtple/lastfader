@@ -119,7 +119,7 @@ enum Cmd {
     Status { song: PathBuf },
     /// Rebuild the listening page, for another passage or other versions.
     #[command(
-        after_help = "Examples:\n  lastfader listen mysong --start 60 --duration 40 --json\n  lastfader listen mysong --versions v1,v3 --json"
+        after_help = "Examples:\n  lastfader listen mysong --start 1:10 --json\n  lastfader listen mysong --versions v1,v3 --json"
     )]
     Listen(ListenArgs),
     /// Make and check the finished files for each destination.
@@ -245,15 +245,22 @@ pub struct ListenArgs {
     /// Versions to include, such as v1,v3. Default: the newest and what it came from.
     #[arg(long, value_delimiter = ',')]
     pub versions: Vec<String>,
-    /// Passage start in seconds.
-    #[arg(long)]
+    /// Where the page starts playing, such as 1:10 or 70.
+    #[arg(long, value_name = "TIME", value_parser = time)]
     pub start: Option<f64>,
-    /// Passage length in seconds.
-    #[arg(long, default_value_t = 40.0)]
-    pub duration: f64,
+    /// How many seconds it plays, from 3 to 120. Default: 40.
+    #[arg(long, value_name = "SECONDS")]
+    pub duration: Option<f64>,
     /// Add the musician's own master of the same mix, to compare from now on.
     #[arg(long)]
     pub my_master: Option<PathBuf>,
+}
+
+/// Reads "1:10" or "70".
+fn time(text: &str) -> std::result::Result<f64, String> {
+    let parts = text.trim().split(':').map(|n| n.parse::<f64>().ok().filter(|n| n.is_finite() && *n >= 0.0));
+    let sum = parts.reduce(|sum, n| Some(sum? * 60.0 + n?)).flatten();
+    sum.ok_or_else(|| "use a time such as 1:10, or seconds such as 70".into())
 }
 
 #[derive(Args)]
@@ -320,8 +327,8 @@ pub struct CompareArgs {
     /// Add the original when naming single takes.
     #[arg(long)]
     pub include_original: bool,
-    /// Passage start in seconds. Default: the loudest passage of the original.
-    #[arg(long)]
+    /// Where the passage starts, such as 1:10 or 70. Default: the loudest passage of the original.
+    #[arg(long, value_name = "TIME", value_parser = time)]
     pub start: Option<f64>,
     /// Passage length in seconds.
     #[arg(long, default_value_t = 30.0)]

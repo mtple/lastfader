@@ -3,6 +3,7 @@ use crate::session::{self, Run, Staging};
 use crate::{backend, CompareArgs, Identify, Outcome};
 use base64::Engine;
 use lastfader::audio::Rng;
+use lastfader::describe::clock;
 use lastfader::meter::loudest_passage;
 use lastfader::preview::{
     level_difference_db, match_passage, residual_db, spread_lu, FORMAT, MATCH_TOLERANCE_LU,
@@ -118,6 +119,7 @@ pub fn compare(a: &CompareArgs) -> Result<Outcome> {
     let (native, _) = source.read()?;
     let original = if native.rate() == WORK_RATE { native } else { prepare(&*backend()?, &native)? };
     let (start, frames) = passage(a, &original, &audio, &run.source.sha256)?;
+    let length = original.seconds();
     if include_original && a.identify.is_none() {
         audio.push(original);
         entries.push(Entry {
@@ -234,6 +236,7 @@ pub fn compare(a: &CompareArgs) -> Result<Outcome> {
     let data = json!({
         "trial": trial_id, "mode": mode, "question": question, "rounds": rounds,
         "names": names, "clips": encoded,
+        "songStart": start as f64 / WORK_RATE as f64, "songLength": length,
     });
     session::write(&st.path().join("index.html"), page_html(&data))?;
     session::write(&st.path().join("trial.json"), session::pretty(&trial))?;
@@ -245,12 +248,13 @@ pub fn compare(a: &CompareArgs) -> Result<Outcome> {
     )?;
     let dir = st.finish()?;
     let page = dir.join("index.html");
+    let at = |frame: usize| clock((frame as f64 / WORK_RATE as f64).floor());
     let mut text = format!(
-        "Open {}\nPassage: {:.0} to {:.0} s, matched within {:.2} LU",
+        "Open {}\nIt plays {} to {} of {}, matched within {spread:.2} LU",
         page.display(),
-        start as f64 / WORK_RATE as f64,
-        (start + frames) as f64 / WORK_RATE as f64,
-        spread
+        at(start),
+        at(start + frames),
+        clock(length.floor()),
     );
     for w in &warnings {
         text.push_str(&format!("\nNote: {w}"));

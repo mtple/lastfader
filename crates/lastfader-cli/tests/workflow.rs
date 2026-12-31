@@ -2572,3 +2572,35 @@ fn a_kind_that_never_opens_names_the_ones_that_do() {
         assert!(hint.contains("WAV and AIFF always work") && hint.contains("FLAC"), "{v}");
     }
 }
+
+/// What the page is given to work with.
+fn on_the_page(song: &Path) -> Value {
+    let page = std::fs::read_to_string(song.join("listen.html")).unwrap();
+    let data = page.split("id=\"data\">").nth(1).unwrap().split("</script>").next().unwrap();
+    serde_json::from_str(data).unwrap()
+}
+
+#[test]
+fn the_part_that_plays_is_named_everywhere() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    let v = ok(d, &["start", "mix.wav", "--out", "s"]);
+    assert_eq!(v["passage"]["text"], "The page plays the whole song, 0:20.");
+    let v = ok(d, &["listen", "s", "--start", "0:05", "--duration", "10"]);
+    let text = v["passage"]["text"].as_str().unwrap();
+    assert!(text.starts_with("The page plays only 0:05 to 0:15 of 0:20."), "{text}");
+    assert_eq!(
+        (v["passage"]["start_seconds"].as_f64(), v["passage"]["seconds"].as_f64()),
+        (Some(5.0), Some(10.0))
+    );
+    let page = on_the_page(&d.join("s"));
+    assert_eq!((page["songStart"].as_f64(), page["songLength"].as_f64()), (Some(5.0), Some(20.0)));
+    // The next version plays the same part, and says so.
+    assert!(plain(d, &["change", "s", "--sound", "darker"]).trim_end().ends_with(text));
+    assert_eq!(ok(d, &["status", "s"])["passage"]["text"], text);
+    // Another length alone stays at the same place.
+    let v = ok(d, &["listen", "s", "--duration", "4"]);
+    assert!(v["passage"]["text"].as_str().unwrap().contains("only 0:05 to 0:09 of"), "{v}");
+    assert_eq!(run(d, &["listen", "s", "--start", "0:19"]).1["error"]["code"], "bad_passage");
+}

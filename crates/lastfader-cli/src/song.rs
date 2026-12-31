@@ -212,6 +212,9 @@ impl Song {
     fn hands_off(&self) -> bool {
         self.starting_point == StartingPoint::Mastered
     }
+    fn length(&self) -> f64 {
+        self.sections.last().map_or(0.0, |s| s.end_seconds)
+    }
     fn version(&self, name: Option<&str>) -> Result<&Version> {
         match name {
             None => {
@@ -902,6 +905,7 @@ fn report(
         }),
         "my_master_relation": song.my_master_relation,
         "page": "listen.html",
+        "passage": plays(song),
         "artifacts": {
             "page": "listen.html",
             "audio": format!("{name}/audio/0001.wav"),
@@ -1241,7 +1245,8 @@ fn done(dir: &Path, mut body: Value, made: &Made) -> Outcome {
         text.push_str(&format!("Note: {n}\n"));
     }
     text.push_str(&format!("Audio: {}\n", dir.join(&made.version.name).join("audio/0001.wav").display()));
-    text.push_str(&format!("Listen: {}", dir.join("listen.html").display()));
+    text.push_str(&format!("Listen: {}\n", dir.join("listen.html").display()));
+    text.push_str(body["passage"]["text"].as_str().unwrap_or(""));
     body["run_dir"] = json!(dir);
     Outcome { body, text, partial: false }
 }
@@ -1835,6 +1840,7 @@ pub fn status(dir: &Path) -> Result<Outcome> {
             "sections": song.sections,
             "finished": song.finished,
             "page": "listen.html",
+            "passage": plays(&song),
             "artifacts": {"page": "listen.html"},
         }),
         partial: false,
@@ -1869,18 +1875,20 @@ pub fn listen(a: &ListenArgs) -> Result<Outcome> {
     if a.versions.len() > 5 {
         return Err(Error::invalid("too_many_versions", "choose up to 5 versions"));
     }
-    let end = song.sections.last().map_or(0.0, |s| s.end_seconds);
-    if !(a.duration.is_finite() && (3.0..=120.0).contains(&a.duration)) {
+    let end = song.length();
+    let duration = a.duration.unwrap_or(40.0);
+    if !(3.0..=120.0).contains(&duration) {
         return Err(Error::invalid("bad_passage", "--duration must be between 3 and 120 seconds"));
     }
-    if let Some(s) = a.start {
+    if a.start.is_some() || a.duration.is_some() {
+        let s = a.start.unwrap_or(song.passage.0);
         if !(s.is_finite() && s >= 0.0 && s + 3.0 <= end) {
             return Err(Error::invalid(
                 "bad_passage",
-                format!("--start must be between 0 and {:.0}", end - 3.0),
+                format!("--start must be between 0:00 and {}", on_the_clock(end - 3.0)),
             ));
         }
-        song.passage = (s, a.duration.min(end - s));
+        song.passage = (s, duration.min(end - s));
         save(&a.song, &mut song)?;
     }
     let b = backend()?;
@@ -1901,7 +1909,8 @@ pub fn listen(a: &ListenArgs) -> Result<Outcome> {
     let chosen = (!a.versions.is_empty()).then_some(a.versions.as_slice());
     write_page(&a.song, &song, &*b, chosen)?;
     let page = a.song.join("listen.html");
-    text.push_str(&format!("Listen: {}", page.display()));
+    let plays = plays(&song);
+    text.push_str(&format!("Listen: {}\n{}", page.display(), plays["text"].as_str().unwrap_or("")));
     Ok(Outcome {
         text,
         body: json!({
@@ -1911,10 +1920,31 @@ pub fn listen(a: &ListenArgs) -> Result<Outcome> {
             "source_sha256": song.source.sha256,
             "page": "listen.html",
             "artifacts": {"page": "listen.html"},
-            "passage": {"start_seconds": song.passage.0, "seconds": song.passage.1},
+            "passage": plays,
         }),
         partial: false,
     })
+}
+
+/// A time the way a player shows it, so 2:07 lasts until 2:08.
+fn on_the_clock(seconds: f64) -> String {
+    clock(seconds.floor())
+}
+
+/// Which part of the song the page plays, so nobody is sent to a time that isn't on it.
+fn plays(song: &Song) -> Value {
+    let ((start, len), all) = (song.passage, song.length());
+    let text = if len > all - 1.0 {
+        format!("The page plays the whole song, {}.", on_the_clock(all))
+    } else {
+        format!(
+            "The page plays only {} to {} of {}. For another part, use listen with --start 1:10.",
+            on_the_clock(start),
+            on_the_clock(start + len),
+            on_the_clock(all)
+        )
+    };
+    json!({"start_seconds": start, "seconds": len, "song_seconds": all, "text": text})
 }
 
 /// Their own master, if they gave one. It has to be the same file.
@@ -1975,7 +2005,8 @@ fn write_page(dir: &Path, song: &Song, b: &dyn Backend, versions: Option<&[Strin
     // How much louder each file really is than its matched clip.
     let real: Vec<f64> = matched.gains_db.iter().map(|g| (-g * 100.0).round() / 100.0 + 0.0).collect();
     let data = json!({
-        "mode": "talk", "title": song.title, "songStart": start, "pads": pads, "realDb": real, "clips": clips
+        "mode": "talk", "title": song.title, "songStart": start, "songLength": frames as f64 / rate,
+        "pads": pads, "realDb": real, "clips": clips
     });
     replace(&dir.join("listen.html"), page_html(&data).as_bytes())
 }

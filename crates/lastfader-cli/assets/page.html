@@ -39,8 +39,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--lamp); outl
 .pad[aria-pressed="true"] { background: var(--lamp); color: var(--lamp-ink); border-color: var(--lamp); }
 .transport { display: flex; align-items: center; gap: 12px; }
 #play { min-width: 92px; background: var(--go); color: var(--go-ink); border-color: var(--go); font-weight: 600; }
-#seek { flex: 1; min-width: 0; height: 32px; accent-color: var(--ink); }
-#time { font-variant-numeric: tabular-nums; min-width: 42px; text-align: right; }
+.where { flex: 1; min-width: 0; }
+#seek { display: block; width: 100%; height: 32px; margin: 0; accent-color: var(--ink); }
+.times { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+#time { font-weight: 600; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; }
 .row button { flex: 1 1 auto; }
 .row button[aria-pressed="true"] { background: var(--go); color: var(--go-ink); border-color: var(--go); }
@@ -67,8 +69,10 @@ h2 { font-size: 19px; margin: 0; }
     <div class="pads" id="pads" role="group" aria-label="Versions"></div>
     <div class="transport">
       <button id="play" type="button">Play</button>
-      <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in the passage">
-      <span id="time">0:00</span>
+      <div class="where">
+        <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in the song">
+        <div class="times"><span id="time">0:00</span><span class="dim" id="part"></span></div>
+      </div>
     </div>
     <div id="volume" hidden>
       <div class="row" role="group" aria-label="Volume">
@@ -108,6 +112,11 @@ let round = 0, picks = "", heard = new Set(), length = 1;
 // Matched volume shows how versions sound. Real volume shows what their loudness adds.
 let real = false;
 const full = i => real ? Math.pow(10, data.realDb[i] / 20) : 1;
+
+// Times are always times in the song, the way any other player shows them.
+const from = data.songStart || 0;
+const clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+const whole = () => length > data.songLength - 1;
 
 const clipFor = n => test ? data.rounds[round][n] : n;
 
@@ -216,8 +225,8 @@ function draw() {
 function tick() {
   const p = position();
   if (document.activeElement !== $("seek") || playing) $("seek").value = String(Math.round(p / length * 1000));
-  const at = p + (data.songStart || 0);
-  $("time").textContent = Math.floor(at / 60) + ":" + String(Math.floor(at % 60)).padStart(2, "0");
+  const at = clock(from + p);
+  if ($("time").textContent !== at) { $("time").textContent = at; $("seek").setAttribute("aria-valuetext", at); }
   requestAnimationFrame(tick);
 }
 function button(text, click) {
@@ -256,7 +265,10 @@ function setupPick() {
 function setupTalk() {
   document.title = data.title;
   $("title").textContent = data.title;
-  $("intro").textContent = "The same passage of each version. Switch while it plays, then tell your agent what you hear in your own words. The clock shows the time in the song.";
+  $("intro").textContent = (whole()
+    ? "This plays the whole song."
+    : "This plays only " + clock(from) + " to " + clock(from + length) + " of the song. If you want to hear another part, ask your agent for it.")
+    + " Switch while it plays, then say what you hear in your own words.";
   $("pads").classList.add("words");
   $("volume").hidden = Math.max(...data.realDb) < 0.5;
   $("matched").onclick = () => setVolume(false);
@@ -328,6 +340,7 @@ addEventListener("keydown", e => {
 });
 load().then(() => {
   talk ? setupTalk() : test ? setupTest() : setupPick();
+  $("part").textContent = whole() ? "of " + clock(length) : clock(from) + " to " + clock(from + length) + " of " + clock(data.songLength);
   $("deck").hidden = false; $("choose").hidden = talk;
   if (talk) current = count - 1;
   draw(); tick();
