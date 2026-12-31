@@ -125,7 +125,7 @@ enum Cmd {
     Listen(ListenArgs),
     /// Make and check the finished files for each destination.
     #[command(
-        after_help = "Examples:\n  lastfader finish mysong --json\n  lastfader finish mysong --version v2 --for streaming,social,cd,vinyl,club,download --json\n  lastfader finish mysong --ceiling -0.5 --json"
+        after_help = "Examples:\n  lastfader finish mysong --json\n  lastfader finish mysong --version v2 --for streaming,social,cd,vinyl,club,download --json\n  lastfader finish mysong --title \"Night Drive\" --json\n  lastfader finish mysong --ceiling -0.5 --json"
     )]
     Finish(FinishArgs),
     /// Render takes of a mix: the five starting sounds, or one recipe.
@@ -276,6 +276,9 @@ pub struct FinishArgs {
     /// Default: the destinations given at the start.
     #[arg(long = "for", value_delimiter = ',')]
     pub destinations: Vec<String>,
+    /// The song's name, if it wasn't known at the start. It names the files and is kept from now on.
+    #[arg(long, allow_hyphen_values = true)]
+    pub title: Option<String>,
     /// Never go louder than the version they chose, even where the destination would.
     #[arg(long)]
     pub no_louder: bool,

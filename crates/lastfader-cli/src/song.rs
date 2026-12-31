@@ -454,6 +454,10 @@ fn title_of(path: &Path) -> String {
     path.file_stem().map_or("song".into(), |s| s.to_string_lossy().into_owned())
 }
 
+fn given_title(title: &Option<String>) -> Option<String> {
+    title.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(String::from)
+}
+
 fn reductions(r: &Rendered) -> (Option<Vec<f32>>, Option<Vec<f32>>) {
     (r.limiter_trace.clone(), r.trace.as_ref().map(|t| t.windows()))
 }
@@ -496,10 +500,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     };
     let mut song = Song {
         schema_version: lastfader::SCHEMA_VERSION,
-        title: match a.title.as_deref().map(str::trim) {
-            Some(t) if !t.is_empty() => t.into(),
-            _ => title_of(&a.input),
-        },
+        title: given_title(&a.title).unwrap_or_else(|| title_of(&a.input)),
         source: Input::new(&given)?,
         starting_point: a.starting_point.unwrap_or(StartingPoint::Mix),
         destinations: dests.iter().map(|d| d.key.to_string()).collect(),
@@ -2356,6 +2357,8 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     }
     let _held = session::my_turn(&a.song);
     let mut song = load(&a.song)?;
+    let new_title = given_title(&a.title).filter(|t| *t != song.title);
+    let old_title = new_title.map(|t| std::mem::replace(&mut song.title, t));
     let keys = if a.destinations.is_empty() { &song.destinations } else { &a.destinations };
     let mut dests: Vec<Destination> = Vec::new();
     for k in keys {
@@ -2479,6 +2482,11 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
             destinations: dests.iter().map(|d| d.key.to_string()).collect(),
         });
     }
+    if let (Some(old), Some(earlier)) = (&old_title, song.finished.iter().rev().nth(1)) {
+        if same.is_none() {
+            notes.push(format!("The earlier files, in {}, still have the old name, {old}.", earlier.folder));
+        }
+    }
     // Finishing one they'd passed over, such as for vinyl, doesn't change what they chose.
     let new = |p: &Picked| song.versions.iter().skip(p.of).any(|v| v.name == version);
     let other = song.picked.as_ref().filter(|p| p.version != version && !new(p)).map(|p| p.version.clone());
@@ -2494,6 +2502,12 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
         save_with(&a.song, &mut song, &folder)?;
     }
     body["run_dir"] = json!(dir);
+    if old_title.is_some() {
+        // The new name is saved by now. Only the page still needs it.
+        if let Err(e) = write_page(&a.song, &song, &*b, None, song.passage) {
+            notes.push(format!("The listening page doesn't show the new name yet: {}", e.message));
+        }
+    }
     if let Some(p) = other {
         notes.push(format!("They chose {p}, and this is {version}. {p} stays the one they chose. If they changed their mind, save it with pick."));
     }

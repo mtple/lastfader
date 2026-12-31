@@ -2645,3 +2645,27 @@ fn their_pick_stays_on_the_page_and_numbers_match_the_names() {
     ok(d, &["listen", "s", "--versions", "v4,v1,v4"]);
     assert_eq!(shown("title"), ["Original", "Your master", "v1", "v4"]);
 }
+
+#[test]
+fn a_song_can_get_its_name_when_its_finished() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    ok(d, &["start", "mix.wav", "--out", "s", "--title", "Untitled"]);
+    assert_eq!(ok(d, &["finish", "s"])["files"][0]["file"], "Untitled-streaming.wav");
+    let v = ok(d, &["finish", "s", "--title", " Night Drive "]);
+    assert_eq!(
+        (&v["title"], &v["files"][0]["file"]),
+        (&"Night Drive".into(), &"Night Drive-streaming.wav".into())
+    );
+    assert!(v["warnings"].to_string().contains("in final, still have the old name, Untitled."), "{v}");
+    // It's kept: on the page, for another agent, and for the next files.
+    assert_eq!(on_the_page(&d.join("s"))["title"], "Night Drive");
+    assert_eq!(ok(d, &["status", "s"])["title"], "Night Drive");
+    let v = ok(d, &["finish", "s"]);
+    assert_eq!(
+        (&v["run_dir"], &v["files"][0]["file"]),
+        (&"s/final-2".into(), &"Night Drive-streaming.wav".into())
+    );
+    assert_eq!(ok(d, &["finish", "s", "--title", ""])["title"], "Night Drive");
+}
