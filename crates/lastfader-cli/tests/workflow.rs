@@ -1872,8 +1872,10 @@ fn a_flac_becomes_the_songs_own_wav() {
     assert_eq!((&v["converted"]["from"], &v["converted"]["lossless"]), (&name.into(), &true.into()), "{v}");
     assert_eq!(v["title"], "http:my song");
     let asked = std::fs::read_to_string(d.join("asked")).unwrap();
+    // On a Mac, the way to the temporary folder goes through a link.
+    let real = d.canonicalize().unwrap();
     for line in asked.lines() {
-        let from = format!("-protocol_whitelist file -f flac -i file:{}", d.join(name).display());
+        let from = format!("-protocol_whitelist file -f flac -i file:{}", real.join(name).display());
         assert!(line.contains(&from), "{line}");
     }
     assert!(asked.contains("pcm_s24le"), "all 24 bits are kept: {asked}");
