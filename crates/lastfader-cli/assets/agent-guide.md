@@ -17,7 +17,8 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
        lastfader start mix.wav --out mysong --title "Night Drive" --for streaming,vinyl --sound warmer --said "warmer, but don't lose the snare" --meant "more body, almost no compression" --json
 
    Use the song's real name for `--title`. Export names like `mix-v7-final` mean nothing on the page.
-   `--json` gives every reading. Leave it out for a short version with what changed, the limiter and the notes, which is enough for most steps.
+   If they already said what bothers them, fix it in this first version. There's no song folder yet, so `means` takes the mix: `lastfader means "it's a bit harsh" --song mix.wav --json`. If you see two likely meanings, run `start` with one and then `change mysong --from original` with the other.
+   `--json` gives every reading. Leave it out for a short version with what changed, the limiter and the notes, which is enough for most steps. It also gives the path to the audio.
 4. Give them the page at `page` to listen to. On a Mac, `open mysong/listen.html` opens it in their browser. Tell them what you did in a sentence or two, without numbers unless they help.
    If a note says there's a lot of deep bass, ask in one sentence, such as "There's a very low note around 30 Hz that most speakers can't play. Is that on purpose?" If it isn't, or they want the song louder or tighter down low, make a version with the cut the note gives and let them compare on speakers that reach that low. If they can still open the mix, the best place to fix it is the kick or bass that makes it.
    The page starts at matched volume, which is fair for judging the sound but hides what loudness adds. Last Fader already goes as loud as records in the song's style if nobody should hear the limiting, so don't ask how loud unless they bring it up. If they do, ask them to switch to **Real volume**. Louder can cost smoothness or punch, and that's their call. Streaming, TikTok and Instagram level songs as they play, so extra loudness mostly helps downloads, clubs and players with leveling off.
@@ -54,7 +55,7 @@ When they say what they hear:
 5. **If the readings don't explain what they hear, say so.** Don't invent a reason. Their ears win. Try something, or ask which instrument it is.
 6. **Going back is free.** Use `--from v1` to branch from an earlier version, or `--from original` to start over from the mix.
 7. **If they name one instrument, start with the mix.** A master changes every instrument at once, so tell them what `in_the_mix` says first. If they can't change the mix, offer the move as second best.
-8. **If a new complaint could come from your own last change, take some of that back first.** If it's boomy right after `heavier`, use `heavier=back` instead of adding a cut.
+8. **If a new complaint could come from one of your own changes, take some of that back first.** It isn't always the last one. If it's boomy after `heavier`, use `heavier=back` instead of adding a cut.
 
 What they say next, and what to do:
 
@@ -152,8 +153,9 @@ The most common cases:
 - **Finished songs differ a lot.** Most have 1 to 6 of the 11 outside the span, and nothing's wrong with them. Never tell a musician that a reading is a fault.
 - **It can't find the problem for you.** On songs we spoiled on purpose, the most unusual reading was the real problem 1 time in 8. The right reading was outside the span, in the right direction, 1 time in 3.
 - **A huge number isn't a huge problem.** If the top is 20 dB under, the song may simply have nothing up there. Go by the size of their words, not the size of the number.
-- **Use it to back up what they said.** If they say boxy and the boxy range is outside the span on the high side, that's a good sign. If it isn't, try what they said anyway, with a small step.
-- **Follow their answer, not the table.** `findings` shows how far each range really moved. If they say "better, but still", go further the same way. If a new complaint appears, look at what else moved: a cut at 450 Hz takes body with it.
+- **Use it to back up what they said.** If they say boxy and the boxy range is outside the span on the high side, that's a good sign. If it isn't, try what they said anyway, with a small step. When they turn a version down, that counts for more than readings that favor it.
+- **Follow their answer, not the table.** `findings` shows how far each range really moved. If they say "better, but still", go further the same way. If a new complaint appears, look at what else moved: a cut at 450 Hz takes body with it, and makes the low end stand out. A note that starts with "Side effect" or "The cuts add up" says which range came up and which word did it. Don't fix it before they mention it. If they do, ease that word with `=back-little`.
+- **Those notes compare at the same volume,** which is how they listen. `findings` compares each range with the middle one, so the numbers can differ.
 - **The words in `means` are wider.** Low-mids are the body and boxy ranges, mids are mostly the nasal range, upper-mids are bite, and highs are sizzle and air.
 
 The table is measured on 65 songs, so it's rough: the middle can be off by about half a dB, and the top two ranges by more. For spikes, swing and peaks it uses a typical 4 seconds, so songs of any length compare.
@@ -178,7 +180,7 @@ When they say it's done:
     lastfader pick mysong v3 --said "that's the one" --json
     lastfader finish mysong --json
 
-`pick` matters, because the newest version may be one they turned down. `finish` makes one file for each destination and checks it. Pass on every warning in plain words, and the `listen_for` line. Pass on a note if it changes what they'd do next.
+`pick` matters, because the newest version may be one they turned down. `finish` makes one file for each destination and checks it. Run it once: if nothing changed since the last time, a note says so. Pass on every warning in plain words, and the `listen_for` line (`Tell them` in the short version). Pass on a note if it changes what they'd do next.
 
 - **Different from the version they chose:** each destination sets its own level, so a file can be louder or denser than what they heard. The notes say by how much and whether the limiter can be heard. Tell them, and offer `--no-louder` to keep the level they chose.
 - **Long silence at the end:** offer `--trim-silence`.
