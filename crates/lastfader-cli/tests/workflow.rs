@@ -1399,6 +1399,47 @@ fn a_choice_outlives_other_versions() {
 }
 
 #[test]
+fn a_change_nobody_would_hear_names_one_they_would() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    ok(d, &["start", "mix.wav", "--out", "s"]);
+    let note = |args: &[&str]| {
+        let v = ok(d, args);
+        let all = v["warnings"].as_array().unwrap().clone();
+        all.iter().filter_map(|w| w.as_str()).find(|w| w.contains("almost the same")).map(str::to_string)
+    };
+    // After some of a word was taken back, asking for it again only lands in between.
+    ok(d, &["change", "s", "--sound", "forward"]);
+    ok(d, &["change", "s", "--sound", "forward=back-little"]);
+    let said = note(&["change", "s", "--sound", "forward"]).expect("a note");
+    let how = said.split('`').nth(1).unwrap();
+    assert!(how.starts_with("--from v3 --set eq.forward="), "{said}");
+    let args: Vec<&str> = ["change", "s"].into_iter().chain(how.split(' ')).collect();
+    assert_eq!(note(&args), None, "{how}");
+    // The same way as they were going.
+    let said = note(&["change", "s", "--from", "v1", "--set", "eq.less-boxy=-0.4"]).expect("a note");
+    assert!(said.contains("--from v1 --set eq.less-boxy=-"), "{said}");
+}
+
+#[test]
+fn the_same_word_for_the_same_complaint_is_noticed_once() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    ok(d, &["start", "mix.wav", "--out", "s", "--sound", "heavier", "--said", "it's way too lightweight"]);
+    let noticed = |sound: &str, said: &str| {
+        let v = ok(d, &["change", "s", "--sound", sound, "--said", said]);
+        v["warnings"].to_string().contains("That's heavier 3 times for the same complaint")
+    };
+    assert!(!noticed("heavier", "still not enough low end"));
+    assert!(!noticed("wider", "it's too narrow"));
+    assert!(!noticed("heavier", "yes, more of that"), "that's no complaint");
+    assert!(noticed("heavier", "better, but still not enough low end"));
+    assert!(!noticed("heavier=0.5", "still not enough low end"), "they know by now");
+}
+
+#[test]
 fn both_sides_of_a_branch_stay_open_once_they_go_back() {
     let t = tempfile::tempdir().unwrap();
     let d = t.path();

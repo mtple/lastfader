@@ -1398,8 +1398,9 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     // Those readings are of the whole song in broad ranges, so they'd miss a change to one part, to one
     // bass note, or to clipped peaks.
     if places.is_empty() && !one_note(&a.sound, &old, &made.recipe) && old.declip == made.recipe.declip {
-        warnings.extend(alike(&a.song, &song, &made)?);
+        warnings.extend(alike(&a.song, &song, &old, &made)?);
     }
+    warnings.extend(once_more(&song, &made.version));
     warnings.extend(within.iter().filter_map(|w| bass_note(&a.sound, &mix.audio, &made.recipe.eq, *w)));
     let before = (!afresh).then_some(Before { name: from, recipe: old, heard: heard.this });
     let body = report(&song, &made, before.as_ref(), &earlier, &heard.original, warnings);
@@ -1423,27 +1424,121 @@ fn one_note(sound: &[String], old: &Recipe, new: &Recipe) -> bool {
 
 /// A note when nobody would hear the difference from the version it came from, or from one it's
 /// being compared with.
-fn alike(dir: &Path, song: &Song, made: &Made) -> Result<Option<String>> {
+fn alike(dir: &Path, song: &Song, old: &Recipe, made: &Made) -> Result<Option<String>> {
     let new = &made.version;
     let mut others = song.undecided();
     others.retain(|n| *n != new.name);
     if new.from != "original" {
         others.push(&new.from);
     }
-    let mut same = Vec::new();
+    let (mut same, mut all) = (Vec::new(), vec![made.heard.clone()]);
     for name in others {
         let heard = heard(dir, song, name)?;
         if too_alike(&song.sections, &heard.this, &made.heard) {
             same.push(name.to_string());
         }
+        all.push(heard.this);
     }
-    Ok((!same.is_empty()).then(|| {
-        format!(
-            "{} sounds almost the same as {}. They may not hear a difference, so make a bigger change before you ask them to compare.",
-            new.name,
-            list(same.into_iter())
-        )
-    }))
+    if same.is_empty() {
+        return Ok(None);
+    }
+    let next = bigger(&song.sections, &all, old, made)
+        .map_or(String::new(), |how| format!(", such as `--from {} {how}`", new.from));
+    Ok(Some(format!(
+        "{} sounds almost the same as {}. They may not hear a difference, so make a bigger change before you ask them to compare{next}.",
+        new.name,
+        list(same.into_iter())
+    )))
+}
+
+/// The same change from the same version, but far enough to hear next to all the `others`.
+fn bigger(sections: &[Section], others: &[Description], old: &Recipe, made: &Made) -> Option<String> {
+    let v = &made.version;
+    let set = v.set.iter().flatten();
+    let words: Vec<&str> = (v.sound.iter().map(String::as_str))
+        .chain(set.filter_map(|s| s.strip_prefix("eq.")).filter(|s| !s.starts_with("enabled")))
+        .map(|w| w.split('=').next().unwrap_or(w))
+        .collect();
+    let tone = words.iter().all(|w| sound::parse(w).is_ok_and(|w| lastfader::tone::fits(w.0)))
+        && v.set.iter().flatten().all(|s| s.starts_with("eq."));
+    if !tone {
+        // The other words have no size to set. One of them alone can go further.
+        let [text] = &v.sound[..] else { return None };
+        let (word, much) = text.split_once('=').unwrap_or((text, ""));
+        let word = sound::parse(word).ok()?.0;
+        let more = match much.trim() {
+            "back" | "back-little" => "back-lot",
+            "" | "little" if word != EVENER_BASS => "lot",
+            "back-lot" | "3" => return None,
+            n if n.parse::<f64>().is_ok_and(|n| n <= 1.0) => "2",
+            _ => "3",
+        };
+        return v.set.iter().flatten().next().is_none().then(|| format!("--sound {word}={more}"));
+    }
+    // The first filter with a word's name is its main one, and the one that `--set` moves.
+    let mut moved: Vec<(&str, f64, f64)> = Vec::new();
+    for (i, b) in made.recipe.eq.bands.iter().enumerate() {
+        let word = b.word.as_deref()?;
+        let was = old.eq.bands.get(i).map_or(0.0, |b| b.gain_db);
+        if b.gain_db != was && moved.iter().all(|m| m.0 != word) {
+            moved.push((word, was, (b.gain_db - was).signum()));
+        }
+    }
+    let back = v.sound.iter().any(|w| sound::parse_back(w).is_some());
+    let now = made.heard.overall.ranges_db?;
+    // If 4 dB more is still hard to hear, there is hardly anything there to lift, and another word does more.
+    [2.5, 4.0].into_iter().find_map(|db| {
+        let mut eq = made.recipe.eq.clone();
+        let mut how = Vec::new();
+        for (word, was, way) in &moved {
+            // Taking a word back never goes past where it started.
+            let to = if back && was * way < 0.0 && was.abs() < db { 0.0 } else { was + way * db };
+            let to = (to * 10.0).round() / 10.0 + 0.0;
+            // No song should need more. Then it's time for something else.
+            if to.abs() > 8.0 {
+                return None;
+            }
+            eq.bands.iter_mut().find(|b| b.word.as_deref() == Some(word))?.gain_db = to;
+            how.push(format!("--set eq.{word}={to}"));
+        }
+        let (from, to) = (lifts(&made.recipe.eq), lifts(&eq));
+        // Half of it has to stand out already, because that much is only just enough.
+        let clear = others.iter().all(|was| {
+            let Some(then) = was.overall.ranges_db else { return false };
+            let mut half = made.heard.clone();
+            half.overall.ranges_db =
+                Some(std::array::from_fn(|i| (then[i] + now[i] + to[i] - from[i]) / 2.0));
+            !too_alike(sections, was, &half)
+        });
+        (clear && !how.is_empty()).then(|| how.join(" "))
+    })
+}
+
+/// How many times the same word may answer the same complaint before it's worth trying another.
+const TIMES: usize = 3;
+
+/// Speaks up once when a word keeps being used and they keep saying the same thing.
+fn once_more(song: &Song, new: &Version) -> Option<String> {
+    let complaints = |v: &Version| -> Vec<&str> {
+        let heard = v.said.as_deref().map(|s| lastfader::heard::heard(s).problems).unwrap_or_default();
+        // "Lightweight" and "not enough low end" are the same wish in other words.
+        heard.into_iter().map(|p| if p == "thin" { "light" } else { p }).collect()
+    };
+    let now = complaints(new);
+    let word = new.sound.iter().find_map(|text| {
+        let (word, _) = sound::parse(text).ok()?;
+        let uses =
+            song.line(&new.name).into_iter().filter(|v| v.sound.iter().any(|w| sound::is_word(w, word)));
+        // Taking some of it back was a different answer, so the count starts again there.
+        let took_back =
+            |v: &&Version| v.sound.iter().any(|w| sound::is_word(w, word) && sound::parse_back(w).is_some());
+        let same =
+            uses.take_while(|v| !took_back(v)).filter(|v| complaints(v).iter().any(|p| now.contains(p)));
+        (same.count() == TIMES).then_some(word)
+    })?;
+    Some(format!(
+        "That's {word} {TIMES} times for the same complaint. If they still say it, try another word, or ask which instrument it is."
+    ))
 }
 
 /// Why there's nothing to take back, and what they could do.
