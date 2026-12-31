@@ -1130,7 +1130,19 @@ fn side_effect(
     let eased = words.filter_map(|w| Some((w, if_eased(w, old, made)?.map(|db| -db * way))));
     let (word, back) = eased.max_by(|a, b| a.1[range].total_cmp(&b.1[range]))?;
     moved.retain(|m| m.1 * way > 0.0 && back[m.0] >= BACK_DB.max(step(m.0).abs() / 3.0));
-    let (_, most) = furthest_of(&moved)?;
+    let what = louder_or_quieter(&moved)?;
+    let (why, than) = match before {
+        _ if adds_up && way > 0.0 => (format!("The cuts add up, and {word} was the last"), "the mix"),
+        _ if adds_up => (format!("The boosts add up, and {word} was the last"), "the mix"),
+        Some(b) => (format!("Side effect of {word}"), b.name.as_str()),
+        None => (format!("Side effect of {word}"), "the mix"),
+    };
+    Some(format!("{why}: at the same volume, {what} than in {than}. If that bothers them, ease {word}."))
+}
+
+/// Such as "the sizzle and air are 1.0 to 1.4 dB louder".
+fn louder_or_quieter(moved: &[(usize, f64)]) -> Option<String> {
+    let (_, most) = furthest_of(moved)?;
     let least = moved.iter().map(|m| m.1.abs()).fold(f64::INFINITY, f64::min);
     let much =
         if least < most.abs() { format!("{least:.1} to {:.1}", most.abs()) } else { format!("{least:.1}") };
@@ -1139,14 +1151,7 @@ fn side_effect(
         2 | 3 => format!("the {} are", list(moved.iter().map(|m| RANGES[m.0].0.to_string()))),
         _ => "nearly everything else is".into(),
     };
-    let louder = if way > 0.0 { "louder" } else { "quieter" };
-    let (why, than) = match before {
-        _ if adds_up && way > 0.0 => (format!("The cuts add up, and {word} was the last"), "the mix"),
-        _ if adds_up => (format!("The boosts add up, and {word} was the last"), "the mix"),
-        Some(b) => (format!("Side effect of {word}"), b.name.as_str()),
-        None => (format!("Side effect of {word}"), "the mix"),
-    };
-    Some(format!("{why}: at the same volume, {names} {much} dB {louder} than in {than}. If that bothers them, ease {word}."))
+    Some(format!("{names} {much} dB {}", if most > 0.0 { "louder" } else { "quieter" }))
 }
 
 fn furthest_of(moved: &[(usize, f64)]) -> Option<(usize, f64)> {
@@ -1513,6 +1518,47 @@ pub fn readings(path: &Path) -> Result<Description> {
         return Ok(heard(path, &song, &song.version(song.settled())?.name)?.this);
     }
     describe(&Given::open(path, None, Work::Look)?.read()?.0, &[], &Reductions::default())
+}
+
+/// What each word is for: the ranges it turns down, or the ones it lifts, from first to last in `RANGES`.
+const FOR: [(&str, bool, usize, usize); 11] = [
+    ("leaner", true, 0, 0),
+    ("clearer", true, 1, 1),
+    ("less-boxy", true, 2, 2),
+    ("less-nasal", true, 3, 3),
+    ("less-harsh", true, 4, 4),
+    ("darker", true, 5, 6),
+    ("heavier", false, 0, 0),
+    ("fuller", false, 0, 1),
+    ("forward", false, 3, 4),
+    ("brighter", false, 5, 6),
+    ("airier", false, 6, 6),
+];
+
+/// When a new complaint is about a range that our own changes left louder or quieter than in the mix,
+/// though no filter was meant for it. `moves` are the words that would help, which say where it is.
+pub fn partly_ours(path: &Path, moves: &[String]) -> Result<Option<String>> {
+    if !path.is_dir() {
+        return Ok(None);
+    }
+    let song = load(path)?;
+    let name = &song.version(song.settled())?.name;
+    // Reading a sentence doesn't need these, so a missing file is no reason to stop.
+    let (Ok(heard), Ok((_, recipe))) = (heard(path, &song, name), version_recipe(path, name)) else {
+        return Ok(None);
+    };
+    let (none, eq) = (Eq::default(), all_filters(&recipe));
+    let mut moved = unmeant(&song.sections, (&heard.original, &none), (&heard.this, &eq));
+    let about = |m: &(usize, f64)| {
+        FOR.iter().any(|&(word, too_much, from, to)| {
+            (from..=to).contains(&m.0)
+                && (m.1 > 0.0) == too_much
+                && moves.iter().any(|w| sound::is_word(w, word) && sound::parse_back(w).is_none())
+        })
+    };
+    moved.retain(about);
+    Ok(louder_or_quieter(&moved)
+        .map(|what| format!("Some of that is ours: at the same volume, {what} in {name} than in the mix.")))
 }
 
 /// Every version so far, for reading a reply, with the one they're talking about last. A plain mix has none.

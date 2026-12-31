@@ -456,6 +456,9 @@ fn means(said: &str, song: Option<&std::path::Path>) -> Result<Outcome> {
         (next.from.is_none() || next.from.as_deref() == tried.last().map(|t| t.name.as_str())) && (next.named || next.moves.iter().any(|m| m.starts_with("airier")));
     let readings = song.filter(|_| about_sound).map(song::readings).transpose()?;
     let lower = readings.as_ref().is_some_and(|r| reply::lower_than_air(&mut next, r, &tried));
+    if let (Some(p), "new") = (song, next.follow) {
+        next.because.extend(song::partly_ours(p, &next.moves)?.map(|ours| format!(" {ours}")));
+    }
     let found = match phrases::means(said) {
         Ok(found) => reply::line_up(found, &next),
         Err(e)

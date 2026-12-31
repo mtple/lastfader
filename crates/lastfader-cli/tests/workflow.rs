@@ -1777,6 +1777,24 @@ fn what_a_cut_brings_up_is_said_once() {
 }
 
 #[test]
+fn a_new_complaint_about_what_we_did_says_so() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_heavy_mix(&d.join("mix.wav"), 480.0);
+    ok(d, &["start", "mix.wav", "--out", "s", "--sound", "less-boxy=lot"]);
+    let because = |said: &str| {
+        let v = ok(d, &["means", said, "--song", "s"]);
+        assert_eq!(v["follow"], "new", "{v}");
+        v["because"].as_str().unwrap().to_string()
+    };
+    let bright = because("it's too bright");
+    assert!(bright.contains("Some of that is ours: at the same volume, the sizzle and air are "), "{bright}");
+    assert!(bright.ends_with(" dB louder in v1 than in the mix."), "{bright}");
+    // The cut made the highs louder, so it's no reason for a dull song.
+    assert!(!because("it's dull").contains("ours"));
+}
+
+#[test]
 fn a_side_effect_is_blamed_on_a_word_that_can_undo_it() {
     let t = tempfile::tempdir().unwrap();
     let d = t.path();
