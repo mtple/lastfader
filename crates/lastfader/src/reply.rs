@@ -1220,7 +1220,8 @@ fn keep_complaints(out: &mut Next, said: &str, all: &[Thought], tried: &[Tried])
         let older = place(&t.words).is_some()
             && any(&t.words, "was had were wasnt werent era tenia etait avait tinha");
         let about = |m: &String| {
-            EFFECTS.iter().any(|e| e.0 == split(m).0 && (has(e.1, a.problem) || has(e.2, a.problem)))
+            // Taking warmer back is no help against harsh.
+            EFFECTS.iter().any(|e| e.0 == split(m).0 && has(if is_back(m) { e.2 } else { e.1 }, a.problem))
         };
         let words = t.words.join(" ");
         let passed_on = [&out.not_read, &out.in_the_mix, &out.keep, &out.understood].iter().any(|l| {

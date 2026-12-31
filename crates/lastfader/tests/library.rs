@@ -1115,7 +1115,7 @@ fn replies_are_read_against_what_was_tried() {
         ("I hear no change", muddy, "same", "clearer", None),
         ("lovely, only the hats are still sharp", muddy, "better", "darker", None),
         ("v1 is my favourite", two, "back", "", Some("v1")),
-        ("v2 is my favourite", two, "happy", "", None),
+        ("v2 is my favourite", two, "happy", "", Some("v2")),
         ("the bottom is overpowering now", &[("heavier", "no weight")], "toofar", "heavier=back", None),
         // "Take it back" and "darker" would be the same wish twice.
         (
@@ -1136,15 +1136,166 @@ fn replies_are_read_against_what_was_tried() {
 }
 
 #[test]
+fn a_version_they_choose_is_named_and_its_own_boost_is_eased() {
+    use lastfader::reply::next;
+    // v1 and v2 were made from the mix, for them to choose from.
+    let pair = |a: &'static str, b: &'static str| {
+        let mut t = tried(&[(a, ""), (b, "")]);
+        t[1].from = "original".into();
+        t
+    };
+    for (said, versions, moves, or, from) in [
+        // `fuller` lifts the low end more than `heavier` does.
+        (
+            "number 2 wins, but it's a bit boomy",
+            pair("warmer", "heavier,fuller"),
+            "fuller=back-little",
+            Some("heavier=back-little"),
+            "v2",
+        ),
+        ("I prefer number 1, it's just too bright", pair("brighter", "wider"), "brighter=back", None, "v1"),
+        ("number 1 is nicer but kinda muddy", pair("warmer", "open"), "warmer=back", None, "v1"),
+        // Nothing of ours made it wide.
+        ("the second one is better, but it's too wide", pair("brighter", "warmer"), "narrower", None, "v2"),
+        // More air is a wish.
+        ("go back to v1 with a bit more air", pair("darker", "warmer"), "airier=little", None, "v1"),
+    ] {
+        let n = next(said, &versions);
+        assert_eq!(
+            (n.moves.join(" ").as_str(), n.or.as_deref(), n.from.as_deref()),
+            (moves, or, Some(from)),
+            "{said}: {n:?}"
+        );
+    }
+    for (said, version) in [
+        ("number 1 is better. yes, that's it", "v1"),
+        ("I like number 2 better", "v2"),
+        ("v2 is the one, save it", "v2"),
+    ] {
+        let n = next(said, &pair("warmer", "brighter"));
+        assert!(n.follow == "happy" && n.from.as_deref() == Some(version), "{said}: {n:?}");
+        assert!(n.because.contains(&format!("chose {version}")) && !n.because.contains("back"), "{n:?}");
+    }
+    let mut later = tried(&[("open", ""), ("wider", ""), ("brighter", "")]);
+    later[2].from = "v1".into();
+    let n = next("number 1 is better, but a little harsh", &later);
+    assert!(
+        n.from.as_deref() == Some("v2") && n.moves == ["less-harsh=little"] && n.because.contains("not v1"),
+        "{n:?}"
+    );
+}
+
+#[test]
+fn liking_both_and_wanting_a_real_record_move_nothing() {
+    use lastfader::reply::next;
+    let two = tried(&[("warmer", ""), ("wider", "")]);
+    for said in ["I like them both just as much", "both are great, can't pick", "me gustan las dos"] {
+        let n = next(said, &two);
+        assert!(n.follow == "happy" && n.moves.is_empty() && n.because.contains("both"), "{said}: {n:?}");
+    }
+    let n = next("could you get it to sound like a proper record?", &[]);
+    assert!(n.follow == "unsure" && n.moves.is_empty() && n.because.contains("no sound words"), "{n:?}");
+}
+
+#[test]
+fn soft_words_are_read_but_say_no_size() {
+    use lastfader::reply::next;
+    // "Kinda" softens what they say, where "a bit" says how much.
+    let sayings = [
+        "it's kinda dark",
+        "it's sort of dark",
+        "está medio oscuro",
+        "c'est plutôt sombre",
+        "está meio escuro",
+    ];
+    for said in sayings {
+        let n = next(said, &[]);
+        assert!(n.moves == ["brighter"] && n.not_read.is_empty(), "{said}: {n:?}");
+    }
+    assert_eq!(next("it's a bit dark", &[]).moves, ["brighter=little"]);
+    let n = next("now it's kinda boomy", &tried(&[("fuller", "thin")]));
+    assert!(n.moves == ["fuller=back"] && n.not_read.is_empty(), "{n:?}");
+}
+
+/// Whatever is said around it, a complaint gets a move, is passed on, or is undone by going back.
+#[test]
+fn no_complaint_is_lost() {
+    // The words that can answer each one. Easing the word that caused it counts too.
+    let complaints = [
+        ("harsh", "less-harsh smoother darker forward brighter"),
+        ("boomy", "leaner evener-bass fuller heavier clearer"),
+        ("muddy", "clearer less-boxy leaner warmer fuller"),
+        ("nasal", "less-nasal"),
+        ("too wide", "narrower wider"),
+        ("too squashed", "open looser punchier louder tighter"),
+    ];
+    let around = [
+        "I like number 1 better",
+        "number 2 is better",
+        "number 9 was better",
+        "I prefer the first one",
+        "go back to v1",
+        "the original was better",
+        "the last one was better",
+        "that's worse",
+        "undo that",
+        "yes, perfect",
+        "much better",
+        "thanks",
+        "too far",
+        "ease it off a bit",
+        "more of that",
+        "I like them both",
+        "make it better",
+        "no change",
+    ];
+    let shapes = ["it's a little {}", "it's {} now", "it sounds {}", "but it's still {} though"];
+    let sounds =
+        ["brighter", "warmer", "fuller,heavier", "forward", "open", "wider", "tighter", "clearer", "darker"];
+    // The same mixed order every time.
+    let mut seed = 7usize;
+    let mut roll = |n: usize| {
+        seed = seed.wrapping_mul(1103515245).wrapping_add(12345) % (1 << 31);
+        (seed >> 8) % n
+    };
+    for _ in 0..1500 {
+        let (problem, answers) = complaints[roll(complaints.len())];
+        let complaint = shapes[roll(shapes.len())].replace("{}", problem);
+        let other = around[roll(around.len())];
+        let said = match roll(4) {
+            0 => format!("{other}. {complaint}"),
+            1 => format!("{other}, {complaint}"),
+            2 => format!("{other} and {complaint}"),
+            _ => format!("{complaint}. {other}"),
+        };
+        let mut versions =
+            tried(&(0..1 + roll(4)).map(|_| (sounds[roll(sounds.len())], "")).collect::<Vec<_>>());
+        for i in 1..versions.len() {
+            if roll(2) == 0 {
+                versions[i].from = versions[i - 1].from.clone();
+            }
+        }
+        let n = lastfader::reply::next(&said, &versions);
+        let answered =
+            n.moves.iter().chain(&n.or).any(|m| answers.split(' ').any(|w| m.split('=').next() == Some(w)));
+        let last = problem.rsplit(' ').next().unwrap();
+        let passed_on =
+            [&n.not_read, &n.in_the_mix, &n.keep].iter().any(|l| l.iter().any(|s| s.contains(last)));
+        let undone = n.follow == "back" && n.because.contains(last);
+        assert!(answered || passed_on || undone, "{said}: {versions:?} {n:?}");
+    }
+}
+
+#[test]
 fn a_winner_is_saved_and_never_guessed() {
     let mut versions = tried(&[("open", ""), ("wider", ""), ("narrower", "")]);
     let n = lastfader::reply::next("v1 is my favourite", &versions);
     assert!(n.from.as_deref() == Some("v1") && n.because.contains("pick"), "{n:?}");
-    // They were choosing between v2 and v3, so "number 1" can be the first of those.
+    // They were choosing between v2 and v3, so "number 1" is the first of those.
     versions[2].from = "v1".into();
     for (said, from) in [
-        ("number 1 is better", None),
-        ("I liked the first one more", None),
+        ("number 1 is better", Some("v2")),
+        ("I liked the first one more", Some("v2")),
         ("I liked the last one more", None),
         ("the other one is better", Some("v2")),
         ("v2 is better", Some("v2")),

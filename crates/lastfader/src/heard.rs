@@ -920,8 +920,10 @@ fn at_and(tokens: &[String]) -> Vec<Vec<String>> {
     let mut out: Vec<Vec<String>> = Vec::new();
     let mut start = 0;
     for i in 0..tokens.len() {
-        let with =
-            tokens[i] == "with" && any(tokens.get(i + 1..i + 2).unwrap_or(&[]), "no too not zero little");
+        // "Go back to v1 with a bit more air" too.
+        let with = tokens[i] == "with"
+            && (any(tokens.get(i + 1..i + 2).unwrap_or(&[]), "no too not zero little")
+                || any(&tokens[start..i], "back") && any(&tokens[start..i], "go going"));
         let joins = with || ["and", "y", "et", "e", "plus"].contains(&tokens[i].as_str());
         let (left, right) = (&tokens[start..i], &tokens[i + 1..]);
         if let Some(cut) = side_by_side(tokens, start, i).filter(|_| !joins) {
@@ -957,7 +959,7 @@ fn at_and(tokens: &[String]) -> Vec<Vec<String>> {
         // "Much better and it's harsh", but not "nice and warm"
         let answers = any(
             left,
-            "better best love like liked prefer perfect yes yeah ok thanks thank great good nice worse less enough much far sure",
+            "better best love like liked prefer perfect yes yeah ok thanks thank great good nice worse less enough much far sure change difference same both undo off more",
         );
         let clause =
             answers && sounds(right).is_some_and(|at| any(&right[..at], "its is are sounds feels gets"));

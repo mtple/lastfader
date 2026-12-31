@@ -491,7 +491,11 @@ fn means(said: &str, song: Option<&std::path::Path>) -> Result<Outcome> {
         text.push_str(&format!("{:<12}{}\n", if one_part { "In a master" } else { "Next" }, args.join(" ")));
     }
     if let Some(or) = &next.or {
-        text.push_str(&format!("Or          --sound {or}, a little higher up. The words don't say which.\n"));
+        let why = match or.contains("=back") {
+            true => ", which can have done it too. Try one at a time.",
+            false => ", a little higher up. The words don't say which.",
+        };
+        text.push_str(&format!("Or          --sound {or}{why}\n"));
     }
     if !one_part {
         text.push_str(&format!("            {}\n", next.because));

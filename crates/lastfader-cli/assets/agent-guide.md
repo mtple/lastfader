@@ -36,10 +36,10 @@ When they say what they hear:
 
    - `follow`: how they took the last change. It's `better`, `same` (no difference, or not enough of one), `toofar`, `back`, `happy`, `new` for a new complaint, or `unsure`. A question such as "is it better?" is `unsure`, so answer it before you change anything.
    - `moves`: one for each complaint, ready for `--sound`. If `from` or `at` is set, add that to `change` too.
-   - `back` with no moves: use `pick` on the version in `from`. If that's `original`, they like their mix best, and `pick` can't save it, so make a gentler one from there.
-   - `or`: another move that fits their words as well as the first. Pick one, or make both.
+   - `back` or `happy` with no moves: use `pick` on the version in `from`, if there is one. If that's `original`, they like their mix best, and `pick` can't save it, so make a gentler one from there.
+   - `or`: another move that fits their words as well as the first. Pick one, or make both. If it takes one of your own words `=back`, try the one in `moves` first, on its own.
    - `because`: why it answered that, in a sentence.
-   - `not_read`: the parts it didn't understand. Check these first, because they may matter most.
+   - `not_read`: the parts it didn't understand, and complaints it has no move for. Check these first, because they may matter most.
    - `understood`: empty when all is well. When most of what they said is in `not_read`, it gives no moves, and this has the few words it did catch.
    - `keep`: what they like, so don't lose it.
    - `parts` and `in_the_mix`: a complaint about one instrument, and what to do in the mix instead.
