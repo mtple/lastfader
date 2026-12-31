@@ -1962,8 +1962,9 @@ fn not_enough_air_goes_lower_when_more_than_the_very_top_is_missing() {
     // 5 to 10 kHz and over 10 kHz. The middle finished song has -21.4 and -29.5.
     let mut answer = |said: &str, versions: &[(&str, &str)], under: f64, over: f64| {
         song.overall.ranges_db = Some([-3.7, -5.8, -7.1, -9.6, -14.0, under, over]);
-        let mut n = next(said, &tried(versions));
-        let lower = lower_than_air(&mut n, &song);
+        let versions = tried(versions);
+        let mut n = next(said, &versions);
+        let lower = lower_than_air(&mut n, &song, &versions);
         assert_eq!(lower, n.because.contains("won't be enough"), "{}", n.because);
         n.moves.join(" ")
     };
@@ -1976,10 +1977,13 @@ fn not_enough_air_goes_lower_when_more_than_the_very_top_is_missing() {
     // Other words, and taking it back, stay as they are.
     assert_eq!(answer("it's boomy", &[], -27.0, -33.0), "leaner");
     assert_eq!(answer("too far", &[("airier", said)], -27.0, -33.0), "airier=back");
-    // It wasn't enough, so the next one starts lower down, whatever the song reads.
+    // It wasn't enough, so the next one starts lower down, whatever the song reads. Some of the lift is there
+    // already, so it starts with half.
     for reply in ["still not enough air", "better, but it still needs more air"] {
-        assert_eq!(answer(reply, &[("airier", said)], -20.0, -29.0), "brighter", "{reply}");
+        assert_eq!(answer(reply, &[("airier", said)], -20.0, -29.0), "brighter=little", "{reply}");
     }
+    assert_eq!(answer("still nowhere near enough air", &[("airier", said)], -20.0, -29.0), "brighter");
+    assert_eq!(answer("yes, more of that", &[("airier", said)], -27.0, -33.0), "brighter=little");
     assert_eq!(next("I want a bit more air", &tried(&[("airier", said)])).follow, "better");
     assert_eq!(
         answer("still not enough air", &[("airier", said), ("brighter", said)], -20.0, -29.0),

@@ -139,6 +139,11 @@ fn sized(word: &str, size: Option<&str>) -> String {
     size.map_or(word.into(), |s| format!("{word}={s}"))
 }
 
+/// `brighter` on top of an `airier`, which already lifted some of what's missing: half a step, unless they want a lot.
+fn after_airier(size: Option<&str>) -> String {
+    sized("brighter", if size == Some("lot") { None } else { Some("little") })
+}
+
 /// The move that takes back most of what a word did.
 fn take_back(word: &str, size: Option<&str>) -> String {
     format!("{word}=back{}", size.map_or(String::new(), |s| format!("-{s}")))
@@ -1773,7 +1778,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
                 follow.push(if better { "better" } else { "same" });
                 // It only reaches the very top, and that wasn't what's missing.
                 if word == "airier" {
-                    out.moves.push(sized("brighter", a.size));
+                    out.moves.push(after_airier(a.size));
                     why.push("airier wasn't enough, and brighter starts lower down".into());
                     aimed(&mut out, had, about(t), c.join(" "));
                     continue;
@@ -1972,7 +1977,7 @@ fn capital(s: &str) -> String {
 
 /// "Not enough air" in a song that's short from 5 kHz up, where `airier` won't be enough because it only reaches
 /// the very top. True when that changed the move.
-pub fn lower_than_air(next: &mut Next, song: &Description) -> bool {
+pub fn lower_than_air(next: &mut Next, song: &Description, tried: &[Tried]) -> bool {
     let rows = against_finished(song);
     // How far under the middle finished song, as a part of what's usual for that range.
     let down = |range: usize| {
@@ -1985,11 +1990,14 @@ pub fn lower_than_air(next: &mut Next, song: &Description) -> bool {
     if under >= 0.0 || under >= over {
         return false;
     }
-    let size = split(&next.moves[at]).1.to_string();
+    let size = Some(split(&next.moves[at]).1).filter(|s| !s.is_empty());
+    let airier = |s: &String| split(s).0 == "airier" && !is_back(s);
+    let lifted = behind(tried).iter().any(|t| t.sound.iter().any(airier));
+    let lower = if lifted { after_airier(size) } else { sized("brighter", size) };
     if next.moves.iter().any(|m| split(m).0 == "brighter") {
         next.moves.remove(at);
     } else {
-        next.moves[at] = sized("brighter", Some(size.as_str()).filter(|s| !s.is_empty()));
+        next.moves[at] = lower;
     }
     next.because
         .push_str(" `airier` won't be enough here, because the song is short from 5 kHz up: `brighter`.");
