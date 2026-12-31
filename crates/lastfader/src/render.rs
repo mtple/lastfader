@@ -442,7 +442,7 @@ pub fn fit_level(backend: &dyn Backend, mix: &Audio, recipe: &Recipe) -> Result<
 }
 
 /// More than this only raises noise.
-const MOST_DRIVE: f64 = 40.0;
+pub const MOST_DRIVE: f64 = 40.0;
 /// However loud someone asks for, the limiter stops here. Past it, `harm` calls it heavy.
 const TOO_MUCH: f64 = 0.08;
 /// Below this, `harm` finds nothing a listener would notice. A quarter of what one careful

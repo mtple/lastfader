@@ -25,7 +25,7 @@ use lastfader::preview::{match_passage, FORMAT};
 use lastfader::recipe::{differences, Eq};
 use lastfader::relate::{ending, relate, Relation};
 use lastfader::render::{
-    fit_level, format_name, keep_level, prepare, render, render_until, resolve, Rendered,
+    fit_level, format_name, keep_level, prepare, render, render_until, resolve, Rendered, MOST_DRIVE,
 };
 use lastfader::render::{AS_WIDE_AS_IT_GOES, HARDLY_ANY_WIDTH};
 use lastfader::styles::{self, Style, ABOUT};
@@ -737,7 +737,7 @@ fn make_version(
         recipe: out.recipe.clone(),
         heard,
         loudness: c.report.output.integrated_lufs,
-        level_note: stopped.map(|t| short_of(t, out.report.output.integrated_lufs)),
+        level_note: stopped.map(|t| short_of(t, out.report.output.integrated_lufs, &out.recipe)),
         limiter: limiter_heard(&out),
         peak: c.report.output.true_peak_dbtp,
         warnings: c.report.warnings.clone(),
@@ -767,11 +767,13 @@ fn limiter_heard(out: &Rendered) -> Value {
 }
 
 /// Explains a master that stopped before its loudness target.
-fn short_of(target: f64, level: Option<f64>) -> String {
-    format!(
-        "Stopped at {} instead of {target:.1}, because the limiter would start to be heard.",
-        unit(level, "LUFS")
-    )
+fn short_of(target: f64, level: Option<f64>, r: &Recipe) -> String {
+    let why = if r.limiter.drive_db >= MOST_DRIVE {
+        format!("the mix is so quiet that it was turned up by {MOST_DRIVE:.0} dB, which is the most there is. Check that it's the right file, or export it louder")
+    } else {
+        "the limiter would start to be heard".into()
+    };
+    format!("Stopped at {} instead of {target:.1}, because {why}.", unit(level, "LUFS"))
 }
 
 /// The previous version's recipe and readings, for saying what changed.
@@ -2002,7 +2004,7 @@ fn finish_one(f: &Finishing, b: &dyn Backend, d: &Destination, dir: &Path) -> Re
         Ok(down)
     })?;
     let level = out.report.output.integrated_lufs.map(|l| l + for_level + for_codecs);
-    let note = stopped.map(|t| short_of(t, level));
+    let note = stopped.map(|t| short_of(t, level, &fitted));
     let mut checks = checks(d, song, f.recipe, &out, note, (&lossy, a.ceiling), &f.already_mastered)?;
     if d.limiter && !song.hands_off() {
         checks.extend(against_chosen(f, &out)?);

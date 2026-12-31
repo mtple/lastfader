@@ -2022,3 +2022,15 @@ fn an_aiff_opens_without_ffmpeg() {
         assert!(v["error"]["hint"].as_str().is_some() || v["error"]["message"].as_str().is_some(), "{v}");
     }
 }
+
+#[test]
+fn a_very_quiet_mix_isnt_blamed_on_the_limiter() {
+    let t = tempfile::tempdir().unwrap();
+    let song = fixtures::song(48_000, 42).slice(14 * 48_000, 20 * 48_000).gained(-45.0);
+    write_wav(&t.path().join("quiet.wav"), &song, Format::Float32, 1).unwrap();
+    let said = |args: &[&str]| plain(t.path(), args);
+    for text in [said(&["start", "quiet.wav", "--out", "song"]), said(&["finish", "song"])] {
+        assert!(text.contains("Stopped at") && text.contains("so quiet that it was turned up"), "{text}");
+        assert!(!text.contains("the limiter would start to be heard"), "{text}");
+    }
+}
