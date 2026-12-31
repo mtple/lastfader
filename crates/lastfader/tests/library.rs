@@ -1501,6 +1501,123 @@ fn praise_never_hides_a_problem_they_name() {
     assert_eq!(next("2 dB more bass", &two).from, None);
 }
 
+/// "Dial that back and give me more bass": the "back" belongs to the last change and never to the bass.
+#[test]
+fn easing_one_thing_never_takes_from_another() {
+    use lastfader::reply::next;
+    let eases = [
+        "dial that back a bit",
+        "ease off",
+        "a little less of that",
+        "undo some of that",
+        "that was too much",
+    ];
+    let wishes = [
+        ("give me more bass", "heavier"),
+        ("turn up the warmth", "warmer"),
+        ("it needs more air", "airier"),
+        ("put some width in", "wider"),
+        ("could use more clarity", "clearer"),
+    ];
+    let last = tried(&[("punchier", "")]);
+    for (ease, (wish, word)) in eases.iter().flat_map(|e| wishes.iter().map(move |w| (e, w))) {
+        for join in [" and ", ", ", ". ", " but ", ", and also "] {
+            for said in [format!("{ease}{join}{wish}"), format!("{wish}{join}{ease}")] {
+                let n = next(&said, &last);
+                let words: Vec<&str> = n.moves.iter().map(|m| m.split('=').next().unwrap()).collect();
+                let back = n.moves.iter().any(|m| m.starts_with("punchier=back"));
+                assert!(words.contains(word) && back && n.moves.len() == 2, "{said}: {n:?}");
+            }
+        }
+    }
+    for (said, moves) in [
+        ("less punch, more warmth", "punchier=back warmer"),
+        ("tone the punch down and lift the highs", "punchier=back brighter"),
+        ("the punch needs to come down but I'd love more width", "punchier=back wider"),
+        ("more bass please and make the punch more subtle", "punchier=back heavier"),
+        // What they hear too much of is what has to go, and punchier can't bring that on.
+        ("it's muddy, ease off", "clearer"),
+        ("back off a little, it's boomy", "leaner=little"),
+        // "Turn it down" is about how loud it is.
+        ("turn it down and give me more bass", "heavier quieter"),
+    ] {
+        assert_eq!(next(said, &last).moves.join(" "), moves, "{said}");
+    }
+    // These blame the last change, so the mud is passed on.
+    for said in ["ease off, it's muddy now", "that's too much and it's muddy"] {
+        let n = next(said, &last);
+        assert_eq!((n.moves.join(" ").as_str(), n.not_read.len()), ("punchier=back", 1), "{said}: {n:?}");
+    }
+    // Nothing says where the first wish ends, so it asks. "So much more bass" can be good news.
+    for said in ["bass down highs up", "so much more bass now"] {
+        let n = next(said, &last);
+        assert!(n.moves.is_empty() && !n.not_read.is_empty(), "{said}: {n:?}");
+    }
+    let n = next("the highs need to come down a bit", &last);
+    assert_eq!(n.moves, ["darker=little"]);
+}
+
+/// Votes, habits and favourites choose a version. Naming one in passing doesn't.
+#[test]
+fn a_version_is_chosen_in_many_ways() {
+    use lastfader::reply::next;
+    let two = tried(&[("warmer", ""), ("wider", "")]);
+    for (said, from) in [
+        ("the first gets my vote", "v1"),
+        ("1 for me", "v1"),
+        ("team v1", "v1"),
+        ("I can't stop playing v1", "v1"),
+        ("I keep going back to the first one", "v1"),
+        ("I'd keep the first", "v1"),
+        ("2 is my favorite", "v2"),
+        ("2", "v2"),
+        ("v1 was my favorite until I heard v2", "v2"),
+    ] {
+        let n = next(said, &two);
+        assert_eq!((n.from.as_deref(), n.moves.len()), (Some(from), 0), "{said}: {n:?}");
+    }
+    for said in [
+        "I sent v1 to the label",
+        "I heard v1 in the car",
+        "v1 was for the video",
+        "I like parts of v1",
+        "neither v1 nor v2",
+        "v1 has less punch",
+        "I hear a difference between v1 and v2",
+        "torn between v1 and v2",
+    ] {
+        let n = next(said, &two);
+        assert!(n.from.is_none() && n.moves.is_empty(), "{said}: {n:?}");
+    }
+    // When two sound the same, the answer names those two.
+    let three = tried(&[("warmer", ""), ("wider", ""), ("fuller", "")]);
+    for (said, names, moves) in [
+        ("I can't tell v1 from v3", "v1 and v3", 1),
+        ("v2 and v3 sound the same to me", "v2 and v3", 1),
+        ("no difference between v1 and v2", "v1 and v2", 0),
+        ("the two sound the same", "v2 and v3", 1),
+    ] {
+        let n = next(said, &three);
+        assert!(n.follow == "same" && n.because.contains(names) && n.moves.len() == moves, "{said}: {n:?}");
+    }
+    assert!(next("I can't hear a difference", &three).because.contains("the last change"));
+}
+
+/// "It isn't dark anymore" can be good news or a loss.
+#[test]
+fn something_gone_is_good_news_or_a_question() {
+    use lastfader::reply::next;
+    let one = tried(&[("wider", "")]);
+    for said in ["it isn't dark anymore", "it's no longer dark", "it isn't loud anymore"] {
+        for before in [&one[..], &[]] {
+            let n = next(said, before);
+            assert!(n.follow == "unsure" && n.moves.is_empty() && !n.not_read.is_empty(), "{said}: {n:?}");
+        }
+    }
+    let muffled = tried(&[("brighter", "it's muffled")]);
+    assert_eq!(next("it isn't dark anymore", &muffled).follow, "happy");
+}
+
 /// Whatever is said around it, a complaint gets a move, is passed on, or is undone by going back.
 #[test]
 fn no_complaint_is_lost() {
