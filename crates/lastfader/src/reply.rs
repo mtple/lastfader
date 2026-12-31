@@ -1373,6 +1373,28 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             .collect::<Vec<_>>(),
     );
     if asks.is_empty() && taken.is_empty() {
+        // "A lot better" says how much it helped, not how much more they want.
+        let sized = size.is_some() && !all.iter().any(|t| runs(&t.words, &["lot better"]));
+        let more = told(&More) || told(&TooFar) || sized;
+        if told(&Better) && !more && !all.iter().any(|t| unfinished(&t.words)) {
+            let glad = told(&Happy) || all.iter().any(|t| praise(&t.words));
+            if glad && any(&words(said), LEFT) {
+                out.follow = "better";
+                out.because =
+                    "They like it, except for something this can't read. Go by your own reading.".into();
+            } else if glad {
+                if let Some(t) = doubt {
+                    return unsure(out, t);
+                }
+                let save = if last.is_some() { ", and save it with pick" } else { "" };
+                let happy = format!("It's better, and they sound happy with it, so leave it alone{save}.");
+                (out.follow, out.because) = ("happy", happy);
+            } else {
+                out.follow = "better";
+                out.because = "It's better, and they didn't ask for more. Ask if this is it, or if it should go further.".into();
+            }
+            return out;
+        }
         reply(&mut out, &cues, size, last);
         // Without a last version, "too much of it down there" isn't about one.
         if last.is_none() && !out.not_read.is_empty() {
@@ -1823,6 +1845,33 @@ fn undo(out: &mut Next, version: Option<&Tried>, sounds: &[String], size: Option
         };
         out.moves.extend(less);
     }
+}
+
+/// Whether a "better" says it isn't there yet: "better, but", "getting there", "keep going".
+fn unfinished(c: &[String]) -> bool {
+    any(c, "but yet still though not isnt almost nearly closer helped helps improving progress direction track getting again \
+            half pero todavia aun casi mais encore presque mas ainda quase")
+        || runs(c, &["right way", "keep going", "keep at it", "keep pushing", "go on", "carry on", "sigue asi", "continue comme ca"])
+}
+
+/// Praise that can share a thought with "better": "much better, I love it".
+fn praise(c: &[String]) -> bool {
+    any(c, "love loving happy perfect great amazing awesome beautiful lovely gorgeous nailed thanks done")
+        || runs(
+            c,
+            &[
+                "i like",
+                "really like",
+                "keep it",
+                "keep this",
+                "keep that",
+                "go with",
+                "leave it",
+                "thank you",
+                "thats it",
+                "the one",
+            ],
+        )
 }
 
 /// A reply that names no sound is about everything the last version changed.

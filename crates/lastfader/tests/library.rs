@@ -2642,3 +2642,45 @@ fn asking_again_after_too_far_lands_in_between() {
         assert!(gain(&back) < gain(&again) && gain(&again) < gain(&far), "{word}: {}", gain(&again));
     }
 }
+
+#[test]
+fn better_on_its_own_does_not_ask_for_more() {
+    use lastfader::reply::next;
+    let one = tried(&[("brighter", "it's too dark")]);
+    let read = |said: &str| next(said, &one);
+    for said in [
+        "much better, love it",
+        "better, thanks",
+        "that's better, I like it",
+        "yes, much better, let's keep it",
+        "a lot better, I really like this",
+        "mucho mejor, me encanta",
+        "bien mieux, on garde",
+    ] {
+        let n = read(said);
+        assert_eq!((n.follow, n.moves.len()), ("happy", 0), "{said}: {}", n.because);
+    }
+    // It can be the end, or a step on the way. Only they know.
+    for said in [
+        "better",
+        "much better",
+        "I think it's better",
+        "c'est mieux",
+        "love it, much better, except the highs",
+    ] {
+        let n = read(said);
+        assert_eq!((n.follow, n.moves.len()), ("better", 0), "{said}: {}", n.because);
+    }
+    for said in [
+        "better, but still",
+        "better, keep going",
+        "closer",
+        "getting there",
+        "better, not perfect",
+        "that helped",
+    ] {
+        let n = read(said);
+        assert_eq!((n.follow, n.moves), ("better", vec!["brighter".to_string()]), "{said}");
+    }
+    assert_eq!(read("much better, a bit more").moves, ["brighter=little"]);
+}
