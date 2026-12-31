@@ -1823,6 +1823,78 @@ fn praise_for_an_older_version_chooses_it() {
     }
 }
 
+/// "Extra", "back" and "down" next to a sound don't say which way by themselves. The words around them do.
+#[test]
+fn the_words_around_a_wish_can_turn_it_round() {
+    use lastfader::reply::next;
+    for (last, said, moves) in [
+        ("heavier", "cut the extra bass", "heavier=back"),
+        ("warmer", "a little less of the extra warmth", "warmer=back-little"),
+        ("heavier", "less noticeable bass", "heavier=back"),
+        ("heavier", "I'd like some extra bass", "heavier"),
+        ("clearer", "the bass needs to come back", "heavier"),
+        ("heavier", "the bass needs to come back down", "heavier=back"),
+        ("darker", "turn the highs back up", "darker=back"),
+        ("brighter", "turn the highs back down", "brighter=back"),
+        ("heavier", "you cut too much bass", "heavier"),
+        ("punchier", "that's too much of the bass for me", "leaner"),
+        ("punchier", "that's too much of the bass make it brighter", "leaner brighter"),
+        ("warmer", "take the edge off it", "less-harsh"),
+        ("airier", "take the air back down. apart from that I'm happy", "airier=back"),
+        ("darker", "don't hold back on the highs", "darker=back"),
+        ("warmer", "ease that back the air feels lacking", "warmer=back"),
+    ] {
+        let n = next(said, &tried(&[(last, "")]));
+        assert_eq!(n.moves.join(" "), moves, "{said}: {n:?}");
+    }
+    // What not to do is nothing to do, and "not as much" after a cut can be a wish or a loss.
+    for said in [
+        "we shouldn't cut the bass",
+        "I wouldn't lower the highs",
+        "never turn the bass down",
+        "I didn't say add bass",
+        "the bass shouldn't come up",
+        "no need for more bass",
+    ] {
+        assert!(next(said, &tried(&[("heavier", "")])).moves.is_empty(), "{said}");
+    }
+    let n = next("not as much bass", &tried(&[("leaner", "")]));
+    assert!(n.follow == "unsure" && n.moves.is_empty(), "{n:?}");
+}
+
+/// Which version they mean, when what they say about it turns it round or adds a wish.
+#[test]
+fn a_version_is_not_chosen_by_a_word_that_turns_it_down() {
+    use lastfader::reply::next;
+    let two = tried(&[("warmer", ""), ("wider", "")]);
+    for (said, from, moves) in [
+        ("v1 was fine until v2 ruined it", Some("v1"), ""),
+        ("v1 was my favorite until I heard v2", Some("v2"), ""),
+        ("it was perfect until v2", Some("v1"), ""),
+        ("v2 instead of v1", Some("v2"), ""),
+        ("v1 didn't work, let's move on from that", None, ""),
+        ("not v1, let's stick with it", None, ""),
+        ("I love v1, just needs more bass", Some("v1"), "heavier"),
+        ("v1 needs more bass", Some("v1"), "heavier"),
+        ("v2 is cool, could use a little more bass", Some("v2"), "heavier=little"),
+        ("v1 is better, but it needs air", Some("v1"), "airier"),
+        ("v2 lacks punch, it's soft", None, "punchier"),
+        ("v2 has less bass", None, ""),
+        ("I like the original and v1", None, ""),
+        ("I like one or two things about this", None, ""),
+        ("1 or 2 dB is fine", None, ""),
+    ] {
+        let n = next(said, &two);
+        assert_eq!((n.from.as_deref(), n.moves.join(" ").as_str()), (from, moves), "{said}: {n:?}");
+        assert!(!n.because.contains("--tie"), "{said}: {n:?}");
+    }
+    // They picked v1, and v2 and v3 came from it. Number 2 can't be v1.
+    let made =
+        [(1, 0, "warmer", "it's cold"), (2, 1, "brighter", "it's dull"), (3, 1, "wider", "it's narrow")];
+    assert_eq!(next("number 2 is better", &versions(&made, 1)).from.as_deref(), Some("v2"));
+    assert_eq!(next("number 1 is better", &versions(&made, 1)).from.as_deref(), Some("v1"));
+}
+
 /// "I like the extra low end" is no wish for more of it, and "the bass got huge" is too much.
 #[test]
 fn what_they_like_is_not_asked_for_again() {

@@ -384,9 +384,17 @@ fn two_places(c: &[String]) -> Option<[Place; 2]> {
     let at = |i: usize| c.get(i).map_or("", |t| t.as_str());
     let joins = "and or vs versus from to y et e o ou con com avec";
     let mut found: Vec<Place> = Vec::new();
+    // "One or two things" and "1 or 2 dB" are no versions.
+    let counts = |i: usize| {
+        let on = "is are sound sounds feel both equally the just as about at really apart same so but and for to a";
+        !at(i).is_empty() && !has(on, at(i))
+    };
     for (i, t) in c.iter().enumerate() {
         let before = |n: usize| i.checked_sub(n).map_or("", at);
-        let next_to = |a: &str, b: &str| has(joins, a) && number(b).is_some();
+        let next_to = |a: &str, b: &str| {
+            let end = if number(at(i + 2)).is_some() && has(joins, at(i + 1)) { i + 3 } else { i + 1 };
+            has(joins, a) && number(b).is_some() && !counts(end)
+        };
         let one = match t.as_str() {
             _ if t.strip_prefix('v').and_then(number).is_some() => {
                 t.strip_prefix('v').and_then(number).map(Place::Number)
@@ -603,6 +611,8 @@ fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)>
     let done = [
         "no more changes",
         "no more change",
+        "no changes needed",
+        "no change needed",
         "no need to change",
         "dont need to change",
         "dont have to change",
@@ -667,6 +677,7 @@ fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)>
         "give me",
         "stick with",
         "stay with",
+        "stay on",
         "volver a",
         "vuelve a",
         "volta para",
@@ -675,13 +686,14 @@ fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)>
         "reviens a",
         "revenons a",
     ];
-    let likes = "prefer preferred prefiero prefero preferais prefere preferia liked like better best closer nah gustaba gusta mejor mieux melhor use want undo revert keep aimais gostava worse nicer winner favourite favorite favorita favori preferee meilleure fav vote votes voted voting voto likes loves pick picks picked picking choice chose chosen leaning release releasing";
+    let likes = "prefer preferred prefiero prefero preferais prefere preferia liked like better best closer nah gustaba gusta mejor mieux melhor use want undo revert keep aimais gostava worse nicer winner favourite favorite favorita favori preferee meilleure fav vote votes voted voting voto likes loves pick picks picked picking choice chose chosen leaning release releasing finalize finalise ship approve";
     if let Some(p) = place {
         let wins = [
             "the one",
             "reaching for",
             "reach for",
             "had more",
+            "has more",
             "had the",
             "was right",
             "wins",
@@ -758,6 +770,7 @@ fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)>
         }
         // "V1 beats v2" and "v1 over v2"
         let beat = first(c, "beats over beat edges tops trumps")
+            .or(spot(c, &["instead of", "rather than"]))
             .filter(|_| two_places(c).is_some() && !any(c, NEVER));
         if let Some(p) = beat.and_then(|at| self::place(&c[..at])) {
             return Some((Back(p), 0));
@@ -778,11 +791,23 @@ fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)>
             && !any(c, prefers)
             && !tells(c)
         {
-            return Some((Worse(p), 0));
+            return Some((Unclear, 0));
         }
-        // "V1 was my favorite until I heard v2"
-        if let Some(p) = first(c, "until hasta jusqua ate").and_then(|at| self::place(&c[at..])) {
-            return Some((Back(p), 0));
+        // "V1 was my favorite until I heard v2", but not "until v2 ruined it"
+        let heard = "heard hear played listened tried came escuche oi entendu ecoute ouvi escutei";
+        if let Some(at) = first(c, "until hasta jusqua ate") {
+            let (before, after) = (self::place(&c[..at]), self::place(&c[at..]));
+            let found = match (before, after) {
+                (_, Some(p)) if any(&c[at..], heard) && !crate::heard::complains(&c[at..]) => Some(Back(p)),
+                _ if any(&c[..at], NEVER) || crate::heard::complains(&c[..at]) => None,
+                (Some(p), Some(_)) => Some(Back(p)),
+                // "It was perfect until v2"
+                (None, Some(p)) => Some(Worse(p)),
+                _ => None,
+            };
+            if let Some(found) = found {
+                return Some((found, 0));
+            }
         }
         // "The last one is the winner" could be the one they're hearing.
         let best = "winner favourite favorite best mejor meilleure meilleur melhor";
@@ -842,7 +867,7 @@ fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)>
         // it's better to ask.
         const FILLER: &str = "was were rough sent uploaded v version take number nr no1 the a an one ones it is lets let us go going with for me my i id ill im we \
             please pls then just to at on of in and but so ok okay yes yeah yep yup well actually honestly maybe probably definitely think guess \
-            again still too more less bit little touch some from have get put do can could would that this now all way day every time \
+            again still too more less bit little touch some from needs need wants should have get put do can could would that this now all way day every time \
             back again first second third last earlier older previous old original mix mine hands down easy easily sure fine really \
             say saying said voting vote pick picked picks picking choose chose choosing chosen everyone everybody they he she both \
             la el le los las un una uno une por favor mas con y pero de del para version versao primera primeira premiere segunda \
@@ -885,7 +910,11 @@ fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)>
         }
         let refuses = any(c, "not isnt wasnt dont doesnt didnt never wouldnt shouldnt cant no nao pas")
             && !runs(c, &["why dont", "why not"]);
-        if refuses && !runs(c, &wins) || runs(c, &["wouldnt go", "wont go", "dont go"]) {
+        if refuses && !runs(c, &wins)
+            || runs(c, &["wouldnt go", "wont go", "dont go"])
+            || c.ends_with(&words("needs to go"))
+            || c.ends_with(&words("has to go"))
+        {
             return Some((Unclear, 0));
         }
         if runs(c, &goes) || any(c, likes) || !complains && runs(c, &wins) || named {
@@ -1360,6 +1389,13 @@ fn goes_on(c: &[String]) -> Option<usize> {
         let from_at = i + 1 + usize::from(is(i, "partir"));
         match () {
             _ if from && is(from_at, "there ahi alli alla") => one(from_at + 1 - i),
+            // "Move on from that" leaves it behind.
+            _ if is(i.wrapping_sub(1), "on")
+                && is(i.wrapping_sub(2), "move moving")
+                && !is(from_at, "there") =>
+            {
+                None
+            }
             _ if from && is(from_at, "that it esa ese ella eso celle") => bare(from_at + 1 - i),
             _ if is(i, "de") && is(i + 1, "ahi alli esa ese ella") => bare(2),
             _ if is(i, "de") && is(i + 1, "la") => bare(2),
@@ -1397,11 +1433,20 @@ fn starts_there(all: &mut [Thought], hears: &mut crate::heard::Heard) {
             .filter(|p| matches!(p, Place::Number(_) | Place::Nth(_) | Place::Original))
             .filter(|_| !any(c, "than like closer worse peor pire pior como comme"))
     };
+    // "V1 didn't work" and "not v1" don't choose it.
+    let refused = |c: &[String]| {
+        any(c, "not dont didnt doesnt isnt wasnt never no cant wouldnt nao pas neither nor without")
+    };
     // The nearest one before it. After "start from there" there's no telling.
-    let Some((n, p)) = (0..=at).rev().find_map(|n| {
-        let c = if n == at { &all[n].words[..end] } else { &all[n].words[..] };
-        Some((n, version(c)?))
-    }) else {
+    let Some((n, p)) = (0..=at)
+        .rev()
+        .find_map(|n| {
+            let c = if n == at { &all[n].words[..end] } else { &all[n].words[..] };
+            Some((n, version(c)?, refused(c)))
+        })
+        .filter(|(_, _, refused)| !refused)
+        .map(|(n, p, _)| (n, p))
+    else {
         return;
     };
     let chosen = match p {
@@ -1426,34 +1471,39 @@ fn starts_there(all: &mut [Thought], hears: &mut crate::heard::Heard) {
     }
 }
 
-/// "I love v1", and nothing else, chooses v1. "I love the bass in v1" and "v1 is great, half as much" don't.
+/// "I love v1" chooses v1, and so does "I love v1, just a bit dull". "I love the bass in v1" and "v1 is great, half as
+/// much" don't.
 fn praises_older(all: &mut [Thought], hears: &crate::heard::Heard, tried: &[Tried]) {
     let glad = "love loved adore great perfect amazing awesome beautiful lovely gorgeous fantastic excellent incredible wonderful superb \
-        stunning killer good nice rocks encanta encanto adoro adorei jadore perfecta perfecto perfeita perfeito parfait parfaite genial geniale otima \
+        stunning killer good nice cool huge sick dope solid brilliant rocks encanta encanto adoro adorei jadore perfecta perfecto perfeita perfeito parfait parfaite genial geniale otima \
         otimo linda lindo hermosa hermoso increible incrivel incroyable magnifique superbe super buena bueno boa bom bonne bon";
     let filler = "i im we all really just so very absolutely totally honestly actually oh wow ok yes yeah yep man the a la le el o me it its is \
         was sounds sounded feels felt one version number take first second third original mix my to pretty damn much lot most thanks thank you \
         gracias merci obrigado obrigada es esta est ta e y et and muy mucho muito tres je j c cest era etait estava suena sonne soa";
-    let named = |t: &String| t.strip_prefix('v').unwrap_or(t).bytes().all(|b| b.is_ascii_digit());
+    let named = |t: &String| {
+        number(t).is_some() || t.strip_prefix('v').unwrap_or(t).bytes().all(|b| b.is_ascii_digit())
+    };
     let plain = |t: &Thought| {
         !t.asked
             && !t.but
             && t.hold.is_empty()
             && t.words.iter().all(|w| has(glad, w) || has(filler, w) || named(w))
     };
-    let (Some(last), true, true) = (tried.last(), all.iter().all(plain), hears.asks.is_empty()) else {
-        return;
-    };
+    let Some(last) = tried.last() else { return };
     let mut about = (0..all.len()).filter(|n| place(&all[*n].words).is_some());
     let (Some(n), None) = (about.next(), about.next()) else { return };
+    let asks = |m: usize| hears.asks.iter().any(|a| a.thought == m);
+    if !plain(&all[n]) || asks(n) || (0..all.len()).any(|m| !plain(&all[m]) && !asks(m)) {
+        return;
+    }
     let c = &all[n].words;
     let Some(p) = place(c).filter(|_| any(c, glad) && two_places(c).is_none()) else { return };
-    if let ([v], Place::Number(_) | Place::Nth(_) | Place::Original) =
-        (which(p, c, tried, last).as_slice(), p)
-    {
-        if *v != last.name {
-            all[n].words = words(&format!("prefer {v}"));
+    match (which(p, c, tried, last).as_slice(), p) {
+        ([v], Place::Number(_) | Place::Nth(_) | Place::Original) => {
+            all[n].words = words(&format!("prefer {v}"))
         }
+        ([], Place::Number(v)) => all[n].words = words(&format!("prefer v{v}")),
+        _ => {}
     }
 }
 
@@ -1551,10 +1601,14 @@ fn which(want: Place, said: &[String], tried: &[Tried], last: &Tried) -> Vec<Str
     let likes = "better best nicer like liked love prefer preferred wins winner prefiero prefiere prefere prefiro mejor mieux melhor";
     let faulted = any(said, "worse peor pire pior") || crate::heard::complains(said) && !any(said, likes);
     let pair = last_pair(tried, last);
+    let by_pick = match want {
+        Place::Nth(n) if last.picked => picked_as(n, tried, last),
+        _ => None,
+    };
     let mut all: Vec<&str> = match want {
         Place::Original => vec!["original"],
         // They picked it because of what they say here.
-        Place::Nth(n @ 1..=2) if last.picked && !back && !faulted => picked_as(n, tried, last),
+        Place::Nth(1..=2) if by_pick.is_some() && !back && !faulted => by_pick.unwrap_or_default(),
         // Further back than the first version there's only their mix.
         Place::Ago(n) => vec![behind(tried).get(n).map_or("original", |t| t.name.as_str())],
         Place::Number(n) => named(n).into_iter().collect(),
@@ -1602,9 +1656,10 @@ fn last_pair<'a>(tried: &'a [Tried], last: &Tried) -> Option<[&'a str; 2]> {
 }
 
 /// "Number 1 is better", after a pick: the one they picked. Two answers when it can't be, such as the newest of two.
-fn picked_as<'a>(n: usize, tried: &'a [Tried], last: &'a Tried) -> Vec<&'a str> {
+/// None when they picked one that isn't among the last ones they heard.
+fn picked_as<'a>(n: usize, tried: &'a [Tried], last: &'a Tried) -> Option<Vec<&'a str>> {
     let all = by_number(tried);
-    let Some(new) = all.last() else { return vec![] };
+    let new = all.last()?;
     // What they can have heard next to each other. More than two may have been made, and only two of them played.
     let mut heard: Vec<&Tried> =
         all.iter().rev().take_while(|t| t.from == new.from || same_reply(t, new)).copied().collect();
@@ -1612,12 +1667,16 @@ fn picked_as<'a>(n: usize, tried: &'a [Tried], last: &'a Tried) -> Vec<&'a str> 
         heard.extend(all.iter().find(|t| t.name == new.from && t.name != new.name));
     }
     heard.reverse();
-    let other = match heard.iter().position(|t| t.name == last.name) {
-        Some(at) if n == 1 && at > 0 && at + 1 == heard.len() => heard[at - 1],
-        Some(0) if n == 2 && heard.len() > 1 => heard[heard.len() - 1],
-        _ => return vec![&last.name],
+    let other = match heard.iter().position(|t| t.name == last.name)? {
+        at if n == 1 && at > 0 && at + 1 == heard.len() => heard[at - 1],
+        0 if n == 2 => heard[1..].last()?,
+        _ => return Some(vec![&last.name]),
     };
-    vec![&other.name, &last.name]
+    // After v1 and v2, number 2 is v2 either way.
+    if other.name == format!("v{n}") {
+        return Some(vec![&other.name]);
+    }
+    Some(vec![&other.name, &last.name])
 }
 
 /// "Number 1" is v4 when they heard v4 and v5, so say that.
@@ -1923,8 +1982,9 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         }
     }
     // Complaints and wishes are told apart by their form: "it's thin" and "make it fuller".
-    let wishing =
-        |a: &Ask| a.compares || any(&all[a.thought].words, "more make want need add please mas plus mais");
+    let wishing = |a: &Ask| {
+        a.compares || any(&all[a.thought].words, "more make want need needs give add please mas plus mais")
+    };
     let complains = |n: usize| hears.asks.iter().any(|a| a.thought == n && !wishing(a));
     // "The first one was dull" is about the first one.
     let mut older = Vec::new();
@@ -1938,7 +1998,15 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
                 );
             let named =
                 matches!(named, Some(Place::Number(_) | Place::Nth(_) | Place::Ago(_) | Place::Original));
-            (named || before) && !wishing(a)
+            // "V2 is too dull", when that's the one they have, is about that.
+            let newest = last.zip(place(&all[a.thought].words)).is_some_and(|(l, p)| {
+                (!l.picked || matches!(p, Place::Number(_)))
+                    && which(p, &all[a.thought].words, tried, l) == [l.name.as_str()]
+            });
+            // "V2 has less bass" says what it is.
+            let c = &all[a.thought].words;
+            let has = any(c, "has had") && any(c, "more less");
+            (named || before) && (has || !newest && !wishing(a))
         };
         older = asks.iter().filter(|a| theirs(a)).cloned().collect();
         asks.retain(|a| !theirs(a));
@@ -1954,18 +2022,28 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             None => {}
         }
     }
-    // "Not as much sparkle", after darker, is what they miss. After brighter, it's what they want.
+    // "Not as much sparkle", after brighter, is what they want. After warmer it's what they miss, and after darker it can
+    // be either, so they get asked.
+    let mut either_way = Vec::new();
     for a in asks.iter_mut() {
         let c = &all[a.thought].words;
-        let little = crate::heard::too_little(a.name);
+        let (little, too_much) = (crate::heard::too_little(a.name), a.problem);
         let line = behind(tried);
-        if (runs(&c[..c.len().min(3)], &["not as much", "not so much"]))
+        if runs(&c[..c.len().min(3)], &["not as much"])
+            && !any(c, "please")
             && !causes(little, &line, said, tried).is_empty()
             && causes(a.problem, &line, said, tried).is_empty()
         {
             a.problem = little;
+            let eased = |s: &String| {
+                split(s).0 != "warmer" && EFFECTS.iter().any(|e| e.0 == split(s).0 && has(e.1, too_much))
+            };
+            if line.iter().any(|t| t.sound.iter().any(eased)) {
+                either_way.push(a.thought);
+            }
         }
     }
+    asks.retain(|a| !either_way.contains(&a.thought));
     // "A bit less punch", after punchier
     let mut less = Vec::new();
     for a in &hears.eased {
@@ -1990,6 +2068,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             Some(t)
                 .filter(|t| !t.words.is_empty())
                 .and_then(|t| cue(&t, hears.read.contains(&n), complains(n)))
+                .map(|c| if either_way.contains(&n) { Unclear } else { c })
         })
         .collect();
     let not_read = |n: usize, t: &Thought| {
@@ -2013,7 +2092,15 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         !subject && not_read(n, t)
     };
     let better_how = all.iter().any(|t| wants_better(&t.words));
-    let both = tried.len() > 1 && all.iter().any(|t| likes_both(&t.words));
+    // "I like the original and v1" has only one that can be saved.
+    let two = |c: &[String]| match (two_places(c), last) {
+        (Some(two), Some(last)) => two.iter().all(|p| {
+            let could_be = which(*p, c, tried, last);
+            !could_be.is_empty() && could_be.iter().all(|v| v != "original")
+        }),
+        _ => true,
+    };
+    let both = tried.len() > 1 && all.iter().any(|t| likes_both(&t.words) && two(&t.words));
     let not_read: Vec<String> = (all.iter().enumerate())
         .filter(|(n, t)| {
             not_read(*n, t)
@@ -2210,6 +2297,9 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
                 .filter(|(t, _)| t.at.is_empty() || Some(*t) == theirs)
                 // "With more air" is a wish, and no complaint about what's there.
                 .filter(|_| a.less || !wishing(a) || any(&words(&a.said), "too"))
+                .filter(|(_, s)| {
+                    a.problem != "dull" || split(s).0 != "warmer" || went_dull(a, &all[a.thought].words)
+                })
                 .collect();
             let (Some((t, s)), None) = (ours.first(), parts[a.thought].as_ref()) else {
                 add(&mut out, std::slice::from_ref(a), None, &all, &parts);
@@ -2361,7 +2451,10 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         // "Super warm now, love it", after warmer
         let own = a.name.trim_end_matches('y');
         let ours = last.is_some_and(|l| l.sound.iter().any(|s| !is_back(s) && split(s).0.starts_with(own)));
-        ours && (clear && (0..all.len()).any(glad) || thanked && any(c, "finally"))
+        let lowers =
+            any(c, "dial cut reduce lower tame ease trim tone roll pull scale take turn drop lose remove")
+                || runs(c, &["back off"]);
+        ours && !lowers && (clear && (0..all.len()).any(glad) || thanked && any(c, "finally"))
     };
     // "It's warmer now" and "so much warmer", after warmer, say what they hear. "Now a bit warmer" asks for it.
     let mut heard_it = false;
@@ -2468,6 +2561,11 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         let pair = said.next().or_else(|| last_pair(tried, last?));
         let [a, b] = pair.unwrap_or([names(2), names(1)]);
         out.because = format!("They like both, so there's nothing to change. Save both, with the one that changed less first, such as `pick {a} --tie {b}`.");
+        return out;
+    }
+    if asks.is_empty() && taken.is_empty() && !either_way.is_empty() {
+        out.follow = "unsure";
+        out.because = "It isn't clear if they miss it or want even less of it. Ask which.".into();
         return out;
     }
     if asks.is_empty() && taken.is_empty() {
@@ -3280,7 +3378,7 @@ fn likes_both(c: &[String]) -> bool {
     let alike = ["the same", "equally", "just as much", "igual", "autant", "pareil", "do mesmo jeito"];
     let two = any(c, "both either ambos ambas")
         || runs(c, &["los dos", "las dos", "les deux", "os dois", "as duas", "das duas", "dos dois"]);
-    let two = two || two_places(c).is_some();
+    let two = two || two_places(c).is_some() && !any(c, "until than except instead");
     let undecided = [
         "torn between",
         "cant decide",
