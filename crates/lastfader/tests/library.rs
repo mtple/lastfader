@@ -1554,6 +1554,67 @@ fn one_loud_bass_note_is_not_all_of_the_bass() {
 }
 
 #[test]
+fn a_reply_that_says_it_worked_asks_for_nothing_more() {
+    for (sound, before, said) in [
+        ("brighter", "it's dull", "so much brighter, that's what I was after"),
+        ("brighter", "it's dull", "that did the trick, thank you so much"),
+        ("brighter", "it's dull", "the highs sound so much better, lovely"),
+        ("warmer", "it's cold", "super warm now, I love it"),
+        ("warmer", "it's cold", "way warmer, thanks"),
+        ("warmer", "it's cold", "warmer and wider, beautiful"),
+        ("warmer", "it's cold", "mucho más cálido, gracias"),
+        ("warmer", "it's cold", "bien plus chaud, c'est ce que je voulais"),
+        ("warmer", "it's cold", "ficou bom demais, obrigado"),
+        ("less-harsh", "it's harsh", "no more harshness, thanks"),
+        ("louder", "it's quiet", "the loudness is spot on"),
+    ] {
+        let n = lastfader::reply::next(said, &tried(&[(sound, before)]));
+        assert!(n.moves.is_empty() && n.follow == "happy", "{said}: {n:?}");
+    }
+    // It changed, but they don't say if that's enough.
+    for said in ["it's warmer now", "so much warmer", "the synths sound a lot warmer now"] {
+        let n = lastfader::reply::next(said, &tried(&[("warmer", "it's cold")]));
+        assert!(n.moves.is_empty() && n.follow == "better" && n.because.contains("Ask"), "{said}: {n:?}");
+    }
+    for (said, moves) in [
+        ("it's warmer now, keep pushing", "warmer"),
+        ("love it, a touch warmer and it's done", "warmer=little"),
+        ("warmer, but still cold", "warmer"),
+        ("much warmer please", "warmer=lot"),
+        ("nice, one more step", "warmer"),
+        ("tá bom, mais um pouco", "warmer=little"),
+        ("great, but it's so warm now", "warmer=back-lot"),
+        ("I love the drums, it's so warm now", "warmer=back-lot"),
+    ] {
+        let n = lastfader::reply::next(said, &tried(&[("warmer", "it's cold")]));
+        assert_eq!(n.moves.join(" "), moves, "{said}: {n:?}");
+    }
+}
+
+#[test]
+fn make_it_better_does_not_say_how() {
+    for said in [
+        "make it sound better",
+        "can you make my track sound great?",
+        "I want it to be better",
+        "it could sound better",
+        "haz que suene mejor",
+        "je veux que ça sonne mieux",
+        "quero que soe melhor",
+    ] {
+        for before in [tried(&[]), tried(&[("brighter", "it's dull")])] {
+            let n = lastfader::reply::next(said, &before);
+            assert!(n.moves.is_empty() && n.follow == "unsure", "{said}: {n:?}");
+            assert!(n.because.contains("Ask what bothers them"), "{said}: {n:?}");
+        }
+    }
+    let n = lastfader::reply::next("make it better, it's too harsh", &[]);
+    assert_eq!((n.follow, n.moves.join(" ").as_str()), ("new", "less-harsh"), "{n:?}");
+    let n = lastfader::reply::next("you made it better", &tried(&[("brighter", "it's dull")]));
+    assert_eq!(n.follow, "better", "{n:?}");
+}
+
+#[test]
 fn too_much_of_something_is_not_a_wish_for_more() {
     for (said, moves) in [
         ("I see no reason for this much treble", "darker"),

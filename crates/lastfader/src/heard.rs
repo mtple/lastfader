@@ -198,13 +198,14 @@ const CALM: &str = "less reduce cut tame lower menos moins";
 const OTHERS: &str = "reference records others other elses everybodys radio commercial their theirs old last previous earlier original";
 
 /// Two words that mean one thing, or a word from another language.
-const ONE_WORD: [(&str, &str); 147] = [
+const ONE_WORD: [(&str, &str); 148] = [
     // How much they thank isn't how much they want.
     ("thank you so much", "thank you"),
     ("thank you very much", "thank you"),
     ("thanks so much", "thanks"),
     ("thanks a lot", "thanks"),
     ("merci beaucoup", "merci"),
+    ("thx", "thanks"),
     ("bom demais", "otimo"),
     ("boa demais", "otimo"),
     ("mais um pouco", "um pouco mais"),
@@ -2426,7 +2427,8 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
     if minds.iter().any(|m| run(before, m)) {
         return if before.last().is_some_and(|t| t == "little") { Way::Under } else { Way::Over };
     }
-    let fond = any(clause, "solid fine love keep perfect great nice good thanks happy better encanta jadore jaime gostei adorei amo adoro perfecto parfait perfeito sick gorgeous lovely beautiful awesome amazing killer") || ["i like it", "we like it", "like it a lot", "where i want", "how i want", "i like how", "i like the", "i really like", "we like", "me gusta", "is ok", "is okay", "are ok", "is right", "sounds right", "are right", "sit well", "sits well", "works well"].iter().any(|r| run(clause, r));
+    let fond = any(clause, "solid fine love keep perfect great nice good thanks happy better encanta jadore jaime gostei adorei amo adoro perfecto parfait perfeito sick gorgeous lovely beautiful awesome amazing killer") || ["i like it", "we like it", "like it a lot", "where i want", "how i want", "i like how", "i like the", "i really like", "we like", "me gusta", "is ok", "is okay", "are ok", "is right", "sounds right", "are right", "sit well", "sits well", "works well", "spot on"].iter().any(|r| run(clause, r))
+        || sort != Fault && run(before, "exactly the");
     // "More bass, not more treble"
     if not && i > 1 && run(&before[i - 2..], "not more") && (i == 2 || before.iter().any(|t| sound(t))) {
         return Way::Fine;

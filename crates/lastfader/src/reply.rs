@@ -158,7 +158,7 @@ const LEFT: &str =
     "still only except apart left remaining todavia sigue solo salvo excepto encore sauf ainda exceto";
 
 /// It turned out the way they wanted.
-const RIGHT: [&str; 17] = [
+const RIGHT: [&str; 20] = [
     "that did it",
     "did the trick",
     "that fixed it",
@@ -166,6 +166,9 @@ const RIGHT: [&str; 17] = [
     "what i was after",
     "what i needed",
     "all i needed",
+    "keeping this",
+    "keeping it",
+    "gostei muito",
     "ill take it",
     "calling it",
     "call it done",
@@ -654,6 +657,8 @@ fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)>
         "more of that",
         "more of the same",
         "keep going",
+        "keep pushing",
+        "double it",
         "go further",
         "too subtle",
         "not enough",
@@ -894,7 +899,10 @@ fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)>
         let again = i > 0 && c[i - 1] == "any" && c.len() == i + 1 && !any(c, "dont");
         has("more mas plus mais push further farther", t) && !again
     });
-    if let Some(at) = more.or(spot(c, &["encore un peu"])).filter(|_| !named && !more_said) {
+    if let Some(at) = more
+        .or(spot(c, &["encore un peu", "encore un petit peu", "encore un tout petit"]))
+        .filter(|_| !named && !more_said)
+    {
         let no = any(c, "no not dont stop never nao pas");
         return Some((if no { Happy } else { More }, if no { 0 } else { at }));
     }
@@ -969,6 +977,9 @@ fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)>
     let unsaid = "back off down further not no isnt wasnt didnt dont havent hasnt nao pas ni if would could should almost nearly";
     if let Some(at) = spot(c, &RIGHT).filter(|_| !named && !any(c, unsaid)) {
         return Some((Happy, at));
+    }
+    if c.len() == 1 && has("super top", &c[0]) {
+        return Some((Happy, 0));
     }
     if let Some(at) = spot(c, &that).filter(|_| !named && !runs(c, &["send it back"])) {
         return Some((Happy, at));
@@ -1496,26 +1507,34 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
     // Good news about what was tried: "less muddy", or "much warmer, love it".
     let glad = told(&Happy) || (told(&Better) || told(&More)) || !hears.fine.is_empty();
     let wishes = "make want needs need could can please would should give give still favor svp plait quiero quero veux";
-    let said_well = |list: &str| any(&words(said), list) && !any(&words(said), "not no but though dont isnt");
+    // "Love it, a touch louder" asks for it.
+    let asks_little =
+        |a: &Ask| a.size == Some("little") && !any(&all[a.thought].words, "its is sounds feels got now less");
     let done_well = |a: &Ask| {
         let c = &all[a.thought].words;
-        if all[a.thought].but || any(c, wishes) || any(c, "half too trop demasiado") {
+        if all[a.thought].but || any(c, wishes) || any(c, "half too trop demasiado") || asks_little(a) {
             return false;
         }
         // "Way warmer, thanks", but "warmer, thanks" can be a way to order.
-        let thanked = said_well("thanks thank gracias merci obrigado obrigada valeu")
-            && any(c, "much way so now finally mucho bien muito bem ahora agora maintenant");
-        if a.compares || c.iter().any(|t| compares(t)) || any(c, "mas plus mais") {
-            let tried: Vec<&Tried> = tried.iter().collect();
-            return (told(&Happy) || thanked) && used_for(a, &tried).is_some();
-        }
-        // "Super warm now, love it", after warmer
+        let gone = runs(c, &["no more"]);
+        let kind = |t: &&Thought| !any(&t.words, "not no but though dont isnt") || gone && t.words == *c;
+        let thanked = all.iter().all(|t| kind(&t))
+            && any(&words(said), "thanks thank gracias merci obrigado obrigada valeu")
+            && (gone || any(c, "much way so now finally mucho bien muito bem ahora agora maintenant"));
         let love = "love loving perfect happy amazing awesome beautiful lovely gorgeous nailed perfecto parfait perfeito encanta jadore adorei";
-        let own = a.name.trim_end_matches('y');
         let glad =
             |n: usize| cues[n] == Some(Happy) && (any(&all[n].words, love) || runs(&all[n].words, &RIGHT));
-        let well = !any(&words(said), "not no") && (0..all.len()).any(glad) || thanked && any(c, "finally");
-        well && last.is_some_and(|l| l.sound.iter().any(|s| !is_back(s) && split(s).0.starts_with(own)))
+        let clear = !any(&words(said), "not no");
+        if a.compares || c.iter().any(|t| compares(t)) || gone || any(c, "mas plus mais") {
+            let tried: Vec<&Tried> = tried.iter().collect();
+            // "Warmer and fuller, beautiful" is good news, even when only one of them was tried.
+            return (told(&Happy) || thanked) && used_for(a, &tried).is_some()
+                || clear && (a.thought + 1..all.len()).any(glad);
+        }
+        // "Super warm now, love it", after warmer
+        let own = a.name.trim_end_matches('y');
+        let ours = last.is_some_and(|l| l.sound.iter().any(|s| !is_back(s) && split(s).0.starts_with(own)));
+        ours && (clear && (0..all.len()).any(glad) || thanked && any(c, "finally"))
     };
     // "It's warmer now" and "so much warmer", after warmer, say what they hear. "Now a bit warmer" asks for it.
     let mut heard_it = false;
@@ -1544,6 +1563,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         }
         let done = used_for(a, &tried.iter().collect::<Vec<_>>()).is_some()
             && !any(&all[a.thought].words, "half")
+            && !asks_little(a)
             && !any(&all[a.thought].words, wishes)
             && (a.less || a.compares && glad && all.len() > 1);
         if done && a.compares {
