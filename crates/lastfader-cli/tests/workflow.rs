@@ -1134,6 +1134,7 @@ fn fuller_on_a_part_with_a_lot_of_bass_says_once_that_it_only_lifts_the_body() {
         lastfader::meter::loudness(&audio.slice(0, 10 * 48_000)).unwrap().unwrap()
     };
     let says = |v: &Value| v["warnings"].to_string().contains("`fuller` only lifts the body");
+    let offers_leaner = |v: &Value| v["warnings"].to_string().contains("`leaner`");
     let more = |v: &Value| v["part_moves"][0]["bands"][0]["gain_db"].as_f64().unwrap();
     let ask = ["change", "s", "--at", "0:12-0:18", "--sound", "fuller"];
     ok(d, &["start", "mix.wav", "--out", "s"]);
@@ -1145,6 +1146,14 @@ fn fuller_on_a_part_with_a_lot_of_bass_says_once_that_it_only_lifts_the_body() {
     for v in ["v2", "v3"] {
         let moved = rest(v) - rest("v1");
         assert!(moved.abs() < 0.2, "{v}: {moved}");
+    }
+    // They've had less bass already, on that part or on the whole song.
+    assert!(offers_leaner(&v2), "{v2}");
+    for at in [&["--at", "0:12-0:18"][..], &[]] {
+        let first = [&["change", "s", "--from", "v1", "--sound", "leaner=little"][..], at].concat();
+        let from = ok(d, &first)["version"]["name"].as_str().unwrap().to_string();
+        let v = ok(d, &[&ask[..], &["--from", &from]].concat());
+        assert!(says(&v) && !offers_leaner(&v), "{v}");
     }
 }
 
@@ -1642,6 +1651,35 @@ fn the_note_on_big_moves_comes_in_full_once() {
     assert_eq!((to("5"), to("6.5")), (None, None), "they know, and it hasn't grown much");
     let later = to("8").unwrap();
     assert!(later.contains("The EQ now lifts the air by up to") && !later.contains("biggest"), "{later}");
+}
+
+#[test]
+fn the_note_on_big_moves_names_the_place_that_goes_furthest() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    ok(d, &["start", "mix.wav", "--out", "s"]);
+    let note = |args: &[&str]| {
+        let v = ok(d, &[&["change", "s"], args].concat());
+        let notes = v["warnings"].as_array().unwrap().clone();
+        let about = notes.iter().filter_map(|n| n.as_str()).find(|n| n.contains("he EQ now "));
+        about.unwrap_or("").to_string()
+    };
+    let (first, second) = ("0:02-0:06", "0:12-0:18");
+    // One change takes two parts past the line, and the second one goes further.
+    assert_eq!(note(&["--at", first, "--sound", "brighter=2"]), "");
+    assert_eq!(note(&["--at", second, "--sound", "brighter=3"]), "");
+    let both = note(&["--sound", "brighter=3"]);
+    assert!(
+        both.starts_with("From 0:12 to 0:18, the EQ now lifts") && both.contains("biggest move"),
+        "{both}"
+    );
+    // Now the whole song goes past it as well, and that part still goes further.
+    assert_eq!(note(&["--from", "v1", "--sound", "brighter=3"]), "");
+    assert_eq!(note(&["--from", "v5", "--at", second, "--sound", "brighter=3"]), "", "they know that part");
+    let more = note(&["--from", "v6", "--sound", "brighter=3"]);
+    assert!(more.starts_with("From 0:12 to 0:18, the EQ now lifts") && !more.contains("biggest"), "{more}");
+    assert_eq!(note(&["--from", "v7", "--sound", "warmer=0.5"]), "", "once is enough");
 }
 
 /// A song with a steady tone in it, so a cut there makes everything else stand out.

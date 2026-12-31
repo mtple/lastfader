@@ -779,23 +779,21 @@ fn report(
         });
     }
     warnings.extend(before.and_then(|b| rest_moved(&b.recipe, made)));
-    let eqs = |at: &dyn Fn(&Recipe) -> Eq| -> Vec<Eq> { earlier.iter().map(at).collect() };
-    let whole = big_move(&eqs(&|r| r.eq.clone()), &made.recipe.eq);
-    warnings.extend(whole.or_else(|| {
-        // On a part, the filters of the whole song count too.
-        made.recipe.rides.iter().filter(|r| !r.bands.is_empty()).find_map(|r| {
-            let middle = (r.start_seconds + r.end_seconds) / 2.0;
-            let note = big_move(&eqs(&|r| r.eq_at(middle)), &made.recipe.eq_at(middle))?;
-            let place = format!("From {} to {}, the EQ now", clock(r.start_seconds), clock(r.end_seconds));
-            Some(note.replacen("The EQ now", &place, 1))
-        })
-    }));
+    warnings.extend(big_move(earlier, &made.recipe));
     let body_only = |r: &Recipe| {
         lifts_body(&r.eq)
             || r.rides.iter().any(|p| lifts_body(&r.eq_at((p.start_seconds + p.end_seconds) / 2.0)))
     };
     if body_only(&made.recipe) && !before.is_some_and(|b| body_only(&b.recipe)) {
-        warnings.push("The bass takes up so much of the level here that lifting it would leave less body, so `fuller` only lifts the body. Ask if there's too much bass. If so, `leaner` brings the body out more. If they want more bass as well, use `heavier`.".into());
+        // Once they've used it, they know.
+        let leaner = made.version.sound.iter().any(|w| sound::is_word(w, "leaner"))
+            || song.newest_use(&made.version.from, "leaner").is_some();
+        let ask = if leaner {
+            ""
+        } else {
+            " Ask if there's too much bass. If so, `leaner` brings the body out more."
+        };
+        warnings.push(format!("The bass takes up so much of the level here that lifting it would leave less body, so `fuller` only lifts the body.{ask} If they want more bass as well, use `heavier`."));
     }
     warnings.extend(side_effect(&song.sections, original, before, made));
     let name = &made.version.name;
@@ -950,32 +948,43 @@ fn all_filters(r: &Recipe) -> Eq {
     Eq { bands: r.eq.bands.iter().cloned().chain(parts).collect(), ..r.eq.clone() }
 }
 
-/// Speaks up when the EQ goes past what's been done on finished masters. Every version starts from the
-/// original mix, so the recipe's EQ is the whole change. `earlier` is the EQ of every version so far:
-/// the whole note comes once for a song, and after that a short one when a move has clearly grown.
-fn big_move(earlier: &[Eq], now: &Eq) -> Option<String> {
-    let mut told: Vec<(&str, f64)> = Vec::new();
-    let mut is_news = |eq: &Eq| {
-        let (place, most) = furthest(eq);
-        let last = told.iter().rev().find(|t| t.0 == place && t.1 * most > 0.0);
-        let news = most.abs() > last.map_or(BIGGEST_MOVE_DB + 0.05, |t| t.1.abs() + MOVE_GREW_DB);
-        if news {
-            told.push((place, most));
-        }
-        news
+/// A place where the EQ goes far, one part or the whole song, with the range and how far.
+type Move = (Option<(f64, f64)>, &'static str, f64);
+
+/// Speaks up when the EQ goes past what's been done on finished masters, about the place where it goes
+/// furthest. Every version starts from the original mix, so the recipe's EQ is the whole change, and on
+/// a part the filters of the whole song count too. `earlier` is every version so far: the whole note
+/// comes once for a song, and after that a short one when a move has clearly grown.
+fn big_move(earlier: &[Recipe], now: &Recipe) -> Option<String> {
+    let mut told: Vec<Move> = Vec::new();
+    let mut news = |r: &Recipe| -> Option<Move> {
+        let parts = r.rides.iter().filter(|p| !p.bands.is_empty()).map(|p| (p.start_seconds, p.end_seconds));
+        let mut moves: Vec<Move> = (parts.map(Some).chain([None]))
+            .map(|at| {
+                let (range, most) = furthest(&at.map_or(r.eq.clone(), |(a, b)| r.eq_at((a + b) / 2.0)));
+                (at, range, most)
+            })
+            .collect();
+        moves.retain(|(at, range, most)| {
+            // What they know about the whole song goes for every part.
+            let here = |t: &&Move| t.0.is_none_or(|t| at.is_some_and(|at| sound::same_part(t, at)));
+            let known = told.iter().filter(here).filter(|t| t.1 == *range && t.2 * most > 0.0);
+            let known = known.map(|t| t.2.abs() + MOVE_GREW_DB).reduce(f64::max);
+            most.abs() > known.unwrap_or(BIGGEST_MOVE_DB + 0.05)
+        });
+        told.extend(&moves);
+        moves.into_iter().max_by(|a, b| a.2.abs().total_cmp(&b.2.abs()))
     };
-    let before = earlier.iter().filter(|eq| is_news(eq)).count();
-    if !is_news(now) {
-        return None;
-    }
-    let (place, most) = furthest(now);
+    let before = earlier.iter().filter(|r| news(r).is_some()).count();
+    let (at, range, most) = news(now)?;
+    let place = at.map_or("The EQ".into(), |(a, b)| format!("From {} to {}, the EQ", clock(a), clock(b)));
     let way = if most > 0.0 { "lifts" } else { "cuts" };
     let more = if before == 0 {
         "The biggest move we've found on a published master is about 4. If they like it, keep it, and if they still want more, keep going. If they can still open the mix, look for one instrument that needs it instead."
     } else {
         "Their ears still decide."
     };
-    Some(format!("The EQ now {way} the {place} by up to {:.1} dB from the original mix. {more}", most.abs()))
+    Some(format!("{place} now {way} the {range} by up to {:.1} dB from the original mix. {more}", most.abs()))
 }
 
 /// A range that comes out this much louder or quieter, with the whole song at the same volume, is easy
