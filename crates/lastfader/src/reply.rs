@@ -1501,7 +1501,11 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
                 return unsure(out, t);
             }
             out.follow = "happy";
-            out.because = format!("{chose} It's the one they have, so save it with pick.");
+            // "I prefer the second one, but it lacks something": there's more to do than saving it.
+            out.because = match out.not_read.is_empty() {
+                true => format!("{chose} It's the one they have, so save it with pick."),
+                false => format!("{chose} Save it with pick, but read the rest of what they said first."),
+            };
             out.from = Some(last.name.clone());
             return out;
         }
