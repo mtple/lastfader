@@ -1120,6 +1120,35 @@ fn a_part_changes_its_tone_and_the_rest_stays() {
 }
 
 #[test]
+fn fuller_on_a_part_with_a_lot_of_bass_says_once_that_it_only_lifts_the_body() {
+    use lastfader::dsp::{filtered, Biquad};
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    let song = fixtures::song(48_000, 42).slice(14 * 48_000, 20 * 48_000);
+    let mix = filtered(&song, &[Biquad::low_shelf(90.0, 12.0, 48_000)]);
+    let mix = lastfader::Audio::new(48_000, mix.samples().iter().map(|s| s * 0.25).collect()).unwrap();
+    write_wav(&d.join("mix.wav"), &mix, Format::Pcm24, 1).unwrap();
+    // The first ten seconds, well before the part.
+    let rest = |v: &str| {
+        let audio = lastfader::read_wav(&d.join(format!("s/{v}/audio/0001.wav"))).unwrap().0;
+        lastfader::meter::loudness(&audio.slice(0, 10 * 48_000)).unwrap().unwrap()
+    };
+    let says = |v: &Value| v["warnings"].to_string().contains("`fuller` only lifts the body");
+    let more = |v: &Value| v["part_moves"][0]["bands"][0]["gain_db"].as_f64().unwrap();
+    let ask = ["change", "s", "--at", "0:12-0:18", "--sound", "fuller"];
+    ok(d, &["start", "mix.wav", "--out", "s"]);
+    let v2 = ok(d, &ask);
+    assert_eq!(v2["part_moves"][0]["bands"][0]["shape"], "bell", "{v2}");
+    assert!(says(&v2), "{v2}");
+    let v3 = ok(d, &ask);
+    assert!(more(&v3) > more(&v2) && !says(&v3), "once is enough: {v3}");
+    for v in ["v2", "v3"] {
+        let moved = rest(v) - rest("v1");
+        assert!(moved.abs() < 0.2, "{v}: {moved}");
+    }
+}
+
+#[test]
 fn a_word_is_taken_back_where_it_was_used() {
     let t = tempfile::tempdir().unwrap();
     let d = t.path();

@@ -108,7 +108,7 @@ With a number, a tone word is a fixed step of about 1 dB: `warmer=0.5` for a tou
 
 **How much:** if they say "just a little" or "a bit", use `less-boxy=little` or `wider=little`, which goes half as far. For "way too much", `=lot` goes half as far again. This works for the tone words and for these four.
 
-**Only one part of the song:** add `--at` with a section number or times, for louder, quieter and the tone words. (`evener-bass` takes it too, but only to know which note you mean.) To lift the chorus in section 4 by half a dB:
+**Only one part of the song:** add `--at` with a section number or times, for louder, quieter and the tone words. With `evener-bass`, the time only says which note they mean, and that note gets quieter in the whole song. To lift the chorus in section 4 by half a dB:
 
     lastfader change mysong --at 4 --sound louder=0.5 --said "the chorus should lift" --json
 
