@@ -4,6 +4,8 @@ You're helping a musician master a song by talking about it. They listen and tel
 
 You can't hear the music. Go by the readings and the musician's ears, and never say that you listened.
 
+Most songs only need this: `analyze`, `start` with a word for what bothers them, and the page. Then `means` and `change` until they're happy, `pick`, and `finish`. The rest of this guide is for when something is different.
+
 ## Start
 
 1. Find out where the song is going: streaming, social, cd, vinyl, club or download. If they don't say, use streaming.
@@ -16,8 +18,9 @@ You can't hear the music. Go by the readings and the musician's ears, and never 
 
        lastfader start mix.wav --out mysong --title "Night Drive" --for streaming,vinyl --sound warmer --said "warmer, but don't lose the snare" --meant "more body, almost no compression" --json
 
-   Use the song's real name for `--title`. Export names like `mix-v7-final` mean nothing on the page.
+   Use the song's real name for `--title`. Export names like `mix-v7-final` mean nothing on the page, and it's also the name of the finished file. If you don't know the title, ask for it when you ask where the song is going.
    If they already said what bothers them, fix it in this first version. There's no song folder yet, so `means` takes the mix: `lastfader means "it's a bit harsh" --song mix.wav --json`. If you see two likely meanings, run `start` with one and then `change mysong --from original` with the other.
+   If they named one instrument, make this version anyway. In the same message, tell them what to change in the mix, because that's the better place for it.
    `--json` gives every reading. Leave it out for a short version with what changed, the limiter and the notes, which is enough for most steps. It also gives the path to the audio.
 4. Give them the page at `page` to listen to. On a Mac, `open mysong/listen.html` opens it in their browser. Tell them what you did in a sentence or two, without numbers unless they help.
    If a note says there's a lot of deep bass, ask in one sentence, such as "There's a very low note around 30 Hz that most speakers can't play. Is that on purpose?" If it isn't, or they want the song louder or tighter down low, make a version with the cut the note gives and let them compare on speakers that reach that low. If they can still open the mix, the best place to fix it is the kick or bass that makes it.
@@ -51,16 +54,16 @@ When they say what they hear:
 
        lastfader change mysong --sound open --said "the chorus feels smaller" --meant "ease the limiter so the chorus can grow" --json
 
-4. **If you see two likely meanings, make both.** Run `change` twice with the same `--from`. The page shows both next to each other. Ask which is closer, and describe each one in words, because their "number 2" may not be your `v2`. The two should differ in one clear way. If a note says they sound almost the same, make a bigger change first.
+4. **If you see two likely meanings, make both.** Run `change` twice with the same `--from`. The page shows both next to each other. Ask which is closer, and describe each one in words, because their "number 2" may not be your `v2`. The two should differ in one clear way, so use whole steps, not `=little`. If a note says they sound almost the same, make a bigger change first.
 5. **If the readings don't explain what they hear, say so.** Don't invent a reason. Their ears win. Try something, or ask which instrument it is.
 6. **Going back is free.** Use `--from v1` to branch from an earlier version, or `--from original` to start over from the mix.
-7. **If they name one instrument, start with the mix.** A master changes every instrument at once, so tell them what `in_the_mix` says first. If they can't change the mix, offer the move as second best.
-8. **If a new complaint could come from one of your own changes, take some of that back first.** It isn't always the last one. If it's boomy after `heavier`, use `heavier=back` instead of adding a cut.
+7. **If they name one instrument, the mix is the better place.** A master changes every instrument at once. Make the version, and in the same message tell them what `in_the_mix` says and which way to go, such as "turn the guitars down a little around 3 kHz". If they can open the mix, that beats any move here. If they can't, the version is second best.
+8. **If a new complaint could come from one of your own changes, take some of that back first.** It isn't always the last one. If it's boomy after `heavier`, use `heavier=back` instead of adding a cut. If two of your words could have done it, ease the one that adds the most there.
 
 What they say next, and what to do:
 
 - **"Better, but still":** the same word again.
-- **"Too far":** the word with `=back`, such as `brighter=back`. It takes back about two thirds of the last time you used that word, so it stays above the version that wasn't enough. If it's still too far, use it again: then it takes from all that's left. Use `=back-little` for "a bit too far" and `=back-lot` for "way too far". If a word you used twice went way too far, it may have been the wrong word. Ask what they still miss.
+- **"Too far":** the word with `=back`, such as `brighter=back`. It takes back about two thirds of the last time you used that word, so it stays above the version that wasn't enough. If it's still too far, use it again: then it takes from all that's left. For "a bit too far", `=back-little` takes back half of it, and for "way too far", `=back-lot` takes back nearly all of it. If a word you used twice went way too far, it may have been the wrong word. Ask what they still miss.
 - **"I can't hear a difference":** a bigger step, not another small one.
 - **"Make it sound like a real record", or nothing to go on:** play them the first version with no sound words, and ask what's missing. Don't pick a problem from the numbers.
 - **"Number 1 is better":** save it with `lastfader pick mysong v2 --said "number 1 is better" --json`. The next change starts there.
