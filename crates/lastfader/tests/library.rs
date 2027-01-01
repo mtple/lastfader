@@ -719,6 +719,40 @@ fn asked(words: &str, song: &Curve) -> Recipe {
 }
 
 #[test]
+fn opposite_words_in_one_change_each_get_a_filter() {
+    use lastfader::sound::ask_with;
+    let song = Curve::read(&noise_with(3000.0, 0.0));
+    let together = |words: &[&str]| {
+        let mut r = Recipe::from_toml("schema_version = 1").unwrap();
+        let all: Vec<String> = words.iter().map(|w| w.to_string()).collect();
+        all.iter().for_each(|w| ask_with(&mut r, w, &all, &song, None).unwrap());
+        r.eq.bands
+    };
+    for (a, b) in [
+        ("forward", "less-harsh"),
+        ("warmer", "clearer"),
+        ("fuller", "leaner"),
+        ("heavier", "leaner"),
+        ("airier", "darker"),
+        ("brighter", "darker"),
+        ("less-hollow", "less-boxy"),
+        ("less-hollow", "less-nasal"),
+    ] {
+        for (a, b) in [(a, b), (b, a)] {
+            let both = together(&[a, b]);
+            let of = |w: &str| both.iter().find(|x| x.word.as_deref() == Some(w)).map_or(0.0, |x| x.gain_db);
+            let first = asked(a, &song).eq.bands[0].gain_db;
+            assert_eq!(of(a), first, "{a},{b}: {both:?}");
+            assert!(of(b) * first < 0.0 && of(b).abs() > 1.5, "{a},{b}: {both:?}");
+        }
+    }
+    // A word on its own, and words that don't pull against each other, do what they did.
+    for words in [vec!["forward"], vec!["warmer", "brighter"], vec!["fuller", "less-harsh", "airier"]] {
+        assert_eq!(together(&words), asked(&words.join(","), &song).eq.bands, "{words:?}");
+    }
+}
+
+#[test]
 fn a_plain_tone_word_fits_the_song() {
     let one = |word: &str, song: &Curve| {
         let bands = asked(word, song).eq.bands;
@@ -3341,10 +3375,10 @@ mod native {
         let both = Audio::new(48_000, low.samples().iter().zip(high.samples()).map(|(a, b)| a + b).collect());
         let (a, mut r) = (both.unwrap(), Recipe::from_toml("schema_version = 1").unwrap());
         let song = Curve::read(&a);
-        ask_at(&mut r, "less-harsh", &song, (4.0, 6.0)).unwrap();
-        ask_at(&mut r, "less-harsh=2", &song, (4.0, 6.0)).unwrap();
-        ask_at(&mut r, "louder", &song, (4.0, 6.0)).unwrap();
-        assert!(ask_at(&mut r, "smoother", &song, (4.0, 6.0)).is_err());
+        ask_at(&mut r, "less-harsh", &[], &song, (4.0, 6.0)).unwrap();
+        ask_at(&mut r, "less-harsh=2", &[], &song, (4.0, 6.0)).unwrap();
+        ask_at(&mut r, "louder", &[], &song, (4.0, 6.0)).unwrap();
+        assert!(ask_at(&mut r, "smoother", &[], &song, (4.0, 6.0)).is_err());
         assert!((r.rides.len(), r.rides[0].bands.len(), r.eq.bands.len()) == (1, 1, 0));
         assert_eq!(Recipe::from_toml(&r.to_toml()).unwrap().rides, r.rides);
         // Asked again it goes less far, on the same filter, and nobody names the same moment twice.
@@ -3352,7 +3386,7 @@ mod native {
             let mut r = Recipe::from_toml("schema_version = 1").unwrap();
             for i in 0..times {
                 let word = format!("less-harsh{size}");
-                ask_at(&mut r, &word, &song, (4.0 + 0.2 * i as f64, 6.0)).unwrap();
+                ask_at(&mut r, &word, &[], &song, (4.0 + 0.2 * i as f64, 6.0)).unwrap();
             }
             assert!(r.rides.len() == 1 && r.rides[0].bands.len() == 1);
             r.rides[0].bands[0].gain_db

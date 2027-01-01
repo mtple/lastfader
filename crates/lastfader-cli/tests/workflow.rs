@@ -1373,6 +1373,34 @@ fn a_word_is_taken_back_where_it_was_used() {
 }
 
 #[test]
+fn two_words_that_pull_against_each_other_say_what_is_left() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    let note = |v: &Value, what: &str| v["warnings"].to_string().contains(what);
+    let words = |v: &Value| {
+        let moves = v["tone_moves"].as_array().unwrap().clone();
+        moves.iter().map(|b| b["word"].as_str().unwrap().to_string()).collect::<Vec<_>>()
+    };
+    ok(d, &["start", "mix.wav", "--out", "s"]);
+    let v2 = ok(d, &["change", "s", "--from", "v1", "--sound", "forward", "--sound", "less-harsh"]);
+    assert_eq!(words(&v2), ["forward", "less-harsh"], "{v2}");
+    assert!(note(&v2, "forward and less-harsh pull against each other"), "{v2}");
+    // On one part too, and in the first version.
+    let v3 = ok(d, &["change", "s", "--from", "v1", "--at", "0:01-0:04", "--sound", "brighter,darker"]);
+    assert!(note(&v3, "brighter and darker pull against each other"), "{v3}");
+    let v1 = ok(d, &["start", "mix.wav", "--out", "t", "--sound", "wider,narrower"]);
+    assert!(note(&v1, "wider and narrower turn the same setting opposite ways"), "{v1}");
+    // One after another is an answer to what they heard.
+    let v4 = ok(d, &["change", "s", "--from", "v1", "--sound", "forward"]);
+    assert!(!note(&v4, "pull against"), "{v4}");
+    let v5 = ok(d, &["change", "s", "--from", "v4", "--sound", "less-harsh"]);
+    assert!(words(&v5) == ["forward"] && !note(&v5, "pull against"), "{v5}");
+    let v6 = ok(d, &["change", "s", "--from", "v1", "--sound", "warmer,brighter"]);
+    assert!(!note(&v6, "pull against"), "{v6}");
+}
+
+#[test]
 fn taking_a_word_back_leaves_the_others_alone() {
     let t = tempfile::tempdir().unwrap();
     let d = t.path();

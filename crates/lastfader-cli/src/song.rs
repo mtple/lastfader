@@ -23,7 +23,7 @@ use lastfader::meter::{loudest_passage, loudness};
 use lastfader::mono::lost_in_mono;
 use lastfader::note::{self, Note};
 use lastfader::preview::{match_passage, FORMAT};
-use lastfader::recipe::{differences, Eq, Shape};
+use lastfader::recipe::{differences, Band, Eq, Shape};
 use lastfader::relate::{ending, relate, Relation};
 use lastfader::render::{
     fit_level, format_name, keep_level, prepare, render, render_until, resolve, Rendered, MOST_DRIVE,
@@ -561,6 +561,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     let say = Say { from: "original", said: &a.said, meant: &a.meant, sound: &a.sound, set: &[], at: &[] };
     let made = make_version(&*b, st.path(), &mut song, &mix, &original, recipe, say)?;
     warnings.extend(bass_note(&a.sound, &mix.audio, &made.recipe.eq, None));
+    warnings.extend(cancels(&a.sound, &Eq::default(), &made.recipe.eq));
     let mut body = report(&song, &made, None, &[], &original, warnings);
     let louder = made.loudness.zip(original.overall.loudness_lufs).map(|(now, mix)| now - mix);
     body["louder_than_mix_db"] = json!(louder.map(|db| (db * 10.0).round() / 10.0));
@@ -645,7 +646,7 @@ fn from_original(words: &[String], tone: &Curve, dest: &Destination, song: &Song
     recipe.name = "v1".into();
     for text in words {
         let (w, steps) = sound::parse(text)?;
-        sound::ask(&mut recipe, text, tone, None).or_else(|e| match e.code {
+        sound::ask_with(&mut recipe, text, words, tone, None).or_else(|e| match e.code {
             // Nothing to ease or raise before a version exists; the target is set next.
             "no_loudness_target" => {
                 recipe.delivery.loudness_offset_lu += if w == "louder" { steps } else { -steps };
@@ -1324,7 +1325,8 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
         if places.is_empty() {
             for w in &a.sound {
                 let Some(back) = sound::parse_back(w) else {
-                    sound::ask(&mut recipe, w, &tone, Some(&run.candidates[0].report)).map_err(too_far)?;
+                    sound::ask_with(&mut recipe, w, &a.sound, &tone, Some(&run.candidates[0].report))
+                        .map_err(too_far)?;
                     continue;
                 };
                 let (word, share) = back?;
@@ -1357,7 +1359,7 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
                 continue;
             }
             let Some(back) = sound::parse_back(w) else {
-                sound::ask_at(&mut recipe, w, &here, (start, stop)).map_err(too_far)?;
+                sound::ask_at(&mut recipe, w, &a.sound, &here, (start, stop)).map_err(too_far)?;
                 continue;
             };
             let (word, share) = back?;
@@ -1446,6 +1448,15 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
         warnings.extend(alike(&a.song, &song, &old, &made)?);
     }
     warnings.extend(once_more(&song, &made.version));
+    // On one part, each word's filters are in that part.
+    let there = |r: &Recipe| match places.first().and_then(|p| part(p, &song.sections).ok()) {
+        Some(at) => {
+            let mut here = r.rides.iter().filter(|r| sound::same_part((r.start_seconds, r.end_seconds), at));
+            Eq { bands: here.next().map_or(vec![], |r| r.bands.clone()), ..Eq::default() }
+        }
+        None => r.eq.clone(),
+    };
+    warnings.extend(cancels(&a.sound, &there(&old), &there(&made.recipe)));
     warnings.extend(within.iter().filter_map(|w| bass_note(&a.sound, &mix.audio, &made.recipe.eq, *w)));
     let before = (!afresh).then_some(Before { name: from, recipe: old, heard: heard.this });
     let body = report(&song, &made, before.as_ref(), &earlier, &heard.original, warnings);
@@ -1456,6 +1467,57 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
         ..e
     })?;
     Ok(done(&a.song, body, &made))
+}
+
+/// Words that turn one setting opposite ways, so there's nowhere for both.
+const ONE_SETTING: [(&str, &str); 4] =
+    [("wider", "narrower"), ("louder", "quieter"), ("louder", "open"), ("tighter", "looser")];
+/// When less than this share is left of what a word asked for, they need to know.
+const LEFT: f64 = 0.6;
+
+/// Speaks up when two words of one change undo most of each other, and says what's left.
+fn cancels(sound: &[String], old: &Eq, new: &Eq) -> Option<String> {
+    let asked = sound::asked(sound);
+    let both = |p: &&(&str, &str)| asked.contains(&p.0) && asked.contains(&p.1);
+    if let Some((a, b)) = ONE_SETTING.iter().find(both) {
+        return Some(format!("{a} and {b} turn the same setting opposite ways, so one undoes the other. Ask which of the two matters more, and use only that one."));
+    }
+    // What this change did to each word's main filter.
+    let mut did: Vec<Band> = Vec::new();
+    for b in &new.bands {
+        let was = old.bands.iter().find(|o| o.word == b.word && o.shape == b.shape);
+        let gain_db = b.gain_db - was.map_or(0.0, |o| o.gain_db);
+        let word = b.word.as_deref().filter(|w| asked.contains(w));
+        if word.is_some() && gain_db != 0.0 && did.iter().all(|d| d.word != b.word) {
+            did.push(Band { gain_db, ..b.clone() });
+        }
+    }
+    let pairs = did.iter().enumerate().flat_map(|(i, a)| did[i + 1..].iter().map(move |b| (a, b)));
+    pairs.filter(|(a, b)| a.gain_db * b.gain_db < 0.0).find_map(|(a, b)| {
+        let eq = Eq { enabled: true, bands: vec![a.clone(), b.clone()], ..Eq::default() };
+        let at = |i: i32| 20.0 * 2f64.powf(i as f64 / 6.0);
+        // Where each word still does the most.
+        let left = |word: &Band| {
+            let way = word.gain_db.signum();
+            let most = (0..60).map(|i| (at(i), sound::eq_gain_db(&eq, at(i))));
+            most.max_by(|x, y| (x.1 * way).total_cmp(&(y.1 * way))).unwrap_or_default()
+        };
+        let part = |word: &Band| (left(word).1 / word.gain_db).max(0.0);
+        if part(a).min(part(b)) >= LEFT {
+            return None;
+        }
+        let says = |word: &Band| {
+            let (hz, db) = left(word);
+            let range = RANGES.iter().find(|r| hz < r.2).map_or("air", |r| r.0);
+            let name = word.word.as_deref().unwrap_or_default();
+            match part(word) * word.gain_db.abs() {
+                d if d < 0.25 => format!("nothing of {name}"),
+                _ => format!("{db:+.1} dB of {name}'s {:+.1}, most in the {range}", word.gain_db),
+            }
+        };
+        let (x, y) = (a.word.as_deref()?, b.word.as_deref()?);
+        Some(format!("{x} and {y} pull against each other here, because their places overlap. What's left is {}, and {}. If one of the two still bothers them, use only that word next.", says(a), says(b)))
+    })
 }
 
 /// Whether all a change did was move one bass note, by at least 1 dB.

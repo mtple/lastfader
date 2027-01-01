@@ -197,7 +197,13 @@ fn round(v: f64) -> f64 {
 
 /// Whether another word made this filter to push the same place the other way. A small move on the
 /// side, like the softer top of "warmer", isn't what that word was for, so it doesn't count.
-fn against(b: &Band, m: &Move) -> bool {
+///
+/// Nor does a word of the same change, in `with`. "Too harsh now" takes back a `forward` they've heard, but in
+/// "buried and a bit harsh" both are true, so each gets its own filter.
+fn against(b: &Band, m: &Move, with: &[&str]) -> bool {
+    if b.word.as_deref().is_some_and(|w| w != m.word && with.contains(&w)) {
+        return false;
+    }
     let here = m.shape != Shape::Bell || (m.from_hz..=m.to_hz).contains(&b.hz);
     let side = |o: &Move| o.way.abs() < 1.0 && o.shape == b.shape && b.word.as_deref() == Some(o.word);
     b.shape == m.shape && here && b.gain_db * m.way < 0.0 && !one_note(b) && !MOVES.iter().any(side)
@@ -205,27 +211,28 @@ fn against(b: &Band, m: &Move) -> bool {
 
 /// The filter an earlier word left for this one to go on with: its own, or one that pushes the
 /// same place the other way.
-fn earlier<'a>(eq: &'a mut Eq, m: &Move) -> Option<&'a mut Band> {
+fn earlier<'a>(eq: &'a mut Eq, m: &Move, with: &[&str]) -> Option<&'a mut Band> {
     let own = eq.bands.iter().position(|b| b.shape == m.shape && b.word.as_deref() == Some(m.word));
-    let i = own.or_else(|| eq.bands.iter().rposition(|b| against(b, m)))?;
+    let i = own.or_else(|| eq.bands.iter().rposition(|b| against(b, m, with)))?;
     eq.bands.get_mut(i)
 }
 
-/// Applies a plain tone word. `part` is how much of the usual move, and `song` is the untouched mix.
-pub fn ask(recipe: &mut Recipe, word: &str, part: f64, song: &Curve) {
-    ask_eq(&mut recipe.eq, word, part, song);
+/// Applies a plain tone word. `part` is how much of the usual move, `song` is the untouched mix, and `with` holds
+/// the words of the same change.
+pub fn ask(recipe: &mut Recipe, word: &str, part: f64, song: &Curve, with: &[&str]) {
+    ask_eq(&mut recipe.eq, word, part, song, with);
 }
 
-pub(crate) fn ask_eq(eq: &mut Eq, word: &str, part: f64, song: &Curve) {
+pub(crate) fn ask_eq(eq: &mut Eq, word: &str, part: f64, song: &Curve, with: &[&str]) {
     eq.enabled = true;
     let now = song.after(eq);
     for m in MOVES.iter().filter(|m| m.word == word) {
         let before = eq.clone();
-        push(eq, m, part, &now);
+        push(eq, m, part, &now, with);
         // Versions are played at the same loudness, so more bass turns the rest down.
         if word == BODY.word && (lifts_body(&before) || song.after(eq).body_db() < now.body_db()) {
             *eq = before;
-            push(eq, &BODY, part, &now);
+            push(eq, &BODY, part, &now, with);
         }
     }
 }
@@ -236,12 +243,12 @@ pub fn lifts_body(eq: &Eq) -> bool {
 }
 
 /// Moves one filter of a word, or adds it. `now` is the song as it is by now.
-fn push(eq: &mut Eq, m: &Move, part: f64, now: &Curve) {
+fn push(eq: &mut Eq, m: &Move, part: f64, now: &Curve, with: &[&str]) {
     // A side move doesn't take back what another word did.
-    if m.way.abs() < 1.0 && eq.bands.iter().any(|b| against(b, m)) {
+    if m.way.abs() < 1.0 && eq.bands.iter().any(|b| against(b, m, &[])) {
         return;
     }
-    if let Some(b) = earlier(eq, m) {
+    if let Some(b) = earlier(eq, m, with) {
         let last = b.last_move_db.unwrap_or(FIRST_DB * m.way);
         let share = if last * m.way > 0.0 { AGAIN } else { BACK };
         // Songs that need more top are often far short of it, so that's a whole new move each time,

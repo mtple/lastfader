@@ -45,12 +45,23 @@ const HOW_MUCH: [(&str, f64); 3] = [("little", 0.5), ("some", 0.75), ("lot", 1.5
 /// can be fitted to the song are. The tone words only need `song`, the untouched mix's tone. The
 /// others wait for `resolve`, which has the sound itself.
 pub fn ask(recipe: &mut Recipe, text: &str, song: &Curve, now: Option<&Report>) -> Result<()> {
+    ask_with(recipe, text, &[], song, now)
+}
+
+/// The same, when it's one of several words in one change. `all` holds them as they were written.
+pub fn ask_with(
+    recipe: &mut Recipe,
+    text: &str,
+    all: &[String],
+    song: &Curve,
+    now: Option<&Report>,
+) -> Result<()> {
     let (word, steps) = parse(text)?;
     if exact(text) {
         return apply(recipe, word, steps, now);
     }
     if tone::fits(word) {
-        tone::ask(recipe, word, steps, song);
+        tone::ask(recipe, word, steps, song, &asked(all));
         return recipe.validate();
     }
     if fit::fits(recipe, word) {
@@ -59,6 +70,11 @@ pub fn ask(recipe: &mut Recipe, text: &str, song: &Curve, now: Option<&Report>) 
         return Ok(());
     }
     apply(recipe, word, steps, now)
+}
+
+/// The words that ask for something new, without the ones that are taken back.
+pub fn asked(all: &[String]) -> Vec<&'static str> {
+    all.iter().filter_map(|t| Some(parse(t).ok()?.0)).collect()
 }
 
 /// Whether it comes with a number, such as "warmer=2".
@@ -366,8 +382,14 @@ pub fn take_back_at(now: &mut Recipe, word: &str, share: f64, uses: &[Use], at: 
 }
 
 /// Changes one part of the song: its level, 1 dB for each step, or its tone. `part` is how that part
-/// of the untouched mix sounds.
-pub fn ask_at(recipe: &mut Recipe, text: &str, part: &Curve, (start, end): (f64, f64)) -> Result<()> {
+/// of the untouched mix sounds, and `all` holds the words of this change.
+pub fn ask_at(
+    recipe: &mut Recipe,
+    text: &str,
+    all: &[String],
+    part: &Curve,
+    (start, end): (f64, f64),
+) -> Result<()> {
     let (word, steps) = parse(text)?;
     if !["louder", "quieter"].contains(&word) && !tone::fits(word) {
         return Err(Error::invalid(
@@ -394,7 +416,7 @@ pub fn ask_at(recipe: &mut Recipe, text: &str, part: &Curve, (start, end): (f64,
             if exact(text) {
                 tone::nudge(&mut eq, word, steps);
             } else {
-                tone::ask_eq(&mut eq, word, steps, &part.after(&recipe.eq));
+                tone::ask_eq(&mut eq, word, steps, &part.after(&recipe.eq), &asked(all));
             }
             ride.bands = eq.bands;
         }
