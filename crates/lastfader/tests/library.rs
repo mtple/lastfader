@@ -1143,6 +1143,37 @@ fn two_complaints_at_once_are_both_answered() {
 }
 
 #[test]
+fn a_part_never_takes_back_what_the_whole_song_got() {
+    let whole = tried(&[("fuller", "it's thin")]);
+    let n = lastfader::reply::next("better, but now the bass is a bit much in the second half", &whole);
+    assert_eq!(
+        (n.moves.join(" ").as_str(), n.not_read.join(" ").as_str()),
+        ("leaner=little", "the second half")
+    );
+    assert!(n.because.contains("use --at"), "{n:?}");
+    // Without a part it goes back, and so does a word that only works on the whole song.
+    let n = lastfader::reply::next("better, but now the bass is a bit much", &whole);
+    assert_eq!(n.moves, ["fuller=back-little"], "{n:?}");
+    let n = lastfader::reply::next("it's too wide in the chorus", &tried(&[("wider", "it's narrow")]));
+    assert_eq!(n.moves, ["wider=back"], "{n:?}");
+    // "Too far" names no sound, so it's about the whole change, also when they say when.
+    for said in ["too far now from 0:10 to 0:20", "ease that back a little in the chorus"] {
+        let n = lastfader::reply::next(said, &whole);
+        assert!(n.moves[0].starts_with("fuller=back") && n.at.is_empty() && n.not_read.len() == 1, "{n:?}");
+        assert!(n.because.contains("That was for the whole song"), "{n:?}");
+    }
+    // What can't go along on that part waits for a version of its own.
+    let bright = tried(&[("brighter", "it's dull")]);
+    for said in ["harsh in the chorus and it's too bright", "harsh in the chorus and it's narrow"] {
+        let n = lastfader::reply::next(said, &bright);
+        assert!(
+            n.because.contains("a version of its own with --at and --sound less-harsh."),
+            "{said}: {n:?}"
+        );
+    }
+}
+
+#[test]
 fn another_song_with_more_of_it_is_a_wish_for_more() {
     let moves = |said: &str| lastfader::reply::next(said, &[]).moves;
     let others = [

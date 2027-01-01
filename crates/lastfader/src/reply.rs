@@ -1836,11 +1836,15 @@ fn aim(out: &mut Next, parts: &[Option<Spot>]) {
     let part = |m: &String| match aims.iter().find(|a| a.word == split(m).0) {
         _ if is_back(m) && split(m).0 == EVENER => None,
         Some(a) => a.part.clone(),
+        // What goes back there was for the whole song.
+        None if is_back(m) => None,
         None => timed(),
     };
     let at = |m: &String| part(m).filter(|_| on_a_part(m)).map_or(vec![], |p| p.at);
     out.at = at(&out.moves[0]);
     let mut missed: Vec<String> = Vec::new();
+    // Some moves only work on the whole song.
+    let stuck = |m: &String| !on_a_part(m) || part(m).is_none() && is_back(m);
     for m in out.moves.clone() {
         let (word, there) = (split(&m).0, at(&m));
         if there != out.at {
@@ -1854,6 +1858,11 @@ fn aim(out: &mut Next, parts: &[Option<Spot>]) {
         }
         let Some(p) = part(&m).filter(|_| there.is_empty()) else { continue };
         let why = match on_a_part(&m) {
+            // The other moves would be refused there.
+            true if out.moves.iter().any(stuck) => format!(
+                " Find out where that starts and stops ({}), and make a version of its own with --at and --sound {m}.",
+                p.said
+            ),
             true => format!(" Find out where that starts and stops ({}), and use --at.", p.said),
             false => format!(" {} always changes the whole song.", capital(word)),
         };
@@ -2661,20 +2670,20 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         let other = |t: &Tried| a.problem == "one-note" && another_note(c, &t.said);
         let near: Vec<&Tried> = current.iter().copied().filter(|t| same_part(t) && !other(t)).collect();
         let used = used_for(a, &near);
-        // Only a part of what the whole song got can't be taken back.
-        let undoable = |t: &Tried| match part {
+        // Only a part of what the whole song got can't be taken back, also when they didn't say when that part is.
+        let undoable = |t: &Tried, s: &str| match part {
             _ if whole => t.at.is_empty(),
-            Some(p) if t.at.is_empty() => p.at.is_empty(),
+            Some(p) if t.at.is_empty() => p.at.is_empty() && !on_a_part(s),
             _ => same_part(t),
         };
         let ours: Vec<(&Tried, &String)> = causes(a.problem, &line, said, tried)
             .into_iter()
-            .filter(|(t, _)| undoable(t) && (last.is_some_and(|l| l.name == t.name) || t.at.is_empty()))
+            .filter(|(t, s)| undoable(t, s) && (last.is_some_and(|l| l.name == t.name) || t.at.is_empty()))
             // "More top" is a wish of their own. "It got dull" can be what warmer did.
             .filter(|(_, s)| a.problem != "dull" || split(s).0 != "warmer" || went_dull(a, c))
             .collect();
         let cause = ours.first().copied();
-        if let Some((t, s)) = half_undone(a.problem, &line).filter(|(t, _)| undoable(t)) {
+        if let Some((t, s)) = half_undone(a.problem, &line).filter(|(t, s)| undoable(t, s)) {
             out.moves.push(again(s, a.size));
             follow.push(if told(&Better) || a.size == Some("little") { "better" } else { "same" });
             why.push(format!("some of {} is still there", split(s).0));
@@ -3377,17 +3386,24 @@ fn reply(
     };
     // "A bit more at 1:10" says where, unless that's in the part that changed already.
     let part = part.filter(|p| t.at.is_empty() || !p.at.is_empty() && overlap(&p.at, &t.at) != Some(true));
+    let there = |out: &mut Next| {
+        let Some(p) = part else { return };
+        let was = if t.at.is_empty() { "the whole song".into() } else { t.at.join(", ") };
+        let here = if p.at.is_empty() { p.said.clone() } else { p.at.join(", ") };
+        out.because += &format!(" That was for {was}, so it goes back there and not only for {here}.");
+        out.not_read.push(p.said.clone());
+    };
     if follow == "toofar" {
         undo(out, last, &t.sound, size);
-        if let Some(p) = part {
-            let was = if t.at.is_empty() { "the whole song".into() } else { t.at.join(", ") };
-            out.because +=
-                &format!(" That was for {was}, so it goes back there and not only for {}.", p.said);
-            out.not_read.push(p.said.clone());
-        }
+        there(out);
         return;
     }
     out.moves.extend(t.sound.iter().map(|s| again(s, size)));
+    if part.is_some() && out.moves.iter().any(|m| is_back(m)) {
+        out.at = t.at.clone();
+        there(out);
+        return;
+    }
     if !(everywhere && told(More)) {
         out.at = t.at.clone();
     }
