@@ -1127,6 +1127,22 @@ fn a_complaint_and_a_wish_point_opposite_ways() {
 }
 
 #[test]
+fn two_complaints_at_once_are_both_answered() {
+    for (said, moves) in [
+        ("the vocal's kinda buried and it's a bit harsh when the guitars come in", "forward less-harsh=some"),
+        ("the vocal is buried and it's harsh", "forward less-harsh"),
+        ("it's harsh and the vocal is buried", "less-harsh forward"),
+        ("it's thin and boomy", "fuller leaner"),
+        ("it's cold and muddy", "warmer clearer"),
+        // It can't be both dull and bright, so one of them was misread.
+        ("it's dull and bright", "brighter"),
+    ] {
+        let n = lastfader::reply::next(said, &[]);
+        assert_eq!(n.moves.join(" "), moves, "{said}: {n:?}");
+    }
+}
+
+#[test]
 fn another_song_with_more_of_it_is_a_wish_for_more() {
     let moves = |said: &str| lastfader::reply::next(said, &[]).moves;
     let others = [

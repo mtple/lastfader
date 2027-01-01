@@ -469,6 +469,11 @@ pub(crate) fn is_fault(token: &str) -> bool {
     kind(token).is_some_and(|k| SOUNDS[k.0].1 == Fault && (token == k.1 || !token.ends_with("er")))
 }
 
+/// The name of a sound that's always bad, or a voice, which is only a problem when it's lost.
+pub(crate) fn names_a_fault(name: &str) -> bool {
+    kind(name).is_some_and(|k| SOUNDS[k.0].1 == Fault) || any(&[name.into()], SINGER)
+}
+
 /// A sound, or an instrument.
 pub(crate) fn says_sound(token: &str) -> bool {
     sound(token) || [SINGER, DRUMS].iter().any(|l| l.split_whitespace().any(|t| t == token))

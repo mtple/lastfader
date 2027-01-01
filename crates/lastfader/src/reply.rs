@@ -3,8 +3,8 @@
 use crate::describe::{Description, RANGES};
 use crate::finished::against_finished;
 use crate::heard::{
-    another_note, eases_that, everywhere, heard, heard_after, places, sizes, small_flaw, thoughts,
-    turned_down, unmarked, without_mark, Ask, Problem, Spot, Thought, MOST_WORDS, REST,
+    another_note, eases_that, everywhere, heard, heard_after, names_a_fault, places, sizes, small_flaw,
+    thoughts, turned_down, unmarked, without_mark, Ask, Problem, Spot, Thought, MOST_WORDS, REST,
 };
 use crate::phrases;
 use crate::words::words;
@@ -137,6 +137,19 @@ const EFFECTS: [(&str, &str, &str, &str); 23] = [
     ("louder", "quiet", "loud squashed distorted", "quieter"),
     ("quieter", "loud squashed", "quiet", "louder"),
 ];
+
+/// Opposite words whose places only partly overlap, so two complaints can both be true: the vocal is buried and it's
+/// harsh a little higher up. `change` gives each its own filter.
+const APART: [(&str, &str); 5] = [
+    ("forward", "less-harsh"),
+    ("warmer", "clearer"),
+    ("fuller", "leaner"),
+    ("less-hollow", "less-boxy"),
+    ("less-hollow", "less-nasal"),
+];
+fn apart(a: &str, b: &str) -> bool {
+    APART.contains(&(a, b)) || APART.contains(&(b, a))
+}
 
 /// The words that add to one range, or take from it, the one that does it most first. Measured on 24 songs: `fuller`
 /// lifts the low end by about 2.4 dB, and `heavier` by 1.5 dB.
@@ -2862,7 +2875,18 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         .collect();
     out.moves = once;
     // Two moves that undo each other can't both be what they want, so the later one was misread.
-    let undoes = |a: &str, b: &str| opposite(a, b) || split(a).0 == split(b).0 && is_back(a) != is_back(b);
+    // Unless both are named as faults: "the vocal's buried and it's harsh". "Warmer" can be good news, and "ease
+    // off that bite" is easily taken for too little of it.
+    let plain = |w: &str| {
+        asks.iter().any(|a| word_for(a) == Some(w) && !a.compares && !a.less && names_a_fault(a.name))
+    };
+    let both = |a: &str, b: &str| {
+        let real = |m: &str| !is_back(m) && plain(split(m).0);
+        apart(split(a).0, split(b).0) && real(a) && real(b)
+    };
+    let undoes = |a: &str, b: &str| {
+        opposite(a, b) && !both(a, b) || split(a).0 == split(b).0 && is_back(a) != is_back(b)
+    };
     if let Some(at) = (1..out.moves.len()).find(|i| out.moves[..*i].iter().any(|m| undoes(m, &out.moves[*i])))
     {
         out.not_read.push(all[asks.last().map_or(0, |a| a.thought)].words.join(" "));
