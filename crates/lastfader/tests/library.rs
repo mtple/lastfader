@@ -4287,3 +4287,19 @@ fn a_filter_that_was_turned_the_other_way_gets_the_word_for_that() {
     assert!(r.eq.bands[0].gain_db < 0.0, "{:?}", r.eq.bands);
     assert_eq!(says_now(&r.eq.bands[0]), Some("darker"));
 }
+
+#[test]
+fn narrower_is_a_wish_only_when_they_ask_for_it() {
+    let moves = |said: &str| lastfader::reply::next(said, &[]).moves;
+    for said in ["make it narrower", "make it more mono", "a bit narrower please", "should be narrower"] {
+        assert!(moves(said).iter().any(|m| m.starts_with("narrower")), "{said}: {:?}", moves(said));
+    }
+    for said in ["it's too narrow", "it sounds mono", "the image feels narrower", "make it less mono"] {
+        assert!(moves(said).iter().any(|m| m.starts_with("wider")), "{said}: {:?}", moves(said));
+    }
+    // One move for the whole song would be wrong here.
+    for said in ["make the bass mono", "can the low end be mono"] {
+        assert!(moves(said).is_empty(), "{said}: {:?}", moves(said));
+    }
+    assert_eq!(moves("it sounds quieter than my mix"), ["louder"]);
+}

@@ -68,7 +68,7 @@ const SOUNDS: [(&str, Sort, Problem, Problem); 51] = [
     ("uneven jumpy irregular desigual inegal sloppy loose", Fault, "uneven", ""),
     ("wide spread spacious ancho ancha", Quality, "wide", "narrow"),
     ("width stereo sides estereo lados cotes", Part, "wide", "narrow"),
-    ("narrow mono centered centred estrecho estrecha etroit etroite estreito estreita", Fault, "narrow", ""),
+    ("narrow mono centered centred estrecho estrecha etroit etroite estreito estreita", Quality, "narrow", "wide"),
     ("center centre", Part, "narrow", "wide"),
     ("phase phasey folded", Fault, "wide", ""),
     ("loud", Quality, "loud", "quiet"),
@@ -1696,7 +1696,7 @@ pub(crate) fn heard_after(said: &str, turned_down: bool) -> Heard {
             }
             let way = match way(clause, i, sort, compares, both) {
                 // "Way darker now" can be either, so `reply` looks at what was tried.
-                _ if now && !["dark", "quiet"].contains(&name) => Way::Fine,
+                _ if now && !["dark", "quiet", "narrow"].contains(&name) => Way::Fine,
                 // "It might be muddy, but this isn't"
                 Way::Over if unlike && sort == Fault => Way::Fine,
                 _ if wants_the_voice_up(clause, i) => Way::Under,
@@ -3069,6 +3069,21 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
             let within = any(clause.get(at + 1..at + 2).unwrap_or(&[]), "in under by");
             return if (i < at) != within { Way::Over } else { Way::Under };
         }
+    }
+    // Only some of it in mono is something else than a narrower song.
+    if any(clause, "mono") && any(clause, "bass sub lowmids") {
+        return Way::Unclear;
+    }
+    // "The image feels narrower" is what's wrong, and "make it narrower" is what they want.
+    let states = any(clause, "is its feels feel sounds sound seems looks got gets became turned");
+    if compares && states && !wish && !not && any(&clause[i..=i], "narrow narrower") {
+        return Way::Over;
+    }
+    // "It sounds quieter than my mix" is no wish for that either. More of something can be fine.
+    let than_mine = ["than my mix", "than the mix", "than my original", "than the original"];
+    if compares && states && !wish && !not && than_mine.iter().any(|m| run(clause, m)) {
+        let less = any(&clause[i..=i], "quiet quieter dark darker narrow narrower thin thinner dull duller");
+        return if less { Way::Over } else { Way::Unclear };
     }
     // "The opposite of bright"
     if run(before, "opposite of") {
