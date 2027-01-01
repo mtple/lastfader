@@ -68,7 +68,7 @@ const SOUNDS: [(&str, Sort, Problem, Problem); 51] = [
     ("uneven jumpy irregular desigual inegal sloppy loose", Fault, "uneven", ""),
     ("wide spread spacious ancho ancha", Quality, "wide", "narrow"),
     ("width stereo sides estereo lados cotes", Part, "wide", "narrow"),
-    ("narrow mono centered centred estrecho estrecha etroit etroite estreito estreita", Quality, "narrow", "wide"),
+    ("narrow mono centered centred estrecho estrecha etroit etroite estreito estreita", Fault, "narrow", "wide"),
     ("center centre", Part, "narrow", "wide"),
     ("phase phasey folded", Fault, "wide", ""),
     ("loud", Quality, "loud", "quiet"),
@@ -466,6 +466,8 @@ pub(crate) struct Thought {
     pub unsure: bool,
     /// It comes after a "but", so it isn't the reason for what's before it.
     pub but: bool,
+    /// A sentence ends after it, or after the rest that was said with it.
+    pub ends: bool,
 }
 
 /// "Muddy" and "harsh" are never what anyone wants.
@@ -582,6 +584,7 @@ pub(crate) fn thoughts(said: &str) -> Vec<Thought> {
             }
         }
         cuts.push(tokens.len());
+        let ends = part.ends_with(['.', '!', '?', ';']);
         for w in cuts.windows(2) {
             let mut piece = &tokens[w[0]..w[1]];
             let more = more || piece.get(1).is_some_and(|t| sound(t) && !any(piece, "demais"));
@@ -630,6 +633,7 @@ pub(crate) fn thoughts(said: &str) -> Vec<Thought> {
             all.extend(at_and(piece).into_iter().flat_map(ease_apart).map(|t| Thought {
                 asked,
                 but,
+                ends,
                 ..held(t)
             }));
         }
@@ -1362,7 +1366,14 @@ fn hears_now(c: &[String], i: usize, liked: bool, goes_on: bool) -> bool {
         && !than
         && !any(after, WISH)
         && !any(after, "can if lets enough")
+        && after.iter().rposition(|t| t == "too").is_none_or(|at| at + 1 == after.len())
         && !any(c, NOT)
+}
+
+/// Whether what they hear now can be good or bad. "Way louder now" is mostly good, but "now it's way louder" isn't.
+fn either_way(c: &[String], i: usize, name: &str) -> bool {
+    ["dark", "quiet", "narrow"].contains(&name)
+        || ["loud", "bright", "heavy"].contains(&name) && any(&c[..i], "now")
 }
 
 /// "When she goes loud" and "on the loud notes", but not "when I turn it up loud" or "harsh when loud", which can be
@@ -1395,6 +1406,16 @@ fn only_when_loud(c: &[String]) -> bool {
         && c.first()
             .is_some_and(|t| any(std::slice::from_ref(t), "only when whenever just mostly mainly especially"))
         && !c.iter().any(|t| sound(t) && !is("loud", t) && !plays(t))
+}
+
+/// "Make it narrower" and "a bit more mono, please". The same words are mostly a complaint.
+fn asks_for_narrow(c: &[String], i: usize) -> bool {
+    const AGAINST: &str = "too less fix fixed gone out away lose remove without stop is its feels feel sounds sound seems looks got gets \
+        became turned than";
+    if kind(&c[i]).is_none_or(|k| first_name(k.0) != "narrow") || any(c, NOT) || any(c, AGAINST) {
+        return false;
+    }
+    c[i].ends_with("er") || any(&c[..i], "more make making want")
 }
 
 /// "In mono it sounds empty": what's lost when both sides are added up. No sound word brings that back.
@@ -1433,9 +1454,12 @@ fn part_too_loud(all: &[Thought], n: usize) -> bool {
     let out = c
         .windows(2)
         .any(|w| any(&w[..1], "jump jumps jumped jumping leap leaps stick sticks") && w[1] == "out");
-    let much =
-        run(c, "at me") || any(c, "too loud") || any(c, "loud") || !sizes(c).is_empty() || calms(after);
-    !any(after, HAPPY) && (out && much || run(c, "too loud"))
+    // "The chorus really jumps out" is as good as praise.
+    let sized = !any(c, "really") && !sizes(c).is_empty();
+    let much = run(c, "at me") || any(c, "too loud") || any(c, "loud") || sized || calms(after);
+    let before = n.checked_sub(1).map_or(&[][..], |n| &all[n].words);
+    let glad = any(after, HAPPY) || any(before, HAPPY) || any(before, PRAISE) || any(before, "wow");
+    run(c, "too loud") && !any(after, HAPPY) || out && much && !glad
 }
 
 /// "Can it be a bit calmer there", after a part that's too loud.
@@ -1574,7 +1598,8 @@ pub(crate) fn heard_after(said: &str, turned_down: bool) -> Heard {
             // Most words aren't about a sound.
             let Some((row, name)) = kind(token) else { continue };
             let (names, sort, over, under) = SOUNDS[row];
-            if mono && (plays(token) || ["phase", "narrow", "thin", "hollow"].contains(&first_name(row))) {
+            let gone = sort == Part || ["phase", "narrow", "thin", "hollow"].contains(&first_name(row));
+            if mono && (plays(token) || gone) {
                 continue;
             }
             // "Murky in the middle" says where, and "too loud" is often about one part.
@@ -1687,16 +1712,17 @@ pub(crate) fn heard_after(said: &str, turned_down: bool) -> Heard {
             // "Way fuller now, and way brighter too", "way fuller and way brighter now"
             let too = n > 0 && out.now.contains(&(n - 1)) && any(clause, "too also");
             let goes_on = too
-                || all.get(n + 1).is_some_and(|t| {
-                    !t.but && !t.asked && (0..t.words.len()).any(|i| hears_now(&t.words, i, false, false))
-                });
+                || !thought.ends
+                    && all.get(n + 1).is_some_and(|t| {
+                        !t.but && !t.asked && (0..t.words.len()).any(|i| hears_now(&t.words, i, false, false))
+                    });
             let now = hears_now(clause, i, praised, goes_on);
             if now {
                 out.now.push(n);
             }
             let way = match way(clause, i, sort, compares, both) {
-                // "Way darker now" can be either, so `reply` looks at what was tried.
-                _ if now && !["dark", "quiet", "narrow"].contains(&name) => Way::Fine,
+                // "Way darker now" and "now it's way louder" can be either, so `reply` looks at what was tried.
+                _ if now && !either_way(clause, i, name) => Way::Fine,
                 // "It might be muddy, but this isn't"
                 Way::Over if unlike && sort == Fault => Way::Fine,
                 _ if wants_the_voice_up(clause, i) => Way::Under,
@@ -3075,15 +3101,8 @@ fn way(clause: &[String], i: usize, sort: Sort, compares: bool, both: bool) -> W
         return Way::Unclear;
     }
     // "The image feels narrower" is what's wrong, and "make it narrower" is what they want.
-    let states = any(clause, "is its feels feel sounds sound seems looks got gets became turned");
-    if compares && states && !wish && !not && any(&clause[i..=i], "narrow narrower") {
-        return Way::Over;
-    }
-    // "It sounds quieter than my mix" is no wish for that either. More of something can be fine.
-    let than_mine = ["than my mix", "than the mix", "than my original", "than the original"];
-    if compares && states && !wish && !not && than_mine.iter().any(|m| run(clause, m)) {
-        let less = any(&clause[i..=i], "quiet quieter dark darker narrow narrower thin thinner dull duller");
-        return if less { Way::Over } else { Way::Unclear };
+    if sort == Fault && asks_for_narrow(clause, i) {
+        return Way::Under;
     }
     // "The opposite of bright"
     if run(before, "opposite of") {

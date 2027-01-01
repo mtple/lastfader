@@ -1037,6 +1037,14 @@ mod with_effects {
         assert!((level(&v) - chosen).abs() < 0.3 && v.to_string().contains(&why), "{chosen} {v}");
         let v = ok(d, &["finish", "nd", "--for", "club", "--version", loud]);
         assert!(!v.to_string().contains("They heard"), "{v}");
+
+        // That never makes a quieter file louder. Streaming is quieter than what they chose for a club anyway.
+        ok(d, &["start", "Night Drive.wav", "--out", "one", "--for", "club"]);
+        ok(d, &["change", "one", "--sound", "open=1.5"]);
+        ok(d, &["start", "Night Drive.wav", "--out", "two", "--for", "club", "--sound", "open=1.5"]);
+        let [one, two] = ["one", "two"].map(|s| ok(d, &["finish", s, "--for", "streaming"]));
+        assert!((level(&one) - level(&two)).abs() < 0.1, "{one} {two}");
+        assert!(!one.to_string().contains("They heard"), "{one}");
     }
 }
 
@@ -2945,6 +2953,12 @@ fn a_part_only_stays_on_the_same_music() {
     assert!(notes.contains(moved) && !notes.contains("Left out"), "{notes}");
     // The old master is moved too, so both play the same music.
     assert_eq!(on_the_page(&d.join("late"))["pads"][1]["title"], "Old master");
+    // A new ending has nothing of it, so there it's left out.
+    save("longer.wav", &join(mix.slice(0, frames), &other.slice(0, 10 * 48_000)));
+    start("longer");
+    let (from, to) = (mix.seconds() + 2.0, mix.seconds() + 8.0);
+    ok(d, &["listen", "longer", "--start", &from.to_string(), "--duration", &(to - from).to_string()]);
+    assert_eq!(on_the_page(&d.join("longer"))["pads"][1]["title"], "v1");
 
     let (_, notes, parts) = start("edited");
     assert!(parts == 0 && notes.contains("because the music there isn't the same"), "{notes}");

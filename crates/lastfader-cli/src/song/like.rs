@@ -31,13 +31,18 @@ impl Like {
         let old = |p: &PathBuf| p.join("song.json").is_file() && real(p) != real(dir);
         [Some(self.song.clone()), near].into_iter().flatten().find(old)
     }
-    /// The old version for the page, with what it is. It only helps when both play the same part.
-    pub fn audio(&self, dir: &Path) -> Option<(String, Audio)> {
+    /// The old version for the page, with what it is. It only helps when both play the same part, and the
+    /// old one has at least half of that passage.
+    pub fn audio(&self, dir: &Path, (start, len): (f64, f64)) -> Option<(String, Audio)> {
         let later = if self.lined_up { 0.0 } else { self.later? };
         let folder = self.folder(dir)?;
         let (d, _, takes) = session::load(&folder.join(&self.version)).ok()?;
         let name = format!("{} in {}, from the old mix", self.version, folder.file_name()?.to_string_lossy());
         let old = read_wav(&d.join(&takes[0].audio)).ok()?.0;
+        let both = (start + len).min(later + old.seconds()) - start.max(later);
+        if both < len / 2.0 {
+            return None;
+        }
         Some((name, if later == 0.0 { old } else { old.starting_at(-later) }))
     }
     /// Speaks up when the older folder has finished files with the same names, so nobody uploads those.
@@ -254,7 +259,13 @@ impl Old {
                         list(moved.into_iter())
                     )
                 }
-                (false, _) => "Some of what was done to one part was left out.".into(),
+                (false, true) => "Some of what was done to one part was left out.".into(),
+                (false, false) => {
+                    format!(
+                        "Some of what was done to one part was left out, and the rest moved along: {}.",
+                        list(moved.into_iter())
+                    )
+                }
             };
             let name =
                 if later.is_none() && a.title.is_none() { " It doesn't get the old title." } else { "" };

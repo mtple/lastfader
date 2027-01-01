@@ -4289,6 +4289,25 @@ fn a_filter_that_was_turned_the_other_way_gets_the_word_for_that() {
 }
 
 #[test]
+fn what_changed_is_not_always_good_news() {
+    let next = |said: &str| lastfader::reply::next(said, &[]);
+    for said in ["now it's way louder", "now it's way brighter", "now it's way heavier"] {
+        assert_eq!(next(said).follow, "unsure", "{said}");
+    }
+    assert_eq!(next("it's way louder now too much").moves, ["quieter=lot"]);
+    // The next sentence doesn't turn a wish into good news.
+    assert_eq!(next("much brighter. it's way fuller now").moves, ["brighter=lot"]);
+    assert_eq!(next("way fuller and way brighter now").follow, "better");
+    for said in ["the chorus really jumps out", "love it, the chorus really jumps out"] {
+        assert!(next(said).moves.is_empty(), "{said}: {:?}", next(said));
+    }
+    assert_eq!(next("the chorus jumps out at me").moves, ["quieter=little"]);
+    for said in ["the bass disappears in mono", "the highs vanish in mono"] {
+        assert!(next(said).moves.is_empty(), "{said}: {:?}", next(said));
+    }
+}
+
+#[test]
 fn narrower_is_a_wish_only_when_they_ask_for_it() {
     let moves = |said: &str| lastfader::reply::next(said, &[]).moves;
     for said in ["make it narrower", "make it more mono", "a bit narrower please", "should be narrower"] {
@@ -4301,5 +4320,7 @@ fn narrower_is_a_wish_only_when_they_ask_for_it() {
     for said in ["make the bass mono", "can the low end be mono"] {
         assert!(moves(said).is_empty(), "{said}: {:?}", moves(said));
     }
-    assert_eq!(moves("it sounds quieter than my mix"), ["louder"]);
+    for said in ["it's not narrow", "it isn't mono", "it isn't narrow anymore", "the narrow sound is gone"] {
+        assert!(moves(said).is_empty(), "{said}: {:?}", moves(said));
+    }
 }

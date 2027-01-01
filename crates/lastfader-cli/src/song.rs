@@ -2225,7 +2225,9 @@ fn write_page(
         }));
     }
     // Next to the same settings on the new mix, it shows what the new mix did.
-    if let Some((was, old)) = song.like.as_ref().filter(|_| names[0] == "v1").and_then(|l| l.audio(dir)) {
+    if let Some((was, old)) =
+        song.like.as_ref().filter(|_| names[0] == "v1").and_then(|l| l.audio(dir, (start, len)))
+    {
         let at = pads.iter().filter(|p| p["theirs"] == true).count();
         audio.insert(at, prepare(b, &old)?.with_frames(frames));
         pads.insert(at, json!({"title": "Old master", "note": was, "key": "b", "theirs": true}));
@@ -2422,10 +2424,13 @@ fn against_chosen(f: &Finishing, out: &Rendered) -> Result<Vec<Check>> {
     Ok(checks)
 }
 
-/// Whether a destination may end up clearly louder than this.
-fn goes_over(r: &Recipe, lufs: f64) -> bool {
-    let d = &r.delivery;
-    [d.target_lufs, d.free_to_lufs].into_iter().flatten().any(|to| to > lufs + 0.3)
+/// The same file at the level of the version they chose.
+fn at_level(mut r: Recipe, lufs: f64) -> Recipe {
+    let d = &mut r.delivery;
+    d.target_lufs = d.target_lufs.map(|_| lufs);
+    d.raise_only = false;
+    (d.free_to_lufs, d.loudness_offset_lu) = (None, 0.0);
+    r
 }
 
 /// A louder version that they passed over for this one, when loudness is what they were trying out. Then a
@@ -2468,20 +2473,23 @@ fn finish_one(f: &Finishing, b: &dyn Backend, d: &Destination, dir: &Path) -> Re
     let source_hz = mix.source.format.sample_rate_hz;
     let mut r = d.apply(f.recipe, song.hands_off(), usual_loudness(song), source_hz);
     let chosen = f.chosen.overall.loudness_lufs;
-    let held = f.heard_louder.as_ref().filter(|_| !a.no_louder);
-    let held = held.filter(|_| chosen.is_some_and(|l| goes_over(&r, l)));
-    if let Some(l) = chosen.filter(|_| a.no_louder || held.is_some()) {
-        let d = &mut r.delivery;
-        d.target_lufs = d.target_lufs.map(|_| l);
-        d.raise_only = false;
-        (d.free_to_lufs, d.loudness_offset_lu) = (None, 0.0);
+    if let Some(l) = chosen.filter(|_| a.no_louder) {
+        r = at_level(r, l);
     }
     if let Some(c) = a.ceiling {
         // Dither needs a hair of room under full scale.
         r.delivery.ceiling_dbtp = c.min(-0.01);
     }
     let phase = if d.key == "vinyl" { center_bass(b, &mix.audio, &mut r, &path)? } else { None };
-    let (fitted, stopped) = fit_level(b, &mix.audio, &r)?;
+    let (mut fitted, mut stopped) = fit_level(b, &mix.audio, &r)?;
+    let mut held = None;
+    if let Some((louder, l)) = f.heard_louder.as_ref().zip(chosen).filter(|_| !a.no_louder) {
+        // This only ever holds a file back. Where it's quieter than their pick anyway, it stays that way.
+        let (kept, short) = fit_level(b, &mix.audio, &at_level(r.clone(), l))?;
+        if kept.limiter.drive_db < fitted.limiter.drive_db - 0.3 {
+            (fitted, stopped, held) = (kept, short, Some(louder));
+        }
+    }
     let mut lossy = Vec::new();
     let (mut for_level, mut for_codecs) = (0.0, 0.0);
     let out = render_until(b, &mix.audio, &fitted, &path, &mut |audio, m| {
