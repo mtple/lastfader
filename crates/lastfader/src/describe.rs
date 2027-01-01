@@ -826,7 +826,12 @@ pub fn stands_out(audio: &Audio, sections: &[Section], d: &Description) -> Vec<F
 
 /// How many dB a song loses in mono, if that's more than on 19 finished songs in 20.
 pub fn fades_in_mono(song: &Reading) -> Option<f64> {
-    Some(db(1.0 + 10f64.powf(song.width_db / 10.0))).filter(|lost| *lost >= 1.7)
+    Some(lost_in_mono_db(song)).filter(|lost| *lost >= 1.7)
+}
+
+/// How many dB a song loses in mono, above the bass.
+pub fn lost_in_mono_db(song: &Reading) -> f64 {
+    db(1.0 + 10f64.powf(song.width_db / 10.0))
 }
 
 /// Loudest section minus quietest, ignoring sections under 25 LU below the loudest.

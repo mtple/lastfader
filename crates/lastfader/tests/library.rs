@@ -5,12 +5,12 @@ use lastfader::describe::{
     AVERAGE_HIT_DB,
 };
 use lastfader::dsp::{eq_filters, filtered, low_cut, mono_below, punch, Biquad};
-use lastfader::faults::faults;
+use lastfader::faults::{faults, upside_down};
 use lastfader::finished::{against_finished, how_much_it_means};
 use lastfader::meter::{loudest_passage, measure, GainTrace};
 use lastfader::phrases::means;
 use lastfader::preview::{level_difference_db, match_passage, spread_lu};
-use lastfader::recipe::{presets, Eq, Recipe};
+use lastfader::recipe::{differences, presets, Eq, Recipe};
 use lastfader::records::{all, find, sounding, Record};
 use lastfader::relate::{ending, relate};
 use lastfader::sound::{apply, ask, big_move, eq_gain_db, parse, take_back, Use, WORDS};
@@ -405,6 +405,18 @@ fn finds_each_fault_and_says_where() {
         [l + b, r - b]
     });
     assert_eq!(faults(&bass, 2)[0].range, ["low end"], "only the bass is upside down");
+    // Flipping a whole side would only move that problem to the rest of the song.
+    assert!(!faults(&bass, 2)[0].text.contains("flip.enabled") && !upside_down(&bass));
+}
+
+#[test]
+fn a_flipped_side_comes_back_exactly() {
+    let song = changed(|i, l, r| if i < 100 { [0.0, 0.0] } else { [l, r] });
+    let over = changed(|i, l, r| if i < 100 { [0.0, -0.0] } else { [l, -r] });
+    assert!(faults(&over, 2)[0].text.contains("--set flip.enabled=true"));
+    assert!(upside_down(&over) && !upside_down(&song));
+    assert_eq!(over.flipped().pcm_sha256(), song.pcm_sha256());
+    assert_eq!(names(&over.flipped()), Vec::<String>::new());
 }
 
 #[test]
@@ -616,7 +628,16 @@ fn recipes_round_trip_and_reject_mistakes() {
     // Songs saved before there was a repair keep their clipping.
     let old = all[1].to_toml().replace("[declip]\nenabled = false\n", "").replace("\"declip\",", "");
     assert!(!old.contains("declip") && !Recipe::from_toml(&old).unwrap().declip.enabled, "{old}");
+    // A recipe only mentions the flip when it's on. An older version refuses one that does.
     let mut r = all[1].clone();
+    let plain = r.to_toml();
+    assert!(!plain.contains("flip") && Recipe::from_toml(&plain).unwrap().to_toml() == plain);
+    assert_eq!(r.set("flip.enabled", "true").unwrap(), false);
+    assert!(r.to_toml().contains("[flip]\nenabled = true") && r.active_effects()[0] == "flip");
+    assert_eq!(Recipe::from_toml(&r.to_toml()).unwrap(), r);
+    assert_eq!(differences(&all[1], &r), [("flip.enabled".into(), false.into(), true.into())]);
+    assert_eq!(r.set("flip.enabled", "false").unwrap(), true);
+    assert_eq!(r.to_toml(), plain);
     assert_eq!(r.set("compressor.ratio", "1.75").unwrap(), 3.0);
     assert_eq!(r.compressor.ratio, 1.75);
     let same = r.clone();

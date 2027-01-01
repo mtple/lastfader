@@ -101,13 +101,23 @@ fn between_sides(audio: &Audio, [l, r]: &[Vec<f32>; 2]) -> Option<Finding> {
     let (bass, rest) = (alike(&low.0, &low.1), alike(&high.0, &high.1));
     // Widening effects can turn the highs against each other. They leave the bass alone.
     if rest <= -0.3 && if has_bass { bass <= -0.5 } else { rest <= -0.7 } {
-        let text = "One side is upside down against the other, so they cancel: it sounds hollow, and much of it vanishes on one speaker. Flip the polarity of one side in the mix and export again.";
+        let text = "One side is upside down against the other, so they cancel: it sounds hollow, and much of it vanishes on one speaker. Flip the polarity of one side in the mix and export again. Or --set flip.enabled=true does it here, which is just as good and loses nothing. Ask which they'd like.";
         return Some(fault("upside down", text.into()));
     }
     (has_bass && bass <= -0.7).then(|| {
         let text = "The bass is upside down between the sides, so it cancels on one speaker and can make a record skip. Flip the polarity of one side of the bass in the mix, or make it mono.";
         fault("upside down", text.into()).on(&["low end"])
     })
+}
+
+/// Whether this is about a whole side upside down, which `flip` repairs. It can't repair only the bass.
+pub fn whole_side(f: &Finding) -> bool {
+    f.fault.as_deref() == Some("upside down") && f.range.is_empty()
+}
+
+/// Whether one whole side is upside down.
+pub fn upside_down(audio: &Audio) -> bool {
+    between_sides(audio, &audio.channels()).is_some_and(|f| whole_side(&f))
 }
 
 /// Stretches where one side cuts out and the other plays on. A part that fades out, or one

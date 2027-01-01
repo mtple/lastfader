@@ -601,6 +601,60 @@ mod with_effects {
     }
 
     #[test]
+    fn an_upside_down_side_is_flipped_only_when_someone_asks() {
+        let t = tempfile::tempdir().unwrap();
+        let d = t.path();
+        // 44.1 kHz, so the flip has to survive the change to 48 kHz too.
+        let clean = fixtures::song(44_100, 42).slice(14 * 44_100, 12 * 44_100);
+        let over =
+            clean.samples().iter().enumerate().map(|(i, s)| if i % 2 == 1 { -s } else { *s }).collect();
+        write_wav(&d.join("clean.wav"), &clean, Format::Float32, 1).unwrap();
+        write_wav(&d.join("over.wav"), &Audio::new(44_100, over).unwrap(), Format::Float32, 1).unwrap();
+        let flip = ["--set", "flip.enabled=true"];
+        // These read the song to see how far to go, so they have to hear the repaired one.
+        let words = ["--from", "original", "--sound", "wider,smoother,warmer"];
+        ok(d, &["start", "clean.wav", "--out", "clean", "--starting-point", "mix"]);
+        ok(d, &[&["change", "clean"][..], &words].concat());
+        let v = ok(d, &["start", "over.wav", "--out", "over", "--starting-point", "mix"]);
+        assert!(texts(&v["faults"]).contains("flip.enabled=true"), "{v}");
+        assert!(!v["effects"].to_string().contains("flip"), "{v}");
+        let v2 = ok(d, &[&["change", "over"][..], &words, &flip].concat());
+        assert_eq!(v2["effects"][0], "flip");
+        let v3 = ok(d, &[&["change", "over", "--from", "v1"][..], &flip].concat());
+        for v in [&v2, &v3] {
+            assert!(!v["warnings"].to_string().contains("upside down"), "{v}");
+            assert!(texts(&v["findings"]["against_original"]).contains("loses in mono"), "{v}");
+        }
+        assert!(!texts(&v3["warnings"]).contains("almost the same"), "{v3}");
+        let made = |song: &str| read_wav(&d.join(song)).unwrap().0;
+        assert_eq!(made("over/v3/audio/0001.wav"), made("clean/v1/audio/0001.wav"), "bit for bit");
+        assert_eq!(made("over/v2/audio/0001.wav"), made("clean/v2/audio/0001.wav"), "bit for bit");
+        let left = |song: &str| lastfader::faults::faults(&made(song), 2).len();
+        assert_eq!((left("over/v1/audio/0001.wav"), left("over/v3/audio/0001.wav")), (1, 0));
+        // It stays on for later versions and finished files, and then it isn't a fault anymore.
+        ok(d, &["change", "over", "--from", "v3", "--sound", "quieter"]);
+        ok(d, &["change", "clean", "--from", "v1", "--sound", "quieter"]);
+        assert_eq!(made("over/v4/audio/0001.wav"), made("clean/v3/audio/0001.wav"));
+        let still = |v: &str| texts(&ok(d, &["finish", "over", "--version", v])["warnings"]);
+        assert!(!still("v4").contains("upside down"), "{}", still("v4"));
+        assert!(still("v1").contains("Still in the finished files: One side"), "{}", still("v1"));
+        ok(d, &["finish", "clean", "--version", "v3"]);
+        assert_eq!(made("over/final/over-streaming.wav"), made("clean/final/clean-streaming.wav"));
+        // `render` and `revise` do it too.
+        ok(d, &["render", "over.wav", "--recipe", "over/v3/recipes/0001.toml", "--out", "again"]);
+        assert_eq!(made("again/audio/0001.wav"), made("over/v3/audio/0001.wav"));
+        let v = ok(d, &["revise", "over/v3", "--set", "flip.enabled=false", "--out", "off"]);
+        assert_eq!((&v["change"]["settings"][0]["to"], left("off/audio/0001.wav")), (&Value::from(false), 1));
+
+        // A song that's fine gets a warning, and again when it's finished.
+        let warned = |v: &Value| texts(&v["warnings"]).contains("didn't look upside down");
+        let v = ok(d, &[&["change", "clean", "--from", "v1"][..], &flip].concat());
+        assert!(warned(&v) && texts(&v["warnings"]).contains("take it back with"), "{v}");
+        assert!(!warned(&ok(d, &["change", "clean", "--from", "v4", "--sound", "warmer"])), "once is enough");
+        assert!(warned(&ok(d, &["finish", "clean", "--version", "v5"])));
+    }
+
+    #[test]
     fn a_wave_that_sits_off_center_can_be_put_back() {
         let t = tempfile::tempdir().unwrap();
         let d = t.path();

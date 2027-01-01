@@ -12,12 +12,12 @@ use crate::{backend, ChangeArgs, FinishArgs, ListenArgs, Outcome, PickArgs, Star
 use lastfader::audio::{encode_wav, file_sha256};
 use lastfader::deep;
 use lastfader::describe::{
-    clock, describe, fades_in_mono, findings, list, percentile, starting_point, starting_point_in, too_alike,
-    Description, Finding, Profile, Reading, Reductions, Section, RANGES,
+    clock, describe, fades_in_mono, findings, list, lost_in_mono_db, percentile, starting_point,
+    starting_point_in, too_alike, Description, Finding, Profile, Reading, Reductions, Section, RANGES,
 };
 use lastfader::destination::{self, playback_change, Codec, Destination, PLAYBACK_LUFS};
 use lastfader::dsp::{folded_to_mono, high_passed};
-use lastfader::faults::faults;
+use lastfader::faults::{faults, whole_side};
 use lastfader::fit::{evener_bass, loud_note, note_gain, EVENER_BASS};
 use lastfader::meter::{loudest_passage, loudness};
 use lastfader::mono::lost_in_mono;
@@ -882,6 +882,17 @@ fn report(
             .map(|(k, f, t)| json!({"setting": k, "from": f, "to": t}))
             .collect()
     });
+    let since = |(was_name, was): (&str, &Description), flipped: bool| {
+        let mut found = findings(&song.sections, (was_name, was), (name, &made.heard));
+        // Turning one side over reads as a huge change in width. What it changes is how much cancels.
+        for f in found.iter_mut().filter(|f| flipped && f.kind == "width") {
+            let [was, now] = [was, &made.heard].map(|d| (lost_in_mono_db(&d.overall) * 10.0).round() / 10.0);
+            let text =
+                format!("Flipping one side changed what it loses in mono, from {was:.1} to {now:.1} dB.");
+            (f.kind, f.change_db, f.text) = ("mono".into(), was - now, text);
+        }
+        found
+    };
     json!({
         "source_sha256": song.source.sha256,
         "title": song.title,
@@ -897,8 +908,8 @@ fn report(
         "limiter": made.limiter,
         "streaming_playback": on_streaming(song, made.loudness, made.peak),
         "findings": {
-            "since_previous": before.map(|b| findings(&song.sections, (&b.name, &b.heard), (name, &made.heard))),
-            "against_original": findings(&song.sections, ("the original", original), (name, &made.heard)),
+            "since_previous": before.map(|b| since((&b.name, &b.heard), b.recipe.flip != made.recipe.flip)),
+            "against_original": since(("the original", original), made.recipe.flip.enabled),
             "against_my_master": song.my_master_heard.as_ref().map(|m| {
                 findings(&song.sections, ("your master", m), (name, &made.heard))
             }),
@@ -1272,10 +1283,14 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
         .collect::<Result<_>>()?;
     let b = backend()?;
     let mut mix = open_source(&a.song, &song, &*b)?;
-    let tone = Curve::read(&mix.audio);
     let afresh = a.from.as_deref().is_some_and(|f| f.eq_ignore_ascii_case("original"));
     let from =
         if afresh { "original".into() } else { song.chosen(a.from.as_deref(), "--from")?.name.clone() };
+    // This comes first, because the words read the song to see how far to go.
+    let was_flipped = !afresh && version_recipe(&a.song, &from)?.1.flip.enabled;
+    let asked = a.set.iter().rev().find_map(|s| s.strip_prefix("flip.enabled="));
+    mix.flip(asked.map_or(was_flipped, |v| v == "true"));
+    let tone = Curve::read(&mix.audio);
     // The same word again and again can ask for more than there is.
     let too_far = |e: Error| match e.code {
         "out_of_range" => {
@@ -1408,6 +1423,9 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     let recipes = song.versions.iter().filter_map(|v| version_recipe(&a.song, &v.name).ok());
     let earlier: Vec<Recipe> = recipes.map(|r| r.1).collect();
     warnings.extend(mix.repair(&*b, &recipe)?);
+    if !was_flipped {
+        warnings.extend(mix.wrong_flip()?);
+    }
     for place in &places {
         let at = part(place, &song.sections)?;
         let bands = |r: &Recipe| {
@@ -1421,8 +1439,10 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     let say = Say { from: &from, said: &a.said, meant: &a.meant, sound: &a.sound, set: &a.set, at: &places };
     let made = make_version(&*b, &a.song, &mut song, &mix, &heard.original, recipe, say)?;
     // Those readings are of the whole song in broad ranges, so they'd miss a change to one part, to one
-    // bass note, or to clipped peaks.
-    if places.is_empty() && !one_note(&a.sound, &old, &made.recipe) && old.declip == made.recipe.declip {
+    // bass note, to clipped peaks, or to the polarity of one side.
+    let repairs = |r: &Recipe| (r.declip.clone(), r.flip.clone());
+    if places.is_empty() && !one_note(&a.sound, &old, &made.recipe) && repairs(&old) == repairs(&made.recipe)
+    {
         warnings.extend(alike(&a.song, &song, &old, &made)?);
     }
     warnings.extend(once_more(&song, &made.version));
@@ -2466,6 +2486,7 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     // It's easy to forget by now, and it's in the finished files too. A lossy copy was their choice.
     let still = |f: &&Finding| match f.fault.as_deref() {
         Some("clipping") => !recipe.declip.enabled,
+        Some("upside down") => !(recipe.flip.enabled && whole_side(f)),
         Some("constant offset") => !(recipe.eq.enabled && recipe.eq.low_cut_hz > 0.0),
         fault => fault != Some("lossy copy"),
     };
@@ -2475,6 +2496,7 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
         .filter(still)
         .map(|f| format!("Still in the finished files: {}", f.text))
         .collect();
+    notes.extend(mix.wrong_flip()?);
     notes.extend(cut_off(&mix.audio, mix.source.measured.integrated_lufs));
     // The files for social media and clubs have a check of their own for this.
     let checked = dests.iter().any(|d| ["social", "club"].contains(&d.key));

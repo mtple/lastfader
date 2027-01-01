@@ -31,6 +31,10 @@ pub struct Recipe {
     pub seed: u64,
     #[serde(default = "order")]
     pub order: Vec<String>,
+    /// Not in `ORDER`, and left out when it's off, so every other recipe stays as it was and opens in
+    /// older versions. Those refuse one that has it, which beats leaving the song upside down.
+    #[serde(default, skip_serializing_if = "Flip::is_off")]
+    pub flip: Flip,
     #[serde(default)]
     pub declip: Declip,
     #[serde(default)]
@@ -90,6 +94,16 @@ stage!(
     /// before `prepare`. `render` starts after that and doesn't do it.
     Declip { enabled: bool = false }
 );
+stage!(
+    /// Turns one side over when it's upside down against the other. `render` starts after that and
+    /// doesn't do it. See `Audio::flipped`.
+    Flip { enabled: bool = false }
+);
+impl Flip {
+    fn is_off(&self) -> bool {
+        !self.enabled
+    }
+}
 stage!(Trim { enabled: bool = false, gain_db: f64 = 0.0 });
 stage!(Eq {
     enabled: bool = false,
@@ -405,7 +419,8 @@ impl Recipe {
         let (stage, field) = key.split_once('.').ok_or_else(|| {
             Error::invalid("bad_setting", format!("'{key}' should look like compressor.ratio"))
         })?;
-        let stages = ["declip", "trim", "eq", "tame", "width", "compressor", "punch", "clipper", "limiter"];
+        let stages =
+            ["flip", "declip", "trim", "eq", "tame", "width", "compressor", "punch", "clipper", "limiter"];
         if !stages.contains(&stage) || field == "internal_limit_db" {
             return Err(Error::invalid(
                 "unknown_setting",
@@ -425,7 +440,9 @@ impl Recipe {
             return Ok(old.into());
         }
         let mut doc = toml::Value::try_from(&*self).expect("recipes always serialize");
-        let table = doc[stage].as_table_mut().expect("stages are tables");
+        let off = || toml::Value::try_from(Flip::default()).expect("plain value");
+        let all = doc.as_table_mut().expect("a recipe is a table");
+        let table = all.entry(stage).or_insert_with(off).as_table_mut().expect("stages are tables");
         let old = table.get(field).filter(|_| !["restore", "bands"].contains(&field)).cloned().ok_or_else(
             || {
                 let known: Vec<_> = table.keys().map(|k| format!("{stage}.{k}")).collect();
@@ -464,6 +481,7 @@ impl Recipe {
 
     pub fn active_effects(&self) -> Vec<&'static str> {
         let on = [
+            ("flip", self.flip.enabled),
             ("declip", self.declip.enabled),
             ("trim", self.trim.enabled),
             ("eq", self.eq.enabled),
@@ -481,8 +499,11 @@ impl Recipe {
 
 /// Every setting that differs between two recipes, as (setting, from, to).
 pub fn differences(a: &Recipe, b: &Recipe) -> Vec<(String, serde_json::Value, serde_json::Value)> {
-    let (a, b) = (serde_json::to_value(a).expect("plain data"), serde_json::to_value(b).expect("plain data"));
     let mut out = Vec::new();
+    if a.flip != b.flip {
+        out.push(("flip.enabled".into(), a.flip.enabled.into(), b.flip.enabled.into()));
+    }
+    let (a, b) = (serde_json::to_value(a).expect("plain data"), serde_json::to_value(b).expect("plain data"));
     if a["rides"] != b["rides"] {
         out.push(("rides".into(), a["rides"].clone(), b["rides"].clone()));
     }

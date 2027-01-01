@@ -80,6 +80,15 @@ impl Audio {
         let g = db_to_gain(db) as f32;
         Audio { rate: self.rate, samples: self.samples.iter().map(|s| s * g).collect() }
     }
+    /// The same audio with the polarity of the right side flipped, for a mix with one side upside down.
+    /// It's always the right one: a file can't say which side was wrong, and the two answers only differ
+    /// in the polarity of the whole song, which hardly anyone can hear. One rule gives the same file
+    /// every time. Subtracting keeps silence at 0 instead of -0, so an exact copy comes back exactly.
+    pub fn flipped(&self) -> Audio {
+        let turned = |(i, s): (usize, &f32)| if i % 2 == 1 { 0.0 - s } else { *s };
+        let samples = self.samples.iter().enumerate().map(turned).collect();
+        Audio { rate: self.rate, samples }
+    }
     pub fn sample_peak_db(&self) -> f64 {
         gain_to_db(self.samples.iter().fold(0f32, |m, s| m.max(s.abs())) as f64)
     }

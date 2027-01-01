@@ -5,8 +5,10 @@ use crate::{backend, Outcome, RenderArgs, ReviseArgs};
 use lastfader::audio::file_sha256;
 use lastfader::declip::declip;
 use lastfader::describe::{
-    describe, findings, stands_out, starting_point_in, Description, Profile, Reading, Reductions, RANGES,
+    describe, findings, lost_in_mono_db, stands_out, starting_point_in, Description, Profile, Reading,
+    Reductions, RANGES,
 };
+use lastfader::faults::{upside_down, whole_side};
 use lastfader::finished::{against_finished, how_much_it_means};
 use lastfader::meter::{loudest_passage, GainTrace, METER};
 use lastfader::recipe::{presets, Adapted, Provenance};
@@ -274,6 +276,8 @@ pub struct Job {
 
 pub struct Mix {
     pub audio: Audio,
+    /// Whether one side of `audio` was turned over.
+    flipped: bool,
     /// Where it is now. The folder that `source` says may not have its real name yet.
     wav: PathBuf,
     pub source: Source,
@@ -282,14 +286,37 @@ pub struct Mix {
 impl Mix {
     /// Does the repairs a recipe asks for, and says when there was nothing to repair.
     pub fn repair(&mut self, b: &dyn Backend, r: &Recipe) -> Result<Option<String>> {
+        self.flip(r.flip.enabled);
         if !r.declip.enabled {
             return Ok(None);
         }
         let Some(repaired) = declip(&read_wav(&self.wav)?.0) else {
             return Ok(Some("Nothing in this file is clipped, so declip left it as it is.".into()));
         };
-        self.audio = prepare(b, &repaired)?;
+        (self.audio, self.flipped) = (prepare(b, &repaired)?, false);
+        self.flip(r.flip.enabled);
         Ok(None)
+    }
+
+    pub fn flip(&mut self, on: bool) {
+        if self.flipped != on {
+            (self.audio, self.flipped) = (self.audio.flipped(), on);
+        }
+    }
+
+    /// Speaks up when one side was turned over in a mix that wasn't upside down.
+    pub fn wrong_flip(&self) -> Result<Option<String>> {
+        if !self.flipped {
+            return Ok(None);
+        }
+        let before = self.audio.flipped();
+        if upside_down(&before) {
+            return Ok(None);
+        }
+        let lost = |a: &Audio| Ok(lost_in_mono_db(&describe(a, &[], &Reductions::default())?.overall));
+        let (was, now) = (lost(&before)?, lost(&self.audio)?);
+        let undo = if now > was { ", so take it back with --set flip.enabled=false" } else { "" };
+        Ok(Some(format!("This mix didn't look upside down, and with one side flipped it loses {now:.1} dB in mono instead of {was:.1} dB{undo}.")))
     }
 }
 
@@ -298,7 +325,7 @@ pub fn open_mix(b: &dyn Backend, input: &Given) -> Result<Mix> {
     let path = input.saved.clone();
     session::nameable(&path)?;
     let source = Source { path, sha256: file_sha256(&input.wav)?, format, measured: measure(&native)? };
-    Ok(Mix { audio: prepare(b, &native)?, source, wav: input.wav.clone() })
+    Ok(Mix { audio: prepare(b, &native)?, flipped: false, source, wav: input.wav.clone() })
 }
 
 pub fn save_take(
@@ -403,7 +430,9 @@ pub fn render(a: &RenderArgs) -> Result<Outcome> {
     let b = backend()?;
     let mut mix = open_mix(&*b, &given)?;
     let mut warnings = source_warnings(&mix.audio, &format, mix.source.measured.integrated_lufs);
-    warnings.extend(given.faults(&native, &format).into_iter().map(|f| f.text));
+    let flip = recipes.iter().all(|r| r.flip.enabled);
+    let faults = given.faults(&native, &format).into_iter().filter(|f| !(flip && whole_side(f)));
+    warnings.extend(faults.map(|f| f.text));
     let (mut done, mut attempts, mut failures) = (Vec::new(), Vec::new(), Vec::new());
     for (i, recipe) in recipes.into_iter().enumerate() {
         let id = format!("{:04}", i + 1);
@@ -424,6 +453,7 @@ pub fn render(a: &RenderArgs) -> Result<Outcome> {
         }
         let parent = recipe.provenance.as_ref().and_then(|p| p.parent.clone());
         warnings.extend(mix.repair(&*b, &recipe)?);
+        warnings.extend(mix.wrong_flip()?);
         let result = resolve(&*b, &mix.audio, &recipe).and_then(|(r, fresh)| {
             save_take(&*b, &st, &mix, i + 1, &Job { recipe: r, adapted: fresh.or(adapted), parent })
         });
@@ -505,9 +535,8 @@ pub fn revise(a: &ReviseArgs) -> Result<Outcome> {
             Error::invalid("bad_setting", format!("'{s}' should look like compressor.ratio=1.75"))
         })?;
         let before = new.set(key, value)?;
-        let doc = serde_json::to_value(&new).expect("serializable");
-        let (stage, field) = key.split_once('.').expect("checked by set");
-        changes.push(json!({"setting": key, "from": before, "to": doc[stage][field]}));
+        // Setting it again gives what it is now.
+        changes.push(json!({"setting": key, "from": before, "to": new.clone().set(key, value)?}));
     }
     if new == old {
         return Err(Error::invalid("nothing_changed", "those settings already have those values"));
@@ -534,9 +563,10 @@ pub fn revise(a: &ReviseArgs) -> Result<Outcome> {
         ));
     }
 
-    if new.declip != old.declip {
+    if (&new.declip, &new.flip) != (&old.declip, &old.flip) {
         mix = open_mix(&*b, &source)?;
         warnings.extend(mix.repair(&*b, &new)?);
+        warnings.extend(mix.wrong_flip()?);
     }
     let run_name = dir.file_name().map_or("takes".into(), |n| n.to_string_lossy().into_owned());
     let parent_ref = format!("{run_name}/{}", parent.label);
