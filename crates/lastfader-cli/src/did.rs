@@ -57,6 +57,14 @@ fn moves(old: &Recipe, new: &Recipe) -> Vec<String> {
     let gentle = |r: &Recipe| on(r.tame.enabled, r.tame.ranges.iter().sum::<f64>() + r.tame.max_cut_db);
     add(gentle(old), gentle(new), 0.1, "sharp moments softened", "sharp moments softened less");
     let squeeze = |r: &Recipe| on(r.compressor.enabled, 1.0 - 1.0 / r.compressor.ratio);
+    let (o, n) = (&old.compressor, &new.compressor);
+    if (squeeze(new) - squeeze(old)).abs() < 0.02 && o.enabled && n.enabled {
+        // At the same ratio, a lower threshold does more.
+        add(n.threshold_db, o.threshold_db, 0.5, "more compression", "less compression");
+        let evens = |r: &Recipe| f64::from(u8::from(!r.compressor.keep_sections));
+        let apart = "quiet and loud parts further apart again";
+        add(evens(old), evens(new), 0.5, "quiet and loud parts closer together", apart);
+    }
     add(squeeze(old), squeeze(new), 0.02, "more compression", "less compression");
     let hits = |r: &Recipe| on(r.punch.enabled, r.punch.amount_db);
     add(hits(old), hits(new), 0.5, "more punch", "less punch");
@@ -68,6 +76,8 @@ fn moves(old: &Recipe, new: &Recipe) -> Vec<String> {
     add(clip(old), clip(new), 0.1, "more clipping", "less clipping");
     let fixed = |r: &Recipe| on(r.declip.enabled, 1.0);
     add(fixed(old), fixed(new), 0.5, "its clipped peaks rebuilt", "its clipped peaks left as they were");
+    let turned = |r: &Recipe| on(r.flip.enabled, 1.0);
+    add(turned(old), turned(new), 0.5, "one side turned over", "no side turned over");
 
     let empty = Ride::default();
     let place = |r: &Ride| (r.start_seconds, r.end_seconds);
@@ -129,10 +139,12 @@ fn tone(old: &Eq, new: &Eq) -> Vec<String> {
         let db = gain(new, i) - gain(old, i);
         match name(b) {
             "evener-bass" => note += db,
-            // The first filter with a word's name is its main one. The others only keep the balance.
+            // The first of a word's filters that moved is its main one. The others only keep the balance.
             word if !word.is_empty() && seen.contains(&word) => {}
             word => {
-                seen.push(word);
+                if db != 0.0 {
+                    seen.push(word);
+                }
                 let gives = GIVES.iter().find(|g| g.0 == word);
                 add(gives.map_or(range(b.hz), |g| g.1), db);
             }
@@ -193,6 +205,22 @@ mod tests {
         };
         part.rides.push(ride);
         assert_eq!(in_words("v2", &v2, &part, 0.0), "v2 with less low end from 2:02 to 4:05");
+
+        // The main filter stays, and another one does the work this time.
+        let (one, two) =
+            (with(vec![band("fuller", 2.0)]), with(vec![band("fuller", 2.0), band("fuller", 2.5)]));
+        assert_eq!(in_words("v1", &one, &two, 0.0), "v1 with more body");
+
+        let mut over = v1.clone();
+        over.flip.enabled = true;
+        assert_eq!(in_words("v1", &v1, &over, 0.0), "v1 with one side turned over");
+        assert_eq!(in_words("v2", &over, &v1, 0.0), "v2 with no side turned over");
+
+        let mut tight = v1.clone();
+        (tight.compressor.enabled, tight.compressor.threshold_db) = (true, -20.0);
+        let mut tighter = tight.clone();
+        tighter.compressor.threshold_db = -23.0;
+        assert_eq!(in_words("v2", &tight, &tighter, 0.0), "v2 with more compression");
 
         let mut open = v1.clone();
         open.limiter.drive_db = -1.0;

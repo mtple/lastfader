@@ -315,8 +315,12 @@ impl Mix {
         }
         let lost = |a: &Audio| Ok(lost_in_mono_db(&describe(a, &[], &Reductions::default())?.overall));
         let (was, now) = (lost(&before)?, lost(&self.audio)?);
-        let undo = if now > was { ", so take it back with --set flip.enabled=false" } else { "" };
-        Ok(Some(format!("This mix didn't look upside down, and with one side flipped it loses {now:.1} dB in mono instead of {was:.1} dB{undo}.")))
+        let undo = if now > was {
+            ", so take it back. (With: lastfader change, and --set flip.enabled=false)"
+        } else {
+            "."
+        };
+        Ok(Some(format!("This mix didn't look upside down, and with one side flipped it loses {now:.1} dB in mono instead of {was:.1} dB{undo}")))
     }
 }
 
@@ -462,7 +466,7 @@ pub fn render(a: &RenderArgs) -> Result<Outcome> {
                 for w in &c.report.warnings {
                     warnings.push(format!("{}: {w}", c.label));
                 }
-                if same_as_original(&mix.audio, &out.audio) {
+                if !mix.flipped && same_as_original(&mix.audio, &out.audio) {
                     warnings
                         .push(format!("{} sounds the same as the original once volume is matched.", c.label));
                 }

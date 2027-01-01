@@ -115,6 +115,7 @@ let round = 0, picks = "", heard = new Set(), length = 1;
 
 // Matched volume shows how versions sound. Real volume shows what their loudness adds.
 let real = false;
+const quietest = talk ? Math.min(...data.realDb) : 0;
 const full = i => real ? Math.pow(10, data.realDb[i] / 20) : 1;
 
 // Times are always times in the song, the way any other player shows them.
@@ -222,9 +223,9 @@ function draw() {
   $("pads").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(i === current)));
   if (talk) $("level").textContent = !real
     ? "Best for judging the sound, because louder nearly always seems better."
-    : data.realDb[current] < 0.1
+    : data.realDb[current] - quietest < 0.1
       ? names[current] + " is the quietest one here."
-      : names[current] + " is " + data.realDb[current].toFixed(1) + " dB louder than " + names[data.realDb.indexOf(Math.min(...data.realDb))] + ".";
+      : names[current] + " is " + (data.realDb[current] - quietest).toFixed(1) + " dB louder than " + names[data.realDb.indexOf(quietest)] + ".";
 }
 function tick() {
   const p = position();
@@ -280,7 +281,7 @@ function setupTalk() {
   const last = data.pads[count - 1];
   $("keys").textContent = "Keys: " + (last.key > 0 && last.key < 10 ? last.key + " is v" + last.key + ", " : "")
     + "0 is " + names[0] + (theirs > 1 ? ", M is " + names[1] : "") + ".";
-  $("volume").hidden = Math.max(...data.realDb) < 0.5;
+  $("volume").hidden = Math.max(...data.realDb) - quietest < 0.5;
   $("matched").onclick = () => setVolume(false);
   $("real").onclick = () => setVolume(true);
 }

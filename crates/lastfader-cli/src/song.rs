@@ -61,6 +61,9 @@ struct Song {
     faults: Vec<Finding>,
     /// The passage on the listening page, in seconds.
     passage: (f64, f64),
+    /// Whether the page they have now plays all of the song instead. The next version's page doesn't.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    whole_page: bool,
     versions: Vec<Version>,
     #[serde(default)]
     finished: Vec<Finished>,
@@ -220,6 +223,14 @@ fn which(why: &str, flag: &str, example: &str) -> Error {
 impl Song {
     fn hands_off(&self) -> bool {
         self.starting_point == StartingPoint::Mastered
+    }
+    /// The part that the page they have now plays.
+    fn on_page(&self) -> (f64, f64) {
+        if self.whole_page {
+            (0.0, self.length())
+        } else {
+            self.passage
+        }
     }
     fn length(&self) -> f64 {
         self.sections.last().map_or(0.0, |s| s.end_seconds)
@@ -519,6 +530,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         reference,
         style: style.as_ref().map(|s| s.name.clone()),
         passage: default_passage(&mix.audio, &sections, &original)?,
+        whole_page: false,
         faults: faults.clone(),
         sections,
         versions: vec![],
@@ -1374,7 +1386,7 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
             sound::take_back_at(&mut recipe, word, share, &uses, (start, stop))?;
         }
     }
-    song.passage = passage;
+    (song.passage, song.whole_page) = (passage, false);
     for s in &a.set {
         let (k, v) = s.split_once('=').ok_or_else(|| {
             Error::invalid("bad_setting", format!("'{s}' should look like compressor.ratio=2"))
@@ -1487,7 +1499,8 @@ fn cancels(sound: &[String], old: &Eq, new: &Eq) -> Option<String> {
     for b in &new.bands {
         let was = old.bands.iter().find(|o| o.word == b.word && o.shape == b.shape);
         let gain_db = b.gain_db - was.map_or(0.0, |o| o.gain_db);
-        let word = b.word.as_deref().filter(|w| asked.contains(w));
+        // evener-bass only holds back one note, so more bass everywhere doesn't undo it.
+        let word = b.word.as_deref().filter(|w| *w != "evener-bass" && asked.contains(w));
         if word.is_some() && gain_db != 0.0 && did.iter().all(|d| d.word != b.word) {
             did.push(Band { gain_db, ..b.clone() });
         }
@@ -1831,7 +1844,7 @@ pub fn pick(a: &PickArgs) -> Result<Outcome> {
     song.pick(version.clone(), a.said.clone(), tie.clone());
     save(&a.song, &mut song)?;
     // The choice is saved by now. The page only shows it, and it can't be made if the mix has moved.
-    let page = backend().and_then(|b| write_page(&a.song, &song, &*b, None, song.passage));
+    let page = backend().and_then(|b| write_page(&a.song, &song, &*b, None, song.on_page()));
     let notes: Vec<String> = (page.err().iter())
         .map(|e| format!("The listening page doesn't show the choice yet: {}", e.message))
         .collect();
@@ -1929,7 +1942,7 @@ pub fn status(dir: &Path) -> Result<Outcome> {
             "sections": song.sections,
             "finished": song.finished,
             "page": "listen.html",
-            "passage": plays(&song, song.passage),
+            "passage": plays(&song, song.on_page()),
             "artifacts": {"page": "listen.html"},
         }),
         partial: false,
@@ -1998,8 +2011,12 @@ pub fn listen(a: &ListenArgs) -> Result<Outcome> {
     }
     let chosen = (!a.versions.is_empty()).then_some(a.versions.as_slice());
     // Only for this page. The next version would take long to load if all of them played the whole song.
-    let passage = if a.whole { (0.0, song.length()) } else { song.passage };
+    let was = std::mem::replace(&mut song.whole_page, a.whole);
+    let passage = song.on_page();
     let mb = write_page(&a.song, &song, &*b, chosen, passage)?;
+    if was != a.whole {
+        save(&a.song, &mut song)?;
+    }
     let page = a.song.join("listen.html");
     let mut plays = plays(&song, passage);
     if passage != song.passage {
@@ -2075,7 +2092,9 @@ fn what_it_did(dir: &Path, song: &Song, v: &Version, shown: &[String]) -> Result
             (b.name.as_str(), version_recipe(dir, &b.name)?.1, heard(&b.name).and_then(|h| loud(&h.this)))
         }
         None => {
-            let name = if song.hands_off() { "Your master" } else { "The original" };
+            // As on the button, where "Your master" is the one they added.
+            let theirs = song.hands_off() && song.my_master.is_none();
+            let name = if theirs { "Your master" } else { "The original" };
             let was = this.as_ref().and_then(|h| loud(&h.original));
             (name, Recipe::from_toml("schema_version = 1\n[saturation]\n")?, was)
         }
@@ -2603,7 +2622,7 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     body["run_dir"] = json!(dir);
     if old_title.is_some() {
         // The new name is saved by now. Only the page still needs it.
-        if let Err(e) = write_page(&a.song, &song, &*b, None, song.passage) {
+        if let Err(e) = write_page(&a.song, &song, &*b, None, song.on_page()) {
             notes.push(format!("The listening page doesn't show the new name yet: {}", e.message));
         }
     }

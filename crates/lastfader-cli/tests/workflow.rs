@@ -649,7 +649,7 @@ mod with_effects {
         // A song that's fine gets a warning, and again when it's finished.
         let warned = |v: &Value| texts(&v["warnings"]).contains("didn't look upside down");
         let v = ok(d, &[&["change", "clean", "--from", "v1"][..], &flip].concat());
-        assert!(warned(&v) && texts(&v["warnings"]).contains("take it back with"), "{v}");
+        assert!(warned(&v) && texts(&v["warnings"]).contains("take it back. (With: lastfader change"), "{v}");
         assert!(!warned(&ok(d, &["change", "clean", "--from", "v4", "--sound", "warmer"])), "once is enough");
         assert!(warned(&ok(d, &["finish", "clean", "--version", "v5"])));
     }
@@ -2686,6 +2686,9 @@ fn the_part_that_plays_is_named_everywhere() {
     assert!(whole.starts_with("The page plays the whole song, 0:20. It's "), "{whole}");
     assert!(whole.ends_with("The next version goes back to 0:05 to 0:15."), "{whole}");
     assert_eq!(on_the_page(&d.join("s"))["songStart"].as_f64(), Some(0.0));
+    assert_eq!(ok(d, &["status", "s"])["passage"]["text"], "The page plays the whole song, 0:20.");
+    ok(d, &["pick", "s", "v1"]);
+    assert_eq!(on_the_page(&d.join("s"))["songStart"].as_f64(), Some(0.0), "a pick keeps the page they have");
     let (code, _) = run(d, &["listen", "s", "--whole", "--start", "3"]);
     assert_eq!(code, 2);
     // The next version plays the same part, and says so.
