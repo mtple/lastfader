@@ -2671,3 +2671,18 @@ fn a_song_can_get_its_name_when_its_finished() {
     );
     assert_eq!(ok(d, &["finish", "s", "--title", ""])["title"], "Night Drive");
 }
+
+#[test]
+fn a_song_that_isnt_there_says_where_it_looked() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    std::fs::create_dir_all(d.join("s")).unwrap();
+    let (_, v) = run(d, &["status", "gone"]);
+    let (message, hint) = (v["error"]["message"].as_str().unwrap(), v["error"]["hint"].as_str().unwrap());
+    assert!(message.starts_with("there's no song folder at /") && message.ends_with("/gone"), "{v}");
+    assert!(hint.starts_with("If the song was started somewhere else"), "{v}");
+    // From inside the folder, which is an easy mistake.
+    std::fs::write(d.join("s/song.json"), "{}").unwrap();
+    let (_, v) = run(&d.join("s"), &["status", "s"]);
+    assert!(v["error"]["hint"].as_str().unwrap().contains("Use . for this one"), "{v}");
+}

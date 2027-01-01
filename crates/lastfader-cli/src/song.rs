@@ -132,8 +132,17 @@ fn load(dir: &Path) -> Result<Song> {
     session::nameable(dir)?;
     let file = dir.join("song.json");
     if !file.is_file() {
-        return Err(Error::invalid("song_not_found", format!("{} is not a song folder", dir.display()))
-            .hint("Make one with: lastfader start mix.wav --out mysong"));
+        let full = std::path::absolute(dir).unwrap_or_else(|_| dir.to_path_buf());
+        let hint = if Path::new("song.json").is_file() {
+            "You're inside a song folder now. Use . for this one, or go up one folder."
+        } else {
+            "If the song was started somewhere else, go to that folder first or give the full path. For a new song: lastfader start mix.wav --out mysong"
+        };
+        return Err(Error::invalid(
+            "song_not_found",
+            format!("there's no song folder at {}", full.display()),
+        )
+        .hint(hint));
     }
     let read = std::fs::read(&file).ok();
     let song = Song { read, ..session::read_json(&file)? };
