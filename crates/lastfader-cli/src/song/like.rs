@@ -17,20 +17,28 @@ pub(super) struct Like {
     pub version: String,
     /// Whether both files have the same music at the same time.
     pub lined_up: bool,
+    /// How many seconds later the same music starts in the new file, when nothing else is different.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub later: Option<f64>,
 }
 
 impl Like {
     /// The older folder, where it was or next to this one.
     fn folder(&self, dir: &Path) -> Option<PathBuf> {
         let near = self.song.file_name().map(|n| home(dir).join(n));
-        [Some(self.song.clone()), near].into_iter().flatten().find(|p| p.join("song.json").is_file())
+        // If this one got the old one's name since, it isn't the old one.
+        let real = |p: &Path| std::fs::canonicalize(p).ok();
+        let old = |p: &PathBuf| p.join("song.json").is_file() && real(p) != real(dir);
+        [Some(self.song.clone()), near].into_iter().flatten().find(old)
     }
     /// The old version for the page, with what it is. It only helps when both play the same part.
     pub fn audio(&self, dir: &Path) -> Option<(String, Audio)> {
-        let folder = self.folder(dir).filter(|_| self.lined_up)?;
+        let later = if self.lined_up { 0.0 } else { self.later? };
+        let folder = self.folder(dir)?;
         let (d, _, takes) = session::load(&folder.join(&self.version)).ok()?;
         let name = format!("{} in {}, from the old mix", self.version, folder.file_name()?.to_string_lossy());
-        Some((name, read_wav(&d.join(&takes[0].audio)).ok()?.0))
+        let old = read_wav(&d.join(&takes[0].audio)).ok()?.0;
+        Some((name, if later == 0.0 { old } else { old.starting_at(-later) }))
     }
     /// Speaks up when the older folder has finished files with the same names, so nobody uploads those.
     pub fn same_names(&self, dir: &Path, files: &[Value], now: &Path) -> Option<String> {
@@ -156,15 +164,17 @@ impl Old {
             let before = if recipe.trim.enabled { recipe.trim.gain_db } else { 0.0 };
             recipe.trim.enabled = true;
             recipe.trim.gain_db = ((before + quieter) * 100.0).round().clamp(-2400.0, 2400.0) / 100.0;
+            let by = recipe.trim.gain_db - before;
             if quieter.abs() >= 0.5 {
                 let (is, way) = if quieter > 0.0 { ("quieter", "up") } else { ("louder", "down") };
                 notes.push(format!(
-                    "This file is {:.1} dB {is} than the old one, so it's turned {way} by that much first, before the same settings.",
-                    quieter.abs()
+                    "This file is {:.1} dB {is} than the old one, so it's turned {way} by {} first, before the same settings.",
+                    quieter.abs(),
+                    if (by - quieter).abs() < 0.05 { "that much".into() } else { format!("{:.1} dB, the most there is,", by.abs()) }
                 ));
             }
         }
-        let rates = [&is, was].map(|s| s.format.sample_rate_hz.min(WORK_RATE) as f64 / 1000.0);
+        let rates = [&is, was].map(|s| s.format.sample_rate_hz as f64 / 1000.0);
         if rates[0] != rates[1] {
             notes.push(format!(
                 "This file is {} kHz and the old one was {} kHz. Most finished files keep the rate of the mix, so ask if that's on purpose.",
@@ -176,11 +186,11 @@ impl Old {
         let longer = new.seconds() - self.song.length();
         let same_length = longer.abs() <= SAME_LENGTH_SECONDS;
         let places = (0..PLACES).map(|i| (i as f64 + 0.5) / PLACES as f64 * old.seconds());
-        let lined_up = same_file
-            || same_length && {
-                let found: Vec<bool> = places.filter_map(|t| in_step(old, new, t)).collect();
-                !found.is_empty() && found.iter().filter(|f| **f).count() * 4 >= found.len() * 3
-            };
+        let all_match = |new: &Audio| {
+            let found: Vec<bool> = places.clone().filter_map(|t| in_step(old, new, t)).collect();
+            !found.is_empty() && found.iter().filter(|f| **f).count() * 4 >= found.len() * 3
+        };
+        let lined_up = same_file || same_length && all_match(new);
         let later = if lined_up { Some(0.0) } else { starts_later(old, new) };
         let differs = match later {
             None => "doesn't line up with the old one. It looks like another song, take or tempo".into(),
@@ -199,7 +209,8 @@ impl Old {
         };
         let rides = std::mem::take(&mut recipe.rides);
         let mut left_out: Vec<String> = Vec::new();
-        for r in rides {
+        let mut moved: Vec<String> = Vec::new();
+        for mut r in rides {
             let same = |by: f64| {
                 let new = if by == 0.0 { new.clone() } else { new.starting_at(by) };
                 let middle = (r.start_seconds + r.end_seconds) / 2.0;
@@ -212,18 +223,22 @@ impl Old {
             }
             let (from, to) = (r.start_seconds, r.end_seconds);
             let words = self.words_at(&r);
+            if words.is_empty() {
+                // Nearly all of it was taken back, so there's nothing to hear.
+                continue;
+            }
             let what = list(words.iter().cloned());
-            let back = |by: f64| {
-                let at = format!("{}-{}", exactly(from + by), exactly(to + by));
-                format!("lastfader change {} --at {at} --sound {}", quoted(&a.out), words.join(","))
-            };
-            let found = later.filter(|s| !lined_up && from + s >= 0.0 && same(*s));
+            let at = format!("{}-{}", exactly(from), exactly(to));
+            let back = format!("lastfader change {} --at {at} --sound {}", quoted(&a.out), words.join(","));
+            let found = later.filter(|s| !lined_up && from + s >= 0.0 && to + s <= new.seconds() && same(*s));
             let next = match found {
                 Some(s) if s.abs() > 0.02 => {
-                    let (from, to) = (exactly(from + s), exactly(to + s));
-                    format!("Here it's from {from} to {to}. To put it back: {}", back(s))
+                    moved.push(format!("{what} is from {} to {} here", exactly(from + s), exactly(to + s)));
+                    (r.start_seconds, r.end_seconds) = (from + s, to + s);
+                    recipe.rides.push(r);
+                    continue;
                 }
-                Some(_) => format!("The music there is the same. To put it back: {}", back(0.0)),
+                Some(_) => format!("The music there is the same. To put it back: {back}"),
                 None => format!("To put it back, ask where it is in this file, and use those times: lastfader change {} --at FROM-TO --sound {}", quoted(&a.out), words.join(",")),
             };
             let why = if lined_up { ", because the music there isn't the same" } else { "" };
@@ -231,8 +246,16 @@ impl Old {
         }
         let whole = left_out.is_empty();
         if !lined_up {
-            let then =
-                if whole { "The settings are the same." } else { "What was done to one part was left out." };
+            let then = match (whole, moved.is_empty()) {
+                (true, true) => "The settings are the same.".to_string(),
+                (true, false) => {
+                    format!(
+                        "The settings are the same, and what was done to one part moved along: {}.",
+                        list(moved.into_iter())
+                    )
+                }
+                (false, _) => "Some of what was done to one part was left out.".into(),
+            };
             let name =
                 if later.is_none() && a.title.is_none() { " It doesn't get the old title." } else { "" };
             notes.push(format!("This file {differs}.{name} {then}"));
@@ -248,17 +271,19 @@ impl Old {
         let heard = heard(&self.dir, &self.song, &self.version.name).ok().filter(|_| lined_up && !same_file);
         let was = heard.map(|h| Before {
             name: format!("{} of the old mix", self.version.name),
-            recipe: self.recipe.clone(),
+            // Turning a side over or not belongs to the file, so it isn't something this version did.
+            recipe: Recipe { flip: recipe.flip.clone(), ..self.recipe.clone() },
             heard: h.this,
         });
         let start = self.song.passage.0 + later.unwrap_or(0.0);
         let fits = start >= 0.0 && start + self.song.passage.1 <= new.seconds();
+        let shift = later.filter(|s| !lined_up && whole && all_match(&new.starting_at(*s)));
         let song = std::fs::canonicalize(&self.dir).unwrap_or_else(|_| self.dir.clone());
         let same_level = recipe.trim.gain_db.abs() < 24.0 && room_db < MORE_PEAKS_DB;
         Ok(Fitted {
             old: self,
             same_song: later.is_some(),
-            from: Like { song, version: self.version.name.clone(), lined_up },
+            from: Like { song, version: self.version.name.clone(), lined_up, later: shift },
             notes,
             sections,
             passage: later.filter(|_| fits).map(|_| (start, self.song.passage.1)),
@@ -274,11 +299,11 @@ impl Old {
         let at = (r.start_seconds, r.end_seconds);
         let mut words: Vec<String> = Vec::new();
         for b in r.bands.iter().filter(|b| b.gain_db.abs() >= 0.25) {
-            let Some(word) = &b.word else { continue };
+            let Some(word) = says_now(b) else { continue };
             let uses = self.song.uses(&self.version.name, word, Some(at));
             let text = uses.iter().flat_map(|v| &v.sound).find(|w| sound::is_word(w, word));
             let much = text.and_then(|t| t.split_once('=')).filter(|t| !t.1.contains("back"));
-            let text = much.map_or(word.clone(), |t| format!("{word}={}", t.1.trim()));
+            let text = much.map_or(word.to_string(), |t| format!("{word}={}", t.1.trim()));
             if !words.contains(&text) {
                 words.push(text);
             }

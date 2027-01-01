@@ -101,7 +101,7 @@ fn between_sides(audio: &Audio, [l, r]: &[Vec<f32>; 2]) -> Option<Finding> {
     let (bass, rest) = (alike(&low.0, &low.1), alike(&high.0, &high.1));
     // Widening effects can turn the highs against each other. They leave the bass alone.
     if rest <= -0.3 && if has_bass { bass <= -0.5 } else { rest <= -0.7 } {
-        let text = "One side is upside down against the other, so they cancel: it sounds hollow, and much of it vanishes on one speaker. Flip the polarity of one side in the mix and export again. Or --set flip.enabled=true does it here, which is just as good and loses nothing. Ask which they'd like.";
+        let text = "One side is upside down against the other, so they cancel: it sounds hollow, and much of it vanishes on one speaker. Flip the polarity of one side in the mix and export again, or Last Fader can flip it here, which is just as good and loses nothing. Ask which they'd like. (Here: change, with --set flip.enabled=true)";
         return Some(fault("upside down", text.into()));
     }
     (has_bass && bass <= -0.7).then(|| {

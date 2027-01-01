@@ -23,9 +23,9 @@ Most songs only need this: `analyze`, `start` with a word for what bothers them,
    If they already said what bothers them, fix it in this first version. There's no song folder yet, so `means` takes the mix: `lastfader means "it's a bit harsh" --song mix.wav --json`. If you see two likely meanings, run `start` with one and then `change mysong --from original` with the other.
    If they named one instrument, make this version anyway. In the same message, tell them what to change in the mix, because that's the better place for it.
    `--json` gives every reading. Leave it out for a short version with what changed, the limiter and the notes, which is enough for most steps. It also gives the path to the audio.
-4. Give them the page at `page` to listen to. On a Mac, `open mysong/listen.html` opens it in their browser. Tell them what you did in a sentence or two, without numbers unless they help.
+4. Give them the page at `page` to listen to. On a Mac, `open mysong/listen.html` opens it in their browser. If they only have a phone there, send them their mix and `mysong/v2/audio/0001.wav`, and say that the louder one always seems better. Tell them what you did in a sentence or two, without numbers unless they help.
    If a note says there's a lot of deep bass, ask in one sentence, such as "There's a very low note around 30 Hz that most speakers can't play. Is that on purpose?" If it isn't, or they want the song louder or tighter down low, make a version with the cut the note gives and let them compare on speakers that reach that low. In the mix, the best place to fix it is the kick or bass that makes it.
-   The page plays only 40 seconds, and `passage` says which. Never send them to a time it doesn't play. For another part, such as the one they're talking about, use `lastfader listen mysong --start 1:10 --json`. Before they choose, offer the whole song with `--whole`, on a computer, because that page is big.
+   The page plays only 40 seconds, and `passage` says which. Never send them to a time it doesn't play. For another part, such as the one they're talking about, use `lastfader listen mysong --start 1:10 --json`. Before they choose, offer the whole song with `--whole`, on a computer, because that page is big. To bring back a version that isn't on the page, add `--versions v2,v5`.
    The page starts at matched volume. Let them compare with their mix there, not as two audio files: the first version can be 8 dB louder. Last Fader already goes as loud as records in the song's style if nobody should hear the limiting, so don't ask how loud unless they bring it up. If they do, ask them to switch to **Real volume**. Louder can cost smoothness or punch, and that's their call. Streaming, TikTok and Instagram level songs as they play, so extra loudness mostly helps downloads, clubs and players with leveling off.
 
 ## Talk
@@ -71,7 +71,7 @@ What they say next, and what to do:
 - **"I like v2 better":** save it with `lastfader pick mysong v2 --said "I like v2 better" --json`. The next change starts there.
 - **"I like them about the same":** go on from the one with the smaller moves in `tone_moves`, and save both: `lastfader pick mysong v2 --tie v3 --said "about the same" --json`. Then neither counts as turned down.
 - **"That's the one":** save it with `pick`, stop there, and [finish](#finish).
-- **"Here's a new export, do the same":** `lastfader start new.wav --out mysong-2 --like mysong --json` gives the new file exactly the settings of their pick, with the old master next to it on the page. Pass on the notes, above all when a part was left out, and go on in the new folder.
+- **"Here's a new export, do the same":** `lastfader start new.wav --out mysong-2 --like mysong --json` gives the new file exactly the settings of their pick, with the old master next to it on the page. Pass on the notes, above all when a part was left out. Let them hear it before you finish, and go on in the new folder.
 
 Do as little as the song needs, and say why. If a note says the EQ has gone further than published masters do, and they can still open the mix, ask if one instrument needs it instead. If they love how it sounds, that settles it.
 
@@ -192,7 +192,7 @@ When they say it's done:
 
 For a place they add now, or a name they give now: `lastfader finish mysong --for streaming,social --title "Night Drive" --json`.
 
-- **Different from the version they chose:** each destination sets its own level, so a file can be louder or denser than what they heard. The notes say by how much and whether the limiter can be heard. Tell them, and offer `--no-louder`.
+- **Different from the version they chose:** each destination sets its own level, so a file can be louder or denser than what they heard. The notes say by how much and whether the limiter can be heard. Tell them, and offer `--no-louder`. If they've passed over a louder version, no file goes louder than their pick.
 - **Still in the finished files:** a fault from the start that nobody fixed. Say it again before they release it.
 - **Stopped short of its loudness target:** that was to protect the sound. `louder` is there if they want it.
 - **Made quieter:** the streaming file is often about 1 dB quieter than the version they chose, to leave room for Spotify and for the copies apps make.

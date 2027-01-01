@@ -32,7 +32,7 @@ use lastfader::render::{
 };
 use lastfader::render::{AS_WIDE_AS_IT_GOES, HARDLY_ANY_WIDTH};
 use lastfader::styles::{self, Style, ABOUT};
-use lastfader::tone::{lifts_body, Curve};
+use lastfader::tone::{lifts_body, says_now, Curve};
 use lastfader::vinyl::{bass_out_of_phase, s_sounds, OutOfPhase, BASS_HZ};
 use lastfader::{measure, read_wav, sound, Audio, Backend, Error, Recipe, Result, WORK_RATE};
 use like::{Like, Old};
@@ -410,18 +410,23 @@ impl Song {
         Err(Error::invalid("different_parts", why)
             .hint(format!("Make a version with only --sound {text} first, then one with the rest.")))
     }
-    /// The newest version, what it came from, a sibling made from the same place, and the one they
-    /// chose, even if they've gone on since. In the order they were made, like the numbers on the page.
+    /// The newest version, what it came from, the one they chose, even if they've gone on since, and
+    /// others they haven't settled yet or made from the same place, up to four. In the order they were made, like
+    /// the numbers on the page.
     fn to_compare(&self) -> Vec<String> {
         let Some(new) = self.versions.last() else { return vec![] };
         let sibling = self.versions.iter().rev().nth(1).filter(|v| v.from == new.from);
         let chosen = self.picked.as_ref().map(|p| &p.version);
-        let shown = |v: &&Version| {
-            [&new.name, &new.from].contains(&&v.name)
-                || sibling.is_some_and(|s| s.name == v.name)
-                || chosen == Some(&v.name)
-        };
-        self.versions.iter().filter(shown).map(|v| v.name.clone()).collect()
+        let open = self.undecided().into_iter().rev();
+        let first = [Some(&new.name), chosen, Some(&new.from), sibling.map(|s| &s.name)];
+        let mut shown: Vec<&str> = Vec::new();
+        for name in first.into_iter().flatten().map(String::as_str).chain(open) {
+            if shown.len() < ON_THE_PAGE && !shown.contains(&name) && name != "original" {
+                shown.push(name);
+            }
+        }
+        let on = |v: &&Version| shown.contains(&v.name.as_str());
+        self.versions.iter().filter(on).map(|v| v.name.clone()).collect()
     }
 }
 
@@ -601,8 +606,13 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
             if clipped { " It's also clipped, so it may be a mix that was exported too loud. If so, ask for a new export with the peaks under 0, or start again with --starting-point mix." } else { "" }
         ));
     }
+    let (recipe, keep_level) = match &like {
+        Some(l) => l.recipe_for(&song, &dests[0]),
+        None => (from_original(&a.sound, &Curve::read(&mix.audio), &dests[0], &song)?, false),
+    };
     if !song.hands_off() && !want_weight(&a.sound) && song.like.as_ref().is_none_or(|l| !l.lined_up) {
-        if let Some(hz) = deep::cut_for(&mix.audio)? {
+        let cut_already = recipe.eq.enabled && recipe.eq.low_cut_hz > 0.0;
+        if let Some(hz) = deep::cut_for(&mix.audio)?.filter(|_| !cut_already) {
             // It can be rumble or the lowest note of the song, and the file doesn't say which.
             warnings.push(format!(
                 "There's more deep bass, under {:.0} Hz, than on any of 65 finished songs. It's left as it is, because it can be a bass note they want or rumble they can't hear. Most speakers can't play it, and it takes level from everything else. Ask about it. To take it down, use change with --set eq.enabled=true --set eq.low_cut_hz={hz:.0}.",
@@ -610,10 +620,6 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
             ));
         }
     }
-    let (recipe, keep_level) = match &like {
-        Some(l) => l.recipe_for(&song, &dests[0]),
-        None => (from_original(&a.sound, &Curve::read(&mix.audio), &dests[0], &song)?, false),
-    };
     let (said, meant) = old.as_ref().map_or((&a.said, &a.meant), |o| o.words(a));
     let say = Say { from: "original", said, meant, sound: &a.sound, set: &[], at: &[], keep_level };
     let mut made = make_version(&*b, st.path(), &mut song, &mix, &original, recipe, say)?;
@@ -960,8 +966,11 @@ fn report(
         // Turning one side over reads as a huge change in width. What it changes is how much cancels.
         for f in found.iter_mut().filter(|f| flipped && f.kind == "width") {
             let [was, now] = [was, &made.heard].map(|d| (lost_in_mono_db(&d.overall) * 10.0).round() / 10.0);
-            let text =
-                format!("Flipping one side changed what it loses in mono, from {was:.1} to {now:.1} dB.");
+            let fuller = "The music that canceled is back in the middle, so it's fuller and not as wide.";
+            let moved = if now < was { format!(" {fuller}") } else { String::new() };
+            let text = format!(
+                "Flipping one side changed what it loses in mono, from {was:.1} to {now:.1} dB.{moved}"
+            );
             (f.kind, f.change_db, f.text) = ("mono".into(), was - now, text);
         }
         found
@@ -1544,6 +1553,9 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
     })?;
     Ok(done(&a.song, body, &made))
 }
+
+/// The listening page gets too big for a phone with more versions than this.
+const ON_THE_PAGE: usize = 4;
 
 /// Words that turn one setting opposite ways, so there's nowhere for both.
 const ONE_SETTING: [(&str, &str); 4] =
@@ -2368,6 +2380,8 @@ fn lossy_peaks(
 /// What every finished file has in common.
 struct Finishing<'a> {
     a: &'a FinishArgs,
+    /// A louder version that they passed over for this one.
+    heard_louder: Option<String>,
     version: &'a str,
     /// How the version they chose sounds.
     chosen: Description,
@@ -2408,24 +2422,55 @@ fn against_chosen(f: &Finishing, out: &Rendered) -> Result<Vec<Check>> {
     Ok(checks)
 }
 
+/// Whether a destination may end up clearly louder than this.
+fn goes_over(r: &Recipe, lufs: f64) -> bool {
+    let d = &r.delivery;
+    [d.target_lufs, d.free_to_lufs].into_iter().flatten().any(|to| to > lufs + 0.3)
+}
+
+/// A louder version that they passed over for this one, when loudness is what they were trying out. Then a
+/// destination that usually goes louder would bring back what they didn't want.
+fn heard_louder(dir: &Path, song: &Song, version: &str, chosen: &Description) -> Option<String> {
+    let chosen = chosen.overall.loudness_lufs?;
+    let level = |v: &Version| {
+        let words = ["louder", "quieter", "open"];
+        v.at.is_empty() && v.sound.iter().any(|s| words.iter().any(|w| sound::is_word(s, w)))
+    };
+    let line = song.line(version);
+    let on_line = |v: &Version| line.iter().any(|l| l.name == v.name);
+    song.versions.iter().filter(|v| v.name != version).find_map(|v| {
+        // What makes the two different has to include a word for loudness.
+        let theirs = song.line(&v.name);
+        let only_here = line.iter().filter(|l| theirs.iter().all(|t| t.name != l.name));
+        let tried = theirs.iter().filter(|t| !on_line(t)).chain(only_here).any(|v| level(v));
+        let was = heard(dir, song, &v.name).ok().filter(|_| tried)?.this.overall.loudness_lufs?;
+        (was >= chosen + MEANT_DB).then(|| v.name.clone())
+    })
+}
+
+/// A file name from a title. Some distributors refuse spaces and other signs.
+fn file_stem(title: &str) -> String {
+    let sign = |c: char| !(c.is_alphanumeric() || "._".contains(c));
+    let words: Vec<&str> = title.split(sign).filter(|w| !w.is_empty()).collect();
+    let stem: String = words.join("-").chars().take(60).collect();
+    // A dot in front hides the file.
+    match stem.trim_matches(['.', '-']) {
+        "" => "song".into(),
+        stem => stem.into(),
+    }
+}
+
 /// Makes and checks one destination's file. Returns its result and the lines to print.
 fn finish_one(f: &Finishing, b: &dyn Backend, d: &Destination, dir: &Path) -> Result<(Value, String)> {
     let (a, song, mix) = (f.a, f.song, f.mix);
-    let stem: String = song
-        .title
-        .chars()
-        .take(60)
-        .map(|c| if c.is_alphanumeric() || " ._-".contains(c) { c } else { '-' })
-        .collect();
-    // A dot in front hides the file, and a dash looks like an option.
-    let stem = stem.trim_start_matches(['.', '-', ' ']);
-    let stem = if stem.is_empty() { "song" } else { stem };
-    let file = format!("{stem}-{}.wav", d.key);
+    let file = format!("{}-{}.wav", file_stem(&song.title), d.key);
     let path = dir.join(&file);
     let source_hz = mix.source.format.sample_rate_hz;
     let mut r = d.apply(f.recipe, song.hands_off(), usual_loudness(song), source_hz);
     let chosen = f.chosen.overall.loudness_lufs;
-    if let Some(l) = chosen.filter(|_| a.no_louder) {
+    let held = f.heard_louder.as_ref().filter(|_| !a.no_louder);
+    let held = held.filter(|_| chosen.is_some_and(|l| goes_over(&r, l)));
+    if let Some(l) = chosen.filter(|_| a.no_louder || held.is_some()) {
         let d = &mut r.delivery;
         d.target_lufs = d.target_lufs.map(|_| l);
         d.raise_only = false;
@@ -2461,6 +2506,10 @@ fn finish_one(f: &Finishing, b: &dyn Backend, d: &Destination, dir: &Path) -> Re
     let level = out.report.output.integrated_lufs.map(|l| l + for_level + for_codecs);
     let note = stopped.map(|t| short_of(t, level, &fitted));
     let mut checks = checks(d, song, f.recipe, &out, note, (&lossy, a.ceiling), &f.already_mastered)?;
+    if let Some(louder) = held {
+        let detail = format!("They heard {louder}, which is louder, and chose {}, so this file isn't louder than that. (For the usual level here: change with --sound louder first)", f.version);
+        checks.push(Check { what: "level kept", result: "note", detail });
+    }
     if d.limiter && !song.hands_off() {
         checks.extend(against_chosen(f, &out)?);
     }
@@ -2581,6 +2630,7 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     let heard = heard(&a.song, &song, &version)?;
     let all = Finishing {
         a,
+        heard_louder: heard_louder(&a.song, &song, &version, &heard.this),
         version: &version,
         chosen: heard.this,
         song: &song,

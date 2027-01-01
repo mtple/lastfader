@@ -91,7 +91,7 @@ fn moves(old: &Recipe, new: &Recipe) -> Vec<String> {
         let mut here = tone(&eq(was), &eq(is));
         let level = is.gain_db - was.gain_db;
         if level.abs() >= SHOWS_DB {
-            here.push(much(level, "level"));
+            here.push(much(level, "volume"));
         }
         if !here.is_empty() {
             all.push(format!("{} from {} to {}", list(here.into_iter()), clock(at.0), clock(at.1)));

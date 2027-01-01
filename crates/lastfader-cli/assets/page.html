@@ -272,7 +272,7 @@ function setupTalk() {
   $("title").textContent = data.title;
   $("intro").textContent = (whole()
     ? "This plays the whole song."
-    : "This plays only " + clock(from) + " to " + clock(from + length) + " of the song. If you want to hear another part, ask your agent for it.")
+    : "This plays only " + clock(from) + " to " + clock(from + length) + " of the song. If you want to hear another part or all of it, just ask.")
     + " Switch while it plays, then say what you hear in your own words.";
   $("pads").classList.add("words");
   // Their own files sit on top and have no number, so key 2 and "number 2" are v2.

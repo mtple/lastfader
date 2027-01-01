@@ -4112,3 +4112,15 @@ fn a_reading_that_misses_a_word_leaves_it_to_the_plain_one() {
         assert!(!n.because.contains("--tie"), "{said}: {n:?}");
     }
 }
+
+#[test]
+fn a_filter_that_was_turned_the_other_way_gets_the_word_for_that() {
+    use lastfader::tone::{ask, says_now, Curve};
+    let song = Curve::read(&fixtures::song(48_000, 42).slice(0, 10 * 48_000));
+    let mut r = Recipe::from_toml("schema_version = 1\n").unwrap();
+    ask(&mut r, "brighter", 1.0, &song, &[]);
+    assert_eq!(says_now(&r.eq.bands[0]), Some("brighter"));
+    ask(&mut r, "darker", 3.0, &song, &[]);
+    assert!(r.eq.bands[0].gain_db < 0.0, "{:?}", r.eq.bands);
+    assert_eq!(says_now(&r.eq.bands[0]), Some("darker"));
+}

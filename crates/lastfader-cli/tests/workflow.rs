@@ -1027,6 +1027,16 @@ mod with_effects {
         let same = level(&ok(d, &["finish", "nd", "--for", "club", "--no-louder"]));
         let chosen = v2["loudness_lufs"].as_f64().unwrap();
         assert!((same - chosen).abs() < 0.3 && louder > chosen + 1.0, "{chosen} {same} {louder}");
+
+        // They heard a louder one and went back, so no file brings that back.
+        let now = "v2";
+        let loud = ok(d, &["change", "nd", "--from", now, "--sound", "louder=lot"]);
+        let loud = loud["version"]["name"].as_str().unwrap();
+        let v = ok(d, &["finish", "nd", "--for", "club", "--version", now]);
+        let why = format!("They heard {loud}, which is louder, and chose {now}");
+        assert!((level(&v) - chosen).abs() < 0.3 && v.to_string().contains(&why), "{chosen} {v}");
+        let v = ok(d, &["finish", "nd", "--for", "club", "--version", loud]);
+        assert!(!v.to_string().contains("They heard"), "{v}");
     }
 }
 
@@ -2743,7 +2753,7 @@ fn a_song_can_get_its_name_when_its_finished() {
     let v = ok(d, &["finish", "s", "--title", " Night Drive "]);
     assert_eq!(
         (&v["title"], &v["files"][0]["file"]),
-        (&"Night Drive".into(), &"Night Drive-streaming.wav".into())
+        (&"Night Drive".into(), &"Night-Drive-streaming.wav".into())
     );
     assert!(v["warnings"].to_string().contains("in final, still have the old name, Untitled."), "{v}");
     // It's kept: on the page, for another agent, and for the next files.
@@ -2752,7 +2762,7 @@ fn a_song_can_get_its_name_when_its_finished() {
     let v = ok(d, &["finish", "s"]);
     assert_eq!(
         (&v["run_dir"], &v["files"][0]["file"]),
-        (&"s/final-2".into(), &"Night Drive-streaming.wav".into())
+        (&"s/final-2".into(), &"Night-Drive-streaming.wav".into())
     );
     assert_eq!(ok(d, &["finish", "s", "--title", ""])["title"], "Night Drive");
 }
@@ -2780,6 +2790,25 @@ fn older_song(d: &Path, mix: &Audio) {
     ok(d, &["change", "one", "--sound", "airier,louder=lot"]);
     ok(d, &["change", "one", "--at", "0:20-0:30", "--sound", "less-harsh,louder=1", "--said", "it stings"]);
     ok(d, &["listen", "one", "--start", "0:12", "--duration", "20"]);
+}
+
+#[test]
+fn versions_they_still_have_to_choose_from_are_all_on_the_page() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("mix.wav"), 48_000);
+    ok(d, &["start", "mix.wav", "--out", "s", "--title", "Extra (vox up)"]);
+    ok(d, &["change", "s", "--sound", "warmer"]);
+    ok(d, &["change", "s", "--from", "v2", "--sound", "brighter"]);
+    ok(d, &["change", "s", "--from", "v1", "--sound", "fuller"]);
+    let open = ok(d, &["status", "s"])["undecided"].clone();
+    assert_eq!(open, serde_json::json!(["v3", "v4"]));
+    let page = on_the_page(&d.join("s"));
+    let titles: Vec<&str> =
+        page["pads"].as_array().unwrap().iter().map(|p| p["title"].as_str().unwrap()).collect();
+    assert_eq!(titles, ["Original", "v1", "v3", "v4"]);
+    // A name that every distributor takes.
+    assert_eq!(ok(d, &["finish", "s", "--version", "v4"])["files"][0]["file"], "Extra-vox-up-streaming.wav");
 }
 
 fn short_mix() -> Audio {
@@ -2818,7 +2847,7 @@ fn the_same_file_like_an_older_song_gives_the_same_master() {
 
     ok(d, &["finish", "one", "--version", "v3"]);
     let v = ok(d, &["finish", "two"]);
-    for file in ["final/Night Drive-streaming.wav", "final/Night Drive-vinyl.wav"] {
+    for file in ["final/Night-Drive-streaming.wav", "final/Night-Drive-vinyl.wav"] {
         assert!(made(&format!("one/{file}")) == made(&format!("two/{file}")), "{file}");
     }
     // Both folders have files with these names, so it says which ones are new.
@@ -2835,6 +2864,10 @@ fn the_same_file_like_an_older_song_gives_the_same_master() {
     std::fs::remove_dir_all(d.join("one")).unwrap();
     ok(d, &["change", "two", "--sound", "warmer"]);
     ok(d, &["finish", "two"]);
+    // With the old one's name, it still isn't the old one.
+    std::fs::rename(d.join("two"), d.join("one")).unwrap();
+    ok(d, &["listen", "one", "--versions", "v1,v2"]);
+    assert_ne!(on_the_page(&d.join("one"))["pads"][1]["title"], "Old master");
 }
 
 #[test]
@@ -2852,7 +2885,7 @@ fn a_new_export_at_another_level_sounds_the_same() {
     assert_eq!((&new.eq, &new.rides, &new.limiter), (&old.eq, &old.rides, &old.limiter));
     ok(d, &["finish", "one"]);
     ok(d, &["finish", "two"]);
-    let files = ["final/Night Drive-streaming.wav", "final/Night Drive-vinyl.wav"];
+    let files = ["final/Night-Drive-streaming.wav", "final/Night-Drive-vinyl.wav"];
     for (a, b) in files.map(|f| (f, f)).into_iter().chain([("v3/audio/0001.wav", "v1/audio/0001.wav")]) {
         let (a, b) = (level(&d.join("one").join(a)), level(&d.join("two").join(b)));
         assert!((a - b).abs() < 0.1, "{a} {b}");
@@ -2906,13 +2939,12 @@ fn a_part_only_stays_on_the_same_music() {
     assert!(parts == 1 && !notes.contains("Left out"), "{notes}");
 
     let (_, notes, parts) = start("late");
-    assert!(parts == 0 && notes.contains("starts 0.5 seconds later"), "{notes}");
-    assert!(notes.contains("Left out: less-harsh and louder=1 from 0:20 to 0:30"), "{notes}");
-    let back = "lastfader change late --at 0:20.5-0:30.5 --sound less-harsh,louder=1";
-    assert!(notes.contains(back), "{notes}");
-    // The command works as it's written.
-    let v = ok(d, &back.split(' ').skip(1).collect::<Vec<_>>());
-    assert_eq!(v["version"]["name"], "v2");
+    assert!(parts == 1 && notes.contains("starts 0.5 seconds later"), "{notes}");
+    let moved =
+        "what was done to one part moved along: less-harsh and louder=1 is from 0:20.5 to 0:30.5 here";
+    assert!(notes.contains(moved) && !notes.contains("Left out"), "{notes}");
+    // The old master is moved too, so both play the same music.
+    assert_eq!(on_the_page(&d.join("late"))["pads"][1]["title"], "Old master");
 
     let (_, notes, parts) = start("edited");
     assert!(parts == 0 && notes.contains("because the music there isn't the same"), "{notes}");

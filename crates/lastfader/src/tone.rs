@@ -209,6 +209,19 @@ fn against(b: &Band, m: &Move, with: &[&str]) -> bool {
     b.shape == m.shape && here && b.gain_db * m.way < 0.0 && !one_note(b) && !MOVES.iter().any(side)
 }
 
+/// The word for what a filter does now. An opposite word can have turned it the other way since.
+pub fn says_now(b: &Band) -> Option<&str> {
+    let word = b.word.as_deref()?;
+    let agrees = |m: &&Move| b.gain_db * m.way >= 0.0 && m.shape == b.shape;
+    let own = MOVES.iter().find(|m| m.word == word && m.shape == b.shape);
+    if own.is_none_or(|m| agrees(&m)) {
+        return Some(word);
+    }
+    let here = |m: &&Move| m.shape != Shape::Bell || (m.from_hz..=m.to_hz).contains(&b.hz);
+    // A word's smaller moves only keep the balance.
+    MOVES.iter().filter(|m| m.way.abs() >= 1.0).filter(agrees).find(here).map(|m| m.word).or(Some(word))
+}
+
 /// The filter an earlier word left for this one to go on with: its own, or one that pushes the
 /// same place the other way.
 fn earlier<'a>(eq: &'a mut Eq, m: &Move, with: &[&str]) -> Option<&'a mut Band> {
