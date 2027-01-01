@@ -22,21 +22,23 @@ On a Mac or Linux:
 curl -fsSL https://raw.githubusercontent.com/mtple/lastfader/main/install.sh | sh
 ```
 
-This puts one file, `lastfader`, in `~/.local/bin`. It doesn't need an admin password. Until there's a ready-made download, it builds Last Fader on your computer, which needs [Rust](https://rustup.rs) and takes a few minutes. You can [read the script](install.sh) first.
+This puts one file, `lastfader`, in `~/.local/bin`. It doesn't need an admin password. Until there's a ready-made download, it builds Last Fader on your computer, which needs [Rust](https://rustup.rs), about 1.6 GB, and takes a few minutes. You can [read the script](install.sh) first.
 
 Then teach your agent about it:
 
 ```sh
-lastfader skill --install                      # Claude Code
-lastfader skill --install ~/.hermes/skills     # Hermes
-lastfader skill --install some/folder          # another agent's skills folder
+~/.local/bin/lastfader skill --install                      # Claude Code
+~/.local/bin/lastfader skill --install ~/.hermes/skills     # Hermes
+~/.local/bin/lastfader skill --install some/folder          # another agent's skills folder
 ```
+
+A Mac doesn't look in `~/.local/bin` by itself. To type only `lastfader`, add the line that the installer shows. Your agent finds it either way.
 
 Start a new conversation and say *"Help me master mix.wav."* An agent without skills works too: say *"Run `lastfader guide`, then help me master mix.wav."* It only has to be able to run commands on your computer.
 
 If [FFmpeg](https://ffmpeg.org) is installed, FLAC, MP3, M4A and Ogg files work as well as WAV and AIFF, and `finish` also checks what streaming's lossy copies do to your master.
 
-To remove everything, delete `~/.local/bin/lastfader` and `~/.claude/skills/lastfader`.
+To remove everything, delete `~/.local/bin/lastfader` and `~/.claude/skills/lastfader`. If you installed Rust only for this, `rustup self uninstall` removes that too.
 
 ## What the agent runs
 
@@ -61,13 +63,13 @@ Add `--style` to see how loud and dense it is next to released records in that s
 
 **`means`** looks up what musicians usually mean by something, in English, Spanish, French or Portuguese: what to check, what to try first, the other likely meaning, and whether it's really a mix fix. Add `--song mysong` to see whether the readings back it up. Then it also reads replies such as "better, but still a bit muddy" and "too far" against what was tried. It says which words it didn't understand. It's a second opinion: an agent that understands the musician should trust that first.
 
-**`start`** and **`change`** each save a new version and say what changed in plain words, such as "The limiter takes 2.9 dB off the biggest moments in section 2 (0:20 to 0:51)" or "You can probably hear the limiter, most around 2:53." They also update `mysong/listen.html`, an offline player that switches between your original, the last version and the newest at matched volume.
+**`start`** and **`change`** each save a new version and say what changed in plain words, such as "The limiter takes 2.9 dB off the biggest moments in section 2 (0:20 to 0:51)" or "You can probably hear the limiter, most around 2:53." They also update `mysong/listen.html`, an offline player that switches between your original, the version you picked and the newest at matched volume. It plays 40 seconds. **`listen`** moves it with `--start 1:10`, or puts the whole song on it with `--whole`.
 
 **`pick`** saves which version you chose, so `change` and `finish` never go on with one you turned down.
 
 **`status`** has everything said so far, so a different agent can pick up the song tomorrow.
 
-**`finish`** makes one checked file per destination.
+**`finish`** makes one checked file per destination. Add `--title "Night Drive"` if the song didn't have its name yet.
 
 ### Sound words
 
