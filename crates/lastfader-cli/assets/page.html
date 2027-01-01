@@ -280,7 +280,7 @@ function setupTalk() {
   all.slice(0, theirs).forEach(b => b.classList.add("theirs", theirs > 1 ? "half" : "whole"));
   const last = data.pads[count - 1];
   $("keys").textContent = "Keys: " + (last.key > 0 && last.key < 10 ? last.key + " is v" + last.key + ", " : "")
-    + "0 is " + names[0] + (theirs > 1 ? ", M is " + names[1] : "") + ".";
+    + data.pads.slice(0, theirs).map(p => p.key.toUpperCase() + " is " + p.title).join(", ") + ".";
   $("volume").hidden = Math.max(...data.realDb) - quietest < 0.5;
   $("matched").onclick = () => setVolume(false);
   $("real").onclick = () => setVolume(true);

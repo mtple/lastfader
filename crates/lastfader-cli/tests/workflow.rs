@@ -1,5 +1,5 @@
 //! End-to-end checks that drive the real executable.
-use lastfader::{fixtures, write_wav, Format};
+use lastfader::{fixtures, read_wav, write_wav, Audio, Format, Recipe};
 use serde_json::Value;
 use std::path::Path;
 use std::process::Command;
@@ -2770,4 +2770,221 @@ fn a_song_that_isnt_there_says_where_it_looked() {
     std::fs::write(d.join("s/song.json"), "{}").unwrap();
     let (_, v) = run(&d.join("s"), &["status", "s"]);
     assert!(v["error"]["hint"].as_str().unwrap().contains("Use . for this one"), "{v}");
+}
+
+/// A song with a few versions: words for all of it, and words for one part. v3 is their pick.
+fn older_song(d: &Path, mix: &Audio) {
+    write_wav(&d.join("old.wav"), mix, Format::Pcm24, 1).unwrap();
+    let start = ["start", "old.wav", "--out", "one", "--title", "Night Drive", "--for", "streaming,vinyl"];
+    ok(d, &[&start[..], &["--sound", "fuller", "--style", "psych"]].concat());
+    ok(d, &["change", "one", "--sound", "airier,louder=lot"]);
+    ok(d, &["change", "one", "--at", "0:20-0:30", "--sound", "less-harsh,louder=1", "--said", "it stings"]);
+    ok(d, &["listen", "one", "--start", "0:12", "--duration", "20"]);
+}
+
+fn short_mix() -> Audio {
+    fixtures::song(48_000, 42).slice(10 * 48_000, 34 * 48_000)
+}
+
+fn recipe(path: &Path) -> Recipe {
+    Recipe::from_toml(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+fn level(path: &Path) -> f64 {
+    lastfader::meter::loudness(&read_wav(path).unwrap().0).unwrap().unwrap()
+}
+
+#[test]
+fn the_same_file_like_an_older_song_gives_the_same_master() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    older_song(d, &short_mix());
+    ok(d, &["pick", "one", "v3"]);
+    ok(d, &["change", "one", "--sound", "darker"]);
+    std::fs::copy(d.join("old.wav"), d.join("new.wav")).unwrap();
+    let v = ok(d, &["start", "new.wav", "--out", "two", "--like", "one"]);
+    // It says which version it used, and that there's a newer one.
+    assert_eq!(v["like"]["version"], "v3");
+    let text = v["like"]["text"].as_str().unwrap();
+    assert!(text.contains("v3 in one, the one they picked before v4 was made"), "{text}");
+    assert!(!v["warnings"].to_string().contains("eft out"), "{v}");
+    let status = ok(d, &["status", "two"]);
+    assert_eq!((&status["title"], &status["destinations"][1]), (&"Night Drive".into(), &"vinyl".into()));
+    assert_eq!(status["like"], serde_json::json!({"song": "one", "version": "v3"}));
+    assert_eq!(v["version"]["said"], "it stings");
+    assert_eq!(v["passage"]["start_seconds"], 12.0);
+    let made = |s: &str| read_wav(&d.join(s)).unwrap().0;
+    assert_eq!(made("two/v1/audio/0001.wav"), made("one/v3/audio/0001.wav"), "bit for bit");
+
+    ok(d, &["finish", "one", "--version", "v3"]);
+    let v = ok(d, &["finish", "two"]);
+    for file in ["final/Night Drive-streaming.wav", "final/Night Drive-vinyl.wav"] {
+        assert!(made(&format!("one/{file}")) == made(&format!("two/{file}")), "{file}");
+    }
+    // Both folders have files with these names, so it says which ones are new.
+    let notes = v["warnings"].to_string();
+    assert!(notes.contains("The files in one/final have the same names"), "{notes}");
+    assert!(notes.contains("Upload the ones in two/final"), "{notes}");
+    let v = ok(d, &["finish", "two", "--title", "Night Drive 2"]);
+    assert!(!v["warnings"].to_string().contains("same names"), "{v}");
+
+    // The words came along, so they can be taken back and aren't asked for twice.
+    let v = ok(d, &["change", "two", "--sound", "airier=back"]);
+    assert_eq!(v["version"]["name"], "v2");
+    // The old folder can go. The new one doesn't need it.
+    std::fs::remove_dir_all(d.join("one")).unwrap();
+    ok(d, &["change", "two", "--sound", "warmer"]);
+    ok(d, &["finish", "two"]);
+}
+
+#[test]
+fn a_new_export_at_another_level_sounds_the_same() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    let mix = short_mix();
+    older_song(d, &mix);
+    ok(d, &["pick", "one", "v3"]);
+    write_wav(&d.join("quiet.wav"), &mix.gained(-3.0), Format::Pcm24, 1).unwrap();
+    let v = ok(d, &["start", "quiet.wav", "--out", "two", "--like", "one"]);
+    assert!(v["warnings"].to_string().contains("3.0 dB quieter than the old one"), "{v}");
+    let [old, new] = ["one/v3", "two/v1"].map(|s| recipe(&d.join(s).join("recipes/0001.toml")));
+    assert!((new.trim.gain_db - 3.0).abs() < 0.02, "{}", new.trim.gain_db);
+    assert_eq!((&new.eq, &new.rides, &new.limiter), (&old.eq, &old.rides, &old.limiter));
+    ok(d, &["finish", "one"]);
+    ok(d, &["finish", "two"]);
+    let files = ["final/Night Drive-streaming.wav", "final/Night Drive-vinyl.wav"];
+    for (a, b) in files.map(|f| (f, f)).into_iter().chain([("v3/audio/0001.wav", "v1/audio/0001.wav")]) {
+        let (a, b) = (level(&d.join("one").join(a)), level(&d.join("two").join(b)));
+        assert!((a - b).abs() < 0.1, "{a} {b}");
+    }
+    // Without a limiter too.
+    for (name, from) in [("three", &["--starting-point", "mastered"][..]), ("four", &["--like", "three"])] {
+        let file = if name == "three" { "old.wav" } else { "quiet.wav" };
+        ok(d, &[&["start", file, "--out", name][..], from].concat());
+    }
+    let [a, b] = ["three", "four"].map(|s| level(&d.join(s).join("v1/audio/0001.wav")));
+    assert!((a - b).abs() < 0.1, "{a} {b}");
+    // Both play the same part, so the old master can be next to the new one.
+    let page = on_the_page(&d.join("two"));
+    let pads = page["pads"].as_array().unwrap();
+    let titles: Vec<&str> = pads.iter().map(|p| p["title"].as_str().unwrap()).collect();
+    assert_eq!(titles, ["Original", "Old master", "v1"]);
+    assert_eq!((&pads[1]["key"], &pads[1]["note"]), (&"b".into(), &"v3 in one, from the old mix".into()));
+}
+
+#[test]
+fn a_part_only_stays_on_the_same_music() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    let mix = short_mix();
+    older_song(d, &mix);
+    // The fixtures all have the same beat, so other music is one of them backwards.
+    let backwards = mix.samples().chunks_exact(2).rev().flatten().copied().collect();
+    let other = Audio::new(48_000, backwards).unwrap();
+    let frames = mix.frames();
+    let join = |a: Audio, b: &Audio| {
+        Audio::new(48_000, a.samples().iter().chain(b.samples()).copied().collect()).unwrap()
+    };
+    let save = |name: &str, a: &Audio| write_wav(&d.join(name), a, Format::Pcm24, 1).unwrap();
+    // One instrument louder: the same song, a little more of its highs in the middle of the stereo image.
+    let louder = mix.samples().chunks_exact(2).flat_map(|f| [f[0] * 0.9 + f[1] * 0.2, f[1]]).collect();
+    save("vocal.wav", &Audio::new(48_000, louder).unwrap());
+    save("late.wav", &join(fixtures::tone(48_000, 100.0, -120.0, 0.5), &mix).slice(0, frames));
+    save("other.wav", &other.slice(0, frames));
+    // The same length, but the part has other music now.
+    let (from, to) = (18 * 48_000, 32 * 48_000);
+    let edited = join(join(mix.slice(0, from), &other.slice(from, to - from)), &mix.slice(to, frames - to));
+    save("edited.wav", &edited);
+
+    let start = |name: &str| {
+        let v = ok(d, &["start", &format!("{name}.wav"), "--out", name, "--like", "one"]);
+        let parts = recipe(&d.join(name).join("v1/recipes/0001.toml")).rides.len();
+        (v["like"]["text"].as_str().unwrap().to_string(), v["warnings"].to_string(), parts)
+    };
+    let (text, notes, parts) = start("vocal");
+    assert!(text.contains("v3 in one, the newest one, because no pick was saved there"), "{text}");
+    assert!(parts == 1 && !notes.contains("Left out"), "{notes}");
+
+    let (_, notes, parts) = start("late");
+    assert!(parts == 0 && notes.contains("starts 0.5 seconds later"), "{notes}");
+    assert!(notes.contains("Left out: less-harsh and louder=1 from 0:20 to 0:30"), "{notes}");
+    let back = "lastfader change late --at 0:20.5-0:30.5 --sound less-harsh,louder=1";
+    assert!(notes.contains(back), "{notes}");
+    // The command works as it's written.
+    let v = ok(d, &back.split(' ').skip(1).collect::<Vec<_>>());
+    assert_eq!(v["version"]["name"], "v2");
+
+    let (_, notes, parts) = start("edited");
+    assert!(parts == 0 && notes.contains("because the music there isn't the same"), "{notes}");
+
+    let (_, notes, parts) = start("other");
+    assert!(parts == 0 && notes.contains("another song, take or tempo"), "{notes}");
+    assert!(notes.contains("lastfader change other --at FROM-TO --sound less-harsh,louder=1"), "{notes}");
+    // Another song keeps its own name.
+    assert_eq!(ok(d, &["status", "other"])["title"], "other");
+}
+
+#[test]
+fn repairs_only_come_along_when_the_new_file_needs_them() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    let clean = fixtures::song(44_100, 42).slice(14 * 44_100, 12 * 44_100).gained(4.0);
+    let save = |name: &str, samples: Vec<f32>| {
+        write_wav(&d.join(name), &Audio::new(44_100, samples).unwrap(), Format::Float32, 1).unwrap()
+    };
+    let broken = |by: f32| -> Vec<f32> {
+        let cut = clean.samples().iter().map(|s| s.clamp(-0.6, 0.6) * by);
+        cut.enumerate().map(|(i, s)| if i % 2 == 1 { -s } else { s }).collect()
+    };
+    save("broken.wav", broken(1.0));
+    save("again.wav", broken(0.9));
+    save("clean.wav", clean.samples().to_vec());
+    ok(d, &["start", "broken.wav", "--out", "one", "--starting-point", "mix"]);
+    ok(d, &["change", "one", "--set", "declip.enabled=true", "--set", "flip.enabled=true"]);
+    for (name, on) in [("again", true), ("clean", false)] {
+        let v = ok(d, &["start", &format!("{name}.wav"), "--out", name, "--like", "one"]);
+        let r = recipe(&d.join(name).join("v1/recipes/0001.toml"));
+        assert_eq!((r.declip.enabled, r.flip.enabled), (on, on), "{name}: {v}");
+        let notes = v["warnings"].to_string();
+        assert_eq!(notes.contains("This one isn't clipped, so that's off now"), !on, "{notes}");
+        assert_eq!(notes.contains("This one doesn't look upside down"), !on, "{notes}");
+        // What's repaired isn't a fault they have to hear about.
+        assert!(v["faults"].as_array().unwrap().is_empty(), "{}", v["faults"]);
+    }
+}
+
+#[test]
+fn like_says_what_it_needs_and_works_with_older_folders() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    save_mix(&d.join("old.wav"), 48_000);
+    save_mix(&d.join("new.wav"), 44_100);
+    ok(d, &["start", "old.wav", "--out", "one", "--sound", "warmer"]);
+    let start = ["start", "new.wav", "--out", "two", "--like"];
+    let (code, v) = run(d, &[&start[..], &["nothing"]].concat());
+    assert_eq!((code, v["error"]["code"].as_str()), (2, Some("song_not_found")));
+    let (code, v) = run(d, &[&start[..], &["one", "--sound", "airier"]].concat());
+    assert_eq!((code, v["error"]["code"].as_str()), (2, Some("like_with_sound")));
+    assert!(!d.join("two").exists());
+
+    // What an older program didn't save yet.
+    let mut song: Value = serde_json::from_slice(&std::fs::read(d.join("one/song.json")).unwrap()).unwrap();
+    for field in ["style", "faults", "picked", "finished", "like"] {
+        song.as_object_mut().unwrap().remove(field);
+    }
+    song["versions"][0]
+        .as_object_mut()
+        .unwrap()
+        .retain(|k, _| ["name", "from", "said", "meant", "sound", "created_unix"].contains(&&**k));
+    std::fs::write(d.join("one/song.json"), song.to_string()).unwrap();
+    let v = ok(d, &[&start[..], &["one", "--for", "cd", "--title", "Mine"]].concat());
+    assert_eq!(
+        v["like"]["text"].as_str().unwrap().split(" The page").next(),
+        Some("Same settings as v1 in one.")
+    );
+    assert!(v["warnings"].to_string().contains("This file is 44.1 kHz and the old one was 48 kHz"), "{v}");
+    let status = ok(d, &["status", "two"]);
+    assert_eq!((&status["title"], &status["destinations"]), (&"Mine".into(), &serde_json::json!(["cd"])));
+    let [old, new] = ["one", "two"].map(|s| recipe(&d.join(s).join("v1/recipes/0001.toml")));
+    assert_eq!(old.eq, new.eq);
 }

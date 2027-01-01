@@ -104,7 +104,7 @@ enum Cmd {
     },
     /// Start a song folder and make the first version.
     #[command(
-        after_help = "Example:\n  lastfader start mix.wav --out mysong --for streaming,vinyl --sound warmer --said \"warm, keep the snare\" --json\n\nInput: a WAV or AIFF from 44.1 to 192 kHz. FLAC, MP3, M4A and Ogg work too if FFmpeg is installed.\nThe folder keeps every version, what was said about each, and a listening page."
+        after_help = "Examples:\n  lastfader start mix.wav --out mysong --for streaming,vinyl --sound warmer --said \"warm, keep the snare\" --json\n  lastfader start new-export.wav --out mysong-2 --like mysong --json\n\nInput: a WAV or AIFF from 44.1 to 192 kHz. FLAC, MP3, M4A and Ogg work too if FFmpeg is installed.\nThe folder keeps every version, what was said about each, and a listening page."
     )]
     Start(StartArgs),
     /// Change how it sounds and save the result as a new version.
@@ -177,11 +177,16 @@ pub struct StartArgs {
     /// The new song folder.
     #[arg(long)]
     pub out: PathBuf,
+    /// An earlier song folder, for a new export of the same song. The first version gets exactly the settings
+    /// of the one they picked there, or of the newest. The title, destinations and style stay too, unless
+    /// you give others.
+    #[arg(long, value_name = "FOLDER")]
+    pub like: Option<PathBuf>,
     /// The song's name. Default: the file name.
     #[arg(long, allow_hyphen_values = true)]
     pub title: Option<String>,
-    /// Where it's going: streaming, social, cd, vinyl, club, download.
-    #[arg(long = "for", value_delimiter = ',', default_value = "streaming")]
+    /// Where it's going: streaming, social, cd, vinyl, club, download. Default: streaming.
+    #[arg(long = "for", value_delimiter = ',')]
     pub destinations: Vec<String>,
     /// How it should sound, such as warmer,punchier=2.
     #[arg(long, value_delimiter = ',')]

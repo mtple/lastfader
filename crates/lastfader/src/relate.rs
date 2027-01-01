@@ -101,6 +101,30 @@ fn offset(a: &Audio, b: &Audio) -> Option<isize> {
     (at(best) > chance * LINED_UP).then_some(best)
 }
 
+/// How much later the second file starts, in seconds, or `None` when nothing lines up.
+pub fn starts_later(a: &Audio, b: &Audio) -> Option<f64> {
+    offset(a, b).map(|frames| frames as f64 / a.rate() as f64)
+}
+
+/// How much of both files `in_step` looks at.
+const LOOK_SECONDS: f64 = 10.0;
+/// An encoder or an effect can shift a file this much.
+const IN_STEP_SECONDS: f64 = 0.02;
+
+/// Whether both files have the same music at the same time, around a moment. Levels don't count, so one
+/// instrument can be louder. `None` when both are silent there.
+pub fn in_step(a: &Audio, b: &Audio, seconds: f64) -> Option<bool> {
+    let rate = a.rate() as f64;
+    let most = (a.seconds() - LOOK_SECONDS).max(0.0);
+    let from = (seconds - LOOK_SECONDS / 2.0).clamp(0.0, most);
+    let [a, b] = [a, b].map(|x| x.slice((from * rate) as usize, (LOOK_SECONDS * rate) as usize));
+    let silent = |x: &Audio| x.samples().iter().all(|s| s.abs() < 1e-4);
+    if silent(&a) && silent(&b) {
+        return None;
+    }
+    Some(starts_later(&a, &b).is_some_and(|s| s.abs() <= IN_STEP_SECONDS))
+}
+
 /// Edges of narrow ranges, in Hz.
 const NARROW: [f64; 20] = [
     40.0, 60.0, 80.0, 110.0, 150.0, 200.0, 270.0, 360.0, 480.0, 640.0, 850.0, 1100.0, 1500.0, 2000.0, 2700.0,

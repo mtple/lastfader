@@ -1,5 +1,7 @@
 //! One folder per song: start, change, status, listen and finish.
 //! Every version is a normal run folder, so compare and reveal work on them too.
+mod like;
+
 use crate::compare::page_html;
 use crate::did;
 use crate::given::{Given, Keep, Work};
@@ -23,7 +25,7 @@ use lastfader::meter::{loudest_passage, loudness};
 use lastfader::mono::lost_in_mono;
 use lastfader::note::{self, Note};
 use lastfader::preview::{match_passage, FORMAT};
-use lastfader::recipe::{differences, Band, Eq, Shape};
+use lastfader::recipe::{differences, Band, Eq, Ride, Shape};
 use lastfader::relate::{ending, relate, Relation};
 use lastfader::render::{
     fit_level, format_name, keep_level, prepare, render, render_until, resolve, Rendered, MOST_DRIVE,
@@ -33,6 +35,7 @@ use lastfader::styles::{self, Style, ABOUT};
 use lastfader::tone::{lifts_body, Curve};
 use lastfader::vinyl::{bass_out_of_phase, s_sounds, OutOfPhase, BASS_HZ};
 use lastfader::{measure, read_wav, sound, Audio, Backend, Error, Recipe, Result, WORK_RATE};
+use like::{Like, Old};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -69,6 +72,9 @@ struct Song {
     finished: Vec<Finished>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     picked: Option<Picked>,
+    /// The older song that `start --like` took the settings from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    like: Option<Like>,
     /// song.json as it was read, to notice when another command saves it in the meantime.
     #[serde(skip)]
     read: Option<Vec<u8>>,
@@ -451,7 +457,12 @@ fn find_source(dir: &Path, song: &Song) -> Result<PathBuf> {
             "original_changed",
             format!("{} has changed since this song was started", path.display()),
         )
-        .hint(format!("{put} to carry on, or start a new song with this mix.")),
+        .hint(format!(
+            "{put} to carry on. For a new export of the same song, use: lastfader start {} --out {} --like {}",
+            quoted(&path),
+            quoted(&dir.with_file_name(format!("{}-2", title_of(dir)))),
+            quoted(dir)
+        )),
         None => Error::invalid(
             "original_missing",
             format!("the original mix is not at {}", song.source.path.display()),
@@ -470,6 +481,16 @@ fn plain(words: &[String]) -> String {
     words.iter().map(|w| w.split('=').next().unwrap_or(w)).collect::<Vec<_>>().join(", ")
 }
 
+/// A path the way it goes in a command.
+fn quoted(path: &Path) -> String {
+    let path = path.display().to_string();
+    if path.contains(' ') {
+        format!("\"{path}\"")
+    } else {
+        path
+    }
+}
+
 fn title_of(path: &Path) -> String {
     path.file_stem().map_or("song".into(), |s| s.to_string_lossy().into_owned())
 }
@@ -483,16 +504,27 @@ fn reductions(r: &Rendered) -> (Option<Vec<f32>>, Option<Vec<f32>>) {
 }
 
 pub fn start(a: &StartArgs) -> Result<Outcome> {
-    let dests: Vec<Destination> =
-        a.destinations.iter().map(|d| destination::find(d)).collect::<Result<_>>()?;
     a.sound.iter().try_for_each(|w| sound::parse(w).map(drop))?;
-    let style = a.style.as_deref().map(styles::find).transpose()?;
+    let b = backend()?;
+    let old = a.like.as_deref().map(|dir| Old::open(dir, a, &*b)).transpose()?;
+    let before = old.as_ref().map(|o| &o.song);
+    let places = match before {
+        Some(s) if a.destinations.is_empty() => &s.destinations,
+        _ => &a.destinations,
+    };
+    let mut dests = places.iter().map(|d| destination::find(d)).collect::<Result<Vec<_>>>()?;
+    if dests.is_empty() {
+        dests.push(destination::find("streaming")?);
+    }
+    let style = a.style.as_deref().or(before.and_then(|s| s.style.as_deref()));
+    let style = style.map(styles::find).transpose()?;
     let st = Staging::new(&a.out)?;
     let given = Given::open(&a.input, st.keep("mix"), Work::Start)?;
     let (native, format) = given.read()?;
     let faults = given.faults(&native, &format);
-    let b = backend()?;
-    let mix = open_mix(&*b, &given)?;
+    let mut mix = open_mix(&*b, &given)?;
+    let untouched = old.as_ref().filter(|o| o.repairs()).map(|_| mix.audio.clone());
+    let like = old.as_ref().map(|o| o.fit(&*b, &mut mix, a)).transpose()?;
     let reference = match &a.reference {
         Some(p) => Some(
             describe(
@@ -502,10 +534,10 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
             )?
             .overall,
         ),
-        None => None,
+        None => before.and_then(|s| s.reference.clone()),
     };
-    let profile = Profile::new(&mix.audio);
-    let sections = profile.sections();
+    let profile = Profile::new(untouched.as_ref().unwrap_or(&mix.audio));
+    let sections = like.as_ref().and_then(|l| l.sections.clone()).unwrap_or_else(|| profile.sections());
     let original = profile.describe(&sections, &Reductions::default())?;
     let mut relation = None;
     let theirs =
@@ -518,24 +550,31 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
         }
         None => (None, None),
     };
+    let same_song = like.as_ref().is_some_and(|l| l.same_song);
     let mut song = Song {
         schema_version: lastfader::SCHEMA_VERSION,
-        title: given_title(&a.title).unwrap_or_else(|| title_of(&a.input)),
+        title: given_title(&a.title)
+            .or(before.filter(|_| same_song).map(|s| s.title.clone()))
+            .unwrap_or_else(|| title_of(&a.input)),
         source: Input::new(&given)?,
-        starting_point: a.starting_point.unwrap_or(StartingPoint::Mix),
+        starting_point: a.starting_point.or(before.map(|s| s.starting_point)).unwrap_or(StartingPoint::Mix),
         destinations: dests.iter().map(|d| d.key.to_string()).collect(),
         my_master,
         my_master_heard,
         my_master_relation: relation,
         reference,
         style: style.as_ref().map(|s| s.name.clone()),
-        passage: default_passage(&mix.audio, &sections, &original)?,
+        passage: match like.as_ref().and_then(|l| l.passage) {
+            Some(same) => same,
+            None => default_passage(&mix.audio, &sections, &original)?,
+        },
         whole_page: false,
         faults: faults.clone(),
         sections,
         versions: vec![],
         finished: vec![],
         picked: None,
+        like: like.as_ref().map(|l| l.from.clone()),
         read: None,
     };
     let mut warnings = source_warnings(&mix.audio, &format, mix.source.measured.integrated_lufs);
@@ -544,7 +583,9 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     }
     let (m, usual) = (&mix.source.measured, style.unwrap_or_else(Style::any));
     let point = starting_point_in(&usual, &mix.audio, m.integrated_lufs, m.true_peak_dbtp);
-    if let Some(advice) = &point.advice {
+    // They've been asked about the old file already. It only matters again if this one is denser.
+    let asked = same_song && like.as_ref().is_some_and(|l| l.room_db > -2.0);
+    if let Some(advice) = point.advice.as_ref().filter(|_| !asked) {
         warnings.push(format!(
             "{} {advice}",
             point.evidence.iter().rfind(|e| e.contains("denser")).map_or("", |e| e)
@@ -552,7 +593,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
     }
     // What they say counts for more than the signs in the file. A mix that was exported too loud
     // has the same signs as a master.
-    let unsure = a.starting_point.is_none() && point.already_mastered != "no";
+    let unsure = a.starting_point.is_none() && !asked && point.already_mastered != "no";
     if unsure && point.already_mastered == "likely" {
         let clipped = faults.iter().any(|f| f.fault.as_deref() == Some("clipping"));
         warnings.push(format!(
@@ -560,7 +601,7 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
             if clipped { " It's also clipped, so it may be a mix that was exported too loud. If so, ask for a new export with the peaks under 0, or start again with --starting-point mix." } else { "" }
         ));
     }
-    if !song.hands_off() && !want_weight(&a.sound) {
+    if !song.hands_off() && !want_weight(&a.sound) && song.like.as_ref().is_none_or(|l| !l.lined_up) {
         if let Some(hz) = deep::cut_for(&mix.audio)? {
             // It can be rumble or the lowest note of the song, and the file doesn't say which.
             warnings.push(format!(
@@ -569,15 +610,29 @@ pub fn start(a: &StartArgs) -> Result<Outcome> {
             ));
         }
     }
-    let recipe = from_original(&a.sound, &Curve::read(&mix.audio), &dests[0], &song)?;
-    let say = Say { from: "original", said: &a.said, meant: &a.meant, sound: &a.sound, set: &[], at: &[] };
-    let made = make_version(&*b, st.path(), &mut song, &mix, &original, recipe, say)?;
+    let (recipe, keep_level) = match &like {
+        Some(l) => l.recipe_for(&song, &dests[0]),
+        None => (from_original(&a.sound, &Curve::read(&mix.audio), &dests[0], &song)?, false),
+    };
+    let (said, meant) = old.as_ref().map_or((&a.said, &a.meant), |o| o.words(a));
+    let say = Say { from: "original", said, meant, sound: &a.sound, set: &[], at: &[], keep_level };
+    let mut made = make_version(&*b, st.path(), &mut song, &mix, &original, recipe, say)?;
+    warnings.extend(like.iter().flat_map(|l| l.notes.iter().cloned()));
     warnings.extend(bass_note(&a.sound, &mix.audio, &made.recipe.eq, None));
     warnings.extend(cancels(&a.sound, &Eq::default(), &made.recipe.eq));
-    let mut body = report(&song, &made, None, &[], &original, warnings);
+    let earlier: Vec<Recipe> = old.iter().map(|o| o.recipe.clone()).collect();
+    let was = like.as_ref().and_then(|l| l.was.as_ref());
+    let mut body = report(&song, &made, was, &earlier, &original, warnings);
+    if let (Some(o), Some(l)) = (&old, &like) {
+        // Only now, because it isn't this version that used those words.
+        (made.version.sound, made.version.set) = o.asked_for(&made.recipe);
+        song.versions = vec![made.version.clone()];
+        body["version"] = json!(made.version);
+        body["like"] = json!({"song": o.dir, "version": l.from.version, "text": l.text()});
+    }
     let louder = made.loudness.zip(original.overall.loudness_lufs).map(|(now, mix)| now - mix);
     body["louder_than_mix_db"] = json!(louder.map(|db| (db * 10.0).round() / 10.0));
-    body["faults"] = json!(faults);
+    body["faults"] = json!(faults.iter().filter(|f| !repaired(&made.recipe, f)).collect::<Vec<_>>());
     body["converted"] = json!(given.converted);
     write_page(st.path(), &song, &*b, None, song.passage)?;
     save(st.path(), &mut song)?;
@@ -733,6 +788,8 @@ struct Say<'a> {
     sound: &'a [String],
     set: &'a [String],
     at: &'a [String],
+    /// Goes as hard into the limiter as the recipe says, instead of finding the level again.
+    keep_level: bool,
 }
 
 struct Made {
@@ -758,7 +815,7 @@ fn make_version(
     let name = song.next_version(dir);
     recipe.name = name.clone();
     let (recipe, adapted) = resolve(b, &mix.audio, &recipe)?;
-    let (recipe, stopped) = fit_level(b, &mix.audio, &recipe)?;
+    let (recipe, stopped) = if say.keep_level { (recipe, None) } else { fit_level(b, &mix.audio, &recipe)? };
     let st = Staging::new(&dir.join(&name))?;
     let job = Job { recipe, adapted, parent: Some(say.from.to_string()) };
     let (c, out) = save_take(b, &st, mix, 1, &job)?;
@@ -853,7 +910,10 @@ fn report(
         lifts_body(&r.eq)
             || r.rides.iter().any(|p| lifts_body(&r.eq_at((p.start_seconds + p.end_seconds) / 2.0)))
     };
-    if body_only(&made.recipe) && !before.is_some_and(|b| body_only(&b.recipe)) {
+    // A first version only has earlier ones when it's like another song.
+    let knew = before.is_some_and(|b| body_only(&b.recipe))
+        || song.versions.len() == 1 && earlier.iter().any(body_only);
+    if body_only(&made.recipe) && !knew {
         // Once they've used it, they know.
         let leaner = made.version.sound.iter().any(|w| sound::is_word(w, "leaner"))
             || song.newest_use(&made.version.from, "leaner").is_some();
@@ -1228,6 +1288,9 @@ fn ideas(words: &[(&'static str, f64)], set: &[String]) -> Vec<String> {
 
 fn done(dir: &Path, mut body: Value, made: &Made) -> Outcome {
     let mut text = format!("{} ({})\n", made.version.name, unit(made.loudness, "LUFS"));
+    if let Some(which) = body["like"]["text"].as_str() {
+        text.push_str(&format!("  {which}\n"));
+    }
     text.push_str(&format!("  {}\n", made.limiter["text"].as_str().unwrap_or("")));
     if let Some(db) = body["louder_than_mix_db"].as_f64().filter(|db| *db >= 1.0) {
         text.push_str(&format!(
@@ -1450,7 +1513,8 @@ pub fn change(a: &ChangeArgs) -> Result<Outcome> {
             keep_level(&*b, &mix.audio, &mut recipe, at).map_err(too_far)?;
         }
     }
-    let say = Say { from: &from, said: &a.said, meant: &a.meant, sound: &a.sound, set: &a.set, at: &places };
+    let (said, meant, keep_level) = (&a.said, &a.meant, false);
+    let say = Say { from: &from, said, meant, sound: &a.sound, set: &a.set, at: &places, keep_level };
     let made = make_version(&*b, &a.song, &mut song, &mix, &heard.original, recipe, say)?;
     // Those readings are of the whole song in broad ranges, so they'd miss a change to one part, to one
     // bass note, to clipped peaks, or to the polarity of one side.
@@ -1879,6 +1943,9 @@ pub fn status(dir: &Path) -> Result<Outcome> {
     let against = findings(&song.sections, ("the original", &heard.original), (&about.name, &heard.this));
     let versions: Vec<Version> = song.versions.iter().map(|v| with_settings(dir, v)).collect();
     let mut text = format!("{} for {}\n", song.title, song.destinations.join(", "));
+    if let Some(l) = &song.like {
+        text.push_str(&format!("v1 has the settings of {} in {}\n", l.version, like::short(&l.song)));
+    }
     for v in &versions {
         text.push_str(&format!("{} from {}", v.name, v.from));
         let did: Vec<&str> = v.sound.iter().chain(v.set.iter().flatten()).map(String::as_str).collect();
@@ -1924,6 +1991,7 @@ pub fn status(dir: &Path) -> Result<Outcome> {
             "style": song.style,
             "original_found": missing.is_none(),
             "original_made_from": song.source.made_from,
+            "like": song.like.as_ref().map(|l| json!({"song": like::short(&l.song), "version": l.version})),
             "my_master_relation": song.my_master_relation,
             "versions": versions,
             "what_their_words_meant": words,
@@ -2143,6 +2211,12 @@ fn write_page(
         pads.push(json!({
             "title": v.name, "tag": tag, "note": note, "key": v.name.trim_start_matches('v'),
         }));
+    }
+    // Next to the same settings on the new mix, it shows what the new mix did.
+    if let Some((was, old)) = song.like.as_ref().filter(|_| names[0] == "v1").and_then(|l| l.audio(dir)) {
+        let at = pads.iter().filter(|p| p["theirs"] == true).count();
+        audio.insert(at, prepare(b, &old)?.with_frames(frames));
+        pads.insert(at, json!({"title": "Old master", "note": was, "key": "b", "theirs": true}));
     }
     let rate = WORK_RATE as f64;
     let refs: Vec<&Audio> = audio.iter().collect();
@@ -2565,18 +2639,14 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
         None => st.finish()?,
     };
     // It's easy to forget by now, and it's in the finished files too. A lossy copy was their choice.
-    let still = |f: &&Finding| match f.fault.as_deref() {
-        Some("clipping") => !recipe.declip.enabled,
-        Some("upside down") => !(recipe.flip.enabled && whole_side(f)),
-        Some("constant offset") => !(recipe.eq.enabled && recipe.eq.low_cut_hz > 0.0),
-        fault => fault != Some("lossy copy"),
-    };
+    let still = |f: &&Finding| !repaired(&recipe, f) && f.fault.as_deref() != Some("lossy copy");
     let mut notes: Vec<String> = song
         .faults
         .iter()
         .filter(still)
         .map(|f| format!("Still in the finished files: {}", f.text))
         .collect();
+    notes.extend(song.like.as_ref().and_then(|l| l.same_names(&a.song, &files, &dir)));
     notes.extend(mix.wrong_flip()?);
     notes.extend(cut_off(&mix.audio, mix.source.measured.integrated_lufs));
     // The files for social media and clubs have a check of their own for this.
@@ -2636,6 +2706,16 @@ pub fn finish(a: &FinishArgs) -> Result<Outcome> {
     let saved = if same.is_some() { "Already" } else { "Saved" };
     text.push_str(&format!("Made from {version}. {saved} in {}", dir.display()));
     Ok(Outcome { body, text, partial: false })
+}
+
+/// Whether a recipe takes care of a fault in the file.
+fn repaired(r: &Recipe, f: &Finding) -> bool {
+    match f.fault.as_deref() {
+        Some("clipping") => r.declip.enabled,
+        Some("upside down") => r.flip.enabled && whole_side(f),
+        Some("constant offset") => r.eq.enabled && r.eq.low_cut_hz > 0.0,
+        _ => false,
+    }
 }
 
 /// Whether an earlier finish already made every one of these files, from the same version with the same
