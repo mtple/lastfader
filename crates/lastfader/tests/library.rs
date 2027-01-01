@@ -1277,6 +1277,169 @@ fn a_hollow_song_gets_its_middle_back() {
 }
 
 #[test]
+fn what_they_hear_now_is_not_a_wish() {
+    use lastfader::reply::next;
+    let fuller = tried(&[("fuller", "it's thin")]);
+    for said in [
+        "way fuller now",
+        "way warmer now, nice",
+        "it's way fuller now",
+        "a lot more punch now",
+        "way fuller and way brighter now",
+        "the low end is way fuller now, love that",
+    ] {
+        for before in [&[][..], &fuller] {
+            let n = next(said, before);
+            assert!(n.moves.is_empty() && ["better", "happy"].contains(&n.follow), "{said}: {n:?}");
+        }
+    }
+    // "Way darker now" can be good or bad, so nothing is made darker.
+    assert_eq!(next("way darker now", &[]).follow, "unsure");
+    for (said, moves) in [
+        ("make it way fuller now", "fuller=lot"),
+        ("it has to be warmer now", "warmer"),
+        ("can we go way warmer now", "warmer=lot"),
+        ("way too bright now", "darker=lot"),
+        ("now it's way harsher", "less-harsh=lot"),
+        ("theirs is way louder now", "louder=lot"),
+        ("his mix is way brighter now", "brighter=lot"),
+        ("way more punch now please", "punchier=lot"),
+        ("it's way fuller now but boomy", "leaner"),
+    ] {
+        assert_eq!(next(said, &[]).moves.join(" "), moves, "{said}");
+    }
+    let warmer = tried(&[("warmer", "it's cold")]);
+    assert_eq!(next("it has to be warmer now", &warmer).moves, ["warmer"]);
+    // What they're glad about stays, and both complaints get a move.
+    let all = "Way fuller now, nice. A bit too much going on down low though, and the hats are sharp";
+    for (before, moves) in [(&[][..], ["darker", "leaner=some"]), (&fuller, ["darker", "leaner=little"])] {
+        let n = next(all, before);
+        assert_eq!((n.moves.as_slice(), n.keep[0].as_str()), (&moves.map(String::from)[..], "fuller"));
+        assert!(n.not_read.is_empty(), "{n:?}");
+    }
+}
+
+#[test]
+fn versions_they_cant_tell_apart_need_a_bigger_step() {
+    use lastfader::reply::next;
+    let four = versions(
+        &[
+            (1, 0, "", ""),
+            (2, 1, "brighter", "behind a curtain"),
+            (3, 2, "warmer", "it lost warmth"),
+            (4, 1, "airier", "it lost warmth"),
+        ],
+        0,
+    );
+    for said in [
+        "can't tell 2 and 3 apart honestly",
+        "v2 and v3 sound the same to me",
+        "no difference between 2 and 3",
+        "I can't hear a difference between v2 and v3",
+        "I can't tell 2 from 3",
+    ] {
+        let n = next(said, &four[..3]);
+        assert_eq!((n.follow, n.moves.join(" ").as_str(), n.from), ("same", "warmer", None), "{said}");
+        // With a newer one around, it's still about those two.
+        let n = next(said, &four);
+        assert_eq!((n.follow, n.moves.join(" ").as_str()), ("same", "warmer"), "{said}");
+        assert_eq!(n.from.as_deref(), Some("v3"), "{said}");
+    }
+    assert_eq!(next("I can't tell them apart", &four).follow, "same");
+    for said in [
+        "I can't tell the vocals and the guitar apart",
+        "I can tell 2 and 3 apart easily",
+        "can't tell if it's too bright",
+        "I can't decide between 2 and 3",
+        "big difference between 2 and 3",
+    ] {
+        assert_ne!(next(said, &four).follow, "same", "{said}");
+    }
+}
+
+#[test]
+fn still_a_bit_is_not_lost() {
+    use lastfader::reply::next;
+    let before = tried(&[("brighter", "it's behind a curtain")]);
+    let said = "still a bit, and it lost some of the warmth i think";
+    assert_eq!(next(said, &before).moves, ["warmer", "brighter=little"]);
+    assert_eq!(next(said, &[]).not_read, ["still a bit"]);
+    assert_eq!(next("yeah still a bit", &before).moves, ["brighter=little"]);
+    // More treble and softer hats don't go together.
+    let n = next("still a little, and the hats are sharp", &before);
+    assert_eq!((n.moves.join(" ").as_str(), n.not_read.join(" ").as_str()), ("darker", "still a little"));
+    assert_eq!(next("still a bit cold", &before).moves, ["warmer=little"]);
+    assert!(next("still good", &before).moves.is_empty());
+}
+
+#[test]
+fn what_goes_missing_in_mono_gets_no_sound_word() {
+    use lastfader::reply::next;
+    for said in [
+        "on his phone in mono it sounds empty",
+        "it sounds thin in mono",
+        "the guitars disappear in mono",
+        "I played it in mono and it sounds hollow",
+        "mono sounds thin",
+    ] {
+        let n = next(said, &[]);
+        assert!(n.moves.is_empty() && n.because.contains("lost in mono"), "{said}: {n:?}");
+    }
+    for (said, moves) in [
+        ("it's too mono", "wider"),
+        ("it sounds empty on my phone", "fuller"),
+        ("it's fine in mono but thin in stereo", "fuller"),
+        ("it's boomy, and the vocals disappear in mono", "leaner"),
+    ] {
+        assert!(next(said, &[]).moves.iter().any(|m| m == moves), "{said}");
+    }
+}
+
+#[test]
+fn a_part_that_jumps_out_gets_quieter_there() {
+    use lastfader::reply::next;
+    for (said, part) in [
+        ("the loud part at the end jumps out at me, can it be a bit calmer there", "the end"),
+        ("the last chorus is too loud", "the last chorus"),
+        ("the loud part jumps out", "the loud part"),
+    ] {
+        let n = next(said, &[]);
+        assert_eq!(n.moves, ["quieter=little"], "{said}");
+        assert_eq!(n.not_read, [part], "{said}");
+    }
+    let n = next("that loud section at 1:50 jumps out at me", &[]);
+    assert_eq!((n.moves, n.at), (vec!["quieter=little".to_string()], vec!["1:49-1:53".to_string()]));
+    for said in [
+        "the vocal jumps out at me",
+        "the kick jumps out in the chorus",
+        "I love how the chorus jumps out",
+        "the chorus should jump out at me",
+        "the vocal is lost in the verse and too loud in the chorus",
+        "is the chorus too loud?",
+    ] {
+        assert!(!next(said, &[]).moves.iter().any(|m| m.starts_with("quieter")), "{said}");
+    }
+}
+
+#[test]
+fn one_fader_never_goes_both_ways() {
+    use lastfader::reply::next;
+    let n = next("the vocal is kinda buried but when she goes loud it gets harsh, both at once lol", &[]);
+    assert_eq!(n.moves, ["forward", "smoother"]);
+    assert_eq!(n.in_the_mix, ["turn the vocal up 1 to 2 dB", "soften the vocal where it gets loud"]);
+    for (said, moves) in [
+        ("the vocal is harsh when it gets loud", "smoother"),
+        ("it's harsh but only when it gets loud", "smoother"),
+        ("the vocal is harsh", "less-harsh"),
+        ("it's harsh when I turn it up loud", "less-harsh"),
+    ] {
+        assert_eq!(next(said, &[]).moves[0], moves, "{said}");
+    }
+    let n = next("the vocal is too quiet in the verse, and the vocal is too loud in the chorus", &[]);
+    assert_eq!(n.in_the_mix, ["even out how loud the vocal is"]);
+}
+
+#[test]
 fn every_complaint_gets_a_move_with_its_size() {
     for (said, moves) in [
         ("it's a bit muddy", "clearer=some"),

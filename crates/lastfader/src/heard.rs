@@ -154,6 +154,10 @@ pub struct Heard {
     pub protected: Vec<usize>,
     /// Thoughts where a sound was named and understood.
     pub read: Vec<usize>,
+    /// Thoughts that say what's different now, such as "way fuller now".
+    pub now: Vec<usize>,
+    /// Thoughts about what goes missing when the song is played in mono.
+    pub mono: Vec<usize>,
 }
 
 fn any(tokens: &[String], list: &str) -> bool {
@@ -195,7 +199,7 @@ const SETTLE: &str = "calm settle relax chill tame tamed taming restrained";
 const STEADY: &str = "consistent steady steadier controlled evened";
 const PRAISE: &str = "good great nice perfect fine love lovely well solid better";
 const CALM: &str = "less reduce cut tame lower menos moins bajale";
-const OTHERS: &str = "reference records others other elses everybodys radio commercial their theirs old last previous earlier original";
+pub(crate) const OTHERS: &str = "reference records others other elses everybodys radio commercial their theirs old last previous earlier original";
 
 /// Two words that mean one thing, or a word from another language.
 const ONE_WORD: [(&str, &str); 148] = [
@@ -1322,6 +1326,124 @@ pub(crate) fn small_flaw(c: &[String], a: Option<&Ask>) -> bool {
     !wish && !of_it && of.is_none_or(|t| sort(t) != Some(Part))
 }
 
+/// "Way fuller now", "it's warmer now" and "way more bass now" say what they hear, compared with before. The words in
+/// front have to be ones that can only say so: "can we go way warmer now" asks for it, and "his track is way fuller
+/// now" is about another song. `liked` is for what follows it, as in "fuller now, nice" and "fuller now but boomy".
+/// `goes_on` is for when the "now" is in the thought next to it.
+fn hears_now(c: &[String], i: usize, liked: bool, goes_on: bool) -> bool {
+    const SAYS: &str = "it its this that thats these they theyre the one everything all whole overall mix song track version my our is are \
+        sounds sound feels feel has so way much a an lot far loads tons miles heaps bit little touch now already even also definitely \
+        noticeably clearly really certainly just honestly oh ooh wow whoa woah damn man dude haha yeah yes ok okay and nice great love loving bigger better of";
+    const MUCH: &str = "way much lot far loads tons miles heaps definitely noticeably clearly certainly";
+    let Some((row, name)) = kind(&c[i]) else { return false };
+    let (_, sort, _, under) = SOUNDS[row];
+    let is = |t: &String, list: &str| any(std::slice::from_ref(t), list);
+    let more = c[..i].iter().rposition(|t| t == "more");
+    let at = match sort {
+        Quality if c[i].ends_with("er") && c[i] != name => i,
+        // "Way more bass now", but "way more vocal now" can be too much of it.
+        Part if any(&[under.into()], "dull thin light soft narrow cold") => match more {
+            Some(at) if c[at + 1..i].iter().all(|t| is(t, "of the that")) => at,
+            _ => return false,
+        },
+        _ => return false,
+    };
+    let (before, after) = (&c[..at], &c[i + 1..]);
+    // "The kick is way louder now" can be a complaint.
+    let says = |t: &String| is(t, SAYS) || name != "loud" && (sound(t) || plays(t));
+    let states = any(before, "its thats theyre is are sounds sound feels feel has");
+    let than = after
+        .iter()
+        .position(|t| t == "than")
+        .is_some_and(|at| after.get(at + 1).is_none_or(|t| t != "before"));
+    (any(after, "now") || goes_on || states && any(before, "now"))
+        && (states || any(before, MUCH) || liked)
+        && before.iter().all(says)
+        && !than
+        && !any(after, WISH)
+        && !any(after, "can if lets enough")
+        && !any(c, NOT)
+}
+
+/// "When she goes loud" and "on the loud notes", but not "when I turn it up loud" or "harsh when loud", which can be
+/// about how loud they play it.
+pub(crate) fn when_loud(c: &[String]) -> bool {
+    const LOUD: &str =
+        "loud louder belts belt belting shouts shout shouting screams scream screaming yells yell peaks";
+    let when = (0..c.len()).filter(|i| any(&c[*i..=*i], "when whenever"));
+    let mut when = when.map(|i| &c[i + 1..c.len().min(i + 5)]);
+    when.any(|c| {
+        c.iter()
+            .position(|t| any(std::slice::from_ref(t), LOUD))
+            .is_some_and(|at| at > 0 && !any(&c[..at], "i im you we not isnt"))
+    }) || [
+        "loud notes",
+        "loud words",
+        "loud parts",
+        "loud bits",
+        "loud moments",
+        "louder parts",
+        "louder bits",
+    ]
+    .iter()
+    .any(|m| run(c, m))
+}
+
+/// "It's harsh, but only when it gets loud"
+fn only_when_loud(c: &[String]) -> bool {
+    when_loud(c)
+        && c.first()
+            .is_some_and(|t| any(std::slice::from_ref(t), "only when whenever just mostly mainly especially"))
+        && !c.iter().any(|t| sound(t) && !is("loud", t) && !plays(t))
+}
+
+/// "In mono it sounds empty": what's lost when both sides are added up. No sound word brings that back.
+fn lost_in_mono(c: &[String], next: Option<&Thought>) -> bool {
+    const LOST: &str = "empty hollow thin thinner weak weaker gone missing disappear disappears disappeared vanish vanishes vanished lose loses \
+        losing lost apart fade fades";
+    let lost = |c: &[String]| any(c, LOST) && !any(c, NOT) && !any(c, WISH);
+    let mono = any(c, "folded")
+        || c.first().is_some_and(|t| t == "mono") && any(&c[1..c.len().min(2)], IS)
+        || ["mono speaker", "speaker is mono", "phone is mono"].iter().any(|m| run(c, m));
+    // "I played it in mono and it sounds empty"
+    let then = next.is_some_and(|t| {
+        !t.but && !t.asked && lost(&t.words) && any(&t.words, "it its everything") && !any(&t.words, "stereo")
+    });
+    mono && (lost(c) || then && !any(c, PRAISE))
+}
+
+/// "The chorus jumps out at me" and "the end is too loud": one part of the song, and no instrument in it. On its own,
+/// "the chorus jumps out" can be praise, so something has to say it's too much.
+fn part_too_loud(all: &[Thought], n: usize) -> bool {
+    let c = &all[n].words;
+    let place = MARKS.iter().any(|m| run(c, m)) || named_part(c).is_some_and(|p| p != REST);
+    let other = |(i, t): (usize, &String)| plays(t) || sound(t) && !is("loud", t) && !placed(c, i);
+    if !place
+        || c.iter().enumerate().any(other)
+        || [NOT, WISH, PRAISE].iter().any(|l| any(c, l))
+        || any(c, "more how like enough words notes")
+    {
+        return false;
+    }
+    // "The vocal is lost in the verse and too loud in the chorus" is about the vocal.
+    if !players(all, n).is_empty() || n > 0 && c.first().is_some_and(|t| t == "too") {
+        return false;
+    }
+    let after = all.get(n + 1).map_or(&[][..], |t| &t.words);
+    let out = c
+        .windows(2)
+        .any(|w| any(&w[..1], "jump jumps jumped jumping leap leaps stick sticks") && w[1] == "out");
+    let much =
+        run(c, "at me") || any(c, "too loud") || any(c, "loud") || !sizes(c).is_empty() || calms(after);
+    !any(after, HAPPY) && (out && much || run(c, "too loud"))
+}
+
+/// "Can it be a bit calmer there", after a part that's too loud.
+fn calms(c: &[String]) -> bool {
+    let down = any(c, SETTLE) || any(c, "calmer") || turned_down(c).is_some();
+    down && !any(c, NOT) && !c.iter().any(|t| sound(t) || plays(t))
+}
+
 /// Reads which way each sound word in a sentence points. Nothing is guessed: a word whose
 /// direction isn't clear is left out.
 pub fn heard(said: &str) -> Heard {
@@ -1362,6 +1484,22 @@ pub(crate) fn heard_after(said: &str, turned_down: bool) -> Heard {
             out.keep.extend(of.map(|w| own_words(said, &w)));
             out.content = true;
         }
+        if part_too_loud(&all, n) {
+            let size = size_of(clause, 0).or(Some("little"));
+            out.push(Ask { size, thought: n, said: clause.join(" "), ..ask("loud", "loud") });
+            continue;
+        }
+        if n > 0 && part_too_loud(&all, n - 1) && calms(clause) {
+            out.read.push(n);
+            continue;
+        }
+        let mono = lost_in_mono(clause, all.get(n + 1));
+        if mono {
+            out.mono.push(n);
+        }
+        // The second half of "I played it in mono and it sounds empty"
+        let mono = mono || n > 0 && out.mono.contains(&(n - 1)) && !lost_in_mono(&all[n - 1].words, None);
+        out.read.extend(mono.then_some(n));
         match about_one_note(said, clause, turned_down) {
             Some(ask) if ask.problem.is_empty() => {
                 out.content = true;
@@ -1404,7 +1542,13 @@ pub(crate) fn heard_after(said: &str, turned_down: bool) -> Heard {
             "now and then",
         ]
         .iter()
-        .any(|m| run(clause, m));
+        .any(|m| run(clause, m))
+            || when_loud(clause)
+            || all.get(n + 1).is_some_and(|t| only_when_loud(&t.words));
+        if n > 0 && only_when_loud(clause) {
+            out.read.push(n);
+            continue;
+        }
         let level = any(clause, "level volume loudness") || any(clause, "loud") && player(clause).is_none();
         let jumps = level && any(clause, "jumps jump jumping around swings changes over place");
         let steady = any(clause, STEADY) && (any(clause, WISH) || any(clause, NOT) || any(clause, "more"));
@@ -1430,6 +1574,9 @@ pub(crate) fn heard_after(said: &str, turned_down: bool) -> Heard {
             // Most words aren't about a sound.
             let Some((row, name)) = kind(token) else { continue };
             let (names, sort, over, under) = SOUNDS[row];
+            if mono && (plays(token) || ["phase", "narrow", "thin", "hollow"].contains(&first_name(row))) {
+                continue;
+            }
             // "Murky in the middle" says where, and "too loud" is often about one part.
             if (sort == Part && placed(clause, i))
                 || (["loud", "quiet"].contains(&name) && (any(clause, PIECES) || one_note(clause).is_some()))
@@ -1535,7 +1682,21 @@ pub(crate) fn heard_after(said: &str, turned_down: bool) -> Heard {
             // Without lows there's no thin low end.
             let under_bass = over == "thin" && any(clause, "bass bottom sub");
             let over = if under_bass { "light" } else { over };
+            let praised = then.len() <= 3 && (any(then, HAPPY) || any(then, "nice sick")) && !any(then, NOT);
+            let praised = praised || all.get(n + 1).is_some_and(|t| t.but && !t.asked && complains(&t.words));
+            // "Way fuller now, and way brighter too", "way fuller and way brighter now"
+            let too = n > 0 && out.now.contains(&(n - 1)) && any(clause, "too also");
+            let goes_on = too
+                || all.get(n + 1).is_some_and(|t| {
+                    !t.but && !t.asked && (0..t.words.len()).any(|i| hears_now(&t.words, i, false, false))
+                });
+            let now = hears_now(clause, i, praised, goes_on);
+            if now {
+                out.now.push(n);
+            }
             let way = match way(clause, i, sort, compares, both) {
+                // "Way darker now" can be either, so `reply` looks at what was tried.
+                _ if now && !["dark", "quiet"].contains(&name) => Way::Fine,
                 // "It might be muddy, but this isn't"
                 Way::Over if unlike && sort == Fault => Way::Fine,
                 _ if wants_the_voice_up(clause, i) => Way::Under,
@@ -1590,7 +1751,7 @@ pub(crate) fn heard_after(said: &str, turned_down: bool) -> Heard {
         }
         // "The guitar is more prominent than the voice", "the balance is off"
         let level = "loud louder quiet quieter prominent dominant present buried";
-        let unheard = unheard(clause) && out.asks.len() == had && !any(clause, "difference change");
+        let unheard = unheard(clause) && !mono && out.asks.len() == had && !any(clause, "difference change");
         if unheard && any(clause, SINGER) {
             out.push(Ask { size: size_of(clause, 0), thought: n, ..ask("buried", "vocal") });
         } else if unheard && player(clause).is_some() && !out.one_part.contains(&n) {
@@ -2003,6 +2164,11 @@ fn named_part(c: &[String]) -> Option<String> {
         let lead = "the a my this that in during every each both other next whole entire el la los las na no nas le les du au dans un une um \
             uma da do o";
         let led = i > 0 && (is(i - 1, lead) || is(i - 1, order));
+        // "The loud part", but "the loud parts" are moments.
+        let loud = is(i, "part section bit")
+            && i > 1
+            && is(i - 1, "loud louder loudest")
+            && is(i - 2, "the that this one");
         let drop = is(i, "drop drops hook breakdown solo coda interlude ending beginning") && led;
         let ends = is(i, "start end") && i > 1 && is(i - 1, "the") && is(i - 2, "at near toward towards by");
         let piece = is(i, "half third minute minutes part parts section sections bit bits")
@@ -2022,7 +2188,7 @@ fn named_part(c: &[String]) -> Option<String> {
             || run(&c[i..], "of the day")
             || is(i, "hook") && is(i + 1, "me it up");
         let says = i > 0 || is(i + 1, "is are sounds feels gets has needs isnt too");
-        !other && says && (sung || drop || ends || piece || few || lettered)
+        !other && says && (sung || drop || ends || piece || few || lettered || loud)
     };
     if run(c, "rest of the song")
         || run(c, "rest of the track")
@@ -2034,10 +2200,12 @@ fn named_part(c: &[String]) -> Option<String> {
     // "Harsher than the verse" is about another part.
     let than =
         c.iter().position(|t| ["than", "like", "as", "compared"].contains(&t.as_str())).unwrap_or(c.len());
-    let at = (0..than).find(part)?;
+    // In "the loud part at the end", the end says more.
+    let loud = |i: &usize| *i > 0 && is(*i - 1, "loud louder loudest");
+    let at = (0..than).find(|i| part(i) && !loud(i)).or_else(|| (0..than).find(part))?;
     const COUNTS: &str = "every each both two three some few certain couple several many";
     const NAMES: &str =
-        "first second third fourth last final 1st 2nd 3rd 4th pre next other quiet quieter soft softer calm";
+        "first second third fourth last final 1st 2nd 3rd 4th pre next other quiet quieter soft softer calm loud louder loudest";
     let letter = is(at, "section part") && at > 0 && is(at - 1, "a b c d e f");
     let from = (0..at).rev().take_while(|j| is(*j, NAMES) || is(*j, COUNTS) || letter && *j + 1 == at).last();
     let own = is(from.unwrap_or(at), "every each both some certain several many")

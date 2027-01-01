@@ -55,6 +55,9 @@ pub struct Next {
     /// They named a sound, or used a wording we know, so it isn't only about the last change.
     #[serde(skip)]
     pub named: bool,
+    /// They hear something go missing in mono, which no sound word brings back.
+    #[serde(skip)]
+    mono: bool,
     #[serde(skip)]
     aims: Vec<Aim>,
     /// The newest version, when they said it's the one they like best.
@@ -188,6 +191,9 @@ fn again(sound: &str, size: Option<&str>) -> String {
         w => sized(w, size),
     }
 }
+
+const IN_MONO: &str = "They hear something go missing in mono: that's what cancels when both sides are added up, and no sound word brings it \
+    back. Check what `analyze` says is lost in mono. If it's 2 dB or more, it has to be fixed in the mix.";
 
 /// Marks what's left to fix once they like the rest.
 const LEFT: &str =
@@ -477,6 +483,71 @@ fn cue(t: &Thought, named: bool, complains: bool) -> Option<Cue> {
     })
 }
 
+/// "Still a bit", with nothing else in it: what they said last time is better, but not gone.
+fn some_left(c: &[String]) -> bool {
+    let rest = "still a an there it its is yeah yes yep hmm i can hear think just though tho tiny bit little touch slightly somewhat";
+    any(c, "still") && sizes(c).iter().any(|s| s.2 == "little") && c.iter().all(|t| has(rest, t))
+}
+
+/// The number in "v2" or "2".
+fn version_number(t: &str) -> Option<usize> {
+    t.strip_prefix('v').unwrap_or(t).parse().ok().filter(|n| (1..100).contains(n))
+}
+
+/// "I can't tell 2 and 3 apart", "can't tell which is which". What's between has to be versions, because "I can't tell
+/// the vocals and the guitar apart" is about the mix.
+fn cant_tell_apart(c: &[String]) -> bool {
+    let versions = |c: &[String]| {
+        c.iter().all(|t| {
+            version_number(t).is_some()
+                || has("them the two both these those any of all version versions one ones number take takes and or really even", t)
+        })
+    };
+    let no = "cant cannot couldnt dont didnt not no hardly barely hard impossible struggle struggling zero";
+    let Some(no) = first(c, no) else { return false };
+    let c = &c[no + 1..];
+    let after = |word: &str| c.iter().position(|t| t == word).map(|at| &c[at + 1..]);
+    let apart = after("tell").is_some_and(|c| {
+        let to = |word: &str| c.iter().position(|t| t == word);
+        runs(&c[..c.len().min(4)], &["which is which", "which one is which"])
+            || to("apart").is_some_and(|to| to > 0 && versions(&c[..to]))
+            || to("from").is_some_and(|to| {
+                let other = c[to + 1..].iter().find(|t| !has("the version number", t));
+                versions(&c[..to])
+                    && c[..to].iter().chain(other).filter(|t| version_number(t).is_some()).count() > 1
+            })
+    });
+    // "I can't hear a difference between v2 and v3"
+    let between = after("difference").filter(|c| c.first().is_some_and(|t| t == "between"));
+    let two = |c: &[String]| {
+        c.iter().filter(|t| version_number(t).is_some()).count() == 2 || any(c, "them two these")
+    };
+    apart || between.is_some_and(|c| two(&c[1..]) && versions(&c[1..]))
+}
+
+/// The two versions they can't tell apart, when neither is the newest: then it isn't about the last change. The one
+/// that was made later comes second.
+fn older_pair<'a>(
+    all: &[Thought],
+    cues: &[Option<Cue>],
+    tried: &'a [Tried],
+) -> Option<(&'a Tried, &'a Tried)> {
+    let (t, _) = all.iter().zip(cues).find(|(t, c)| {
+        **c == Some(Same) && t.words.iter().filter(|t| version_number(t).is_some()).count() == 2
+    })?;
+    let named =
+        |v: &Tried| t.words.iter().filter_map(|t| version_number(t)).any(|n| v.name == format!("v{n}"));
+    // "1 and 2" can count from the two they were just choosing between, and then it's about the newest.
+    let counted = t.words.iter().all(|t| version_number(t).is_none_or(|n| n < 3 && !t.starts_with('v')));
+    if counted && last_pair(tried, tried.last()?).is_some() {
+        return None;
+    }
+    let mut two = tried.iter().filter(|v| named(v));
+    let (a, b) = (two.next()?, two.next()?);
+    let (a, b) = if a.from == b.name { (b, a) } else { (a, b) };
+    tried.last().is_some_and(|l| ![&a.name, &b.name].contains(&&l.name)).then_some((a, b))
+}
+
 /// "Not enough of the rest" says what one thing drowns out, and nothing about the last change.
 fn of_the_rest(c: &[String]) -> bool {
     let rest = "rest other others everything anything else";
@@ -588,6 +659,12 @@ fn first(c: &[String], list: &str) -> Option<usize> {
 fn plain_cue(c: &[String], named: bool, complains: bool) -> Option<(Cue, usize)> {
     if wants_better(c) || likes_both(c) {
         return None;
+    }
+    if cant_tell_apart(c) {
+        return Some((Same, 0));
+    }
+    if !named && some_left(c) {
+        return Some((More, 0));
     }
     // "Undo some of that" isn't "undo that".
     // "Back to v2 and pull it back a little" goes to v2 first.
@@ -1733,6 +1810,9 @@ pub fn next(said: &str, tried: &[Tried]) -> Next {
     keep_complaints(&mut out, said, &all, tried);
     let parts = places(said, &all);
     aim(&mut out, &parts);
+    if out.mono && !out.because.contains(IN_MONO) {
+        out.because = format!("{} {IN_MONO}", out.because).trim_start().into();
+    }
     ask_which(&mut out, said, &all, tried);
     if let Some((v, chose)) = out.chose.take() {
         out.because = format!("{chose} {}", out.because);
@@ -2074,6 +2154,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         }
     }
     let told = |c: &Cue| cues.iter().any(|x| x.as_ref() == Some(c));
+    let alike = older_pair(&all, &cues, tried);
     // "Better, but a bit dull" is a reply, also when they don't say which song it's about.
     let reply_words = cues.iter().flatten().any(|c| !matches!(c, Happy | Unsure | Unclear))
         || all.iter().any(|t| any(&t.words, LEFT) || over(&t.words));
@@ -2083,7 +2164,8 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
     let there = |n: &usize| fader("", &all[*n].words).unwrap_or_else(|| all[*n].words.join(" "));
     let in_the_mix = hears.one_part.iter().map(there).collect();
     let known = all.iter().any(|t| t.asked) || cues.iter().any(Option::is_some);
-    let mut out = Next { in_the_mix, keep: hears.keep.clone(), not_read, known, ..Next::default() };
+    let mono = !hears.mono.is_empty();
+    let mut out = Next { in_the_mix, keep: hears.keep.clone(), not_read, known, mono, ..Next::default() };
 
     // Good news needs to be clear. "I could do without the mud" isn't.
     let doubt = (all.iter().enumerate())
@@ -2405,7 +2487,17 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
                 || runs(&c[..at], &["so much"])
         });
         let ours = last.is_some_and(|l| used_for(a, &[l]).is_some());
-        a.compares && says && ours && !unsure_yet && !any(c, wishes) && !any(c, "not isnt no but than half")
+        // "It has to be warmer now" asks, and "way duller now" is a fault that got worse.
+        let asks = any(c, "to") || names_a_fault(a.name);
+        let theirs = any(c, crate::heard::OTHERS) || any(c, "his her friends");
+        a.compares
+            && says
+            && ours
+            && !asks
+            && !theirs
+            && !unsure_yet
+            && !any(c, wishes)
+            && !any(c, "not isnt no but than half")
     };
     // "It isn't dark anymore" is good news when dark was the complaint, or when they love it. "It isn't warm
     // anymore" on its own can be a loss.
@@ -2427,7 +2519,9 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         let both_ways = "dark bright heavy bassy thick fat loud quiet oscuro oscura sombre escuro escura brillante brillant brilhante \
             pesado pesada lourd lourde";
         let ours = !causes(a.problem, &behind(tried), said, tried).is_empty();
-        over(&all[a.thought].words) && all[a.thought].words.iter().any(|t| has(both_ways, t)) && !ours
+        // "Way darker now", when nothing made it darker on purpose
+        let now = hears.now.contains(&a.thought) && last.is_none_or(|l| used_for(a, &[l]).is_none());
+        now || over(&all[a.thought].words) && all[a.thought].words.iter().any(|t| has(both_ways, t)) && !ours
     };
     let mut fixed = false;
     let mut good_news = Vec::new();
@@ -2466,8 +2560,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         if asks.is_empty() && taken.is_empty() {
             out.follow = "unsure";
             out.because =
-                "They say something is gone, but not if they're glad about it. Ask if that's good news."
-                    .into();
+                "They say what changed, but not if they're glad about it. Ask if that's good news.".into();
             return out;
         }
     }
@@ -2500,6 +2593,10 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         out.because = format!("They like both, so there's nothing to change. Save both, with the one that changed less first, such as `pick {a} --tie {b}`.");
         return out;
     }
+    if mono && asks.is_empty() && taken.is_empty() {
+        (out.follow, out.because, out.known) = ("new", IN_MONO.into(), true);
+        return out;
+    }
     if asks.is_empty() && taken.is_empty() {
         if better_how && !told(&More) && !told(&TooFar) && out.in_the_mix.is_empty() {
             out.follow = "unsure";
@@ -2514,6 +2611,7 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             return out;
         }
         // "So much warmer"
+        heard_it |= !hears.now.is_empty();
         heard_it |= all.iter().any(|t| {
             let much = |i: usize| i > 1 && compares(&t.words[i]) && runs(&t.words[i - 2..i], &["so much"]);
             !any(&t.words, "than") && (0..t.words.len()).any(much)
@@ -2543,6 +2641,18 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             return out;
         }
         let everywhere = all.iter().any(|t| everywhere(&t.words));
+        if let Some((a, b)) = alike {
+            let cant = format!("They can't tell {} and {} apart.", a.name, b.name);
+            out.follow = "same";
+            out.because =
+                format!("{cant} Neither was made from the other, so ask what they still want to change.");
+            if b.from == a.name {
+                reply(&mut out, &cues, size, Some(b), parts.iter().flatten().next(), everywhere);
+                out.because = out.because.replace("They can't hear the last change.", &cant);
+                out.from = Some(b.name.clone());
+            }
+            return out;
+        }
         reply(&mut out, &cues, size, last, parts.iter().flatten().next(), everywhere);
         // Without a last version, "too much of it down there" isn't about one.
         if last.is_none() && !out.not_read.is_empty() {
@@ -2681,6 +2791,15 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
             .filter(|(t, s)| undoable(t, s) && (last.is_some_and(|l| l.name == t.name) || t.at.is_empty()))
             // "More top" is a wish of their own. "It got dull" can be what warmer did.
             .filter(|(_, s)| a.problem != "dull" || split(s).0 != "warmer" || went_dull(a, c))
+            // "Way fuller now, nice. It's a bit boomy though" keeps fuller. "Too full" is about fuller itself.
+            .filter(|(_, s)| {
+                let likes = |f: &Ask| {
+                    hears.now.contains(&f.thought)
+                        && crate::heard::too_much_of(f.name) != a.problem
+                        && word_for(f) == Some(split(s).0)
+                };
+                !(told(&Happy) && hears.fine.iter().any(likes))
+            })
             .collect();
         let cause = ours.first().copied();
         if let Some((t, s)) = half_undone(a.problem, &line).filter(|(t, s)| undoable(t, s)) {
@@ -2757,14 +2876,32 @@ fn answer(said: &str, tried: &[Tried]) -> Next {
         }
     }
     // "Keep going, and it's a bit dull" and "I can't hear it. It's a bit dull too" want the last one again.
-    if let (true, true, Some(t)) = (told(&More) || told(&Same), follow.iter().all(|f| *f == "new"), last) {
-        let again: Vec<String> = t.sound.iter().map(|s| again(s, None)).collect();
+    let left = all.iter().any(|t| some_left(&t.words)).then_some("little");
+    let goes_on = last.filter(|t| {
+        // A bit more treble and softer hats can't both be made, so the clear one stays.
+        let against = |s: &String| {
+            let word = |a: &Ask| word_for(a).unwrap_or("").to_string();
+            asks.iter().any(|a| EFFECTS.iter().any(|e| e.0 == split(s).0 && e.3 == word(a) && !is_back(s)))
+        };
+        alike.is_none() && !(left.is_some() && t.sound.iter().any(against))
+    });
+    if let (true, true, Some(t)) = (told(&More) || told(&Same), follow.iter().all(|f| *f == "new"), goes_on) {
+        let again: Vec<String> = t.sound.iter().map(|s| again(s, left)).collect();
         follow.insert(0, if told(&More) { "better" } else { "same" });
         for m in &again {
             out.aims.insert(0, Aim { word: split(m).0.into(), part: there(t), said: String::new() });
         }
         out.moves.splice(0..0, again);
     }
+    // "Still a bit, and it lost some warmth": what's left of the last complaint can't drop out.
+    let left = all.iter().find(|t| some_left(&t.words)).map(|t| t.words.join(" "));
+    let repeated =
+        last.is_some_and(|l| l.sound.iter().any(|s| out.moves.contains(&again(s, Some("little")))));
+    if let Some(left) = left.filter(|_| !repeated) {
+        out.not_read.push(left);
+    }
+    let same = |(t, c): (&Thought, &Option<Cue>)| (*c == Some(Same)).then(|| t.words.join(" "));
+    out.not_read.extend(all.iter().zip(&cues).find_map(same).filter(|_| alike.is_some()));
     // "There's not enough air, and ease that back a little" asks for both. What went too far is what they didn't
     // ask for more of.
     let excess = "boomy muddy boxy nasal harsh spiky bright loud wide one-note";
@@ -2963,6 +3100,16 @@ fn unread(all: &[Thought], read: &[usize], not_read: &[String]) -> f64 {
 
 /// A master can't change one instrument, so say what to do in the mix instead.
 fn mix_first(out: &mut Next) {
+    // Too quiet in one place and too loud in another: one fader can't go both ways.
+    let both = out.in_the_mix.iter().find_map(|m| {
+        let part = m.strip_prefix("turn the ")?.strip_suffix(" up 1 to 2 dB")?;
+        out.in_the_mix.contains(&format!("turn the {part} down 1 to 2 dB")).then(|| part.to_string())
+    });
+    if let Some(part) = both {
+        let first = format!("turn the {part} ");
+        out.in_the_mix.retain(|m| !m.starts_with(&first));
+        out.in_the_mix.push(format!("even out how loud the {part} is"));
+    }
     let mut had: Vec<String> = Vec::new();
     out.parts.retain(|m| !had.contains(m) && (had.push(m.clone()), true).1);
     let named = |p: &&String| !out.in_the_mix.iter().any(|m| m.contains(p.as_str()));
@@ -3162,6 +3309,10 @@ fn unsure(mut out: Next, said: &[String]) -> Next {
 /// What to turn up or down in the mix, for a part that's too loud or too quiet.
 fn fader(problem: Problem, clause: &[String]) -> Option<String> {
     let part = crate::heard::player(clause)?;
+    // "When she goes loud it gets harsh" doesn't say she's too loud.
+    if ["harsh", "spiky"].contains(&problem) && crate::heard::when_loud(clause) {
+        return Some(format!("soften the {part} where it gets loud"));
+    }
     let wish = any(clause, "should could make want need needs turn bring can");
     let up = match problem {
         "buried" => true,
@@ -3467,6 +3618,8 @@ pub fn line_up(found: Vec<phrases::Match>, next: &Next) -> Vec<phrases::Match> {
         return vec![];
     }
     // Taking "brighter" back is for the wordings that lead to "darker".
+    // "It sounds empty" is usually thin, but not when it's only in mono.
+    let found: Vec<_> = found.into_iter().filter(|m| !next.mono || m.phrase.check.contains("mono")).collect();
     let word = next.moves.first().map(|m| match EFFECTS.iter().find(|e| e.0 == split(m).0) {
         Some(e) if is_back(m) => e.3,
         _ => split(m).0,
